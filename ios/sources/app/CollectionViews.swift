@@ -33,7 +33,8 @@ struct CollectionsGrid: View {
                             ArtSquare(
                                 id: collection.id, aspect: 2 / 3, collection: true, placeholder: .collection,
                                 badges: StatusBadges(
-                                    id: collection.id, scope: .collection, handOrdered: collection.isHandOrdered))
+                                    id: collection.id, scope: .collection, handOrdered: collection.isHandOrdered,
+                                    smart: collection.smart == true))
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(collection.name).font(.system(size: 13, weight: .semibold)).lineLimit(1)
                                 Text(collection.summary).font(.system(size: 12)).foregroundStyle(Theme.secondary)

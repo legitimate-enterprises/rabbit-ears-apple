@@ -17,6 +17,8 @@ extension Playlist {
     public var sharedBy: String? { ownerName.map { "Shared by \($0)" } }
     /// Whether its artwork carries the Shared badge; a copy kept without the flag is not shared.
     public var isShared: Bool { shared ?? false }
+    /// Whether its tiles and rows carry the Smart mark.
+    public var marksSmart: Bool { smart == true }
 }
 
 extension PlaylistShareAccess {

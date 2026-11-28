@@ -84,12 +84,12 @@ struct StationTile: View {
             }
         } label: {
             VStack(alignment: .leading, spacing: 4) {
+                let fraction = onNow ? StationText.onNowFraction(station.onAir) : nil
                 StationArt(station: station)
                     .overlay { if onNow { PlayBadge() } }
-                    .overlay(alignment: .bottom) {
-                        if onNow, let fraction = StationText.onNowFraction(station.onAir) {
-                            ProgressBar(value: fraction).padding(6)
-                        }
+                    .overlay(alignment: .bottom) { if let fraction { ProgressBar(value: fraction).padding(6) } }
+                    .overlay(alignment: .bottomTrailing) {
+                        StatusBadges(id: nil, overBar: fraction != nil, smart: station.smart == true)
                     }
                     .padding(.bottom, 2)
                 Text(onNow ? StationText.onNowName(station) : station.name)

@@ -28,68 +28,108 @@ public struct DownloadMenu: View {
     }
 }
 
-/// The status marks on an artwork's bottom edge at its trailing corner, in
-/// one row whose rightmost is Downloaded, with Shared to its left and, for a
-/// collection in a hand-made order, In your order leftmost.
+/// A status mark on artwork, or after a name in a row without artwork.
+public enum StatusMark: CaseIterable, Sendable {
+    /// A title, or a container's own request, on this device for the active profile.
+    case downloaded
+    case shared
+    case smart
+    /// A collection in a hand-made order.
+    case handOrdered
+
+    /// The marks that apply, outward from the artwork's bottom trailing
+    /// corner in this fixed order, none leaving a gap.
+    public static func outward(
+        downloaded: Bool = false, shared: Bool = false, smart: Bool = false, handOrdered: Bool = false
+    ) -> [StatusMark] {
+        allCases.filter {
+            switch $0 {
+            case .downloaded: downloaded
+            case .shared: shared
+            case .smart: smart
+            case .handOrdered: handOrdered
+            }
+        }
+    }
+
+    public var symbol: String {
+        switch self {
+        case .downloaded: "arrow.down.circle.fill"
+        case .shared: "person.2.fill"
+        case .smart: "sparkles"
+        case .handOrdered: "arrow.up.arrow.down"
+        }
+    }
+
+    public var label: String {
+        switch self {
+        case .downloaded: "Downloaded"
+        case .shared: "Shared"
+        case .smart: "Smart"
+        case .handOrdered: "In your order"
+        }
+    }
+}
+
+/// The status marks that apply, in one row on an artwork's bottom edge
+/// stacking from its trailing corner in `StatusMark.outward`'s order, or
+/// small after a name in a row.
 public struct StatusBadges: View {
-    let id: UID
+    @Environment(AppModel.self) private var app
+    let id: UID?
     let scope: DownloadTarget.Scope
     let overBar: Bool
     let handOrdered: Bool
     let shared: Bool
+    let smart: Bool
+    let inline: Bool
 
-    /// `overBar` lifts the row clear of a progress bar inset along the artwork's bottom.
+    /// A nil `id` is never downloaded, as a station's. `overBar` lifts the row
+    /// clear of a progress bar inset along the artwork's bottom; `inline`
+    /// draws the marks for a row of text.
     public init(
-        id: UID, scope: DownloadTarget.Scope = .item, overBar: Bool = false, handOrdered: Bool = false,
-        shared: Bool = false
+        id: UID?, scope: DownloadTarget.Scope = .item, overBar: Bool = false, handOrdered: Bool = false,
+        shared: Bool = false, smart: Bool = false, inline: Bool = false
     ) {
         self.id = id
         self.scope = scope
         self.overBar = overBar
         self.handOrdered = handOrdered
         self.shared = shared
+        self.smart = smart
+        self.inline = inline
     }
 
     public var body: some View {
-        HStack(spacing: 4) {
-            if handOrdered {
-                Image(systemName: "arrow.up.arrow.down")
-                    .font(.system(size: 9, weight: .semibold))
-                    .foregroundStyle(.tint)
-                    .frame(width: 17, height: 17)
-                    .background(Circle().fill(.black.opacity(0.6)))
-                    .accessibilityLabel("In your order")
-            }
-            if shared {
-                Image(systemName: "person.2.fill")
-                    .font(.system(size: 9, weight: .semibold))
-                    .foregroundStyle(.tint)
-                    .frame(width: 17, height: 17)
-                    .background(Circle().fill(.black.opacity(0.6)))
-                    .accessibilityLabel("Shared")
-            }
-            DownloadBadge(id: id, scope: scope)
+        let marks = StatusMark.outward(
+            downloaded: downloaded, shared: shared, smart: smart, handOrdered: handOrdered)
+        if !marks.isEmpty {
+            // A row's last view sits at its trailing end, in either layout direction.
+            HStack(spacing: 4) { ForEach(marks.reversed(), id: \.self, content: mark) }
+                .padding(inline ? 0 : 5)
+                .padding(.bottom, overBar && !inline ? 6 : 0)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(marks.map(\.label).joined(separator: ", "))
         }
-        .padding(5)
-        .padding(.bottom, overBar ? 6 : 0)
     }
-}
 
-/// The mark while a title, or a container's own request, is on this device for the active profile.
-struct DownloadBadge: View {
-    @Environment(AppModel.self) private var app
-    let id: UID
-    let scope: DownloadTarget.Scope
+    private var downloaded: Bool {
+        guard let id, let store = app.downloads, let profile = app.activeProfile?.id else { return false }
+        return store.badged(id, scope: scope, profile: profile)
+    }
 
-    var body: some View {
-        if let store = app.downloads, let profile = app.activeProfile?.id,
-            store.badged(id, scope: scope, profile: profile)
-        {
-            Image(systemName: "arrow.down.circle.fill")
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(.tint)
+    @ViewBuilder private func mark(_ mark: StatusMark) -> some View {
+        let image = Image(systemName: mark.symbol)
+        if inline {
+            image.font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
+        } else if mark == .downloaded {
+            image.font(.system(size: 14, weight: .semibold)).foregroundStyle(.tint)
                 .background(Circle().fill(.black.opacity(0.6)))
-                .accessibilityLabel("Downloaded")
+                .frame(width: 17, height: 17)
+        } else {
+            image.font(.system(size: 9, weight: .semibold)).foregroundStyle(.tint)
+                .frame(width: 17, height: 17)
+                .background(Circle().fill(.black.opacity(0.6)))
         }
     }
 }

@@ -280,25 +280,7 @@ struct MainView: View {
                 Label($0.title, systemImage: $0.icon).tag($0)
             }
             FavoritesSidebarSection()
-            if let playlists, !playlists.playlists.isEmpty || model.isAdult {
-                Section {
-                    ForEach(playlists.playlists, id: \.id) { playlist in
-                        Text(playlist.name).tag(SidebarSection.playlist(playlist.id))
-                            .contextMenu { PlaylistActions(playlist: playlist) }
-                    }
-                } header: {
-                    Text("Playlists")
-                }
-            }
-            if let stations, model.isAdult {
-                Section {
-                    ForEach(stations.mine) { station in
-                        Text(station.name).tag(SidebarSection.station(station.id))
-                    }
-                } header: {
-                    Text("Stations")
-                }
-            }
+            ListsSidebarSections(playlists: playlists, stations: stations, adult: model.isAdult)
         }
         // A bar, so the rows scroll above it and fade out under its edge rather than drawing through it.
         .safeAreaBar(edge: .bottom) { ProfileMenu().environment(catalog).padding(12) }

@@ -136,7 +136,9 @@ struct CollectionTile: View {
             VStack(alignment: .leading, spacing: 6) {
                 Art(
                     id: collection.id, aspect: 2 / 3, collection: true, placeholder: .collection,
-                    badges: StatusBadges(id: collection.id, scope: .collection, handOrdered: collection.isHandOrdered))
+                    badges: StatusBadges(
+                        id: collection.id, scope: .collection, handOrdered: collection.isHandOrdered,
+                        smart: collection.smart == true))
                 Text(collection.name).font(.system(size: 12, weight: .semibold)).lineLimit(2)
                 Text(collection.summary).font(.system(size: 11)).foregroundStyle(Theme.secondary)
             }

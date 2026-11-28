@@ -340,3 +340,42 @@ struct HistoryGestures: ViewModifier {
         return false
     }
 }
+
+/// The sidebar's Playlists, for an adult or once one is shared, and an adult's own Stations.
+struct ListsSidebarSections: View {
+    let playlists: PlaylistsModel?
+    let stations: StationsModel?
+    let adult: Bool
+
+    var body: some View {
+        if let playlists, !playlists.playlists.isEmpty || adult {
+            Section {
+                ForEach(playlists.playlists, id: \.id) { playlist in
+                    HStack(spacing: 5) {
+                        Text(playlist.name)
+                        StatusBadges(
+                            id: playlist.id, scope: .playlist, shared: playlist.isShared, smart: playlist.marksSmart,
+                            inline: true)
+                    }
+                    .tag(SidebarSection.playlist(playlist.id))
+                    .contextMenu { PlaylistActions(playlist: playlist) }
+                }
+            } header: {
+                Text("Playlists")
+            }
+        }
+        if let stations, adult {
+            Section {
+                ForEach(stations.mine) { station in
+                    HStack(spacing: 5) {
+                        Text(station.name)
+                        StatusBadges(id: nil, smart: station.smart == true, inline: true)
+                    }
+                    .tag(SidebarSection.station(station.id))
+                }
+            } header: {
+                Text("Stations")
+            }
+        }
+    }
+}

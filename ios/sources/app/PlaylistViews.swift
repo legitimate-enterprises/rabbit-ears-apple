@@ -35,19 +35,20 @@ struct PlaylistsList: View {
                         if playlist.imageUrl != nil || playlist.artItemId != nil {
                             ArtSquare(
                                 id: playlist.artItemId ?? playlist.id, radius: 6, url: playlist.imageUrl,
-                                placeholder: .playlist,
-                                badges: StatusBadges(id: playlist.id, scope: .playlist, shared: playlist.isShared)
+                                placeholder: .playlist, badged: false
                             )
                             .frame(width: 48)
                         } else {
                             Image(systemName: kind == .music ? "music.note.list" : "list.and.film")
                                 .frame(width: 48, height: 48).background(Theme.raised, in: .rect(cornerRadius: 6))
-                                .overlay(alignment: .bottomTrailing) {
-                                    StatusBadges(id: playlist.id, scope: .playlist, shared: playlist.isShared)
-                                }
                         }
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(playlist.name).font(.system(size: 15, weight: .semibold)).lineLimit(1)
+                            HStack(spacing: 5) {
+                                Text(playlist.name).font(.system(size: 15, weight: .semibold)).lineLimit(1)
+                                StatusBadges(
+                                    id: playlist.id, scope: .playlist, shared: playlist.isShared,
+                                    smart: playlist.marksSmart, inline: true)
+                            }
                             Text(PlaylistText.summary(playlist)).font(.system(size: 12))
                                 .foregroundStyle(Theme.secondary)
                             if let shared = playlist.sharedBy {

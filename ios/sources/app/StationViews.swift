@@ -113,6 +113,7 @@ struct StationsList: View {
         } label: {
             HStack(spacing: 14) {
                 StationArt(station: station).frame(width: station.kind == .music ? 76 : 136)
+                    .overlay(alignment: .bottomTrailing) { StatusBadges(id: nil, smart: station.smart == true) }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(station.name).font(.system(size: 16, weight: .semibold)).lineLimit(1)
                     ForEach(Array(StationText.lines(station.onAir, kind: station.kind).enumerated()), id: \.offset) {
@@ -162,6 +163,7 @@ struct OnNowStrip: View {
                             ProgressBar(value: fraction, height: 4)
                         }
                     }
+                    .overlay(alignment: .bottomTrailing) { StatusBadges(id: nil, smart: station.smart == true) }
                 VStack(alignment: .leading, spacing: 1) {
                     Text(StationText.onNowName(station)).font(.system(size: 13, weight: .semibold)).lineLimit(1)
                     if let now = station.onAir.now {

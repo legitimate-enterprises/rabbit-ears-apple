@@ -88,12 +88,12 @@ struct StationTile: View {
             browser.tune(station, music: music, app: app)
         } label: {
             VStack(alignment: .leading, spacing: 14) {
+                let fraction = onNow ? StationText.onNowFraction(station.onAir) : nil
                 StationArt(station: station)
                     .overlay { if onNow { PlayBadge(size: 72) } }
-                    .overlay(alignment: .bottom) {
-                        if onNow, let fraction = StationText.onNowFraction(station.onAir) {
-                            ProgressBar(value: fraction).padding(14)
-                        }
+                    .overlay(alignment: .bottom) { if let fraction { ProgressBar(value: fraction).padding(14) } }
+                    .overlay(alignment: .bottomTrailing) {
+                        StatusRow(marks: StatusMark.outward(smart: station.smart == true), overBar: fraction != nil)
                     }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(onNow ? StationText.onNowName(station) : station.name).font(

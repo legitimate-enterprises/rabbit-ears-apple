@@ -206,7 +206,8 @@ struct PlaylistTile: View {
                 Art(
                     id: playlist.artItemId ?? playlist.id, aspect: playlist.kind == .music ? 1 : 2 / 3,
                     url: playlist.imageUrl, placeholder: .playlist,
-                    badges: StatusBadges(id: playlist.id, scope: .playlist, shared: playlist.isShared))
+                    badges: StatusBadges(
+                        id: playlist.id, scope: .playlist, shared: playlist.isShared, smart: playlist.marksSmart))
                 Text(playlist.name).font(.system(size: 12, weight: .semibold)).lineLimit(2)
                 Text(PlaylistText.summary(playlist)).font(.system(size: 11)).foregroundStyle(Theme.secondary)
                 if let shared = playlist.sharedBy {

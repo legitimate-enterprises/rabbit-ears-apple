@@ -29,7 +29,11 @@ struct CollectionTile: View {
         } label: {
             VStack(alignment: .leading, spacing: 14) {
                 ArtBlock(id: collection.id, aspect: 2 / 3, collection: true, placeholder: .collection)
-                    .overlay(alignment: .bottomTrailing) { if collection.isHandOrdered { OrderBadge() } }
+                    .overlay(alignment: .bottomTrailing) {
+                        StatusRow(
+                            marks: StatusMark.outward(
+                                smart: collection.smart == true, handOrdered: collection.isHandOrdered))
+                    }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(collection.name).font(.system(size: 28, weight: .semibold)).lineLimit(2)
                     Text(collection.summary).font(.system(size: 26)).foregroundStyle(.secondary).lineLimit(1)
@@ -37,16 +41,6 @@ struct CollectionTile: View {
             }
         }
         .buttonStyle(CardButtonStyle())
-    }
-}
-
-/// The mark on a collection whose movies are in a hand-made order, in its artwork's bottom trailing corner.
-private struct OrderBadge: View {
-    var body: some View {
-        Image(systemName: "arrow.up.arrow.down").font(.system(size: 15, weight: .heavy))
-            .foregroundStyle(Theme.amber).frame(width: 36, height: 36)
-            .background(.black.opacity(0.6), in: .circle).padding(10)
-            .accessibilityLabel("In your order")
     }
 }
 
@@ -65,11 +59,14 @@ struct CollectionView: View {
                 if let collection {
                     HStack(alignment: .top, spacing: 56) {
                         ArtBlock(id: id, aspect: 2 / 3, radius: 16, collection: true, placeholder: .collection)
-                            .overlay(alignment: .bottomTrailing) { if collection.isHandOrdered { OrderBadge() } }
+                            .overlay(alignment: .bottomTrailing) {
+                                StatusRow(marks: StatusMark.outward(handOrdered: collection.isHandOrdered))
+                            }
                             .frame(width: 300)
                         VStack(alignment: .leading, spacing: 0) {
                             Text(collection.name).font(.system(size: 80, weight: .bold)).lineLimit(2)
                                 .minimumScaleFactor(0.6)
+                            if collection.smart == true { SmartBadge().padding(.top, 12) }
                             Text(collection.summary).font(.system(size: 30)).foregroundStyle(Theme.secondary)
                                 .padding(.top, 12)
                             if let overview = collection.overview {

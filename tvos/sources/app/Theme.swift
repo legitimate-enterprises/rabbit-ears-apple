@@ -131,6 +131,38 @@ struct Tag: View {
     }
 }
 
+/// The status marks that apply, in one row on an artwork's bottom edge stacking from its trailing
+/// corner in `StatusMark.outward`'s order. Apple TV keeps no downloads.
+struct StatusRow: View {
+    let marks: [StatusMark]
+    /// Lifts the row clear of a progress bar inset along the artwork's bottom.
+    var overBar = false
+
+    var body: some View {
+        if !marks.isEmpty {
+            // A row's last view sits at its trailing end, in either layout direction.
+            HStack(spacing: 10) {
+                ForEach(marks.reversed(), id: \.self) {
+                    Image(systemName: $0.symbol).font(.system(size: 15, weight: .heavy))
+                        .foregroundStyle(Theme.amber).frame(width: 36, height: 36)
+                        .background(.black.opacity(0.6), in: .circle)
+                }
+            }
+            .padding(10).padding(.bottom, overBar ? 14 : 0)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(marks.map(\.label).joined(separator: ", "))
+        }
+    }
+}
+
+/// By a smart list's name on its page: rules choose what it holds.
+struct SmartBadge: View {
+    var body: some View {
+        Label("Smart", systemImage: "sparkles").font(.system(size: 26, weight: .semibold))
+            .foregroundStyle(Theme.secondary)
+    }
+}
+
 struct NewBadge: View {
     let count: Int
 

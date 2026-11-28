@@ -34,7 +34,9 @@ struct PlaylistTile: View {
                     id: playlist.artItemId ?? playlist.id, aspect: playlist.kind == .music ? 1 : 2 / 3,
                     url: playlist.imageUrl, placeholder: .playlist
                 )
-                .overlay(alignment: .bottomTrailing) { if playlist.isShared { SharedBadge() } }
+                .overlay(alignment: .bottomTrailing) {
+                    StatusRow(marks: StatusMark.outward(shared: playlist.isShared, smart: playlist.marksSmart))
+                }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(playlist.name).font(.system(size: 28, weight: .semibold)).lineLimit(2)
                     Text(PlaylistText.summary(playlist)).font(.system(size: 26)).foregroundStyle(.secondary)
@@ -93,10 +95,11 @@ struct PlaylistView: View {
                 id: playlist.artItemId ?? playlist.id, aspect: playlist.kind == .music ? 1 : 2 / 3, radius: 16,
                 url: playlist.imageUrl, placeholder: .playlist
             )
-            .overlay(alignment: .bottomTrailing) { if playlist.isShared { SharedBadge() } }
+            .overlay(alignment: .bottomTrailing) { StatusRow(marks: StatusMark.outward(shared: playlist.isShared)) }
             .frame(width: 440)
             Text(playlist.name).font(.system(size: 72, weight: .bold)).lineLimit(2).minimumScaleFactor(0.6)
                 .padding(.top, 28)
+            if playlist.smart == true { SmartBadge().padding(.top, 12) }
             Text(PlaylistText.summary(playlist)).font(.system(size: 30)).foregroundStyle(Theme.secondary)
                 .padding(.top, 8)
             if let shared = playlist.sharedBy {
@@ -174,15 +177,5 @@ extension Browser {
         playing = PlayRequest(
             id: playing?.id ?? UUID(), item: queue.current, editionId: queue.editionId,
             positionMs: playing.map { _ in 0 }, queue: queue)
-    }
-}
-
-/// The mark on a shared playlist's artwork, alone in its bottom trailing corner.
-private struct SharedBadge: View {
-    var body: some View {
-        Image(systemName: "person.2.fill").font(.system(size: 15, weight: .heavy))
-            .foregroundStyle(Theme.amber).frame(width: 36, height: 36)
-            .background(.black.opacity(0.6), in: .circle).padding(10)
-            .accessibilityLabel("Shared")
     }
 }
