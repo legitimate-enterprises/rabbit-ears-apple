@@ -29,8 +29,6 @@ struct PlaylistShareSheet: View {
                     }
                 } header: {
                     Text("Households")
-                } footer: {
-                    Text("Everyone in the household can see it.")
                 }
                 Section("Profiles") {
                     if model.profiles.isEmpty {

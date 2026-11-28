@@ -170,9 +170,6 @@ struct PlayerSurface: View {
                     if scrubbing != nil {
                         Text("Swipe to scrub, click to play from here").foregroundStyle(Theme.secondary)
                         Spacer()
-                    } else if together != nil {
-                        Text("Back leaves Watch together").font(.system(size: 28)).foregroundStyle(Theme.secondary)
-                        Spacer()
                     }
                     Text("-" + Format.clock(seconds: total - position)).monospacedDigit()
                 }

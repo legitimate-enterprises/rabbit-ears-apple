@@ -119,10 +119,7 @@ struct PausedNotice: View {
         HStack(spacing: 24) {
             Text(name.prefix(1).uppercased()).font(.system(size: 44, weight: .bold)).foregroundStyle(.white)
                 .frame(width: 84, height: 84).background(Theme.placeholder(name.count), in: .circle)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(text).font(.system(size: 42, weight: .bold))
-                Text("Playing again resumes for both of you").font(.system(size: 30)).foregroundStyle(Theme.synopsis)
-            }
+            Text(text).font(.system(size: 42, weight: .bold))
         }
         .padding(24)
         .background(Theme.card.opacity(0.96), in: .rect(cornerRadius: 28))

@@ -25,7 +25,6 @@ struct PlaylistShareSheet: View {
                         }
                     )
                 }
-                Text("Everyone in the household can see it.").font(.system(size: 12)).foregroundStyle(Theme.secondary)
             }
             VStack(alignment: .leading, spacing: 8) {
                 Text("Profiles").font(.system(size: 13, weight: .bold))
