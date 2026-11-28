@@ -251,9 +251,12 @@ public final class PlayerModel {
         await endpoint.confirmHome(using: client, on: capabilities.facts().path, force: endpoint.atHome)
         let event = Components.Schemas.PlaybackEvent(
             kind: .clientFailure, positionMs: output.positionMs, reason: reason.prefix(scalars: 500))
-        await update { client in
+        let movedOn = await update { client in
             try await client.reportPlaybackEvent(path: .init(sessionId: session), body: .json(event)).ok.body.json
         }
+        guard !movedOn else { return }
+        ErrorReporter.report(
+            "Session \(session): no entry played after: \(reason)", context: "player.fallback", detail: error)
     }
 
     public func stalled() async {

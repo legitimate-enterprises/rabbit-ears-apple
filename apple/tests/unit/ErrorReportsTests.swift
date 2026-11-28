@@ -361,3 +361,39 @@ final class ErrorReportsTests: ActionQueueCase {
         XCTAssertEqual(value, 2)
     }
 }
+
+/// What a video player that gives up on a title tells the server's Logs.
+extension ErrorReportsTests {
+    func testAPlayerLeftWithNoEntryIsReportedAndAFallbackIsNot() async throws {
+        let replica = try replica()
+        _ = reporting(queue(replica), replica)
+
+        await Self.failTwice(on: transport)
+
+        try await until { try await !entries(replica).isEmpty }
+        await settle()
+        let reported = try await entries(replica)
+        XCTAssertEqual(reported.count, 1, "a fallback that plays is no error")
+        XCTAssertEqual(reported.first?["context"] as? String, "player.fallback")
+        XCTAssertEqual(reported.first?["message"] as? String, "Session \(UID.n(7)): no entry played after: Second")
+        XCTAssertEqual(reported.first?["detail"] as? String, "This title can't play on this Mac.")
+    }
+
+    /// A player whose first failure falls back and whose second finds no entry left.
+    @MainActor
+    private static func failTwice(on transport: RoutingTransport) async {
+        let events = "POST /playback/sessions/\(UID.n(7))/events"
+        transport.routes["POST /playback/sessions"] = (.created, Fixtures.stream(verdict: "remux"))
+        transport.routes[events] = (.ok, Fixtures.update("restart", Fixtures.stream(verdict: "video_transcode")))
+        let server = ServerEndpoint(userInput: "192.168.1.9")!
+        let model = PlayerModel(
+            client: server.client(token: "t", transport: transport), endpoint: server, profileId: 2,
+            item: Fixtures.decode(Fixtures.item(20, "movie", "Dune"), as: Item.self), output: FakeOutput(),
+            capabilities: FakeCapabilities())
+        await model.start()
+        await model.playerFailed("First")
+        transport.routes[events] = (.conflict, Fixtures.error("conflict", "no entry left"))
+        await model.playerFailed("Second")
+        await model.stop()
+    }
+}
