@@ -51,9 +51,6 @@ public final class SyncSession {
         let reporter = ErrorReporter(queue: queue, replica: replica, acting: acting)
         reporter.open()
         if let unopened { reporter.report("The replica failed to open.", context: "launch.replica", detail: unopened) }
-        if outdated {
-            reporter.report("The replica lacked what this build reads and was replaced.", context: "launch.preflight")
-        }
         self.reporter = reporter
         engine = SyncEngine(
             replica: replica, endpoint: endpoint, token: token, transport: transport,

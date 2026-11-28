@@ -77,16 +77,14 @@ final class LaunchPreflightTests: XCTestCase {
         XCTAssertEqual(try app.fixture.queuedActions().prefix(1), ["a"], "what is queued outlives the replica")
     }
 
-    func testAReplicaReplacedAsOutdatedIsReportedOnceThereIsOne() async throws {
+    func testAReplicaReplacedAsOutdatedIsNotReported() async throws {
         try await kept(Self.withoutProfileArt)
         unsendable()
 
         await app.model.restore()
+        await app.model.sync?.reporter.send()
 
-        try await app.until { try app.fixture.queuedOperations().contains("reportClientErrors") }
-        XCTAssertEqual(try app.fixture.queuedOperations(), ["putWatchState", "reportClientErrors"])
-        let text = try reported()
-        XCTAssertTrue(text.contains(#""launch.preflight""#), text)
+        XCTAssertEqual(try app.fixture.queuedOperations(), ["putWatchState"], "the planned repair is no error")
     }
 
     func testAReplicaThatFailsToOpenIsReported() async throws {
