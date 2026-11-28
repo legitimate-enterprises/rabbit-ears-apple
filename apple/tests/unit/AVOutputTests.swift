@@ -126,6 +126,45 @@ final class AVPlayerOutputTests: XCTestCase {
         }
         await model.stop()
     }
+
+    /// As the server fails an entry whose keyframes it lacks: the master
+    /// playlist comes, the variant answers 503, and the failure report
+    /// answers restart on the entry the session moved to.
+    func testTheEntryTheServerMovesToPlays() async throws {
+        let variants =
+            "#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-INDEPENDENT-SEGMENTS\n"
+            + "#EXT-X-STREAM-INF:BANDWIDTH=8192000,RESOLUTION=1920x1080,CODECS=\"avc1.640028,mp4a.40.2\"\n"
+            + "0/index.m3u8\n"
+        let unavailable = "stream unavailable\n"
+        let streams = try FiveByteServer(answers: [
+            "/api/v2/streams/k1/0/master.m3u8":
+                "HTTP/1.1 200 OK\r\nContent-Type: application/vnd.apple.mpegurl\r\n"
+                + "Content-Length: \(variants.utf8.count)\r\nConnection: close\r\n\r\n\(variants)",
+            "/api/v2/streams/k1/0/0/index.m3u8":
+                "HTTP/1.1 503 Service Unavailable\r\nContent-Type: text/plain; charset=utf-8\r\n"
+                + "Content-Length: \(unavailable.utf8.count)\r\nConnection: close\r\n\r\n\(unavailable)",
+        ])
+        let server = ServerEndpoint(baseURL: try await streams.start().deletingLastPathComponent())
+        addTeardownBlock { streams.stop() }
+        let fallback = try AVAudioOutputTests.audioFile(seconds: 5)
+        let transport = RoutingTransport()
+        transport.routes["POST /playback/sessions"] = (
+            .created, Fixtures.stream(url: "/api/v2/streams/k1/0/master.m3u8", verdict: "audio_transcode")
+        )
+        transport.routes["POST /playback/sessions/\(UID.n(7))/events"] = (
+            .ok, Fixtures.update("restart", Fixtures.stream(url: fallback.absoluteString, verdict: "video_transcode"))
+        )
+        let output = AVPlayerOutput()
+        let model = PlayerModel(
+            client: server.client(token: "t", transport: transport), endpoint: server, profileId: 2,
+            item: Fixtures.decode(Fixtures.item(20, "movie", "Dune"), as: Item.self), output: output,
+            capabilities: FakeCapabilities())
+        await model.start()
+        try await until { model.stream?.entry.verdict == .videoTranscode }
+        try await until { output.player.timeControlStatus == .playing }
+        XCTAssertEqual((output.player.currentItem?.asset as? AVURLAsset)?.url, fallback)
+        await model.stop()
+    }
 }
 
 @MainActor

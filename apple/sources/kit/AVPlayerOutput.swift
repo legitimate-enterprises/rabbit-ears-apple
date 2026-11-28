@@ -118,7 +118,9 @@ public final class AVPlayerOutput: VideoOutput {
         return seconds.isFinite ? Int64(max(0, seconds) * 1000) : 0
     }
 
-    public var isPaused: Bool { player.timeControlStatus == .paused }
+    /// AVPlayer stops on an item that failed, which is no pause of the
+    /// viewer's, so the stream that replaces it plays.
+    public var isPaused: Bool { player.timeControlStatus == .paused && player.currentItem?.status != .failed }
     public var isBuffering: Bool { player.timeControlStatus == .waitingToPlayAtSpecifiedRate }
 
     public func telemetry() async -> Components.Schemas.ThroughputTelemetry {

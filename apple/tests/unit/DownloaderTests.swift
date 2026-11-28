@@ -8,6 +8,7 @@ import XCTest
 /// bytes, holding the first `holding` until released, as the server holds
 /// a file until its conversion is ready, or cutting the first `cutting`
 /// short with a 524, as a proxy in front does with a hold past its limit.
+/// A path in `answers` gets its whole reply instead, unheld and uncut.
 final class FiveByteServer: @unchecked Sendable {
     private let listener: NWListener
     private let queue = DispatchQueue(label: "five-byte-server")
@@ -16,13 +17,16 @@ final class FiveByteServer: @unchecked Sendable {
     /// Requests received, held ones included.
     var requests: Int { queue.sync { count } }
 
-    init(holding: Int = 0, cutting: Int = 0) throws {
+    init(holding: Int = 0, cutting: Int = 0, answers: [String: String] = [:]) throws {
         listener = try NWListener(using: .tcp, on: .any)
         listener.newConnectionHandler = { [unowned self] connection in
             connection.start(queue: queue)
-            connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { [unowned self] _, _, _, _ in
+            connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { [unowned self] data, _, _, _ in
                 count += 1
-                if count <= cutting {
+                let path = data.flatMap { String(bytes: $0, encoding: .utf8) }?.split(separator: " ").dropFirst().first
+                if let path, let reply = answers[String(path)] {
+                    Self.answer(connection, reply)
+                } else if count <= cutting {
                     Self.answer(
                         connection, "HTTP/1.1 524 A timeout occurred\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
                 } else if count <= holding {
