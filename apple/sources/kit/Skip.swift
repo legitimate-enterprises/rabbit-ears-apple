@@ -47,8 +47,8 @@ public struct SkipGlyph: View {
         Image(systemName: symbol.name).font(.system(size: size))
             .overlay {
                 if let drawn = symbol.drawn {
-                    // Sized and placed as the numbered symbols set theirs, inside the arrow's circle.
-                    Text(drawn).font(.system(size: size * 0.34, weight: .semibold)).offset(y: size * 0.04)
+                    // Sized and placed to match the numbered symbols' digits inside the arrow's circle.
+                    Text(drawn).font(.system(size: size * 0.45, weight: .semibold)).offset(y: size * 0.08)
                 }
             }
     }
