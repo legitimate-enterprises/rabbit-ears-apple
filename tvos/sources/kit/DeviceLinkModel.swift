@@ -58,11 +58,14 @@ public final class DeviceLinkModel {
         }
     }
 
-    /// `rabbit.example.com:8477/link`: what to type where the QR code cannot be scanned.
+    /// `media.example.com/link`, at the public address the server names
+    /// when it has one, as the QR code is: what to type where the code
+    /// cannot be scanned. A port shows unless it is the scheme's own.
     public var address: String {
-        let url = server.baseURL
+        let url = app.publicAddress(of: server) ?? server.baseURL
         let host = url.host(percentEncoded: false) ?? ""
-        return (url.port.map { "\(host):\($0)" } ?? host) + "/link"
+        let port = url.port.flatMap { $0 == (url.scheme == "https" ? 443 : 80) ? nil : $0 }
+        return (port.map { "\(host):\($0)" } ?? host) + "/link"
     }
 
     /// The server's QR image of the link; the poll token rides in the query.

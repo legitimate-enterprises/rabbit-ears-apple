@@ -113,4 +113,20 @@ final class DeviceLinkModelTests: XCTestCase {
         XCTAssertEqual(link.countdown(at: expires.addingTimeInterval(-581)), "9:41")
         XCTAssertNil(link.countdown(at: expires))
     }
+
+    func testTheAddressToTypeIsThePublicOneWhenTheServerNamesOneAndNeverCarriesADefaultPort() async throws {
+        let transport = RoutingTransport([
+            "GET /health": (
+                .ok,
+                #"{"status":"ok","version":"0.28.0","setupRequired":false,"publicUrl":"https://media.example.com"}"#
+            )
+        ])
+        let (app, _) = model(transport)
+        let found = ServerEndpoint(baseURL: try XCTUnwrap(URL(string: "http://192.168.1.31:8477")))
+        XCTAssertEqual(DeviceLinkModel(app: app, server: found).address, "192.168.1.31:8477/link")
+        await app.learnName(found)
+        XCTAssertEqual(DeviceLinkModel(app: app, server: found).address, "media.example.com/link")
+        let explicit = ServerEndpoint(baseURL: try XCTUnwrap(URL(string: "https://rabbit.example.com:443")))
+        XCTAssertEqual(DeviceLinkModel(app: app, server: explicit).address, "rabbit.example.com/link")
+    }
 }

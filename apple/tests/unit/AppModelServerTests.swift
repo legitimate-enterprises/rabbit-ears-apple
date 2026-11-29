@@ -23,7 +23,7 @@ final class AppModelServerTests: XCTestCase {
     }
 
     /// Every request so far, as `GET https://host/api/v2/health`.
-    private var asked: [String] {
+    var asked: [String] {
         transport.sent.map { "\($0.method.rawValue) \($0.baseURL.absoluteString)\($0.path)" }
     }
 
@@ -34,7 +34,7 @@ final class AppModelServerTests: XCTestCase {
         }
     }
 
-    private func signIn(at server: String) async throws {
+    func signIn(at server: String) async throws {
         try await model.signIn(server: server, email: "a@example.test", password: "secret")
     }
 

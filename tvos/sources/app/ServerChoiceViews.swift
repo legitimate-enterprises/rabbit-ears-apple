@@ -9,6 +9,9 @@ struct ChooseServerView: View {
     @State private var typing = false
     /// Whether the address being checked was picked from the servers found.
     @State private var found = false
+    /// Where each server found is reached, once checked: its public
+    /// address when that answers, so the row shows what picking it signs in at.
+    @State private var reached: [FoundServer: ServerEndpoint] = [:]
     @FocusState private var focus: Focus?
     private enum Focus { case field, retry, change }
 
@@ -25,6 +28,11 @@ struct ChooseServerView: View {
         }
         .onAppear { if address.text.isEmpty { address.text = model.lastServer } }
         .task { discovery.start() }
+        .task(id: discovery.servers) {
+            for server in discovery.servers where reached[server] == nil {
+                reached[server] = (try? await model.check(server.endpoint.display)) ?? server.endpoint
+            }
+        }
         .onDisappear { discovery.stop() }
     }
 
@@ -36,10 +44,12 @@ struct ChooseServerView: View {
                 VStack(alignment: .leading, spacing: 24) {
                     ForEach(discovery.servers, id: \.self) { server in
                         Button {
-                            address.text = server.endpoint.display
+                            address.text = (reached[server] ?? server.endpoint).display
                             check(found: true)
                         } label: {
-                            ServerRow(name: server.name, endpoint: server.endpoint)
+                            ServerRow(
+                                name: server.name, endpoint: reached[server] ?? server.endpoint,
+                                checked: reached[server] != nil)
                         }
                         .buttonStyle(RowButtonStyle())
                     }
@@ -122,6 +132,8 @@ struct ChooseServerView: View {
 struct ServerRow: View {
     let name: String
     let endpoint: ServerEndpoint
+    /// Until the check says how the server is reached, the row claims neither.
+    var checked = true
 
     var body: some View {
         HStack(spacing: 34) {
@@ -131,11 +143,11 @@ struct ServerRow: View {
                 Text(name).font(.system(size: 36, weight: .bold))
                 HStack(spacing: 16) {
                     Text("\(endpoint.display) · on this network").font(.system(size: 28)).foregroundStyle(.secondary)
-                    if !endpoint.encrypted { NotEncryptedTag() }
+                    if checked && !endpoint.encrypted { NotEncryptedTag() }
                 }
             }
             Spacer(minLength: 0)
-            if endpoint.encrypted {
+            if checked && endpoint.encrypted {
                 Image(systemName: "lock.fill").font(.system(size: 30)).foregroundStyle(Theme.green)
                     .accessibilityLabel("Encrypted")
             }

@@ -38,7 +38,9 @@ extension AppModel {
     /// sent it nothing but requests for its Health. https is asked first.
     /// A host on the local network that https found but got no Health from
     /// is then asked over plain http, unless this device last signed in to
-    /// it over https. Throws why https failed.
+    /// it over https; one that answers there and names an https public
+    /// address is reached at that address once its own Health answers over
+    /// https. Throws why https failed.
     public func check(_ address: String) async throws -> ServerEndpoint {
         guard let secure = ServerEndpoint(userInput: address) else { throw AppError.badServer }
         if let answered = checked[secure] { return answered }
@@ -50,12 +52,24 @@ extension AppModel {
             guard secure.isLocalNetwork, error as? AppError != .notFound(secure.display), !signedInSecurely,
                 (try? await health(secure.plain)) != nil
             else { throw error }
-            answered = secure.plain
+            answered = await verifiedPublic(of: secure.plain) ?? secure.plain
         }
         checked[secure] = answered
         // What the field shows afterwards hides the server's own port, and must lead back here.
         if let shown = ServerEndpoint(userInput: answered.display) { checked[shown] = checked[shown] ?? answered }
         return answered
+    }
+
+    /// Where `server` said it is reached from outside its network, whether
+    /// or not that answers from here: the address to show a person.
+    public func publicAddress(of server: ServerEndpoint) -> URL? { publicURLs[server.baseURL] }
+
+    /// The https public address `server` names, once its own Health answers there.
+    private func verifiedPublic(of server: ServerEndpoint) async -> ServerEndpoint? {
+        guard let url = publicURLs[server.baseURL], url.scheme == "https",
+            let candidate = ServerEndpoint(userInput: url.absoluteString), (try? await health(candidate)) != nil
+        else { return nil }
+        return candidate
     }
 
     /// Whether `server` is plain http that this device has yet to be told to use.
@@ -77,7 +91,7 @@ extension AppModel {
     }
 
     /// Asks `server` for its Health, waiting `checkTimeout`, and keeps the
-    /// name it gives. Throws why none came, as `AppError.unchecked`.
+    /// name and public address it gives. Throws why none came, as `AppError.unchecked`.
     private func health(_ server: ServerEndpoint) async throws {
         let client = server.client(token: nil, transport: transport)
         let health: Components.Schemas.Health
@@ -93,6 +107,9 @@ extension AppModel {
             }
         } catch {
             throw AppError.unchecked(error, host: server.display)
+        }
+        publicURLs[server.baseURL] = health.publicUrl.flatMap(URL.init(string:)).flatMap {
+            ["http", "https"].contains($0.scheme) && $0.host() != nil ? $0 : nil
         }
         guard let name = health.serverName, !name.trimmingCharacters(in: .whitespaces).isEmpty else { return }
         serverNames[server.baseURL] = name

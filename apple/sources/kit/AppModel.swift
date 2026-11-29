@@ -60,6 +60,8 @@ public final class AppModel {
     public let downloads: DownloadStore?
     /// Each server's name by address, as it said this launch.
     var serverNames: [URL: String] = [:]
+    /// Each server's publicUrl by address, as it said this launch.
+    var publicURLs: [URL: URL] = [:]
     /// Where each address checked this launch answered, by the https address tried first.
     var checked: [ServerEndpoint: ServerEndpoint] = [:]
     /// How long a check waits on an address before it counts as not answering.
