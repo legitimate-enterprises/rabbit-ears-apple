@@ -150,6 +150,27 @@ final class HouseholdActionsTests: XCTestCase {
         XCTAssertNil(bodies.last?["color"])
     }
 
+    func testSkipAmountsAreSavedHereAtOnceAndEachDirectionKeepsItsOwn() async throws {
+        let sync = try await app.synced()
+        try await app.model.choose(try XCTUnwrap(app.model.profiles.first))
+        app.offline()
+        try await app.model.savePreferences(
+            for: robin, color: nil, hideKidsContent: nil, skipForward: ._30, skipBack: ._20)
+        let kid = try XCTUnwrap(app.model.profiles.first { $0.id == 2 })
+        XCTAssertEqual([kid.skipForward, kid.skipBack], [._30, ._20])
+        XCTAssertEqual(app.model.activeProfile.map { [$0.skipForward, $0.skipBack] }, [._10, ._10])
+        let forward: Int? = try await app.value("SELECT skip_forward_seconds FROM account WHERE id = \(sqlID(2))")
+        let back: Int? = try await app.value("SELECT skip_back_seconds FROM account WHERE id = \(sqlID(2))")
+        XCTAssertEqual([forward, back], [30, 20])
+
+        app.routes.failure = nil
+        _ = await sync.queue.flush()
+        let body = try XCTUnwrap(app.sentBodies().last)
+        XCTAssertEqual(body["skipForwardSeconds"] as? Int, 30)
+        XCTAssertEqual(body["skipBackSeconds"] as? Int, 20)
+        XCTAssertNil(body["autoplay"])
+    }
+
     func testKidsContentIsTheItemsOwnRowNullWhenCleared() async throws {
         let queue = try await app.synced().queue
         app.offline()

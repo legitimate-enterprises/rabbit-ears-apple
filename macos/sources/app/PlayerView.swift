@@ -146,7 +146,7 @@ struct PlayerSurface: View {
 
     private var center: some View {
         HStack(spacing: 40) {
-            PlayerButton(icon: "gobackward.10", label: "Back 10 seconds", size: 28) { skip(-10) }
+            SkipButton(app.skipBack, forward: false, size: 28) { skip(-app.skipBack.seconds) }
             Button(action: togglePlay) {
                 Image(systemName: output.player.timeControlStatus == .paused ? "play.fill" : "pause.fill")
                     .font(.system(size: 30)).frame(width: 72, height: 72)
@@ -154,7 +154,7 @@ struct PlayerSurface: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(output.player.timeControlStatus == .paused ? "Play" : "Pause")
-            PlayerButton(icon: "goforward.10", label: "Forward 10 seconds", size: 28) { skip(10) }
+            SkipButton(app.skipForward, forward: true, size: 28) { skip(app.skipForward.seconds) }
         }
     }
 
@@ -310,8 +310,8 @@ struct PlayerSurface: View {
         case .space: togglePlay()
         case .leftArrow where press.modifiers.contains(.shift): moveChapter(forward: false)
         case .rightArrow where press.modifiers.contains(.shift): moveChapter(forward: true)
-        case .leftArrow: skip(-10)
-        case .rightArrow: skip(10)
+        case .leftArrow: skip(-app.skipBack.seconds)
+        case .rightArrow: skip(app.skipForward.seconds)
         case .upArrow: volume = min(1, volume + 0.1)
         case .downArrow: volume = max(0, volume - 0.1)
         case .escape: escape()

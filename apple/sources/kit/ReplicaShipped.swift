@@ -5,7 +5,7 @@ extension Replica {
     /// Each table and view of sync schema 1 as the server ships it, a line
     /// each: its name, then its columns.
     static let shippedSchema = """
-        account id kind email name is_admin household_id birthday filter_mode movie_ceiling tv_ceiling revoked_at created_at modified_at created_by modified_by hide_kids_content color no_autoplay has_pin pending
+        account id kind email name is_admin household_id birthday filter_mode movie_ceiling tv_ceiling revoked_at created_at modified_at created_by modified_by hide_kids_content color no_autoplay skip_forward_seconds skip_back_seconds has_pin pending
         account_allow account_id item_id
         account_card id name kind color household_id revoked_at pending
         adult_link a_id b_id tv created_at

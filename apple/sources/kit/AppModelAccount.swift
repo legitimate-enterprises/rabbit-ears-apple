@@ -21,23 +21,25 @@ extension AppModel {
     }
 
     /// Saves a profile's color, as the server's uppercase hex, its
-    /// Autoplay, and an adult's Hide kids' content; nil keeps what it has.
+    /// Autoplay and skip amounts, and an adult's Hide kids' content; nil
+    /// keeps what it has.
     /// Saved here at once, offline too; one the server refuses is told and undone by catch-up.
     public func savePreferences(
-        for profile: Account, color: String?, hideKidsContent: Bool?, autoplay: Bool? = nil
+        for profile: Account, color: String?, hideKidsContent: Bool?, autoplay: Bool? = nil,
+        skipForward: SkipSeconds? = nil, skipBack: SkipSeconds? = nil
     ) async throws {
         guard let sync, let acting = serverActiveProfile?.id else { throw AppError.signedOut }
         do {
             try await sync.queue.setProfilePreferences(
                 profile.id, color: color?.uppercased(), hideKidsContent: hideKidsContent, autoplay: autoplay,
-                as: acting)
+                skipForward: skipForward, skipBack: skipBack, as: acting)
         } catch {
             throw AppError.from(error, unauthorized: .signedOut)
         }
         await reload()
     }
 
-    /// `me` with each profile's color, Autoplay and Hide kids' content as
+    /// `me` with each profile's color, Autoplay, skip amounts and Hide kids' content as
     /// the replica holds them, which includes this device's unsent changes;
     /// the rest of a profile is the server's, as pinLocked has no column there.
     func replicaSettings(_ me: Components.Schemas.Me) async -> Components.Schemas.Me {
@@ -45,12 +47,17 @@ extension AppModel {
         guard
             let rows = try? await sync?.replica.read({ db in
                 try SQLRequest<Row>(
-                    literal: "SELECT id, color, hide_kids_content, no_autoplay FROM account WHERE id IN \(ids)"
+                    literal: """
+                        SELECT id, color, hide_kids_content, no_autoplay, skip_forward_seconds, skip_back_seconds
+                        FROM account WHERE id IN \(ids)
+                        """
                 ).fetchAll(db).map {
                     (
                         id: $0["id"] as UID, color: $0["color"] as String?,
                         hide: $0["hide_kids_content"] as Bool? ?? false,
-                        stopped: $0["no_autoplay"] as Bool? ?? false
+                        stopped: $0["no_autoplay"] as Bool? ?? false,
+                        forward: ($0["skip_forward_seconds"] as Int?).flatMap(SkipSeconds.init),
+                        back: ($0["skip_back_seconds"] as Int?).flatMap(SkipSeconds.init)
                     )
                 }
             })
@@ -62,6 +69,8 @@ extension AppModel {
             profile.color =
                 row.color.flatMap { $0.isEmpty ? nil : $0 } ?? ProfilePalette.color(for: profile.id)
             profile.autoplay = !row.stopped
+            profile.skipForwardSeconds = row.forward ?? profile.skipForwardSeconds
+            profile.skipBackSeconds = row.back ?? profile.skipBackSeconds
             if profile.kind == .adult { profile.hideKidsContent = row.hide }
         }
         var settled = me

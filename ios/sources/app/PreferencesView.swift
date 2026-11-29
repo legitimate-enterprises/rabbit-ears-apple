@@ -51,6 +51,12 @@ struct PreferencesView: View {
                         }
                         .tint(Theme.amber)
                         .padding(12).background(Theme.raised, in: .rect(cornerRadius: 8))
+                        VStack(spacing: 12) {
+                            skipPicker("Skip forward", profile.skipForward) { save(profile, skipForward: $0) }
+                            Divider()
+                            skipPicker("Skip back", profile.skipBack) { save(profile, skipBack: $0) }
+                        }
+                        .padding(12).background(Theme.raised, in: .rect(cornerRadius: 8))
                         @Bindable var model = model
                         VStack(spacing: 12) {
                             Toggle(isOn: $model.profileMemory.remember) {
@@ -176,13 +182,29 @@ struct PreferencesView: View {
         .foregroundStyle(role == .destructive ? Theme.error : Theme.primary)
     }
 
+    private func skipPicker(
+        _ title: String, _ amount: SkipSeconds, set: @escaping (SkipSeconds) -> Void
+    ) -> some View {
+        HStack {
+            Text(title).font(.system(size: 15, weight: .semibold))
+            Spacer()
+            Picker(title, selection: Binding(get: { amount }, set: set)) {
+                ForEach(SkipSeconds.allCases, id: \.self) { Text($0.label).tag($0) }
+            }
+            .labelsHidden()
+            .tint(Theme.amber)
+        }
+    }
+
     private func save(
-        _ profile: Account, color: String? = nil, hideKidsContent: Bool? = nil, autoplay: Bool? = nil
+        _ profile: Account, color: String? = nil, hideKidsContent: Bool? = nil, autoplay: Bool? = nil,
+        skipForward: SkipSeconds? = nil, skipBack: SkipSeconds? = nil
     ) {
         Task {
             do {
                 try await model.savePreferences(
-                    for: profile, color: color, hideKidsContent: hideKidsContent, autoplay: autoplay)
+                    for: profile, color: color, hideKidsContent: hideKidsContent, autoplay: autoplay,
+                    skipForward: skipForward, skipBack: skipBack)
                 error = nil
             } catch {
                 self.error = error.localizedDescription

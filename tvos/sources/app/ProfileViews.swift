@@ -70,7 +70,15 @@ struct PreferencesView: View {
                     setting(
                         "Hide kids\u{2019} content",
                         "Movies, shows and YouTube channels for kids stay out of your browsing.",
-                        Binding(get: { profile.hideKidsContent == true }, set: { hide(profile, $0) }))
+                        Binding(get: { profile.hideKidsContent == true }, set: { save(profile, hideKidsContent: $0) }))
+                }
+                if let profile = model.activeProfile {
+                    amount(
+                        "Skip forward", "How far a click right on the remote jumps.", profile.skipForward
+                    ) { save(profile, skipForward: $0) }
+                    amount("Skip back", "How far a click left on the remote jumps.", profile.skipBack) {
+                        save(profile, skipBack: $0)
+                    }
                 }
                 if let error { Text(error).font(.system(size: 28)).foregroundStyle(Theme.amber) }
                 setting(
@@ -88,14 +96,41 @@ struct PreferencesView: View {
         }
     }
 
-    private func hide(_ profile: Account, _ hiding: Bool) {
+    private func save(
+        _ profile: Account, hideKidsContent: Bool? = nil, skipForward: SkipSeconds? = nil,
+        skipBack: SkipSeconds? = nil
+    ) {
         Task {
             do {
-                try await model.savePreferences(for: profile, color: nil, hideKidsContent: hiding)
+                try await model.savePreferences(
+                    for: profile, color: nil, hideKidsContent: hideKidsContent, skipForward: skipForward,
+                    skipBack: skipBack)
                 error = nil
             } catch {
                 self.error = error.localizedDescription
             }
+        }
+    }
+
+    /// Each press moves to the next amount, after the last back to the first.
+    private func amount(
+        _ title: String, _ detail: String, _ amount: SkipSeconds, set: @escaping (SkipSeconds) -> Void
+    ) -> some View {
+        let all = SkipSeconds.allCases
+        return VStack(alignment: .leading, spacing: 14) {
+            Button {
+                set(all[((all.firstIndex(of: amount) ?? 0) + 1) % all.count])
+            } label: {
+                HStack {
+                    Text(title)
+                    Spacer()
+                    Text(amount.label).foregroundStyle(Theme.secondary)
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(TVButtonStyle())
+            .accessibilityValue(amount.label)
+            Text(detail).font(.system(size: 26)).foregroundStyle(Theme.secondary)
         }
     }
 

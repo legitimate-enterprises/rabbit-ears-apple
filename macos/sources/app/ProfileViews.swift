@@ -142,6 +142,8 @@ struct PreferencesSheet: View {
             }
         }
         .toggleStyle(.switch)
+        skipPicker("Skip forward", profile.skipForward) { save(profile, skipForward: $0) }
+        skipPicker("Skip back", profile.skipBack) { save(profile, skipBack: $0) }
         Toggle(isOn: $model.profileMemory.remember) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Remember profile").font(.system(size: 13, weight: .semibold))
@@ -164,17 +166,30 @@ struct PreferencesSheet: View {
         if let error { Text(error).font(.system(size: 12)).foregroundStyle(Theme.red) }
     }
 
+    private func skipPicker(
+        _ title: String, _ amount: SkipSeconds, set: @escaping (SkipSeconds) -> Void
+    ) -> some View {
+        Picker(selection: Binding(get: { amount }, set: set)) {
+            ForEach(SkipSeconds.allCases, id: \.self) { Text($0.label).tag($0) }
+        } label: {
+            Text(title).font(.system(size: 13, weight: .semibold))
+        }
+        .fixedSize()
+    }
+
     private func heading(_ title: String) -> some View {
         Text(title).font(.system(size: 13)).foregroundStyle(Theme.secondary)
     }
 
     private func save(
-        _ profile: Account, color: String? = nil, hideKidsContent: Bool? = nil, autoplay: Bool? = nil
+        _ profile: Account, color: String? = nil, hideKidsContent: Bool? = nil, autoplay: Bool? = nil,
+        skipForward: SkipSeconds? = nil, skipBack: SkipSeconds? = nil
     ) {
         Task {
             do {
                 try await model.savePreferences(
-                    for: profile, color: color, hideKidsContent: hideKidsContent, autoplay: autoplay)
+                    for: profile, color: color, hideKidsContent: hideKidsContent, autoplay: autoplay,
+                    skipForward: skipForward, skipBack: skipBack)
                 error = nil
             } catch {
                 self.error = error.localizedDescription

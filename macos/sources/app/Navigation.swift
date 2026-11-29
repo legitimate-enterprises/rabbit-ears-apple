@@ -228,7 +228,7 @@ struct ShortcutsSheet: View {
         (
             "Player",
             [
-                ("Space", "Play or pause"), ("← →", "Back or ahead 10 seconds"), ("↑ ↓", "Volume"),
+                ("Space", "Play or pause"), ("← →", "Skip back or forward"), ("↑ ↓", "Volume"),
                 ("F", "Full screen"), ("M", "Mute"), ("C", "Next subtitles"), ("Esc", "Close the player"),
             ]
         ),

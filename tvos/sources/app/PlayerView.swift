@@ -81,7 +81,10 @@ struct PlayerSurface: View {
         .defaultFocus($focus, .surface)
         .onPlayPauseCommand(perform: togglePlay)
         .onExitCommand(perform: back)
-        .onAppear { output.onEnd = ended }
+        .onAppear {
+            output.onEnd = ended
+            remote = RemoteScrub(back: app.skipBack.seconds, forward: app.skipForward.seconds)
+        }
         .modifier(PlayerLive(request: request, model: model, browser: browser, leave: leave, finish: finish))
         .task(id: lastActivity) {
             guard await ControlsFade.idle(output.player, for: ControlsFade.remoteDelay), popup == nil, scrubbing == nil,

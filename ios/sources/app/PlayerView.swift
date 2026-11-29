@@ -167,7 +167,7 @@ struct PlayerSurface: View {
 
     private var center: some View {
         HStack(spacing: 40) {
-            PlayerButton(icon: "gobackward.10", label: "Back 10 seconds", size: 34) { skip(-10) }
+            SkipButton(app.skipBack, forward: false, size: 34) { skip(-app.skipBack.seconds) }
             Button(action: togglePlay) {
                 Image(systemName: output.player.timeControlStatus == .paused ? "play.fill" : "pause.fill")
                     .font(.system(size: 32)).frame(width: 72, height: 72)
@@ -175,7 +175,7 @@ struct PlayerSurface: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(output.player.timeControlStatus == .paused ? "Play" : "Pause")
-            PlayerButton(icon: "goforward.10", label: "Forward 10 seconds", size: 34) { skip(10) }
+            SkipButton(app.skipForward, forward: true, size: 34) { skip(app.skipForward.seconds) }
         }
     }
 

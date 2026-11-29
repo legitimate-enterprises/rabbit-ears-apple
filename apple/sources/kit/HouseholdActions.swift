@@ -29,7 +29,8 @@ extension ActionQueue {
 
     /// Nil leaves a setting as it is. `account_card` mirrors the color.
     func setProfilePreferences(
-        _ id: UID, color: String?, hideKidsContent: Bool?, autoplay: Bool?, as profileId: UID
+        _ id: UID, color: String?, hideKidsContent: Bool?, autoplay: Bool?, skipForward: SkipSeconds? = nil,
+        skipBack: SkipSeconds? = nil, as profileId: UID
     ) async throws {
         var touched = [try Components.Schemas.SyncTouched.row("account", id)]
         if color != nil { touched.append(try .row("account_card", id)) }
@@ -38,15 +39,23 @@ extension ActionQueue {
             call: { client, _ in
                 _ = try await client.setProfilePreferences(
                     path: .init(profileId: id),
-                    body: .json(.init(color: color, hideKidsContent: hideKidsContent, autoplay: autoplay)))
+                    body: .json(
+                        .init(
+                            color: color, hideKidsContent: hideKidsContent, autoplay: autoplay,
+                            skipForwardSeconds: skipForward, skipBackSeconds: skipBack)))
             },
             apply: { db, _ in
                 try db.execute(
                     sql: """
                         UPDATE account SET color = COALESCE(?, color),
-                            hide_kids_content = COALESCE(?, hide_kids_content), no_autoplay = COALESCE(?, no_autoplay)
+                            hide_kids_content = COALESCE(?, hide_kids_content), no_autoplay = COALESCE(?, no_autoplay),
+                            skip_forward_seconds = COALESCE(?, skip_forward_seconds),
+                            skip_back_seconds = COALESCE(?, skip_back_seconds)
                         WHERE id = ?
-                        """, arguments: [color, hideKidsContent, autoplay.map { !$0 }, id])
+                        """,
+                    arguments: [
+                        color, hideKidsContent, autoplay.map { !$0 }, skipForward?.rawValue, skipBack?.rawValue, id,
+                    ])
                 guard let color else { return }
                 try db.execute(sql: "UPDATE account_card SET color = ? WHERE id = ?", arguments: [color, id])
             })
