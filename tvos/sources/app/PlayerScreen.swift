@@ -1,0 +1,34 @@
+import AVFoundation
+import RabbitEarsAPI
+import RabbitEarsKit
+import SwiftUI
+
+/// The model and its AVPlayer are built once per request, not on every
+/// re-render of the browsing views behind it.
+struct PlayerScreen: View {
+    let request: PlayRequest
+    let client: Client
+    let endpoint: ServerEndpoint
+    let profileId: UID
+    let capabilities: SystemCapabilities
+    let close: () -> Void
+    @State private var model: PlayerModel?
+    @State private var output: AVPlayerOutput?
+
+    var body: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+            if let model, let output { PlayerSurface(request: request, close: close, model: model, output: output) }
+        }
+        .task {
+            let output = AVPlayerOutput()
+            let model = PlayerModel(
+                client: client, endpoint: endpoint, profileId: profileId, item: request.item, output: output,
+                capabilities: capabilities, device: "Apple TV", playlistId: request.queue?.playlistId)
+            self.output = output
+            self.model = model
+            await model.start(request)
+        }
+        .onDisappear { request.together?.detach() }
+    }
+}
