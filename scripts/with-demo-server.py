@@ -59,6 +59,11 @@ def artwork(path, width, height, dark, light, variant):
 def media(folder):
     """Embed metadata and a cover so the normal local scan supplies the catalog."""
     library = folder / "movies"
+    # Three chapters, the second untitled, which the UI tests' chapter steps and list read back.
+    chapters = folder / "chapters.txt"
+    chapters.write_text(";FFMETADATA1\n" + "".join(
+        f"[CHAPTER]\nTIMEBASE=1/1000\nSTART={start}\nEND={start + 30000}\ntitle={name}\n"
+        for start, name in ((0, "Northern Lights"), (30000, ""), (60000, "The Way Home"))))
     for index, (title, year, overview, dark, light) in enumerate(MOVIES):
         dest = library / f"{title} ({year})"
         dest.mkdir(parents=True)
@@ -69,8 +74,8 @@ def media(folder):
         run("ffmpeg", "-v", "error", "-y", "-i", str(poster), "-frames:v", "1", str(cover))
         # A real H.264/AAC stream, kept within software decoder limits.
         run("ffmpeg", "-v", "error", "-y", "-loop", "1", "-framerate", "24", "-i", str(backdrop),
-            "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-i", str(cover),
-            "-map", "0:v", "-map", "1:a", "-map", "2:v", "-t", "90",
+            "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-i", str(cover), "-i", str(chapters),
+            "-map", "0:v", "-map", "1:a", "-map", "2:v", "-map_chapters", "3", "-t", "90",
             "-c:v:0", "libx264", "-threads:v:0", "2", "-profile:v:0", "high", "-level:v:0", "4.1", "-pix_fmt:v:0", "yuv420p",
             "-preset", "ultrafast", "-crf", "24", "-g", "48", "-c:v:1", "copy", "-disposition:v:1", "attached_pic",
             "-c:a", "aac", "-b:a", "64k", "-metadata", f"title={title}", "-metadata", f"date={year}",

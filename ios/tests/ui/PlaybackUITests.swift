@@ -74,5 +74,33 @@ final class PlaybackUITests: XCTestCase {
         video.tap()
         XCTAssertFalse(menu.exists)
         XCTAssertTrue(quality.waitForNonExistence(timeout: 10), "the controls fade once a closed menu leaves them idle")
+        assertChapterGap(in: app, video: video)
+    }
+
+    /// Aurora's last chapter starts at 1:00 of its 1:30, two thirds along the bar. Paused before
+    /// playback gets there, so the knob is clear of it.
+    private func assertChapterGap(in app: XCUIApplication, video: XCUICoordinate) {
+        video.tap()
+        app.buttons["Pause"].tap()
+        let bar = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Seek'")).firstMatch.frame
+        let gap = CGPoint(x: bar.minX + bar.width * 2 / 3, y: bar.midY)
+        let shot = app.screenshot().image
+        XCTAssertLessThan(
+            brightness(of: shot, at: gap) + 0.1, brightness(of: shot, at: CGPoint(x: gap.x + 6, y: gap.y)),
+            "a dark gap across the bar where the chapter starts")
+    }
+
+    private func brightness(of image: UIImage, at point: CGPoint) -> CGFloat {
+        let pixel = CGRect(x: point.x * image.scale, y: point.y * image.scale, width: 1, height: 1)
+        var rgba = [UInt8](repeating: 0, count: 4)
+        rgba.withUnsafeMutableBytes { bytes in
+            guard let cropped = image.cgImage?.cropping(to: pixel),
+                let context = CGContext(
+                    data: bytes.baseAddress, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                    space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            else { return }
+            context.draw(cropped, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        }
+        return CGFloat(Int(rgba[0]) + Int(rgba[1]) + Int(rgba[2])) / (3 * 255)
     }
 }
