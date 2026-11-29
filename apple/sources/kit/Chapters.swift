@@ -31,16 +31,22 @@ public struct Chapters: Equatable, Sendable {
     }
 
     /// More than 3 s into a chapter restarts it; otherwise the chapter
-    /// before, and on the first chapter its own start.
+    /// before. Nil in the first 3 s of the first chapter and before it.
     public func previous(before seconds: Double) -> Double? {
         guard let current = index(at: seconds) else { return nil }
-        return seconds - start(current) > 3 || current == 0 ? start(current) : start(current - 1)
+        if seconds - start(current) > 3 { return start(current) }
+        return current == 0 ? nil : start(current - 1)
     }
 
     /// "3 · Lighthouse Keeper", or "Chapter 3" without a title.
     public func label(_ index: Int) -> String {
         let title = list[index].title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         return title.isEmpty ? "Chapter \(index + 1)" : "\(index + 1) · \(title)"
+    }
+
+    /// The chapter at the position, or "Chapters" before the first starts.
+    public func line(at seconds: Double) -> String {
+        index(at: seconds).map(label) ?? "Chapters"
     }
 }
 

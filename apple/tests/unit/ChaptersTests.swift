@@ -58,9 +58,23 @@ final class ChaptersTests: XCTestCase {
         XCTAssertEqual(film.previous(before: 2463), 1635)
     }
 
-    func testPreviousOnTheFirstChapterGoesToItsStart() {
-        XCTAssertEqual(film.previous(before: 1), 0)
+    func testPreviousMoreThanThreeSecondsIntoTheFirstChapterGoesToItsStart() {
+        XCTAssertEqual(film.previous(before: 3.01), 0)
         XCTAssertEqual(film.previous(before: 100), 0)
+    }
+
+    func testThereIsNoPreviousInTheFirstThreeSecondsOfTheFirstChapter() {
+        XCTAssertNil(film.previous(before: 0))
+        XCTAssertNil(film.previous(before: 3))
+    }
+
+    func testBeforeTheFirstChapterOnlyNextIsOffered() {
+        let late = Chapters([chapter(0, 30, "Cold Open"), chapter(1, 60)])
+        XCTAssertNil(late.previous(before: 10))
+        XCTAssertEqual(late.next(after: 10), 30)
+        XCTAssertEqual(late.line(at: 10), "Chapters")
+        XCTAssertEqual(late.line(at: 30), "1 · Cold Open")
+        XCTAssertEqual(late.line(at: 61), "Chapter 2")
     }
 
     func testAChapterReadsItsNumberAndTitleOrChapterN() {
