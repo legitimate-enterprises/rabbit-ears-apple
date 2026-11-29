@@ -39,28 +39,38 @@ struct ViewTabs<Option: Hashable>: View {
 struct MusicView: View {
     @Environment(AppModel.self) private var app
     @Environment(Services.self) private var services
+    @Environment(Browser.self) private var browser
     @State private var tab = MusicTab.albums
     @State private var count = ""
+    /// The albums, artists or songs the filters keep, and each tab's before any filter.
+    @State private var shown: Int?
+    @State private var totals: [MusicTab: Int] = [:]
     @State private var selection = Selection()
     @State private var reloader = Reloader()
-    @AppStorage("music.albumSort") private var albumSort = MusicAlbumSort.added
-    @AppStorage("music.songSort") private var songSort = MusicSongSort.title
-    @State private var genre: Genre.ID?
     @State private var genres: [Genre] = []
 
     var body: some View {
+        let list = tab.list
+        let filters = list.map(app.filters) ?? .init()
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                ViewTabs(
+                ControlledTabs(
                     options: MusicTab.allCases.filter { $0 != .playlists || services.playlists.offersView(.music) },
-                    title: \.rawValue, selection: $tab)
-                if tab != .playlists && tab != .stations { DownloadedChip() }
+                    title: \.rawValue, selection: $tab,
+                    spec: list.map { ListSpec(list: $0, choices: genres.map(ListChoice.init), shown: shown ?? 0) })
                 let onDevice = app.downloadedFilter
+                let (genre, favorites) = (filters.pick, filters.on.contains(.favorites))
                 switch tab {
-                case .albums: AlbumsGrid(sort: albumSort, genre: genre, onDevice: onDevice, count: $count)
-                case .artists: ArtistsList(genre: genre, onDevice: onDevice, count: $count)
+                case .albums:
+                    AlbumsGrid(
+                        sort: MusicAlbumSort(app.sort(.albums)), genre: genre, favorites: favorites,
+                        onDevice: onDevice, shown: $shown)
+                case .artists: ArtistsList(genre: genre, favorites: favorites, onDevice: onDevice, shown: $shown)
                 case .playlists: PlaylistsList(kind: .music, count: $count)
-                case .songs: SongsList(sort: songSort, genre: genre, onDevice: onDevice, count: $count)
+                case .songs:
+                    SongsList(
+                        sort: MusicSongSort(app.sort(.songs)), genre: genre, favorites: favorites, onDevice: onDevice,
+                        shown: $shown)
                 case .stations: StationsList(kind: .music, count: $count)
                 }
             }
@@ -68,38 +78,22 @@ struct MusicView: View {
         }
         .environment(reloader)
         .task { genres = (try? await services.music.musicGenres()) ?? [] }
+        .task(id: "\(tab.rawValue)/\(browser.revision)") {
+            if tab.list != nil, let total = try? await services.music.total(tab) { totals[tab] = total }
+        }
+        .onChange(of: tab) { shown = nil }
         .pulling {
             if tab == .playlists { await services.playlists.load() } else { await reloader.action?() }
         }
         .selecting(selection, selectKind)
-        .countedTitle(LibraryTab.music.rawValue, count: count)
-        .toolbar {
-            if tab == .albums || tab == .songs || (tab == .artists && !genres.isEmpty) {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        if tab == .albums {
-                            Picker("Sort", selection: $albumSort) {
-                                ForEach(MusicAlbumSort.allCases, id: \.self) { Text($0.title) }
-                            }
-                        } else if tab == .songs {
-                            Picker("Sort", selection: $songSort) {
-                                ForEach(MusicSongSort.allCases, id: \.self) { Text($0.title) }
-                            }
-                        }
-                        if !genres.isEmpty {
-                            Picker("Genre", selection: $genre) {
-                                Text("Any").tag(Genre.ID?.none)
-                                ForEach(genres) { Text($0.name).tag(Optional($0.id)) }
-                            }
-                        }
-                    } label: {
-                        Image(systemName: "line.3.horizontal.decrease")
-                    }
-                    .accessibilityLabel(genres.isEmpty ? "Sort" : "Sort and filter")
-                }
-            }
-            BrowseToolbar()
-        }
+        .countedTitle(LibraryTab.music.rawValue, count: caption(list, filters))
+        .toolbar { BrowseToolbar() }
+    }
+
+    private func caption(_ list: LibraryList?, _ filters: ListFilters) -> String {
+        guard let list else { return count }
+        guard let shown else { return "" }
+        return list.count(shown, of: totals[tab] ?? shown, filtered: !filters.isEmpty, noun: false)
     }
 
     private var selectKind: SelectKind? {
@@ -112,19 +106,14 @@ struct MusicView: View {
     }
 }
 
-/// `1,210`; the listing's own total, so the whole count shows from the first page.
-@MainActor
-func countText<T>(_ list: Pager<T>?) -> String {
-    list?.countText ?? ""
-}
-
 struct AlbumsGrid: View {
     @Environment(Services.self) private var services
     @Environment(Browser.self) private var browser
     let sort: MusicAlbumSort
     let genre: Genre.ID?
+    var favorites = false
     var onDevice: Set<UID>?
-    @Binding var count: String
+    @Binding var shown: Int?
     @State private var list: Pager<MusicAlbum>?
 
     var body: some View {
@@ -145,19 +134,20 @@ struct AlbumsGrid: View {
                 ProgressView().padding(40)
             }
         }
-        .task(id: "\(sort.rawValue)/\(genre?.description ?? "")/\(onDevice?.count ?? -1)") {
-            let (music, genre, onDevice) = (services.music, genre, onDevice)
+        .task(id: "\(sort.rawValue)/\(genre?.description ?? "")/\(favorites)/\(onDevice?.count ?? -1)") {
+            let (music, genre, favorites, onDevice) = (services.music, genre, favorites, onDevice)
             let next = Pager<MusicAlbum>(counted: { offset in
-                try await music.albums(sort: sort, genreId: genre, onDevice: onDevice, offset: offset)
+                try await music.albums(
+                    sort: sort, genreId: genre, favorites: favorites, onDevice: onDevice, offset: offset)
             })
             list = next
             await next.loadMore()
         }
         .task(id: browser.revision) { await list?.refresh() }
         .reloads { await list?.refresh(reporting: true) }
-        .selectingAll(.init({ list }, id: \.id))
-        .onChange(of: list?.countText) { count = countText(list) }
-        .onAppear { count = countText(list) }
+        .selectingAll(.init({ list }, id: \.id), token: "\(sort.rawValue)/\(genre?.description ?? "")/\(favorites)")
+        .onChange(of: list?.total) { shown = list?.total }
+        .onAppear { shown = list?.total }
     }
 }
 
@@ -204,8 +194,9 @@ struct ArtistsList: View {
     @Environment(Services.self) private var services
     @Environment(Browser.self) private var browser
     let genre: Genre.ID?
+    var favorites = false
     var onDevice: Set<UID>?
-    @Binding var count: String
+    @Binding var shown: Int?
     @State private var list: Pager<MusicArtist>?
 
     var body: some View {
@@ -246,19 +237,19 @@ struct ArtistsList: View {
                 ProgressView().padding(40)
             }
         }
-        .task(id: "\(genre?.description ?? "")/\(onDevice?.count ?? -1)") {
-            let (music, genre, onDevice) = (services.music, genre, onDevice)
+        .task(id: "\(genre?.description ?? "")/\(favorites)/\(onDevice?.count ?? -1)") {
+            let (music, genre, favorites, onDevice) = (services.music, genre, favorites, onDevice)
             let next = Pager<MusicArtist>(counted: { offset in
-                try await music.artists(genreId: genre, onDevice: onDevice, offset: offset)
+                try await music.artists(genreId: genre, favorites: favorites, onDevice: onDevice, offset: offset)
             })
             list = next
             await next.loadMore()
-            count = countText(list)
+            shown = list?.total
         }
         .task(id: browser.revision) { await list?.refresh() }
         .reloads { await list?.refresh(reporting: true) }
-        .selectingAll(.init({ list }, id: \.id))
-        .onChange(of: list?.countText) { count = countText(list) }
+        .selectingAll(.init({ list }, id: \.id), token: "\(genre?.description ?? "")/\(favorites)")
+        .onChange(of: list?.total) { shown = list?.total }
     }
 }
 
@@ -267,8 +258,9 @@ struct SongsList: View {
     @Environment(Browser.self) private var browser
     let sort: MusicSongSort
     let genre: Genre.ID?
+    var favorites = false
     var onDevice: Set<UID>?
-    @Binding var count: String
+    @Binding var shown: Int?
     @State private var list: Pager<MusicSong>?
     @State private var target: PlaylistTarget?
 
@@ -291,19 +283,20 @@ struct SongsList: View {
             }
         }
         .addToPlaylist($target)
-        .task(id: "\(sort.rawValue)/\(genre?.description ?? "")/\(onDevice?.count ?? -1)") {
-            let (music, genre, onDevice) = (services.music, genre, onDevice)
+        .task(id: "\(sort.rawValue)/\(genre?.description ?? "")/\(favorites)/\(onDevice?.count ?? -1)") {
+            let (music, genre, favorites, onDevice) = (services.music, genre, favorites, onDevice)
             let next = Pager<MusicSong>(counted: { offset in
-                try await music.songs(sort: sort, genreId: genre, onDevice: onDevice, offset: offset)
+                try await music.songs(
+                    sort: sort, genreId: genre, favorites: favorites, onDevice: onDevice, offset: offset)
             })
             list = next
             await next.loadMore()
-            count = countText(list)
+            shown = list?.total
         }
         .task(id: browser.revision) { await list?.refresh() }
         .reloads { await list?.refresh(reporting: true) }
-        .selectingAll(.init({ list }, id: \.id))
-        .onChange(of: list?.countText) { count = countText(list) }
+        .selectingAll(.init({ list }, id: \.id), token: "\(sort.rawValue)/\(genre?.description ?? "")/\(favorites)")
+        .onChange(of: list?.total) { shown = list?.total }
     }
 }
 

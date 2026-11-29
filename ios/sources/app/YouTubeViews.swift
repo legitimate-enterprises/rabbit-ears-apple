@@ -7,47 +7,37 @@ struct YouTubeView: View {
     @Environment(Services.self) private var services
     @State private var tab = YouTubeTab.videos
     @State private var channels: [YouTubeChannel]?
+    @State private var shownVideos: Int?
+    @State private var totalVideos: Int?
     @State private var selection = Selection()
     @Environment(Browser.self) private var browser
     @State private var reloader = Reloader()
-    @AppStorage("youtube.videoSort") private var sort = YouTubeVideoSort.newest
 
     var body: some View {
+        let list: LibraryList = tab == .channels ? .channels : .videos
+        let filters = app.filters(list)
+        let shownChannels = channels?.matching(filters)
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                ViewTabs(
-                    options: YouTubeTab.tabs, title: \.rawValue,
-                    selection: Binding(get: { tab.tab }, set: { if $0 != tab.tab { tab = $0 } }))
-                if tab != .channels {
-                    ChipBar(
-                        options: [YouTubeTab.unwatched], title: \.rawValue,
-                        selection: Binding(get: { tab }, set: { tab = $0 == tab ? .videos : $0 }),
-                        offersDownloaded: true)
-                }
+                ControlledTabs(
+                    options: YouTubeTab.tabs, title: \.rawValue, selection: $tab,
+                    spec: ListSpec(
+                        list: list, choices: (channels ?? []).map(ListChoice.init),
+                        shown: (list == .channels ? shownChannels?.count : shownVideos) ?? 0))
                 switch tab {
-                case .videos: VideosGrid(sort: sort, unwatched: false, onDevice: app.downloadedFilter)
-                case .unwatched: VideosGrid(sort: sort, unwatched: true, onDevice: app.downloadedFilter)
-                case .channels: ChannelsGrid(channels: channels)
+                case .channels: ChannelsGrid(channels: shownChannels)
+                default:
+                    VideosGrid(
+                        sort: YouTubeVideoSort(app.sort(.videos)), channel: filters.pick,
+                        unwatched: filters.on.contains(.unwatched), inProgress: filters.on.contains(.inProgress),
+                        favorites: filters.on.contains(.favorites), onDevice: app.downloadedFilter,
+                        shown: $shownVideos)
                 }
             }
             .padding(EdgeInsets(top: 0, leading: 20, bottom: 20, trailing: 20))
         }
-        .countedTitle(LibraryTab.youtube.rawValue, count: channels?.count.formatted() ?? "")
-        .toolbar {
-            if tab == .videos || tab == .unwatched {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        Picker("Sort", selection: $sort) {
-                            ForEach(YouTubeVideoSort.allCases, id: \.self) { Text($0.title) }
-                        }
-                    } label: {
-                        Image(systemName: "line.3.horizontal.decrease")
-                    }
-                    .accessibilityLabel("Sort")
-                }
-            }
-            BrowseToolbar()
-        }
+        .countedTitle(LibraryTab.youtube.rawValue, count: caption(list, filters, shownChannels))
+        .toolbar { BrowseToolbar() }
         .environment(reloader)
         .pulling {
             async let reading: Void = loadChannels()
@@ -55,12 +45,25 @@ struct YouTubeView: View {
             await reading
         }
         .selecting(selection, tab == .channels ? .channel : .video)
-        .task(id: browser.revision) { await loadChannels() }
+        .task(id: browser.revision) {
+            await loadChannels()
+            totalVideos = (try? await services.youtube.videoTotal()) ?? totalVideos
+        }
+    }
+
+    private func caption(_ list: LibraryList, _ filters: ListFilters, _ shown: [YouTubeChannel]?) -> String {
+        if list == .channels {
+            guard let channels, let shown else { return "" }
+            return list.count(shown.count, of: channels.count, filtered: !filters.isEmpty, noun: false)
+        }
+        guard let shownVideos else { return "" }
+        return list.count(shownVideos, of: totalVideos ?? shownVideos, filtered: !filters.isEmpty, noun: false)
     }
 
     /// Channels the server could not answer stay as shown.
     private func loadChannels() async {
-        channels = (try? await services.youtube.channels()) ?? channels
+        let sort = YouTubeChannelSort(app.sort(.channels))
+        channels = (try? await services.youtube.channels(sort: sort)) ?? channels
     }
 }
 
@@ -68,18 +71,28 @@ struct VideosGrid: View {
     @Environment(Services.self) private var services
     @Environment(Browser.self) private var browser
     let sort: YouTubeVideoSort
-    let unwatched: Bool
+    var channel: UID?
+    var unwatched = false
+    var inProgress = false
+    var favorites = false
     var onDevice: Set<UID>?
     var query: String?
+    /// How many videos match, once the first page says.
+    var shown: Binding<Int?>?
     @State private var list: Pager<YouTubeVideo>?
 
     static let columns = Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: 2)
+
+    private var key: String {
+        "\(sort.rawValue)/\(channel?.description ?? "")/\(unwatched)/\(inProgress)/\(favorites)/\(query ?? "")"
+            + "/\(onDevice?.count ?? -1)"
+    }
 
     var body: some View {
         VStack(spacing: 16) {
             if let list {
                 if list.items.isEmpty && list.done {
-                    EmptyNote(text: onDevice != nil ? "Nothing downloaded here yet." : "No videos yet.")
+                    EmptyNote(text: onDevice != nil ? "Nothing downloaded here yet." : "No videos match.")
                 }
                 LazyVGrid(columns: Self.columns, spacing: 14) {
                     ForEach(list.items, id: \.id) { video in
@@ -93,24 +106,27 @@ struct VideosGrid: View {
                 ProgressView().padding(40)
             }
         }
-        .task(id: "\(sort.rawValue)/\(unwatched)/\(query ?? "")/\(onDevice?.count ?? -1)") {
+        .task(id: key) {
             let youtube = services.youtube
-            let (sort, unwatched, onDevice, query) = (sort, unwatched, onDevice, query)
+            let (sort, channel, unwatched, inProgress, favorites, onDevice, query) = (
+                sort, channel, unwatched, inProgress, favorites, onDevice, query
+            )
             // Typing in a search waits for a pause.
             if query != nil { try? await Task.sleep(for: .milliseconds(250)) }
             guard !Task.isCancelled else { return }
-            let next = Pager<YouTubeVideo> { offset in
-                let page = try await youtube.videos(
-                    sort: sort, unwatched: unwatched, onDevice: onDevice, query: query, offset: offset)
-                return (page.items, page.nextOffset)
-            }
+            let next = Pager<YouTubeVideo>(counted: { offset in
+                try await youtube.videos(
+                    sort: sort, channelId: channel, unwatched: unwatched, inProgress: inProgress,
+                    favorites: favorites, onDevice: onDevice, query: query, offset: offset)
+            })
             list = next
             await next.loadMore()
         }
         // A watch-state change refreshes the rows in place; the scroll position stays.
         .task(id: browser.revision) { await list?.refresh() }
         .reloads { await list?.refresh(reporting: true) }
-        .selectingAll(.init({ list }, id: \.id))
+        .selectingAll(.init({ list }, id: \.id), token: key)
+        .onChange(of: list?.total) { shown?.wrappedValue = list?.total }
     }
 }
 
@@ -254,7 +270,7 @@ struct YouTubeSearchView: View {
     var body: some View {
         ScrollView {
             if !query.isEmpty {
-                VideosGrid(sort: .newest, unwatched: false, query: query)
+                VideosGrid(sort: .newest, query: query)
                     .padding(EdgeInsets(top: 4, leading: 20, bottom: 20, trailing: 20))
             }
         }
