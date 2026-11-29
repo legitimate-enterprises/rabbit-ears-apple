@@ -1,11 +1,15 @@
 import RabbitEarsKit
 import SwiftUI
+import UIKit.UIGestureRecognizerSubclass
 
 struct ScrubTrack: View {
     let position: Double
     let duration: Double
     let scrubbing: Bool
     let preview: URL?
+    /// Where Back returns to.
+    var origin: Double?
+    var badges: [ScrubBadge] = []
 
     private let card = 400.0
 
@@ -16,14 +20,21 @@ struct ScrubTrack: View {
             ZStack(alignment: .leading) {
                 Capsule().fill(.white.opacity(0.3)).frame(height: 12)
                 Capsule().fill(Theme.amber).frame(width: width * fraction, height: 12)
+                if scrubbing, let origin, duration > 0 {
+                    Rectangle().fill(.white.opacity(0.7)).frame(width: 4, height: 28)
+                        .offset(x: width * min(1, max(0, origin / duration)) - 2)
+                }
                 Capsule().fill(.white).frame(width: 6, height: 44).offset(x: width * fraction - 3)
             }
             .frame(maxHeight: .infinity)
             .overlay(alignment: .bottomLeading) {
-                if scrubbing, let preview {
+                if scrubbing {
                     let center = Scrub.cardCenter(atX: width * fraction, width: width, card: card)
-                    PreviewCard(url: preview, seconds: position, width: card)
-                        .offset(x: center - card / 2, y: -40)
+                    VStack(alignment: .leading, spacing: 20) {
+                        HStack(spacing: 16) { ForEach(badges, id: \.self, content: ScrubBadgeView.init) }
+                        if let preview { PreviewCard(url: preview, seconds: position, width: card) }
+                    }
+                    .offset(x: center - card / 2, y: -40)
                 }
             }
         }
@@ -57,5 +68,109 @@ struct PreviewCard: View {
         .clipShape(.rect(cornerRadius: 16))
         .overlay(RoundedRectangle(cornerRadius: 16).stroke(.white.opacity(0.18)))
         .shadow(color: .black.opacity(0.6), radius: 30, y: 16)
+    }
+}
+
+/// The amber one leads: a scan's speed, or a total while clicks are growing.
+struct ScrubBadge: Hashable {
+    let text: String
+    var amber = false
+    /// The scan's stage, drawn as that many of four dots.
+    var stage: Int?
+}
+
+struct ScrubBadgeView: View {
+    let badge: ScrubBadge
+
+    init(_ badge: ScrubBadge) { self.badge = badge }
+
+    var body: some View {
+        HStack(spacing: 16) {
+            Text(badge.text).monospacedDigit()
+            if let stage = badge.stage {
+                HStack(spacing: 8) {
+                    ForEach(1...4, id: \.self) { dot in
+                        Circle().fill(Theme.ground.opacity(dot <= stage ? 1 : 0.3)).frame(width: 16, height: 16)
+                    }
+                }
+            }
+        }
+        .font(.system(size: 26, weight: .bold))
+        .foregroundStyle(badge.amber ? Theme.ground : Theme.light)
+        .padding(.horizontal, 20)
+        .frame(height: 56)
+        .background(badge.amber ? Theme.amber : .white.opacity(0.16), in: .capsule)
+        .fixedSize()
+    }
+}
+
+/// Hears Left and Right on the remote go down and come up, which move
+/// commands do not tell. Its recognizer sits on the window, so it hears
+/// every arrow press while the player is on screen, whatever has focus.
+struct ArrowPresses: UIViewRepresentable {
+    let began: (RemoteScrub.Direction) -> Void
+    let ended: () -> Void
+
+    func makeUIView(context: Context) -> Host {
+        Host(recognizer: ArrowPressRecognizer(began: began, ended: ended))
+    }
+
+    func updateUIView(_ view: Host, context: Context) {
+        (view.recognizer.began, view.recognizer.ended) = (began, ended)
+    }
+
+    final class Host: UIView {
+        let recognizer: ArrowPressRecognizer
+
+        init(recognizer: ArrowPressRecognizer) {
+            self.recognizer = recognizer
+            super.init(frame: .zero)
+            isUserInteractionEnabled = false
+        }
+
+        required init?(coder: NSCoder) { nil }
+
+        override func willMove(toWindow newWindow: UIWindow?) {
+            super.willMove(toWindow: newWindow)
+            recognizer.view?.removeGestureRecognizer(recognizer)
+            newWindow?.addGestureRecognizer(recognizer)
+        }
+    }
+}
+
+/// Never recognizes, so presses reach focus and move commands as before.
+final class ArrowPressRecognizer: UIGestureRecognizer {
+    var began: (RemoteScrub.Direction) -> Void
+    var ended: () -> Void
+
+    init(began: @escaping (RemoteScrub.Direction) -> Void, ended: @escaping () -> Void) {
+        (self.began, self.ended) = (began, ended)
+        super.init(target: nil, action: nil)
+        allowedPressTypes = [UIPress.PressType.leftArrow, .rightArrow].map { NSNumber(value: $0.rawValue) }
+        allowedTouchTypes = []
+        cancelsTouchesInView = false
+    }
+
+    override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent) {
+        super.pressesBegan(presses, with: event)
+        for press in presses {
+            if press.type == .leftArrow { began(.back) } else if press.type == .rightArrow { began(.forward) }
+        }
+    }
+
+    override func pressesEnded(_ presses: Set<UIPress>, with event: UIPressesEvent) {
+        super.pressesEnded(presses, with: event)
+        release()
+    }
+
+    override func pressesCancelled(_ presses: Set<UIPress>, with event: UIPressesEvent) {
+        super.pressesCancelled(presses, with: event)
+        release()
+    }
+
+    /// Failing resets the recognizer for the next press.
+    private func release() {
+        ended()
+        state = .failed
     }
 }

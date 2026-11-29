@@ -39,6 +39,23 @@ final class PlaybackUITests: XCTestCase {
         captureStoreImage("03-movie-details", app: app)
         select(play, in: app)
         assertPlaybackStarted(in: app)
+        assertHoldingRightScans(in: app)
+    }
+
+    /// A click moves 10 s; held for 2 s, Right scans several times that.
+    private func assertHoldingRightScans(in app: XCUIApplication) {
+        let seek = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Seek'")).firstMatch
+        if !seek.exists { XCUIRemote.shared.press(.down) }
+        XCTAssertTrue(seek.waitForExistence(timeout: 5))
+        let before = seconds(seek)
+        XCUIRemote.shared.press(.right, forDuration: 2)
+        XCTAssertGreaterThanOrEqual(seconds(seek) - before, 40, "a held Right must scan, not move one step")
+        XCTAssertTrue(app.staticTexts["Click to play from here · Back to return"].exists)
+        XCUIRemote.shared.press(.select)
+    }
+
+    private func seconds(_ seek: XCUIElement) -> Double {
+        ((seek.value as? String) ?? "").split(separator: ":").compactMap { Double($0) }.reduce(0) { $0 * 60 + $1 }
     }
 
     private func enter(_ text: String, into field: XCUIElement, in app: XCUIApplication) {

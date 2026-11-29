@@ -55,11 +55,10 @@ struct PlayerSurface: View {
     @State private var controlsGone = false
     @State private var lastActivity = Date()
     @State private var scrubbing: Double?
+    @State private var remote = RemoteScrub()
+    @State private var scan: Task<Void, Never>?
     @State private var popup: Popup?
     @FocusState private var focus: Focus?
-
-    /// Seconds scrubbed by one press of left or right.
-    static let step = 10.0
 
     var body: some View {
         // Read once per render, not on every tick of the timeline below.
@@ -83,7 +82,7 @@ struct PlayerSurface: View {
                             .allowsHitTesting(false)
                     }
                     if !controlsGone || scrubbing != nil {
-                        controls(position: scrubbing ?? position, next: next)
+                        controls(position: scrubbing ?? position, playing: position, next: next)
                             .opacity(showControls || scrubbing != nil ? 1 : 0)
                     }
                 }
@@ -105,6 +104,7 @@ struct PlayerSurface: View {
             }
         }
         .foregroundStyle(Theme.light)
+        .background { ArrowPresses(began: pressBegan, ended: pressEnded) }
         .defaultFocus($focus, .surface)
         .onPlayPauseCommand(perform: togglePlay)
         .onExitCommand(perform: back)
@@ -122,7 +122,7 @@ struct PlayerSurface: View {
         }
     }
 
-    private func controls(position: Double, next: Item?) -> some View {
+    private func controls(position: Double, playing: Double, next: Item?) -> some View {
         let duration = output.player.currentItem?.duration.seconds ?? 0
         let total = duration.isFinite ? duration : 0
         return ZStack(alignment: .bottom) {
@@ -161,20 +161,11 @@ struct PlayerSurface: View {
                 }
                 ScrubTrack(
                     position: position, duration: total, scrubbing: scrubbing != nil,
-                    preview: scrubbing.flatMap { model.previewURL(at: $0) }
+                    preview: scrubbing.flatMap { model.previewURL(at: $0) }, origin: playing,
+                    badges: badges(moved: position - playing)
                 )
                 .padding(.top, 26)
-                HStack {
-                    Text(Format.clock(seconds: position)).monospacedDigit()
-                    Spacer()
-                    if scrubbing != nil {
-                        Text("Swipe to scrub, click to play from here").foregroundStyle(Theme.secondary)
-                        Spacer()
-                    }
-                    Text("-" + Format.clock(seconds: total - position)).monospacedDigit()
-                }
-                .font(.system(size: 30))
-                .padding(.top, 24)
+                timeRow(position: position, total: total)
             }
             .padding(Theme.safeArea)
         }
@@ -227,19 +218,14 @@ struct PlayerSurface: View {
             output.seek(toMs: Int64(target * 1000))
             output.play()
         }
-        scrubbing = nil
+        endScrub()
         poke()
     }
 
     private func move(_ direction: MoveCommandDirection) {
         switch direction {
         case .left, .right:
-            let duration = output.player.currentItem?.duration.seconds ?? 0
-            let now = scrubbing ?? output.player.currentTime().seconds
-            guard duration.isFinite, duration > 0, now.isFinite else { return }
-            if scrubbing == nil { pause() }
-            scrubbing = min(duration, max(0, now + (direction == .left ? -Self.step : Self.step)))
-            poke()
+            if let seconds = remote.move(direction == .left ? .back : .forward, at: Self.now) { scrub(by: seconds) }
         case .up where showControls && scrubbing == nil: focus = .pill
         default: poke()
         }
@@ -257,7 +243,7 @@ struct PlayerSurface: View {
         } else if let open = popup {
             close(open == .quality ? .pill : .subtitles)
         } else if scrubbing != nil {
-            scrubbing = nil
+            endScrub()
             play()
             poke()
         } else if focus != .surface {
@@ -315,6 +301,77 @@ struct PlayerSurface: View {
 }
 
 extension PlayerSurface {
+    /// The clock `RemoteScrub` times presses on.
+    static var now: Double { ProcessInfo.processInfo.systemUptime }
+
+    private var scanning: Bool { remote.scanning(at: Self.now) != nil }
+
+    private func timeRow(position: Double, total: Double) -> some View {
+        HStack {
+            Text(Format.clock(seconds: position)).monospacedDigit()
+            Spacer()
+            if scrubbing != nil {
+                Text(scanning ? "Release to stop" : "Click to play from here · Back to return")
+                    .foregroundStyle(Theme.secondary)
+                Spacer()
+            }
+            Text("-" + Format.clock(seconds: total - position)).monospacedDigit()
+        }
+        .font(.system(size: 30))
+        .padding(.top, 24)
+    }
+
+    /// While scanning, its speed; while clicks grow, the total in amber and what the next quick click moves.
+    private func badges(moved: Double) -> [ScrubBadge] {
+        let total = ScrubBadge(text: RemoteScrub.total(moved))
+        if let stage = remote.scanning(at: Self.now) {
+            return [ScrubBadge(text: stage.speed, amber: true, stage: stage.number), total]
+        }
+        guard let next = remote.nextStep(at: Self.now) else { return [total] }
+        return [
+            ScrubBadge(text: total.text, amber: true), ScrubBadge(text: "next click " + RemoteScrub.amount(next)),
+        ]
+    }
+
+    /// Pauses on the first move; the answer is false once the target is at 0:00 or the end.
+    @discardableResult
+    private func scrub(by seconds: Double) -> Bool {
+        let duration = output.player.currentItem?.duration.seconds ?? 0
+        let now = scrubbing ?? output.player.currentTime().seconds
+        guard duration.isFinite, duration > 0, now.isFinite else { return false }
+        if scrubbing == nil { pause() }
+        let target = min(duration, max(0, now + seconds))
+        scrubbing = target
+        poke()
+        return target > 0 && target < duration
+    }
+
+    /// Only a press on the seek bar scans.
+    private func pressBegan(_ direction: RemoteScrub.Direction) {
+        guard focus == .surface, popup == nil, upNext == nil, model.error == nil else { return }
+        remote.pressBegan(direction, at: Self.now)
+        scan?.cancel()
+        scan = Task {
+            try? await Task.sleep(for: .seconds(RemoteScrub.holdDelay))
+            while !Task.isCancelled, let move = remote.scan(at: Self.now) {
+                if !scrub(by: move) { remote.halt() }
+                try? await Task.sleep(for: .seconds(RemoteScrub.scanInterval))
+            }
+        }
+    }
+
+    private func pressEnded() {
+        remote.pressEnded(at: Self.now)
+        scan?.cancel()
+        if scrubbing != nil { poke() }
+    }
+
+    private func endScrub() {
+        scan?.cancel()
+        remote.halt()
+        scrubbing = nil
+    }
+
     /// While in sync, play, pause and seek go to the other member too, and the model applies them here.
     private var together: WatchTogetherModel? { request.together?.inSync == true ? request.together : nil }
 
