@@ -30,6 +30,11 @@ public final class ServerCheck {
         if case .asking(let server) = state { server } else { nil }
     }
 
+    /// Whether the failure is one Try again can fix: nothing in the address is wrong.
+    public var retryable: Bool {
+        if case .failed(.notAnswering) = state { true } else { false }
+    }
+
     /// Checks what is typed, unless it is empty or already checked. An edit
     /// made meanwhile drops the answer, and a cancelled check leaves the
     /// address unchecked.

@@ -84,6 +84,26 @@ final class ServerCheckTests: XCTestCase {
         XCTAssertEqual(field.server?.display, "media.example.com")
     }
 
+    func testOnlyAnAddressThatIsNotAnsweringIsTriedAgain() async {
+        let host = "media.example.com"
+        let kinds: [(URLError.Code, Bool)] = [
+            (.cannotConnectToHost, true), (.cannotFindHost, false), (.serverCertificateUntrusted, false),
+            (.secureConnectionFailed, false),
+        ]
+        for (code, retryable) in kinds {
+            field = ServerCheck()
+            transport.hold = { _ in throw URLError(code) }
+            field.text = host
+            XCTAssertFalse(field.retryable)
+            await field.run(with: model)
+            XCTAssertEqual(field.retryable, retryable, "\(field.state)")
+        }
+        field.text = "my server"
+        await field.run(with: model)
+        XCTAssertEqual(field.state, .failed(.badServer))
+        XCTAssertFalse(field.retryable)
+    }
+
     func testAnEditMadeDuringACheckDropsItsAnswer() async {
         transport.hold = { _ in try await Task.sleep(for: .milliseconds(50)) }
         field.text = "media.example.com"

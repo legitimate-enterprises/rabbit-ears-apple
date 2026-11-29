@@ -9,7 +9,8 @@ struct ChooseServerView: View {
     @State private var typing = false
     /// Whether the address being checked was picked from the servers found.
     @State private var found = false
-    @FocusState private var fieldFocused: Bool
+    @FocusState private var focus: Focus?
+    private enum Focus { case field, retry, change }
 
     var body: some View {
         Group {
@@ -49,7 +50,8 @@ struct ChooseServerView: View {
                             TextField("Server address", text: $address.text, prompt: Text("media.example.com"))
                                 .accessibilityLabel("Server address")
                                 .textContentType(.URL).autocorrectionDisabled().textInputAutocapitalization(.never)
-                                .focused($fieldFocused).onSubmit { check(found: false) }.font(.system(size: 32))
+                                .focused($focus, equals: .field).onSubmit { check(found: false) }
+                                .font(.system(size: 32))
                         }
                     }
                     status
@@ -57,9 +59,11 @@ struct ChooseServerView: View {
                 .frame(width: 948, alignment: .leading)
                 .padding(.top, 44)
                 HStack(spacing: 28) {
-                    if case .failed(let error) = address.state {
-                        if error != .badServer { Button("Try again") { check(found: found) } }
-                        Button("Change the address", action: enterAddress)
+                    if case .failed = address.state {
+                        if address.retryable {
+                            Button("Try again") { check(found: found) }.focused($focus, equals: .retry)
+                        }
+                        Button("Change the address", action: enterAddress).focused($focus, equals: .change)
                     } else if !typing {
                         Button("Enter an address", action: enterAddress)
                     }
@@ -98,17 +102,19 @@ struct ChooseServerView: View {
 
     private func enterAddress() {
         typing = true
-        fieldFocused = true
+        focus = .field
     }
 
     /// Checks the address typed or picked, and moves on once its server is
-    /// found; one that answers only plain http shows its warning first.
+    /// found; one that answers only plain http shows its warning first. A
+    /// failure takes the focus to the first action it offers.
     private func check(found: Bool) {
         guard address.state != .checking else { return }
         self.found = found
         Task {
             await address.retry(with: model)
             if let server = address.server { chosen(server, found) }
+            if case .failed = address.state { focus = address.retryable ? .retry : .change }
         }
     }
 }
