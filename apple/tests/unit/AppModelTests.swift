@@ -225,26 +225,7 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(sent?["newPassword"] as? String, "a much better one")
     }
 
-    func testTheOwnerAddsAnAdultAndGetsTheCodeToHandOver() async throws {
-        let bea = Fixtures.account(3, "Bea").replacingOccurrences(of: #""pending":false"#, with: #""pending":true"#)
-        let code =
-            #"{"id":"\#(UID.n(1))","code":"7KQ4-MNP2","link":"/join/7KQ4-MNP2","accountId":"\#(UID.n(3))","#
-            + #""expiresAt":"2026-01-08T00:00:00Z","createdAt":"2026-01-01T00:00:00.5Z","#
-            + #""modifiedAt":"2026-01-01T00:00:00.5Z"}"#
-        transport.routes["POST /household/adults"] = (.created, #"{"account":\#(bea),"joinCode":\#(code)}"#)
-        try await model.signIn(server: "rabbit.local", email: "a@example.test", password: "x")
-        XCTAssertTrue(model.isOwner)
-        let invite = try await model.addAdult(name: "Bea", email: "bea@example.test")
-        XCTAssertEqual(invite.code, "7KQ4-MNP2")
-        XCTAssertEqual(invite.url.absoluteString, "https://rabbit.local/join/7KQ4-MNP2")
-        let sent = transport.json(.post, "/household/adults")
-        XCTAssertEqual(sent?["name"] as? String, "Bea")
-        XCTAssertEqual(sent?["email"] as? String, "bea@example.test")
-        transport.routes["POST /household/adults"] = (.conflict, Fixtures.error("conflict"))
-        await assertThrows(.emailTaken) { _ = try await self.model.addAdult(name: "Bea", email: "bea@example.test") }
-    }
-
-    func testInvitedAdultsAreNotChoosableAndOnlyTheOwnerAddsAdults() async throws {
+    func testInvitedAdultsAreNotChoosable() async throws {
         let pending = Fixtures.account(3, "Cy").replacingOccurrences(of: #""pending":false"#, with: #""pending":true"#)
         let other = Fixtures.me.replacingOccurrences(
             of: #""activeProfileId":"\#(UID.n(1))""#, with: #""activeProfileId":"\#(UID.n(4))""#
@@ -253,43 +234,6 @@ final class AppModelTests: XCTestCase {
         transport.routes["POST /auth/sign-in"] = (.created, #"{"token":"tok-1","me":\#(other)}"#)
         try await model.signIn(server: "rabbit.local", email: "a@example.test", password: "x")
         XCTAssertEqual(model.profiles.map(\.name), ["Avery", "Robin", "Bea"])
-        XCTAssertFalse(model.isOwner)
-    }
-
-    func testAddingAKidWithAPinSetsItAfterCreating() async throws {
-        transport.routes["POST /profiles"] = (.created, Fixtures.account(3, "Sam", kind: "kid"))
-        transport.routes["PUT /profiles/\(UID.n(3))/pin"] = (.noContent, "")
-        try await model.signIn(server: "rabbit.local", email: "a@example.test", password: "x")
-        var form = AddKidForm(today: Date(timeIntervalSince1970: 1_780_000_000))
-        form.name = "Sam"
-        form.requirePin = true
-        form.pin = "4321"
-        form.pinConfirmation = "4321"
-        try await model.addKid(form) { form.editing = $0 }
-        XCTAssertEqual(transport.paths(.post).filter { $0 == "/profiles" }.count, 1)
-        XCTAssertEqual(transport.json(.put, "/profiles/\(UID.n(3))/pin")?["pin"] as? String, "4321")
-        XCTAssertEqual(transport.paths(.get).filter { $0 == "/me" }.count, 1)
-    }
-
-    func testAPinThatFailsAfterTheKidIsCreatedIsRetriedOnThatKid() async throws {
-        transport.routes["POST /profiles"] = (.created, Fixtures.account(3, "Sam", kind: "kid"))
-        transport.routes["PUT /profiles/\(UID.n(3))"] = (.ok, Fixtures.account(3, "Sammy", kind: "kid"))
-        transport.routes["PUT /profiles/\(UID.n(3))/pin"] = (.internalServerError, Fixtures.error("internal"))
-        try await model.signIn(server: "rabbit.local", email: "a@example.test", password: "x")
-        var form = AddKidForm(today: Date(timeIntervalSince1970: 1_780_000_000))
-        form.name = "Sam"
-        form.requirePin = true
-        form.pin = "4321"
-        form.pinConfirmation = "4321"
-        await assertThrows(.server("nope")) { try await self.model.addKid(form) { form.editing = $0 } }
-
-        transport.routes["PUT /profiles/\(UID.n(3))/pin"] = (.noContent, "")
-        form.name = "Sammy"
-        try await model.addKid(form) { form.editing = $0 }
-        XCTAssertEqual(transport.paths(.post).filter { $0 == "/profiles" }.count, 1)
-        XCTAssertEqual(transport.json(.put, "/profiles/\(UID.n(3))")?["name"] as? String, "Sammy")
-        XCTAssertEqual(transport.json(.put, "/profiles/\(UID.n(3))/pin")?["pin"] as? String, "4321")
-        XCTAssertEqual(form.submitTitle, "Save")
     }
 
     func testSignOutForgetsTheTokenButKeepsTheServer() async throws {
@@ -301,18 +245,6 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(model.phase, .signedOut)
         XCTAssertNil(store.token)
         XCTAssertNotNil(store.server)
-    }
-
-    func testOnlyKidsOnAnAllowListAreOfferedPerTitle() async throws {
-        let listed = Fixtures.account(3, "Sam", kind: "kid").replacingOccurrences(
-            of: #""ratings""#, with: #""allow_list""#)
-        try await model.signIn(server: "rabbit.local", email: "a@example.test", password: "x")
-        XCTAssertEqual(model.allowListKids.map(\.id), [])
-        transport.routes["GET /me"] = (
-            .ok, Fixtures.me.replacingOccurrences(of: "\(Fixtures.kid)]", with: "\(Fixtures.kid),\(listed)]")
-        )
-        await model.reload()
-        XCTAssertEqual(model.allowListKids.map(\.id), [3])
     }
 }
 

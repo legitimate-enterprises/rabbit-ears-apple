@@ -101,8 +101,35 @@ extension AppModel {
         guard failure == .unreachable, hasPin == false else { throw failure }
     }
 
-    public func suggestCeilings(for form: AddKidForm) async -> Components.Schemas.CeilingSuggestion? {
-        try? await client?.suggestCeilings(query: .init(birthday: form.birthdayString)).ok.body.json
+    /// Sets the active adult's own PIN, or removes it when nil.
+    public func setOwnPin(_ pin: String?) async throws {
+        guard let id = serverActiveProfile?.id else { throw AppError.signedOut }
+        let client = try signedInClient()
+        do {
+            if let pin {
+                _ = try await client.setProfilePin(path: .init(profileId: id), body: .json(.init(pin: pin))).noContent
+            } else {
+                _ = try await client.clearProfilePin(path: .init(profileId: id)).noContent
+            }
+        } catch {
+            throw AppError.from(error, unauthorized: .signedOut)
+        }
+        await reload()
+    }
+
+    /// The visiting adult leaves this household. The server signs out their
+    /// own devices there, so this device signs out when it is theirs;
+    /// another goes back to Who's watching.
+    public func leaveHousehold() async throws {
+        guard let visitor = serverActiveProfile else { return }
+        do {
+            _ = try await signedInClient().deleteProfile(path: .init(profileId: visitor.id)).noContent
+        } catch {
+            throw AppError.from(error, unauthorized: .signedOut)
+        }
+        if visitor.id == me?.account.id { return await signOut() }
+        await reload()
+        await switchProfile()
     }
 
     public func signIn(server: String, email: String, password: String) async throws {

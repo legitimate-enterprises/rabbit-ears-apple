@@ -200,7 +200,7 @@ struct AcceptView: View {
             Button(action: create) { Text("Create account") }
                 .buttonStyle(PrimaryButtonStyle(fullWidth: true))
                 .disabled(!canCreate)
-            Text("This device will show your household. You can add kids after you sign in.")
+            Text("This device will show your household.")
                 .font(.system(size: 13)).foregroundStyle(Theme.secondary).multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
         }

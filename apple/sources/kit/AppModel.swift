@@ -198,20 +198,6 @@ public final class AppModel {
         await sent.value
     }
 
-    /// Adds a pending adult to the household and returns what to hand them.
-    public func addAdult(name: String, email: String) async throws -> Invite {
-        let client = try signedInClient()
-        do {
-            let invite = try await client.addHouseholdAdult(body: .json(.init(name: name, email: email)))
-                .created.body.json
-            me = try await client.getMe().ok.body.json
-            return self.invite(invite)
-        } catch {
-            if APIError.from(error)?.code == .conflict { throw AppError.emailTaken }
-            throw AppError.from(error, unauthorized: .signedOut)
-        }
-    }
-
     /// Re-reads the household after a change made elsewhere in the app.
     public func reload() async {
         if let fresh = try? await client?.getMe().ok.body.json { me = fresh }
@@ -220,8 +206,6 @@ public final class AppModel {
         if let id = activeProfile?.id, let fresh = profiles.first(where: { $0.id == id }) { activeProfile = fresh }
     }
 
-    /// What the kids on an allow list have on it, for an adult's menus; empty for a kid, who may not change them.
-    public let allowLists = AllowLists()
     /// The active profile's stars, kept by `followLive` and `setFavorite`.
     public let favorites = Favorites()
 
@@ -246,32 +230,6 @@ public final class AppModel {
         households = []
         if me?.locked != true { await lock() }
         phase = .choosingProfile
-    }
-
-    /// Creates the kid, sets its PIN when asked, and refreshes the profiles.
-    /// `created` takes the kid the moment it exists, for the form to edit
-    /// from then on: a retry after a failed PIN saves that kid instead of
-    /// adding another.
-    public func addKid(_ form: AddKidForm, created: (Account) -> Void) async throws {
-        let client = try signedInClient()
-        var kid = form.editing
-        do {
-            if let kid {
-                _ = try await client.replaceProfile(path: .init(profileId: kid.id), body: .json(form.input)).ok
-            } else {
-                let made = try await client.createProfile(body: .json(form.input)).created.body.json
-                created(made)
-                kid = made
-            }
-            if form.requirePin, let kid {
-                _ = try await client.setProfilePin(path: .init(profileId: kid.id), body: .json(.init(pin: form.pin)))
-                    .noContent
-            }
-            me = try await client.getMe().ok.body.json
-        } catch {
-            if kid != nil { await reload() }
-            throw AppError.from(error, unauthorized: .signedOut)
-        }
     }
 
     public func switchProfile() async {

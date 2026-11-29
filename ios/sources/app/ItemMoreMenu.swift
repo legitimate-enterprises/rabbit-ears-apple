@@ -5,7 +5,6 @@ import SwiftUI
 /// The star, then More, on a movie, show, season or episode: watched and
 /// Watch together, and for an adult the kids' rules and Add to.
 struct ItemMoreMenu: View {
-    @Environment(AppModel.self) private var app
     let item: Item
     var together: WatchTogetherModel?
     var editionId: UID?
@@ -22,11 +21,6 @@ struct ItemMoreMenu: View {
             Label("More", systemImage: "ellipsis").frame(maxWidth: .infinity)
         }
         .menuStyle(.button).buttonStyle(SecondaryButtonStyle(fullWidth: true))
-        // A menu's items never appear, so details reads here what a tile's menu keeps from sign-in.
-        .task(id: item.id) {
-            guard app.itemMenuActions(item.kind).allowList else { return }
-            app.allowLists.set(await AllowedForKids.load(item.id, app), for: item.id)
-        }
     }
 }
 
@@ -63,13 +57,6 @@ struct ItemMenuContent: View {
                 if current.kidsContentOverride != nil {
                     Button("Use rating") { Task { await model.setKidsContent(nil, for: item) } }
                 }
-            }
-        }
-        if actions.allowList {
-            Section("Allowed for kids on a list") {
-                AllowedForKids(
-                    itemId: item.id,
-                    allowed: Binding(get: { app.allowLists.kids(holding: item.id) }, set: { _ in }))
             }
         }
         DownloadMenu(.item(item, editionId: editionId))
@@ -140,40 +127,5 @@ struct ItemContextMenu: View {
         if let remove {
             Button("Remove from collection", systemImage: "minus.circle", role: .destructive, action: remove)
         }
-    }
-}
-
-/// One checkbox per kid on a manual allow list, checked when their list holds the title or channel.
-struct AllowedForKids: View {
-    @Environment(AppModel.self) private var app
-    let itemId: UID
-    @Binding var allowed: Set<Account.ID>
-
-    var body: some View {
-        ForEach(app.allowListKids, id: \.id) { kid in
-            Toggle(
-                kid.name,
-                isOn: Binding(get: { allowed.contains(kid.id) }, set: { on in Task { await set(on, kid) } }))
-        }
-    }
-
-    /// Who allows it now; none when there is no kid on a list to ask about.
-    static func load(_ itemId: UID, _ app: AppModel) async -> Set<Account.ID> {
-        guard !app.allowListKids.isEmpty else { return [] }
-        return (try? await HouseholdModel(app: app).allowedFor(itemId)) ?? []
-    }
-
-    /// A refused change leaves the box as the server has it.
-    private func set(_ on: Bool, _ kid: Account) async {
-        let household = HouseholdModel(app: app)
-        do {
-            if on {
-                try await household.allow(kid, itemId)
-                allowed.insert(kid.id)
-            } else {
-                try await household.disallow(kid, itemId)
-                allowed.remove(kid.id)
-            }
-        } catch {}
     }
 }

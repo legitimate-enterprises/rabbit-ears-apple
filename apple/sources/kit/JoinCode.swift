@@ -21,9 +21,3 @@ public enum JoinCode {
         return (server, code)
     }
 }
-
-/// A join code for an adult added to the household, and its link.
-public struct Invite: Equatable, Sendable {
-    public let code: String
-    public let url: URL
-}

@@ -3,16 +3,15 @@ import RabbitEarsKit
 import SwiftUI
 
 /// The active adult's own preferences, saved as each is changed, with what
-/// they manage of their household and account, and their friends; Remember
-/// profile and Skip PIN are this iPhone's alone.
+/// they manage of their own account, and their friends; Remember profile
+/// and Skip PIN are this iPhone's alone.
 struct PreferencesView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @State private var error: String?
-    @State private var addingKid = false
-    @State private var addingAdult = false
-    @State private var managing = false
+    @State private var settingPin = false
+    @State private var leaving = false
     @State private var changingPassword = false
     @State private var deleting = false
     @State private var friends: FriendsModel?
@@ -84,28 +83,23 @@ struct PreferencesView: View {
                             heading("Downloads")
                             DownloadsSection(store: store, profile: profile.id)
                         }
-                        heading("Household")
-                        VStack(spacing: 0) {
-                            if model.canManageHousehold {
-                                row("Add a kid", icon: "plus") { addingKid = true }
-                                Divider()
-                            }
-                            if model.isOwner {
-                                row("Add an adult", icon: "plus") { addingAdult = true }
-                                Divider()
-                            }
-                            row("Manage household", icon: "chevron.right") { managing = true }
-                        }
-                        .padding(.horizontal, 12).background(Theme.raised, in: .rect(cornerRadius: 8))
                         heading("Account")
                         VStack(spacing: 0) {
                             row("Password", icon: "chevron.right") { changingPassword = true }
+                            if model.setsOwnPin {
+                                Divider()
+                                row("PIN", icon: "chevron.right") { settingPin = true }
+                            }
                             if profile.isAdmin, let admin = model.endpoint?.resolve("/admin/") {
                                 Divider()
                                 row("Admin", icon: "arrow.up.forward.square") { openURL(admin) }
                             }
                         }
                         .padding(.horizontal, 12).background(Theme.raised, in: .rect(cornerRadius: 8))
+                        if model.visiting {
+                            row("Leave this household", role: .destructive) { leaving = true }
+                                .padding(.horizontal, 12).background(Theme.raised, in: .rect(cornerRadius: 8))
+                        }
                         row("Delete account", role: .destructive) { deleting = true }
                             .padding(.horizontal, 12).background(Theme.raised, in: .rect(cornerRadius: 8))
                         if let friends, friends.offered { friendsGroup(friends) }
@@ -122,11 +116,14 @@ struct PreferencesView: View {
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
         .foregroundStyle(Theme.primary)
-        .sheet(isPresented: $addingKid) { AddKidView(done: { addingKid = false }) }
-        .sheet(isPresented: $addingAdult) { AddAdultView() }
-        .sheet(isPresented: $managing) { ManageHouseholdView() }
+        .sheet(isPresented: $settingPin) { if let profile = model.activeProfile { PinSheet(member: profile) } }
         .sheet(isPresented: $changingPassword) { ChangePasswordView() }
         .sheet(isPresented: $deleting) { DeleteAccountView() }
+        .confirmationDialog("Leave this household?", isPresented: $leaving, titleVisibility: .visible) {
+            Button("Leave", role: .destructive) { leave() }
+        } message: {
+            Text("You stay in your own household, and nothing of yours is deleted.")
+        }
         // A household live event, as a request received or accepted elsewhere, reads them again.
         .task(id: model.live.household) {
             let next = friends ?? FriendsModel(app: model)
@@ -193,6 +190,16 @@ struct PreferencesView: View {
             }
             .labelsHidden()
             .tint(Theme.amber)
+        }
+    }
+
+    private func leave() {
+        Task {
+            do {
+                try await model.leaveHousehold()
+            } catch {
+                self.error = error.localizedDescription
+            }
         }
     }
 

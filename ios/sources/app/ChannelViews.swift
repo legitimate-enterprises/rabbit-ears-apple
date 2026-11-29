@@ -10,7 +10,6 @@ struct ChannelView: View {
     let id: UID
     @State private var detail: ChannelDetail?
     @State private var failure: String?
-    @State private var allowed: Set<Account.ID> = []
 
     var body: some View {
         ScrollView {
@@ -32,7 +31,6 @@ struct ChannelView: View {
         }
         // Again when a player closes, since what was watched has changed.
         .task(id: "\(id)/\(browser.playing?.id.uuidString ?? "")") { await load() }
-        .task(id: id) { if adult { allowed = await AllowedForKids.load(id, app) } }
     }
 
     private var adult: Bool { app.activeProfile?.kind == .adult }
@@ -110,10 +108,6 @@ struct ChannelView: View {
                             await load()
                         }
                     }))
-            if !app.allowListKids.isEmpty {
-                Text("Allowed for kids on a list").font(.system(size: 13)).foregroundStyle(Theme.secondary)
-                AllowedForKids(itemId: channel.id, allowed: $allowed)
-            }
         }
         .font(.system(size: 15)).tint(Theme.amber)
         .padding(14).background(Theme.raised, in: .rect(cornerRadius: 10))

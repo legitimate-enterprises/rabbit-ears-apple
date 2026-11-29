@@ -2,31 +2,10 @@ import Foundation
 import GRDB
 import RabbitEarsAPI
 
-/// The household's writes on rows that already exist: allow lists, kids'
-/// content and profile settings, each changed in the replica at once and
-/// queued as the call that changes it on the server.
+/// The household's writes on rows that already exist: kids' content and
+/// profile settings, each changed in the replica at once and queued as the
+/// call that changes it on the server.
 extension ActionQueue {
-    func allowItem(_ itemId: UID, for kidId: UID, as profileId: UID) async throws {
-        try await act(
-            as: profileId, touching: [.row("account_allow", kidId, itemId)],
-            call: { client, _ in _ = try await client.allowItem(path: .init(profileId: kidId, itemId: itemId)) },
-            apply: { db, _ in
-                try db.execute(
-                    sql: "INSERT OR IGNORE INTO account_allow(account_id, item_id) VALUES (?, ?)",
-                    arguments: [kidId, itemId])
-            })
-    }
-
-    func disallowItem(_ itemId: UID, for kidId: UID, as profileId: UID) async throws {
-        try await act(
-            as: profileId, touching: [.row("account_allow", kidId, itemId)],
-            call: { client, _ in _ = try await client.disallowItem(path: .init(profileId: kidId, itemId: itemId)) },
-            apply: { db, _ in
-                try db.execute(
-                    sql: "DELETE FROM account_allow WHERE account_id = ? AND item_id = ?", arguments: [kidId, itemId])
-            })
-    }
-
     /// Nil leaves a setting as it is. `account_card` mirrors the color.
     func setProfilePreferences(
         _ id: UID, color: String?, hideKidsContent: Bool?, autoplay: Bool?, skipForward: SkipSeconds? = nil,

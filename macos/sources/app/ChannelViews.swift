@@ -9,7 +9,6 @@ struct ChannelScreen: View {
     @State private var sort = YouTubeVideoSort.newest
     @State private var detail: ChannelDetail?
     @State private var failed = false
-    @State private var allowed: Set<Account.ID> = []
 
     var body: some View {
         Group {
@@ -44,11 +43,10 @@ struct ChannelScreen: View {
         .task(id: "\(id)/\(sort.rawValue)/\(browser.revision)") {
             detail = try? await app.youtubeModel?.channel(id, sort: sort)
             failed = detail == nil
-            allowed = await AllowedForKids.load(id, app)
         }
     }
 
-    /// Any adult says whether the channel is for kids and which kids on a list may watch it.
+    /// Any adult says whether the channel is for kids.
     @ViewBuilder
     private func kidsRules(_ channel: YouTubeChannel) -> some View {
         if app.isAdult {
@@ -67,10 +65,6 @@ struct ChannelScreen: View {
                         })
                 )
                 .toggleStyle(.switch).font(.system(size: 13))
-                if !app.allowListKids.isEmpty {
-                    Menu("Allowed for kids") { AllowedForKids(itemId: channel.id, allowed: $allowed) }
-                        .fixedSize()
-                }
             }
         }
     }

@@ -39,8 +39,7 @@ final class ProfileViewsTests: XCTestCase {
     }
 
     func testWhoIsWatchingOnlyPicksAProfileEvenForTheOwner() async throws {
-        XCTAssertTrue(model.canManageHousehold)
-        XCTAssertTrue(model.isOwner)
+        XCTAssertTrue(model.setsOwnPin)
         try await show(WhosWatchingView(), height: 600)
         let text = try await shown().map(\.text)
         XCTAssertTrue(text.contains("Avery"), "\(text)")
@@ -48,18 +47,20 @@ final class ProfileViewsTests: XCTestCase {
         XCTAssertFalse(text.contains { $0.contains("Add") }, "\(text)")
     }
 
-    func testPreferencesHoldDownloadsHouseholdAndAccountWithOneDone() async throws {
+    func testPreferencesHoldDownloadsAndAccountWithOneDone() async throws {
         try await model.choose(model.profiles[0])
         try await show(PreferencesSheet(), height: 900)
         let text = try await everything()
         for expected in [
             "Autoplay", "Skip forward", "Skip back", "10 seconds", "Downloads", "Prefer downloads", "Wi-Fi only",
-            "Household", "Add a kid…", "Add an adult…",
-            "Manage household…", "Account", "Password…", "Admin", "Delete account…", "Done",
+            "Account", "Password…", "PIN…", "Admin", "Delete account…", "Done",
         ] {
             XCTAssertTrue(text.contains(expected), "\(expected) in \(text)")
         }
-        for gone in ["Save", "Cancel", "Downloads…"] {
+        for gone in [
+            "Save", "Cancel", "Downloads…", "Household", "Add a kid…", "Add an adult…", "Manage household…",
+            "Leave this household…",
+        ] {
             XCTAssertFalse(text.contains(gone), "\(gone) in \(text)")
         }
     }
@@ -93,17 +94,18 @@ final class ProfileViewsTests: XCTestCase {
         XCTAssertFalse(text.contains { $0.contains("Friend") || $0.contains("request") }, "\(text)")
     }
 
-    func testAnAdultWhoIsNotTheOwnerOrAnAdminCannotAddAnAdult() async throws {
-        let other = Fixtures.me.replacingOccurrences(
-            of: #""adultId":"\#(UID.n(1))""#, with: #""adultId":"\#(UID.n(3))""#)
-        transport.routes["GET /me"] = (.ok, other)
-        try await model.choose(model.profiles[0])
+    func testAVisitingAdultWhoIsNotAnAdminMayLeaveButSetsNoPinHere() async throws {
+        let jo = Fixtures.account(1, "Jo").replacingOccurrences(
+            of: #""pending":false"#, with: #""pending":false,"households":2,"present":true"#)
+        let visiting = Fixtures.me.replacingOccurrences(of: Fixtures.adult, with: jo)
+        transport.routes["GET /me"] = (.ok, visiting)
         await model.reload()
-        XCTAssertFalse(model.isOwner)
+        try await model.choose(model.profiles[0])
+        XCTAssertTrue(model.visiting)
         try await show(PreferencesSheet(), height: 900)
         let text = try await everything()
-        XCTAssertTrue(text.contains("Add a kid…"), "\(text)")
-        XCTAssertFalse(text.contains("Add an adult…"), "\(text)")
+        XCTAssertTrue(text.contains("Leave this household…"), "\(text)")
+        XCTAssertFalse(text.contains("PIN…"), "\(text)")
         XCTAssertFalse(text.contains("Admin"), "\(text)")
     }
 

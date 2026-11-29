@@ -109,12 +109,6 @@ struct MainView: View {
             }
             await model.downloads?.sync(profile: profile)
         }
-        // A title's menu shows which kids' lists hold it without asking per tile.
-        .task(
-            id: "\(model.activeProfile?.id.description ?? "")/\(model.allowListKids.map(\.id))/\(scenePhase == .active)"
-        ) {
-            if scenePhase == .active { await model.loadAllowLists() }
-        }
         .background(Theme.ground)
         .sheet(item: $browser.naming, onDismiss: browser.showSmartNext) { request in
             if let playlists { PlaylistNameSheet(request: request).environment(playlists).environment(browser) }

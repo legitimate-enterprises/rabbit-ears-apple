@@ -27,29 +27,16 @@ extension AppModel {
     public var profiles: [Account] { (me?.profiles ?? []).filter { !$0.pending && $0.revokedAt == nil } }
     /// Held at Who's watching by the server until a profile is unlocked.
     public var locked: Bool { me?.locked == true }
-    /// Whether the profile active on this device owns the household, so may add adults.
-    public var isOwner: Bool { me.map { $0.household?.adultId == $0.activeProfileId } ?? false }
     /// The profile the server answers as on this device, which may differ
     /// from `activeProfile` while Who's watching is showing.
     public var serverActiveProfile: Account? {
         guard let me else { return nil }
         return me.account.id == me.activeProfileId ? me.account : me.profiles.first { $0.id == me.activeProfileId }
     }
-    /// Household management needs an adult of the household active on the
-    /// server, unlocked first while `locked`; one only visiting manages nothing.
-    public var canManageHousehold: Bool { serverActiveProfile.map { $0.kind == .adult && $0.present != true } ?? false }
+    /// An adult of the household active on the server sets their own PIN
+    /// here, unlocked first while `locked`; one only visiting does not.
+    public var setsOwnPin: Bool { serverActiveProfile.map { $0.kind == .adult && $0.present != true } ?? false }
+    /// The active adult only visits this household, so may leave it.
+    public var visiting: Bool { serverActiveProfile?.present == true }
     public var householdName: String? { me?.household?.name ?? me?.account.name }
-
-    /// The kids whose filter is a manual allow list, who each get a checkbox on a title or channel.
-    public var allowListKids: [Account] { profiles.filter { $0.kind == .kid && $0.filterMode == .allowList } }
-
-    public func loadAllowLists() async {
-        guard let replica = sync?.replica else { return }
-        await allowLists.load(kids: activeProfile?.kind == .adult ? allowListKids : [], replica: replica)
-    }
-
-    func invite(_ invite: Components.Schemas.HouseholdInvite) -> Invite {
-        let code = invite.joinCode
-        return Invite(code: code.code, url: endpoint?.resolve(code.link) ?? URL(fileURLWithPath: code.link))
-    }
 }

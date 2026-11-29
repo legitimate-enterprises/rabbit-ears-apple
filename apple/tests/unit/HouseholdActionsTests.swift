@@ -5,18 +5,12 @@ import XCTest
 
 @testable import RabbitEarsKit
 
-/// Allow lists, kids' content and profile settings, read from the replica
-/// and written through the queue, offline as online.
+/// Kids' content and profile settings, read from the replica and written
+/// through the queue, offline as online.
 @MainActor
 final class HouseholdActionsTests: XCTestCase {
     var app: SyncedApp!
     let robin = Fixtures.decode(Fixtures.kid, as: Account.self)
-    var bea: Account {
-        var bea = robin
-        bea.id = 4
-        bea.name = "Bea"
-        return bea
-    }
 
     override func setUp() async throws {
         app = try SyncedApp { db in
@@ -43,71 +37,6 @@ final class HouseholdActionsTests: XCTestCase {
     }
 
     override func tearDown() { app.remove() }
-
-    func testAKidsAllowListIsItsCatalogTitlesInIdOrder() async throws {
-        _ = try await app.synced()
-        let allowed = try await HouseholdModel(app: app.model).allowed(robin)
-        XCTAssertEqual(allowed.map(\.id), [30, 34], "the channel is not a title getItem finds")
-        XCTAssertEqual(allowed.first?.kidsContent, true)
-    }
-
-    func testFindingTitlesIsListItemsByTitleKeepingMoviesAndShows() async throws {
-        _ = try await app.synced()
-        let household = HouseholdModel(app: app.model)
-        let found = try await household.findTitles("MAT")
-        XCTAssertEqual(found.map(\.id), [35, 36, 31], "by title, not starts-with first")
-        let toy = try await household.findTitles("toy")
-        XCTAssertEqual(toy.map(\.id), [30])
-        XCTAssertFalse(app.routes.paths(.get).contains("/items"))
-    }
-
-    func testAllowedForNamesTheHouseholdsKidsOnAListThatHoldsIt() async throws {
-        _ = try await app.synced()
-        let household = HouseholdModel(app: app.model)
-        let holders = try await household.allowedFor(30)
-        XCTAssertEqual(holders, [2, 4])
-        let none = try await household.allowedFor(99)
-        XCTAssertEqual(none, [])
-    }
-
-    func testTheMenusListsAreEachKidsOwnFromTheReplica() async throws {
-        let sync = try await app.synced()
-        let lists = app.model.allowLists
-        lists.set([5], for: 99)
-        await lists.load(kids: [robin, bea], replica: sync.replica)
-        XCTAssertEqual(lists.kids(holding: 30), [2, 4])
-        XCTAssertEqual(lists.kids(holding: 34), [2])
-        XCTAssertEqual(lists.kids(holding: 99), [], "a load replaces what was known")
-    }
-
-    func testAllowingAndDisallowingWriteTheReplicaAndQueueTheCallsOfflineToo() async throws {
-        let sync = try await app.synced()
-        let household = HouseholdModel(app: app.model)
-        app.offline()
-        try await household.allow(robin, 31)
-        try await household.disallow(robin, 30)
-        XCTAssertEqual(app.model.allowLists.kids(holding: 31), [2])
-        XCTAssertEqual(app.model.allowLists.kids(holding: 30), [])
-        let held: [UID] = try await sync.replica.read {
-            try UID.fetchAll(
-                $0, sql: "SELECT item_id FROM account_allow WHERE account_id = \(sqlID(2)) ORDER BY item_id")
-        }
-        XCTAssertEqual(held, [31, 33, 34])
-        let queued = try await app.queued()
-        XCTAssertEqual(
-            queued,
-            [
-                "allowItem PUT /profiles/\(UID.n(2))/allowed-items/\(UID.n(31))",
-                "disallowItem DELETE /profiles/\(UID.n(2))/allowed-items/\(UID.n(30))",
-            ])
-        let touched = try await app.touched()
-        XCTAssertEqual(
-            touched, ["account_allow \(UID.n(2))/\(UID.n(31))", "account_allow \(UID.n(2))/\(UID.n(30))"],
-            "id key parts are their lowercase strings")
-        app.routes.failure = nil
-        let flushed = await sync.queue.flush()
-        XCTAssertEqual(flushed, .done)
-    }
 
     func testPreferencesAreSavedHereAtOnceAndTheProfilesWearThem() async throws {
         let sync = try await app.synced()

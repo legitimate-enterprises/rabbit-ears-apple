@@ -28,15 +28,14 @@ struct ProfileMenu: View {
 }
 
 /// The active adult's preferences, saved as each is changed, with what
-/// they manage of their household and account, and their friends.
+/// they manage of their own account, and their friends.
 struct PreferencesSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @State private var error: String?
-    @State private var addingKid = false
-    @State private var addingAdult = false
-    @State private var managing = false
+    @State private var settingPin = false
+    @State private var leaving = false
     @State private var changingPassword = false
     @State private var deleting = false
     @State private var friends: FriendsModel?
@@ -55,19 +54,18 @@ struct PreferencesSheet: View {
                             DownloadsSection(store: store, profile: profile.id)
                         }
                         Divider()
-                        heading("Household")
-                        HStack {
-                            if model.canManageHousehold { Button("Add a kid…") { addingKid = true } }
-                            if model.isOwner { Button("Add an adult…") { addingAdult = true } }
-                            Button("Manage household…") { managing = true }
-                        }
-                        .buttonStyle(SecondaryButtonStyle())
-                        Divider()
                         heading("Account")
                         HStack {
                             Button("Password…") { changingPassword = true }
+                            if model.setsOwnPin { Button("PIN…") { settingPin = true } }
                             if profile.isAdmin, let endpoint = model.endpoint {
                                 Button("Admin") { openURL(endpoint.resolve("/admin/")) }
+                            }
+                        }
+                        .buttonStyle(SecondaryButtonStyle())
+                        HStack {
+                            if model.visiting {
+                                Button("Leave this household…", role: .destructive) { leaving = true }
                             }
                             Button("Delete account…", role: .destructive) { deleting = true }
                         }
@@ -86,12 +84,15 @@ struct PreferencesSheet: View {
         // The main window is at least 600 points tall, so the sheet fits inside it and scrolls the rest.
         .frame(width: 460, height: 560)
         .background(Theme.card)
-        .sheet(isPresented: $addingKid) { AddKidView(done: { addingKid = false }).frame(width: 580, height: 700) }
-        .sheet(isPresented: $addingAdult) { AddAdultView() }
-        .sheet(isPresented: $managing) { ManageHouseholdView() }
+        .sheet(isPresented: $settingPin) { if let profile = model.activeProfile { PinSheet(member: profile) } }
         .sheet(isPresented: $changingPassword) { ChangePasswordView() }
         .sheet(isPresented: $deleting) { DeleteAccountView() }
         .sheet(isPresented: $showingFriends) { if let friends { FriendsView(model: friends) } }
+        .confirmationDialog("Leave this household?", isPresented: $leaving) {
+            Button("Leave", role: .destructive) { leave() }
+        } message: {
+            Text("You stay in your own household, and nothing of yours is deleted.")
+        }
         // A household live event, as a request received or accepted elsewhere, reads them again.
         .task(id: model.live.household) {
             let next = friends ?? FriendsModel(app: model)
@@ -179,6 +180,16 @@ struct PreferencesSheet: View {
 
     private func heading(_ title: String) -> some View {
         Text(title).font(.system(size: 13)).foregroundStyle(Theme.secondary)
+    }
+
+    private func leave() {
+        Task {
+            do {
+                try await model.leaveHousehold()
+            } catch {
+                self.error = error.localizedDescription
+            }
+        }
     }
 
     private func save(

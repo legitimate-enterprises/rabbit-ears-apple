@@ -173,12 +173,6 @@ struct MainView: View {
             await model.reload()
             await model.loadLibrarySections()
         }
-        // A title's menu shows which kids' lists hold it without asking per tile.
-        .task(
-            id: "\(model.activeProfile?.id.description ?? "")/\(model.allowListKids.map(\.id))/\(scenePhase == .active)"
-        ) {
-            if scenePhase == .active { await model.loadAllowLists() }
-        }
         .onChange(of: model.librarySections) {
             browser.section = LibraryTab(LibrarySection.selection(browser.section.section, in: model.librarySections))
         }

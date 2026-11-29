@@ -198,7 +198,7 @@ struct AcceptView: View {
                 .buttonStyle(PrimaryButtonStyle(fullWidth: true, height: 44))
                 .keyboardShortcut(.defaultAction)
                 .disabled(!canCreate)
-            Text("This device will show your household. You can add kids after you sign in.")
+            Text("This device will show your household.")
                 .font(.system(size: 13)).foregroundStyle(Theme.secondary)
         }
     }

@@ -106,8 +106,7 @@ final class DeviceLockTests: XCTestCase {
     func testUnlockingTheServersAdultStaysAtWhoIsWatchingUntilLockedAgain() async throws {
         let pinned = Fixtures.account(1, "Avery", hasPin: true)
         await restore(locked(Fixtures.me.replacingOccurrences(of: Fixtures.adult, with: pinned)))
-        XCTAssertTrue(model.canManageHousehold)
-        XCTAssertTrue(model.isOwner)
+        XCTAssertTrue(model.setsOwnPin)
         let adult = try XCTUnwrap(model.serverActiveProfile)
         try await model.unlock(adult, pin: "1234")
         XCTAssertFalse(model.locked)

@@ -64,37 +64,6 @@ public enum Format {
         "\(Self.verdict(verdict)) on this device"
     }
 
-    /// Who a member is, under their name in the manage-household list.
-    public static func member(_ account: Account, ownerId: Account.ID?) -> String {
-        if account.pending {
-            guard let expires = account.inviteExpiresAt else { return "Awaiting sign-in · code expired" }
-            return "Awaiting sign-in · code expires \(expires.formatted(.dateTime.month(.abbreviated).day()))"
-        }
-        if account.kind == .adult { return account.id == ownerId ? "Owner" : "Adult" }
-        guard account.filterMode == .ratings else { return "Kid · only titles you choose" }
-        let ceilings = [
-            account.movieCeiling.map { "movies up to \($0.rawValue)" },
-            account.tvCeiling.map { "TV up to \($0.rawValue)" },
-        ]
-        return (["Kid"] + ceilings.compactMap { $0 }).joined(separator: " · ")
-    }
-
-    /// After `member` and the shared icon, for a member in another household too.
-    public static func shared(_ account: Account) -> String? {
-        if account.present == true { return "Visiting from another household" }
-        guard let count = account.households, count > 1 else { return nil }
-        return "In \(count) households"
-    }
-
-    /// "Kid · Helga offers to share Jason with your household", or "Kid · Offered to Helga, waiting".
-    public static func offer(_ offer: ProfileOffer, incoming: Bool) -> String {
-        let what =
-            incoming
-            ? "\(offer.fromName) offers to share \(offer.profileName) with your household"
-            : "Offered to \(offer.toName), waiting"
-        return "\(offer.profileKind == .kid ? "Kid" : "Adult") · \(what)"
-    }
-
     public static func episodeCode(_ item: Item) -> String {
         "S\(item.seasonNumber ?? 0) E\(item.episodeNumber ?? 0)"
     }
