@@ -44,8 +44,12 @@ struct ScrubBar: View {
                     let url = previewURL(seconds)
                     let chapter = chapters.isEmpty ? nil : chapters.line(at: seconds)
                     if url != nil || chapter != nil {
+                        // Clear of the chapter line above the bar when there is one.
                         previewCard(url: url, seconds: seconds, chapter: chapter)
-                            .offset(x: Scrub.cardCenter(atX: pointer, width: width, card: card) - card / 2, y: -30)
+                            .offset(
+                                x: Scrub.cardCenter(atX: pointer, width: width, card: card) - card / 2,
+                                y: chapter == nil ? -30 : -70
+                            )
                             .allowsHitTesting(false)
                     }
                 }

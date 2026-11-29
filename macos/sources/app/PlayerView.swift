@@ -161,7 +161,14 @@ struct PlayerSurface: View {
     private func footer(now: Double) -> some View {
         let duration = output.player.currentItem?.duration.seconds ?? 0
         let total = duration.isFinite ? duration : 0
+        let chapters = model.chapters
         return VStack(spacing: 10) {
+            if !chapters.isEmpty {
+                ChapterLine(chapters: chapters, seconds: scrubbing ?? now, move: moveChapter) { start in
+                    seek(toMs: Int64((start * 1000).rounded()))
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
             HStack(spacing: 12) {
                 Text(Format.clock(seconds: scrubbing ?? now)).monospacedDigit()
                 ScrubBar(
@@ -170,7 +177,7 @@ struct PlayerSurface: View {
                     onCommit: { target in
                         seek(toMs: Int64(target * 1000))
                         scrubbing = nil
-                    }, chapters: model.chapters)
+                    }, chapters: chapters)
                 Text("-" + Format.clock(seconds: total - (scrubbing ?? now))).monospacedDigit()
             }
             .font(.system(size: 13))
@@ -235,6 +242,14 @@ struct PlayerSurface: View {
         poke()
     }
 
+    /// From the position a pending seek is headed to, so quick presses go a chapter each.
+    private func moveChapter(forward: Bool) {
+        if let target = model.chapters.step(from: Double(output.positionMs) / 1000, forward: forward) {
+            seek(toMs: Int64((target * 1000).rounded()))
+        }
+        poke()
+    }
+
     private func seek(toMs ms: Int64) {
         if let together {
             Task { await together.seek(toMs: ms) }
@@ -293,8 +308,10 @@ struct PlayerSurface: View {
         guard press.modifiers.isDisjoint(with: [.command, .control, .option]) else { return .ignored }
         switch press.key {
         case .space: togglePlay()
-        case .leftArrow: skip(press.modifiers.contains(.shift) ? -30 : -10)
-        case .rightArrow: skip(press.modifiers.contains(.shift) ? 30 : 10)
+        case .leftArrow where press.modifiers.contains(.shift): moveChapter(forward: false)
+        case .rightArrow where press.modifiers.contains(.shift): moveChapter(forward: true)
+        case .leftArrow: skip(-10)
+        case .rightArrow: skip(10)
         case .upArrow: volume = min(1, volume + 0.1)
         case .downArrow: volume = max(0, volume - 0.1)
         case .escape: escape()

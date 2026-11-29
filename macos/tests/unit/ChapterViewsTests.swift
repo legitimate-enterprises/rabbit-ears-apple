@@ -1,6 +1,7 @@
 import AppKit
 import RabbitEarsAPI
 import SwiftUI
+import Vision
 import XCTest
 
 @testable import RabbitEarsKit
@@ -36,6 +37,34 @@ final class ChapterViewsTests: XCTestCase {
         bitmap = try await draw(bar(Chapters([])), width: 600, height: 24)
         XCTAssertEqual(
             brightness(bitmap, left: 200, top: 12), brightness(bitmap, left: 206, top: 12), "no chapters, no gaps")
+    }
+
+    func testAStepGoesByChapterOrWithoutChaptersByThirtySeconds() {
+        XCTAssertEqual(Chapters([]).step(from: 100, forward: true), 130)
+        XCTAssertEqual(Chapters([]).step(from: 100, forward: false), 70)
+        XCTAssertEqual(Chapters([]).step(from: 10, forward: false), 0)
+        XCTAssertEqual(chapters.step(from: 40, forward: true), 60)
+        XCTAssertEqual(chapters.step(from: 40, forward: false), 30, "back to this chapter's start")
+        XCTAssertEqual(chapters.step(from: 32, forward: false), 0, "early in a chapter, the one before")
+        XCTAssertNil(chapters.step(from: 70, forward: true), "nothing after the last chapter")
+        XCTAssertNil(chapters.step(from: 2, forward: false), "nothing before the first chapter's first 3 s")
+    }
+
+    func testTheChapterLineNamesTheChapterInPlay() async throws {
+        try await TextRecognition.require()
+        for (seconds, name) in [(1.0, "Northern Lights"), (45, "Chapter 2"), (75, "The Way Home")] {
+            let line = ChapterLine(chapters: chapters, seconds: seconds, move: { _ in }, choose: { _ in })
+            let text = try await read(try await draw(line, width: 400, height: 40))
+            XCTAssertTrue(text.contains(name), "at \(seconds) s: \(text)")
+        }
+    }
+
+    private func read(_ bitmap: NSBitmapImageRep) async throws -> String {
+        var request = RecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        request.usesLanguageCorrection = false
+        let observations = try await request.perform(on: try XCTUnwrap(bitmap.cgImage))
+        return observations.compactMap { $0.topCandidates(1).first?.string }.joined(separator: " ")
     }
 
     // MARK: Drawing
