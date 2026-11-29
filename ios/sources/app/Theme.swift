@@ -68,6 +68,15 @@ struct Tag: View {
     }
 }
 
+/// Marks a server reached over plain http wherever its name or address shows.
+struct NotEncryptedTag: View {
+    var body: some View {
+        Label("Not encrypted", systemImage: "lock.open.fill").font(.system(size: 11, weight: .bold))
+            .foregroundStyle(Theme.error).padding(.horizontal, 6).padding(.vertical, 2)
+            .background(Theme.error.opacity(0.12), in: .rect(cornerRadius: 4)).fixedSize()
+    }
+}
+
 struct LabeledField<Content: View>: View {
     let label: String
     var error: String?
@@ -178,13 +187,17 @@ struct ProgressBar: View {
 /// The scrolling column every account screen sits in, under the server's name.
 struct AccountPage<Content: View>: View {
     let name: String
+    var encrypted = true
     @ViewBuilder var content: Content
 
     var body: some View {
         ScrollView {
             VStack(spacing: 28) {
-                Label(name, systemImage: "antenna.radiowaves.left.and.right")
-                    .font(.system(size: 17, weight: .bold)).lineLimit(1).accessibilityLabel(name)
+                HStack(spacing: 8) {
+                    Label(name, systemImage: "antenna.radiowaves.left.and.right")
+                        .font(.system(size: 17, weight: .bold)).lineLimit(1).accessibilityLabel(name)
+                    if !encrypted { NotEncryptedTag() }
+                }
                 VStack(alignment: .leading, spacing: 18) { content }
             }
             .padding(EdgeInsets(top: 24, leading: 16, bottom: 32, trailing: 16))

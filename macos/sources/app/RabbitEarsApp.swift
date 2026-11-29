@@ -62,7 +62,10 @@ struct RootView: View {
             ContentUnavailableView {
                 Label("Can't reach the server", systemImage: "wifi.exclamationmark")
             } description: {
-                Text(model.lastServer)
+                HStack(spacing: 8) {
+                    Text(model.lastServer)
+                    if !model.serverEncrypted { NotEncryptedTag() }
+                }
             } actions: {
                 Button("Try again") { Task { await model.restore() } }.buttonStyle(SecondaryButtonStyle())
                 Button("Sign out") { Task { await model.signOut() } }.buttonStyle(.plain)

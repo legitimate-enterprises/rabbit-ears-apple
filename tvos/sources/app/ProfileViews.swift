@@ -8,7 +8,7 @@ struct WhoView: View {
     @State private var error: String?
 
     var body: some View {
-        AccountPage(name: model.serverName) {
+        AccountPage(name: model.serverName, encrypted: model.serverEncrypted) {
             VStack(spacing: 0) {
                 Text("Who's watching?").font(.system(size: 72, weight: .bold)).padding(.top, 140)
                 HStack(alignment: .top, spacing: 88) {
@@ -62,7 +62,7 @@ struct PreferencesView: View {
 
     var body: some View {
         @Bindable var model = model
-        AccountPage(name: model.serverName) {
+        AccountPage(name: model.serverName, encrypted: model.serverEncrypted) {
             VStack(alignment: .leading, spacing: 40) {
                 Text("Preferences").font(.system(size: 72, weight: .bold)).padding(.top, 100)
                 // The profile's own, on every device it signs in on.

@@ -40,10 +40,13 @@ struct RootView: View {
         switch model.phase {
         case .starting: Splash()
         case .unreachable:
-            AccountPage(name: model.serverName) {
+            AccountPage(name: model.serverName, encrypted: model.serverEncrypted) {
                 VStack(alignment: .leading, spacing: 24) {
                     Text("Can't reach your server").font(.system(size: 64, weight: .bold))
-                    Text(model.lastServer).font(.system(size: 30)).foregroundStyle(Theme.secondary)
+                    HStack(spacing: 16) {
+                        Text(model.lastServer).font(.system(size: 30)).foregroundStyle(Theme.secondary)
+                        if !model.serverEncrypted { NotEncryptedTag() }
+                    }
                     HStack(spacing: 28) {
                         Button("Try again") { Task { await model.restore() } }.buttonStyle(TVButtonStyle(primary: true))
                         Button("Sign out") { Task { await model.signOut() } }.buttonStyle(TVButtonStyle())

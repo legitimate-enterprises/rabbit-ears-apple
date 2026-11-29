@@ -13,6 +13,10 @@ extension AppModel {
         name(of: endpoint?.baseURL ?? store.server)
     }
 
+    /// Whether the server this device signs in at is reached over https; one
+    /// agreed to over plain http is marked Not encrypted wherever it shows.
+    public var serverEncrypted: Bool { (endpoint?.baseURL ?? store.server)?.scheme != "http" }
+
     /// The name of a server checked or picked before signing in.
     public func serverName(at server: ServerEndpoint?) -> String { name(of: server?.baseURL) }
 

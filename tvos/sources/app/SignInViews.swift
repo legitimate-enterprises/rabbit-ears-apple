@@ -46,7 +46,7 @@ struct LinkView: View {
     }
 
     var body: some View {
-        AccountPage(name: model.serverName(at: link.server)) {
+        AccountPage(name: model.serverName(at: link.server), encrypted: link.server.encrypted) {
             HStack(alignment: .top, spacing: 0) {
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Link this Apple TV").font(.system(size: 80, weight: .bold))
@@ -140,7 +140,7 @@ struct PasswordView: View {
     @State private var busy = false
 
     var body: some View {
-        AccountPage(name: model.serverName(at: server)) {
+        AccountPage(name: model.serverName(at: server), encrypted: server.encrypted) {
             HStack(alignment: .top, spacing: 112) {
                 VStack(alignment: .leading, spacing: 24) {
                     Text("Sign in to \(model.serverName(at: server))").font(.system(size: 80, weight: .bold))

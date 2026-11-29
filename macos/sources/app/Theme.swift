@@ -117,6 +117,15 @@ struct Tag: View {
     }
 }
 
+/// Marks a server reached over plain http wherever its name or address shows.
+struct NotEncryptedTag: View {
+    var body: some View {
+        Label("Not encrypted", systemImage: "lock.open.fill").font(.system(size: 11, weight: .bold))
+            .foregroundStyle(Theme.red).padding(.horizontal, 6).padding(.vertical, 2)
+            .background(Theme.red.opacity(0.12), in: .rect(cornerRadius: 4)).fixedSize()
+    }
+}
+
 struct LabeledField<Content: View>: View {
     let label: String
     var error: String?

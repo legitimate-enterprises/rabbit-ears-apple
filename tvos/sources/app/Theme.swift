@@ -132,6 +132,15 @@ struct Tag: View {
     }
 }
 
+/// Marks a server reached over plain http wherever its name or address shows.
+struct NotEncryptedTag: View {
+    var body: some View {
+        Label("Not encrypted", systemImage: "lock.open.fill").font(.system(size: 24, weight: .bold))
+            .foregroundStyle(Theme.red).padding(.horizontal, 10).padding(.vertical, 2)
+            .background(Theme.red.opacity(0.12), in: .rect(cornerRadius: 6)).fixedSize()
+    }
+}
+
 /// The status marks that apply, in one row on an artwork's bottom edge stacking from its trailing
 /// corner in `StatusMark.outward`'s order. Apple TV keeps no downloads.
 struct StatusRow: View {
@@ -286,11 +295,15 @@ struct ProgressBar: View {
 
 struct AccountPage<Content: View>: View {
     let name: String
+    var encrypted = true
     @ViewBuilder var content: Content
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Brand(name: name)
+            HStack(spacing: 16) {
+                Brand(name: name)
+                if !encrypted { NotEncryptedTag() }
+            }
             content.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .padding(Theme.safeArea)

@@ -12,7 +12,7 @@ struct HouseholdChoiceView: View {
     @State private var busy = false
 
     var body: some View {
-        AccountPage(name: model.serverName) {
+        AccountPage(name: model.serverName, encrypted: model.serverEncrypted) {
             Text("Which household is this \(UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone") in?")
                 .font(.system(size: 26, weight: .bold)).multilineTextAlignment(.center).frame(maxWidth: .infinity)
             Text("You are in more than one. Who's watching shows the profiles of the household you pick.")

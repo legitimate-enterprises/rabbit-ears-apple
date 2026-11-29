@@ -129,13 +129,16 @@ struct ServerRow: View {
                 .frame(width: 40, height: 46)
             VStack(alignment: .leading, spacing: 4) {
                 Text(name).font(.system(size: 36, weight: .bold))
-                Text("\(endpoint.display) · on this network\(endpoint.encrypted ? "" : " · not encrypted")")
-                    .font(.system(size: 28)).foregroundStyle(.secondary)
+                HStack(spacing: 16) {
+                    Text("\(endpoint.display) · on this network").font(.system(size: 28)).foregroundStyle(.secondary)
+                    if !endpoint.encrypted { NotEncryptedTag() }
+                }
             }
             Spacer(minLength: 0)
-            Image(systemName: endpoint.encrypted ? "lock.fill" : "lock.open.fill").font(.system(size: 30))
-                .foregroundStyle(endpoint.encrypted ? Theme.green : Theme.red)
-                .accessibilityLabel(endpoint.encrypted ? "Encrypted" : "Not encrypted")
+            if endpoint.encrypted {
+                Image(systemName: "lock.fill").font(.system(size: 30)).foregroundStyle(Theme.green)
+                    .accessibilityLabel("Encrypted")
+            }
         }
         .padding(.horizontal, 34)
         .frame(width: 948, height: 126)
@@ -152,7 +155,7 @@ struct UnencryptedView: View {
     let connect: () -> Void
 
     var body: some View {
-        AccountPage(name: model.serverName(at: server)) {
+        AccountPage(name: model.serverName(at: server), encrypted: server.encrypted) {
             VStack(alignment: .leading, spacing: 0) {
                 Text("This connection isn't encrypted").font(.system(size: 80, weight: .bold))
                 Text(

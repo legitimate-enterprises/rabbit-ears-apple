@@ -154,6 +154,7 @@ final class AppModelServerTests: XCTestCase {
     }
 
     func testAgreeingToPlainHTTPIsRememberedForThatServerOnly() async throws {
+        XCTAssertTrue(model.serverEncrypted)
         fail(https: .cannotConnectToHost)
         let server = try await model.check("nas.local")
         model.connectUnencrypted(to: server)
@@ -162,11 +163,13 @@ final class AppModelServerTests: XCTestCase {
         try await signIn(at: "nas.local")
         XCTAssertEqual(store.server?.absoluteString, "http://nas.local:8477")
         XCTAssertEqual(asked.first { $0.hasPrefix("POST") }, "POST http://nas.local:8477/api/v2/auth/sign-in")
+        XCTAssertFalse(model.serverEncrypted)
 
         let other = try await model.check("192.168.1.31")
         XCTAssertTrue(model.needsOptIn(other))
         transport.hold = nil
         try await signIn(at: "media.example.com")
+        XCTAssertTrue(model.serverEncrypted)
         let later = AppModel(
             store: store, deviceName: "Test Mac", transport: transport, replicaDirectory: Fixtures.replicas)
         XCTAssertFalse(later.needsOptIn(server))
@@ -186,6 +189,7 @@ final class AppModelServerTests: XCTestCase {
         store.server = URL(string: "http://nas.local:8477")
         fail(https: .cannotConnectToHost)
         XCTAssertEqual(model.lastServer, "nas.local")
+        XCTAssertFalse(model.serverEncrypted)
         let server = try await model.check(model.lastServer)
         XCTAssertEqual(server.baseURL, store.server)
         XCTAssertFalse(model.needsOptIn(server))

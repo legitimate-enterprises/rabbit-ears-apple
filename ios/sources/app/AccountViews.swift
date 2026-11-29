@@ -93,7 +93,7 @@ struct SignInView: View {
     @State private var busy = false
 
     var body: some View {
-        AccountPage(name: model.serverName(at: address.server)) {
+        AccountPage(name: model.serverName(at: address.server), encrypted: address.server?.encrypted != false) {
             Text("Sign in to \(model.serverName(at: address.server))").font(.system(size: 26, weight: .bold))
                 .lineLimit(1)
             ServerField(address: address)
@@ -145,7 +145,7 @@ struct AcceptView: View {
     @State private var busy = false
 
     var body: some View {
-        AccountPage(name: model.serverName(at: address.server)) {
+        AccountPage(name: model.serverName(at: address.server), encrypted: address.server?.encrypted != false) {
             if error == .inviteInvalid {
                 Text("This invite is no longer valid.").font(.system(size: 26, weight: .bold))
                 Text("Ask the person who invited you for a new one.").foregroundStyle(Theme.secondary)

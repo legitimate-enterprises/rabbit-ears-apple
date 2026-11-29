@@ -10,7 +10,7 @@ struct HouseholdChoiceView: View {
     @State private var busy = false
 
     var body: some View {
-        AccountPage(name: model.serverName) {
+        AccountPage(name: model.serverName, encrypted: model.serverEncrypted) {
             VStack(alignment: .leading, spacing: 0) {
                 Text("Which household is this Apple TV in?").font(.system(size: 64, weight: .bold))
                 Text("You are in more than one. Who's watching shows the profiles of the household you pick.")
