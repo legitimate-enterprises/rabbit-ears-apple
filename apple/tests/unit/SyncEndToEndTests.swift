@@ -302,7 +302,10 @@ final class SyncEndToEndTests: XCTestCase {
         let path = Operations.GetPlaylist.Input.Path(profileId: adult.id, playlistId: made)
         let read = try await adult.rest.getPlaylistRules(path: .init(profileId: adult.id, playlistId: made)).ok.body
             .json
-        XCTAssertEqual(read, rules.body)
+        XCTAssertEqual(read.match, rules.body.match)
+        XCTAssertEqual(read.groups, rules.body.groups)
+        XCTAssertNil(rules.body.order)
+        XCTAssertNil(read.order?.field, "rules sent without an order keep the fixed order")
         let playlist = try await adult.rest.getPlaylist(path: path).ok.body.json
         XCTAssertEqual(playlist.smart, true)
         let served = try await adult.rest.listPlaylistEntries(path: .init(profileId: adult.id, playlistId: made))
