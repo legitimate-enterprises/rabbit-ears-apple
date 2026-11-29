@@ -27,7 +27,7 @@ final class AppModelTests: XCTestCase {
         try await model.signIn(server: "rabbit.local", email: "a@example.test", password: "secret")
         XCTAssertEqual(model.phase, .choosingProfile)
         XCTAssertEqual(store.token, "tok-1")
-        XCTAssertEqual(store.server?.absoluteString, "http://rabbit.local:8477")
+        XCTAssertEqual(store.server?.absoluteString, "https://rabbit.local")
         XCTAssertEqual(model.profiles.map(\.name), ["Avery", "Robin"])
         XCTAssertEqual(model.householdName, "Avery")
         let body = try XCTUnwrap(transport.body(.post, "/auth/sign-in"))
@@ -66,35 +66,29 @@ final class AppModelTests: XCTestCase {
         }
     }
 
-    func testPlainHTTPOutsideTheHomeNetworkAsksForHTTPSAndSendsNothing() async throws {
+    func testPlainHTTPOutsideTheHomeNetworkIsNeverTriedNorLinkedOver() async throws {
         let link = DeviceLink(id: 1, code: "7KQ4MN", link: "", expiresAt: Date(), pollToken: "p")
+        transport.hold = { _ in throw URLError(.cannotConnectToHost) }
         for server in ["media.example.test", "http://media.example.test", "8.8.8.8:8477", "[2001:db8::1]"] {
-            await assertThrows(.insecureServer) {
+            let secure = try XCTUnwrap(ServerEndpoint(userInput: server))
+            let unanswered = AppError.notAnswering(secure.display)
+            await assertThrows(unanswered) {
                 try await self.model.signIn(server: server, email: "a@example.test", password: "x")
             }
-            await assertThrows(.insecureServer) {
+            await assertThrows(unanswered) {
                 _ = try await self.model.joinPreview(server: server, code: "7KQ4-MNP2")
             }
-            await assertThrows(.insecureServer) {
+            await assertThrows(unanswered) {
                 try await self.model.acceptJoin(server: server, code: "7KQ4-MNP2", name: "A", password: "p")
             }
-            await assertThrows(.insecureServer) {
-                _ = try await self.model.requestLink(server: XCTUnwrap(ServerEndpoint(userInput: server)))
-            }
-            await assertThrows(.insecureServer) {
-                _ = try await self.model.pollLink(link, server: XCTUnwrap(ServerEndpoint(userInput: server)))
-            }
+            store.insecureServers.insert(secure.plain.baseURL)
+            XCTAssertTrue(model.needsOptIn(secure.plain))
+            await assertThrows(.insecureServer) { _ = try await self.model.requestLink(server: secure.plain) }
+            await assertThrows(.insecureServer) { _ = try await self.model.pollLink(link, server: secure.plain) }
         }
-        XCTAssertTrue(transport.sent.isEmpty)
+        XCTAssertTrue(transport.sent.allSatisfy { $0.baseURL.scheme == "https" && $0.path == "/health" })
         XCTAssertNil(store.server)
-        XCTAssertEqual(
-            AppError.insecureServer.localizedDescription, "Use https:// for a server outside your home network.")
         XCTAssertEqual(AppError.from(URLError(.appTransportSecurityRequiresSecureConnection)), .insecureServer)
-
-        try await model.signIn(server: "https://media.example.test", email: "a@example.test", password: "x")
-        XCTAssertEqual(store.server?.absoluteString, "https://media.example.test")
-        try await model.signIn(server: "192.168.1.9", email: "a@example.test", password: "x")
-        XCTAssertEqual(store.server?.absoluteString, "http://192.168.1.9:8477")
     }
 
     func testRestoreReusesTheStoredToken() async {
@@ -111,7 +105,7 @@ final class AppModelTests: XCTestCase {
         await model.restore()
         XCTAssertEqual(model.phase, .signedOut)
         XCTAssertTrue(transport.sent.isEmpty)
-        XCTAssertEqual(model.lastServer, "http://media.example.test:8477")
+        XCTAssertEqual(model.lastServer, "media.example.test")
     }
 
     func testRestoreWithARevokedTokenSignsOut() async {
@@ -121,7 +115,7 @@ final class AppModelTests: XCTestCase {
         await model.restore()
         XCTAssertEqual(model.phase, .signedOut)
         XCTAssertNil(store.token)
-        XCTAssertEqual(model.lastServer, "https://media.example.test:8477")
+        XCTAssertEqual(model.lastServer, "media.example.test:8477")
     }
 
     func testRestoreWithTheServerUnreachableKeepsTheTokenAndTriesAgain() async {
@@ -242,7 +236,7 @@ final class AppModelTests: XCTestCase {
         XCTAssertTrue(model.isOwner)
         let invite = try await model.addAdult(name: "Bea", email: "bea@example.test")
         XCTAssertEqual(invite.code, "7KQ4-MNP2")
-        XCTAssertEqual(invite.url.absoluteString, "http://rabbit.local:8477/join/7KQ4-MNP2")
+        XCTAssertEqual(invite.url.absoluteString, "https://rabbit.local/join/7KQ4-MNP2")
         let sent = transport.json(.post, "/household/adults")
         XCTAssertEqual(sent?["name"] as? String, "Bea")
         XCTAssertEqual(sent?["email"] as? String, "bea@example.test")
@@ -320,10 +314,11 @@ final class AppModelTests: XCTestCase {
         await model.reload()
         XCTAssertEqual(model.allowListKids.map(\.id), [3])
     }
+}
 
-    private func assertThrows(
-        _ expected: AppError, _ body: () async throws -> Void, line: UInt = #line
-    ) async {
+extension XCTestCase {
+    @MainActor
+    func assertThrows(_ expected: AppError, _ body: () async throws -> Void, line: UInt = #line) async {
         do {
             try await body()
             XCTFail("expected \(expected)", line: line)

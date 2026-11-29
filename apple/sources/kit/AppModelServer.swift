@@ -13,19 +13,12 @@ extension AppModel {
         name(of: endpoint?.baseURL ?? store.server)
     }
 
-    /// The name of the server at an address typed or picked before signing in.
-    public func serverName(at address: String) -> String { name(of: ServerEndpoint(userInput: address)?.baseURL) }
-
+    /// The name of a server checked or picked before signing in.
     public func serverName(at server: ServerEndpoint?) -> String { name(of: server?.baseURL) }
 
     /// Asks the server its name; no answer, or one without a name, keeps
     /// what is known. Only the stored server's name is kept between launches.
-    public func learnName(_ server: ServerEndpoint) async {
-        let health = try? await server.client(token: nil, transport: transport).getHealth().ok.body.json
-        guard let name = health?.serverName, !name.trimmingCharacters(in: .whitespaces).isEmpty else { return }
-        serverNames[server.baseURL] = name
-        if server.baseURL == store.server { store.serverName = name }
-    }
+    public func learnName(_ server: ServerEndpoint) async { try? await health(server) }
 
     /// Whether the signed-in server answers now, asked past every kept and
     /// downloaded answer, which stand in for it while it is gone.
@@ -34,18 +27,72 @@ extension AppModel {
         return (try? await endpoint.client(token: nil, transport: transport).getHealth().ok) != nil
     }
 
-    public var lastServer: String { store.server?.absoluteString ?? "" }
+    /// The last server as the Server field shows it.
+    public var lastServer: String { store.server.map { ServerEndpoint(baseURL: $0).display } ?? "" }
 
-    func parse(_ server: String) throws -> ServerEndpoint {
-        guard let endpoint = ServerEndpoint(userInput: server) else { throw AppError.badServer }
-        return try secure(endpoint)
+    /// Where the server at a typed, pasted or found address answers, having
+    /// sent it nothing but requests for its Health. https is asked first.
+    /// A host on the local network that https found but got no Health from
+    /// is then asked over plain http, unless this device last signed in to
+    /// it over https. Throws why https failed.
+    public func check(_ address: String) async throws -> ServerEndpoint {
+        guard let secure = ServerEndpoint(userInput: address) else { throw AppError.badServer }
+        if let answered = checked[secure] { return answered }
+        var answered = secure
+        do {
+            try await health(secure)
+        } catch {
+            let signedInSecurely = store.server?.scheme == "https" && store.server?.host() == secure.baseURL.host()
+            guard secure.isLocalNetwork, error as? AppError != .notFound(secure.display), !signedInSecurely,
+                (try? await health(secure.plain)) != nil
+            else { throw error }
+            answered = secure.plain
+        }
+        checked[secure] = answered
+        // What the field shows afterwards hides the server's own port, and must lead back here.
+        if let shown = ServerEndpoint(userInput: answered.display) { checked[shown] = checked[shown] ?? answered }
+        return answered
     }
 
-    /// Plain http is for a server on the local network; anywhere else the
+    /// Whether `server` is plain http that this device has yet to be told to use.
+    public func needsOptIn(_ server: ServerEndpoint) -> Bool { (try? secure(server)) == nil }
+
+    /// The person's yes to plain http at `server`, kept for it from then on.
+    public func connectUnencrypted(to server: ServerEndpoint) { store.insecureServers.insert(server.baseURL) }
+
+    /// The checked server at `address`, for a request that carries a password or a code.
+    func chosen(_ address: String) async throws -> ServerEndpoint { try secure(await check(address)) }
+
+    /// Plain http is for a server on the local network that the person has
+    /// agreed to, or that this device last signed in at; anywhere else the
     /// password and token would cross the internet in the clear.
     func secure(_ endpoint: ServerEndpoint) throws -> ServerEndpoint {
-        guard endpoint.baseURL.scheme == "https" || endpoint.isLocalNetwork else { throw AppError.insecureServer }
+        let agreed = store.server == endpoint.baseURL || store.insecureServers.contains(endpoint.baseURL)
+        guard endpoint.encrypted || (endpoint.isLocalNetwork && agreed) else { throw AppError.insecureServer }
         return endpoint
+    }
+
+    /// Asks `server` for its Health, waiting `checkTimeout`, and keeps the
+    /// name it gives. Throws why none came, as `AppError.unchecked`.
+    private func health(_ server: ServerEndpoint) async throws {
+        let client = server.client(token: nil, transport: transport)
+        let health: Components.Schemas.Health
+        do {
+            health = try await withThrowingTaskGroup(of: Components.Schemas.Health.self) { [checkTimeout] group in
+                defer { group.cancelAll() }
+                group.addTask { try await client.getHealth().ok.body.json }
+                group.addTask {
+                    try await Task.sleep(for: checkTimeout)
+                    throw URLError(.timedOut)
+                }
+                return try await group.next()!
+            }
+        } catch {
+            throw AppError.unchecked(error, host: server.display)
+        }
+        guard let name = health.serverName, !name.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+        serverNames[server.baseURL] = name
+        if server.baseURL == store.server { store.serverName = name }
     }
 
     private func name(of server: URL?) -> String {

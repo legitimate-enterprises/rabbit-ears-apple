@@ -11,13 +11,6 @@ public struct FoundServer: Equatable, Hashable, Sendable {
         self.name = name
         self.endpoint = endpoint
     }
-
-    /// `192.168.1.20`, with the port only when it is not the default.
-    public var address: String {
-        let host = endpoint.baseURL.host(percentEncoded: false) ?? ""
-        let port = endpoint.baseURL.port
-        return port == nil || port == ServerEndpoint.defaultPort ? host : "\(host):\(port!)"
-    }
 }
 
 /// Finds servers advertising `_rabbit-ears._tcp`; Bonjour in the apps, a fake in tests.
@@ -140,9 +133,9 @@ public final class BonjourBrowser: ServerBrowser {
         switch state {
         case .ready:
             if case .hostPort(.ipv4(let address), let port) = connection.currentPath?.remoteEndpoint,
-                let endpoint = ServerEndpoint(userInput: "\(address):\(port.rawValue)")
+                let url = URL(string: "http://\(address):\(port.rawValue)")
             {
-                found[service] = FoundServer(name: name, endpoint: endpoint)
+                found[service] = FoundServer(name: name, endpoint: ServerEndpoint(baseURL: url))
                 onChange?(Array(found.values))
             }
             connection.cancel()

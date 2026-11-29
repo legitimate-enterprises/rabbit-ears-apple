@@ -9,6 +9,7 @@ extension AppModelTests {
         /// A keychain that refuses the token, as a full or damaged one does.
         final class RefusingStore: CredentialStore {
             var server: URL?
+            var insecureServers: Set<URL> = []
             var serverName: String?
             var token: String? {
                 get { nil }

@@ -60,6 +60,10 @@ public final class AppModel {
     public let downloads: DownloadStore?
     /// Each server's name by address, as it said this launch.
     var serverNames: [URL: String] = [:]
+    /// Where each address checked this launch answered, by the https address tried first.
+    var checked: [ServerEndpoint: ServerEndpoint] = [:]
+    /// How long a check waits on an address before it counts as not answering.
+    var checkTimeout = Duration.seconds(5)
 
     let store: any CredentialStore
     let deviceName: String
@@ -86,6 +90,7 @@ public final class AppModel {
 
     /// Resumes the stored session, or asks to sign in when there is none, it
     /// was revoked, or its server is plain http outside the local network.
+    /// The stored address is used as it is, never checked or changed.
     /// With the last Me kept, it opens on that at once and takes the
     /// server's when it comes.
     public func restore() async {
@@ -150,14 +155,6 @@ public final class AppModel {
         }
         me = fresh
         if let active { activeProfile = active }
-    }
-
-    public func signIn(server: String, email: String, password: String) async throws {
-        let endpoint = try parse(server)
-        let request = Components.Schemas.SignInRequest(
-            email: email.trimmingCharacters(in: .whitespaces), password: password, deviceName: deviceName,
-            platform: platform)
-        try await signedIn(endpoint) { try await $0.signIn(body: .json(request)).created.body.json }
     }
 
     /// Switches this device to a profile; the server checks the PIN.
@@ -328,7 +325,7 @@ public final class AppModel {
         _ endpoint: ServerEndpoint, _ result: Components.Schemas.SignInResult,
         households: [Components.Schemas.HouseholdChoice] = []
     ) async throws {
-        if store.server != endpoint.baseURL { store.serverName = nil }
+        if store.server != endpoint.baseURL { store.serverName = serverNames[endpoint.baseURL] }
         store.server = endpoint.baseURL
         store.token = result.token
         guard store.token == result.token else {

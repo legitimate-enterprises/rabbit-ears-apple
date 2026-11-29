@@ -130,7 +130,7 @@ final class QualityTests: XCTestCase {
         await model.start()
         XCTAssertEqual(
             model.previewURL(at: 604.0)?.absoluteString,
-            "http://media.example.test:8477/api/v2/streams/k1/0/previews/60.jpg")
+            "https://media.example.test/api/v2/streams/k1/0/previews/60.jpg")
     }
 
     func testNoPreviewsMeansNoPreviewURL() async {

@@ -5,20 +5,86 @@ import SwiftUI
 /// Sign in, or Accept an invite reached from it.
 struct SignInFlow: View {
     @State private var accepting = false
+    @State private var address = ServerCheck()
 
     var body: some View {
         if accepting {
-            AcceptView(back: { accepting = false })
+            AcceptView(address: address, back: { accepting = false })
         } else {
-            SignInView(accept: { accepting = true })
+            SignInView(address: address, accept: { accepting = true })
         }
     }
 }
 
+/// The Server field: a host behind a fixed prefix, checked when the field
+/// is left, and the warning a server that answers only plain http waits on.
+struct ServerField: View {
+    @Environment(AppModel.self) private var model
+    @Bindable var address: ServerCheck
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            LabeledField(label: "Server", error: note) {
+                HStack(spacing: 0) {
+                    Text(plain ? "http://" : "https://").foregroundStyle(plain ? Theme.red : Theme.secondary)
+                    TextField("", text: $address.text, prompt: Text("media.example.com"))
+                        .accessibilityLabel("Server").focused($focused).onSubmit(check)
+                    mark
+                }
+            }
+            if address.state == .checking {
+                Text("Checking \(address.text)…").font(.system(size: 12)).foregroundStyle(Theme.secondary)
+            }
+            if case .failed(.notAnswering) = address.state {
+                Button("Try again") { Task { await address.retry(with: model) } }.buttonStyle(LinkButtonStyle())
+            }
+        }
+        .onChange(of: focused) { _, focused in if !focused { check() } }
+        .task {
+            if address.text.isEmpty { address.text = model.lastServer }
+            await address.run(with: model)
+        }
+        // Only its buttons close it, each by changing what the check holds.
+        .alert(
+            "This connection isn't encrypted", isPresented: .constant(address.asking != nil),
+            presenting: address.asking
+        ) { _ in
+            Button("Cancel", role: .cancel) { address.decline() }.keyboardShortcut(.defaultAction)
+            Button("Connect without encryption") { address.connectUnencrypted(with: model) }
+        } message: { server in
+            Text(
+                "\(model.serverName(at: server)) at \(server.display) answers only over plain HTTP. "
+                    + "Anyone on this network could read your password and see what you watch.")
+        }
+    }
+
+    private var plain: Bool { address.server?.encrypted == false }
+
+    private var note: String? {
+        switch address.state {
+        case .failed(let error): error.localizedDescription
+        case .found where plain: "Not encrypted. Use it only on a network you trust."
+        default: nil
+        }
+    }
+
+    @ViewBuilder private var mark: some View {
+        if address.state == .checking {
+            ProgressView().controlSize(.small)
+        } else if address.server != nil {
+            Image(systemName: plain ? "lock.open.fill" : "lock.fill").foregroundStyle(plain ? Theme.red : Theme.green)
+                .accessibilityLabel(plain ? "Not encrypted" : "Encrypted")
+        }
+    }
+
+    private func check() { Task { await address.run(with: model) } }
+}
+
 struct SignInView: View {
     @Environment(AppModel.self) private var model
+    let address: ServerCheck
     let accept: () -> Void
-    @State private var server = ""
     @State private var email = ""
     @State private var password = ""
     @State private var error: AppError?
@@ -26,11 +92,9 @@ struct SignInView: View {
 
     var body: some View {
         AccountCard {
-            Text("Sign in to \(model.serverName(at: server))").font(.system(size: 22, weight: .bold)).lineLimit(1)
-            LabeledField(label: "Server", error: serverError ? message : nil) {
-                TextField("", text: $server, prompt: Text("media.example.com"))
-                    .accessibilityLabel("Server")
-            }
+            Text("Sign in to \(model.serverName(at: address.server))").font(.system(size: 22, weight: .bold))
+                .lineLimit(1)
+            ServerField(address: address)
             LabeledField(label: "Email") {
                 TextField("", text: $email).textContentType(.username).accessibilityLabel("Email")
             }
@@ -38,30 +102,26 @@ struct SignInView: View {
                 SecureField("", text: $password).textContentType(.password).accessibilityLabel("Password")
                     .onSubmit(submit)
             }
-            if error != nil, !serverError {
-                Text(message ?? "").font(.system(size: 13)).foregroundStyle(Theme.secondary)
+            if let error {
+                Text(error.localizedDescription).font(.system(size: 13)).foregroundStyle(Theme.secondary)
             }
             Button(action: submit) {
                 if busy { ProgressView().controlSize(.small) } else { Text("Sign in") }
             }
             .buttonStyle(PrimaryButtonStyle(fullWidth: true, height: 44))
             .keyboardShortcut(.defaultAction)
-            .disabled(busy)
+            .disabled(busy || address.server == nil)
             Button("Have an invite code?", action: accept).buttonStyle(LinkButtonStyle())
         }
-        .onAppear { if server.isEmpty { server = model.lastServer } }
     }
 
-    private var message: String? { error?.localizedDescription }
-    private var serverError: Bool { error.map { [.unreachable, .badServer, .insecureServer].contains($0) } ?? false }
-
     private func submit() {
-        guard !busy else { return }
+        guard !busy, let server = address.server else { return }
         busy = true
         Task {
             defer { busy = false }
             do {
-                try await model.signIn(server: server, email: email, password: password)
+                try await model.signIn(server: server.display, email: email, password: password)
             } catch {
                 self.error = error as? AppError ?? .server(error.localizedDescription)
             }
@@ -71,8 +131,8 @@ struct SignInView: View {
 
 struct AcceptView: View {
     @Environment(AppModel.self) private var model
+    let address: ServerCheck
     let back: () -> Void
-    @State private var server = ""
     @State private var code = ""
     @State private var preview: Components.Schemas.JoinPreview?
     @State private var name = ""
@@ -93,25 +153,23 @@ struct AcceptView: View {
                 codeStep
             }
         }
-        .onAppear { if server.isEmpty { server = model.lastServer } }
     }
 
     private var codeStep: some View {
         Group {
             Text("Join with an invite").font(.system(size: 22, weight: .bold))
-            LabeledField(label: "Server", error: fieldError) {
-                TextField("", text: $server, prompt: Text("media.example.com")).accessibilityLabel("Server")
-            }
+            ServerField(address: address)
             LabeledField(label: "Invite code or link") {
                 TextField("", text: $code, prompt: Text("XXXX-XXXX")).accessibilityLabel("Invite code")
                     .onSubmit(lookUp)
                     .onChange(of: code) { _, text in
                         if let link = JoinCode.parseLink(text) {
-                            server = link.server.baseURL.absoluteString
+                            address.text = link.server.display
                             code = link.code
                         }
                     }
             }
+            if let fieldError { Text(fieldError).font(.system(size: 13)).foregroundStyle(Theme.secondary) }
             Button(action: lookUp) { Text("Continue") }
                 .buttonStyle(PrimaryButtonStyle(fullWidth: true, height: 44))
                 .keyboardShortcut(.defaultAction).disabled(busy)
@@ -122,12 +180,12 @@ struct AcceptView: View {
     private func form(_ preview: Components.Schemas.JoinPreview) -> some View {
         Group {
             VStack(alignment: .leading, spacing: 6) {
-                Text("\(preview.invitedBy ?? "Someone") invited you to \(model.serverName(at: server))").font(
+                Text("\(preview.invitedBy ?? "Someone") invited you to \(model.serverName(at: address.server))").font(
                     .system(size: 22, weight: .bold)
                 ).lineLimit(1)
                 Text("Create your account to join.").foregroundStyle(Theme.secondary)
             }
-            LabeledField(label: "Server") { TextField("", text: .constant(server)).disabled(true).opacity(0.6) }
+            LabeledField(label: "Server") { TextField("", text: .constant(address.text)).disabled(true).opacity(0.6) }
             LabeledField(label: "Name") { TextField("", text: $name).accessibilityLabel("Name") }
             LabeledField(label: "Password", error: checked.passwordError) {
                 SecureField("", text: $password).textContentType(.newPassword).accessibilityLabel("Password")
@@ -154,8 +212,10 @@ struct AcceptView: View {
         busy = true
         Task {
             defer { busy = false }
+            await address.run(with: model)
+            guard let server = address.server else { return }
             do {
-                let found = try await model.joinPreview(server: server, code: code)
+                let found = try await model.joinPreview(server: server.display, code: code)
                 name = found.name
                 error = nil
                 preview = found
@@ -171,7 +231,7 @@ struct AcceptView: View {
         Task {
             defer { busy = false }
             do {
-                try await model.acceptJoin(server: server, code: code, name: name, password: password)
+                try await model.acceptJoin(server: address.text, code: code, name: name, password: password)
             } catch {
                 self.error = error as? AppError ?? .server(error.localizedDescription)
             }

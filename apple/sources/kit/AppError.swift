@@ -7,6 +7,11 @@ public enum AppError: Error, Equatable, LocalizedError {
     case badServer
     case unreachable
     case insecureServer
+    /// Why a check of the address shown as the host got no Health from it.
+    case notFound(String)
+    case notAnswering(String)
+    case badCertificate(String)
+    case notRabbitEars(String)
     case wrongCredentials
     case inviteInvalid
     case wrongPin
@@ -21,7 +26,13 @@ public enum AppError: Error, Equatable, LocalizedError {
         switch self {
         case .badServer: "Enter a server address, such as media.example.com."
         case .unreachable: "Can't reach that server."
-        case .insecureServer: "Use https:// for a server outside your home network."
+        case .insecureServer: "This connection isn't encrypted."
+        case .notFound(let host): "Can't find \(host). Check the spelling."
+        case .notAnswering(let host):
+            "\(host) isn't answering. Check that the server is running and that this \(Self.device) is online."
+        case .badCertificate(let host):
+            "The security certificate for \(host) isn't valid, so this connection can't be trusted. Nothing was sent."
+        case .notRabbitEars(let host): "Something answered at \(host), but it isn't a Rabbit Ears server."
         case .wrongCredentials: "Email or password is wrong."
         case .inviteInvalid: "This invite is no longer valid. Ask for a new one."
         case .wrongPin: "Wrong PIN."
@@ -32,6 +43,30 @@ public enum AppError: Error, Equatable, LocalizedError {
         case .tooManyAttempts(let minutes):
             "Too many attempts. Try again in \(minutes) \(minutes == 1 ? "minute" : "minutes")."
         case .server(let message): message
+        }
+    }
+
+    #if os(tvOS)
+        private static let device = "TV"
+    #else
+        private static let device = "device"
+    #endif
+
+    /// Why asking `host` for its Health failed: what the connection
+    /// reported, or, for any answer that is not Health, that something else
+    /// lives there. A TLS handshake that fails counts as a certificate
+    /// problem.
+    static func unchecked(_ error: any Error, host: String) -> AppError {
+        guard let url = ((error as? ClientError)?.underlyingError ?? error) as? URLError else {
+            return .notRabbitEars(host)
+        }
+        switch url.code {
+        case .cannotFindHost, .dnsLookupFailed: return .notFound(host)
+        case .secureConnectionFailed, .serverCertificateHasBadDate, .serverCertificateUntrusted,
+            .serverCertificateHasUnknownRoot, .serverCertificateNotYetValid, .clientCertificateRejected,
+            .clientCertificateRequired:
+            return .badCertificate(host)
+        default: return .notAnswering(host)
         }
     }
 

@@ -96,10 +96,17 @@ extension AppModel {
         try? await client?.suggestCeilings(query: .init(birthday: form.birthdayString)).ok.body.json
     }
 
+    public func signIn(server: String, email: String, password: String) async throws {
+        let endpoint = try await chosen(server)
+        let request = Components.Schemas.SignInRequest(
+            email: email.trimmingCharacters(in: .whitespaces), password: password, deviceName: deviceName,
+            platform: platform)
+        try await signedIn(endpoint) { try await $0.signIn(body: .json(request)).created.body.json }
+    }
+
     public func joinPreview(server: String, code: String) async throws -> Components.Schemas.JoinPreview {
-        let endpoint = try parse(server)
+        let endpoint = try await chosen(server)
         guard let code = JoinCode.normalize(code) else { throw AppError.inviteInvalid }
-        Task { await learnName(endpoint) }
         do {
             return try await endpoint.client(token: nil, transport: transport).getJoin(path: .init(code: code)).ok
                 .body.json
@@ -109,7 +116,7 @@ extension AppModel {
     }
 
     public func acceptJoin(server: String, code: String, name: String, password: String) async throws {
-        let endpoint = try parse(server)
+        let endpoint = try await chosen(server)
         guard let code = JoinCode.normalize(code) else { throw AppError.inviteInvalid }
         let request = Components.Schemas.AcceptRequest(
             name: name, password: password, deviceName: deviceName, platform: platform)

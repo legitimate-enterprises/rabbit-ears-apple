@@ -102,12 +102,13 @@ final class DeviceLinkModelTests: XCTestCase {
     }
 
     func testTheCodeNamesWhereToTypeItAndTheQRImage() async {
-        let (_, link) = model(transport([(.ok, Self.poll("denied"))]))
+        let (app, link) = model(transport([(.ok, Self.poll("denied"))]))
         XCTAssertNil(link.qrURL)
         await link.run()
-        XCTAssertEqual(link.address, "rabbit.local:8477/link")
+        XCTAssertEqual(link.address, "rabbit.local/link")
+        XCTAssertEqual(DeviceLinkModel(app: app, server: server.plain).address, "rabbit.local:8477/link")
         XCTAssertEqual(
-            link.qrURL?.absoluteString, "http://rabbit.local:8477/api/v2/device-links/\(UID.n(5))/qr?token=poll-secret")
+            link.qrURL?.absoluteString, "https://rabbit.local/api/v2/device-links/\(UID.n(5))/qr?token=poll-secret")
         let expires = ISO8601DateFormatter().date(from: "2026-01-01T00:10:00Z")!
         XCTAssertEqual(link.countdown(at: expires.addingTimeInterval(-581)), "9:41")
         XCTAssertNil(link.countdown(at: expires))

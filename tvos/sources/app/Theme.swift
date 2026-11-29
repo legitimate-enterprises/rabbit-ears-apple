@@ -12,6 +12,7 @@ enum Theme {
     static let card = Color(hex: 0x232326)
     static let amber = Color(hex: 0xF2B33D)
     static let green = Color(hex: 0x5BD47A)
+    static let red = Color(hex: 0xFF6B6B)
     static let secondary = Color(hex: 0x98989D)
     static let synopsis = Color(hex: 0xC7C7CC)
     static let control = Color.white.opacity(0.12)

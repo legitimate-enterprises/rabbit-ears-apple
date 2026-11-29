@@ -2,10 +2,13 @@ import Foundation
 import RabbitEarsAPI
 import Security
 
-/// Where the device token, the last server and its name, and each adult's
-/// profile memory live between launches.
+/// Where the device token, the last server and its name, the servers agreed
+/// to without encryption, and each adult's profile memory live between
+/// launches.
 public protocol CredentialStore: AnyObject {
     var server: URL? { get set }
+    /// The plain http addresses a person has said to connect to anyway.
+    var insecureServers: Set<URL> { get set }
     /// What `server` last said it is called.
     var serverName: String? { get set }
     var token: String? { get set }
@@ -27,7 +30,7 @@ public struct ProfileMemory: Codable, Equatable, Sendable {
     }
 }
 
-/// The token in the login keychain, the server address and profile memory in user defaults.
+/// The token in the login keychain; the rest in user defaults.
 public final class KeychainCredentialStore: CredentialStore {
     private let service = "enterprises.legitimate.rabbit-ears"
     private let account = "device-token"
@@ -40,6 +43,11 @@ public final class KeychainCredentialStore: CredentialStore {
     public var server: URL? {
         get { defaults.url(forKey: "server") }
         set { defaults.set(newValue, forKey: "server") }
+    }
+
+    public var insecureServers: Set<URL> {
+        get { Set((defaults.stringArray(forKey: "insecureServers") ?? []).compactMap { URL(string: $0) }) }
+        set { defaults.set(newValue.map(\.absoluteString), forKey: "insecureServers") }
     }
 
     public var serverName: String? {

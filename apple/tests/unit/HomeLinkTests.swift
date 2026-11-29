@@ -215,7 +215,7 @@ final class HomeLinkTests: XCTestCase {
         XCTAssertTrue(transport.sent.isEmpty)
         XCTAssertTrue(local.atHome)
         XCTAssertNil(local.home.localURL)
-        XCTAssertEqual(local.resolveStream(stream).absoluteString, "http://192.168.1.9:8477\(stream)")
+        XCTAssertEqual(local.resolveStream(stream).absoluteString, "https://192.168.1.9\(stream)")
     }
 
     func testEndpointsAreEqualByAddressWhateverTheirHome() async {

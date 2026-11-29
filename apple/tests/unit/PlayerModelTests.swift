@@ -115,7 +115,7 @@ final class PlayerModelTests: XCTestCase {
         let snapshot = try XCTUnwrap(body["snapshot"] as? [String: Any])
         XCTAssertEqual(Set(snapshot.keys), ["decoder", "display", "audioRoute", "network"])
         XCTAssertEqual((snapshot["network"] as? [String: Any])?["discoveredLocally"] as? Bool, true)
-        XCTAssertEqual(output.loaded.first?.0.absoluteString, "http://192.168.1.9:8477/api/v2/streams/k1/0/file")
+        XCTAssertEqual(output.loaded.first?.0.absoluteString, "https://192.168.1.9/api/v2/streams/k1/0/file")
         XCTAssertEqual(output.loaded.first?.1, 90)
         XCTAssertEqual(model.pill, "4K HDR · Direct play · 38 Mb/s")
         XCTAssertNil(model.error)

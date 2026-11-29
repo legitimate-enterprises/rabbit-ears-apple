@@ -24,7 +24,7 @@ final class ServerDiscoveryTests: XCTestCase {
     }
 
     func found(_ name: String, _ address: String) -> FoundServer {
-        FoundServer(name: name, endpoint: ServerEndpoint(userInput: address)!)
+        FoundServer(name: name, endpoint: ServerEndpoint(userInput: address)!.plain)
     }
 
     func testListsWhatTheBrowserFindsByName() {
@@ -34,7 +34,7 @@ final class ServerDiscoveryTests: XCTestCase {
         browser.onChange?([found("Rabbit Ears", "192.168.1.20"), found("Attic", "192.168.1.30:9000")])
         XCTAssertEqual(discovery.available, true)
         XCTAssertEqual(discovery.servers.map(\.name), ["Attic", "Rabbit Ears"])
-        XCTAssertEqual(discovery.servers.map(\.address), ["192.168.1.30:9000", "192.168.1.20"])
+        XCTAssertEqual(discovery.servers.map(\.endpoint.display), ["192.168.1.30:9000", "192.168.1.20"])
         XCTAssertEqual(discovery.servers.last?.endpoint.baseURL.absoluteString, "http://192.168.1.20:8477")
     }
 

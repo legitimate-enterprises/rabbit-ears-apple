@@ -26,7 +26,7 @@ final class SeekPreviewTests: XCTestCase {
         let server = ServerEndpoint(userInput: "192.168.1.9")!
         XCTAssertEqual(
             frames.url(at: 604, endpoint: server).absoluteString,
-            "http://192.168.1.9:8477/api/v2/streams/k1/0/previews/60.jpg")
+            "https://192.168.1.9/api/v2/streams/k1/0/previews/60.jpg")
     }
 
     func testAPointerPositionMapsToATimeWithinTheRuntime() {

@@ -24,7 +24,7 @@ struct SignInFlow: View {
             .id(server)
         case .password(let server, let found):
             PasswordView(server: server, found: found) {
-                step = .link($0, found: $0 == server && found)
+                step = .link(server, found: found)
             } back: {
                 step = .choose
             }
@@ -36,12 +36,29 @@ struct ChooseServerView: View {
     @Environment(AppModel.self) private var model
     let chosen: (ServerEndpoint, Bool) -> Void
     @State private var discovery = ServerDiscovery()
+    @State private var address = ServerCheck()
     @State private var typing = false
-    @State private var address = ""
-    @State private var error: String?
+    /// Whether the address being checked was picked from the servers found.
+    @State private var found = false
     @FocusState private var fieldFocused: Bool
 
     var body: some View {
+        Group {
+            if let server = address.asking {
+                UnencryptedView(server: server, back: address.decline) {
+                    address.connectUnencrypted(with: model)
+                    chosen(server, found)
+                }
+            } else {
+                chooser
+            }
+        }
+        .onAppear { if address.text.isEmpty { address.text = model.lastServer } }
+        .task { discovery.start() }
+        .onDisappear { discovery.stop() }
+    }
+
+    private var chooser: some View {
         AccountPage(name: AppModel.productName) {
             VStack(alignment: .leading, spacing: 0) {
                 Text("Choose your server").font(.system(size: 80, weight: .bold))
@@ -49,26 +66,33 @@ struct ChooseServerView: View {
                 VStack(alignment: .leading, spacing: 24) {
                     ForEach(discovery.servers, id: \.self) { server in
                         Button {
-                            chosen(server.endpoint, true)
+                            address.text = server.endpoint.display
+                            check(found: true)
                         } label: {
-                            ServerRow(name: server.name, detail: "\(server.address) · on this network")
+                            ServerRow(name: server.name, endpoint: server.endpoint)
                         }
                         .buttonStyle(RowButtonStyle())
                     }
                     if typing {
-                        TextField("Server address", text: $address, prompt: Text("media.example.com"))
-                            .accessibilityLabel("Server address")
-                            .textContentType(.URL).autocorrectionDisabled().textInputAutocapitalization(.never)
-                            .focused($fieldFocused).onSubmit(submit).font(.system(size: 32)).frame(width: 948)
+                        // The system keyboard shows only what is typed, so the prefix stays on the row.
+                        HStack(spacing: 12) {
+                            Text("https://").font(.system(size: 32)).foregroundStyle(Theme.secondary)
+                            TextField("Server address", text: $address.text, prompt: Text("media.example.com"))
+                                .accessibilityLabel("Server address")
+                                .textContentType(.URL).autocorrectionDisabled().textInputAutocapitalization(.never)
+                                .focused($fieldFocused).onSubmit { check(found: false) }.font(.system(size: 32))
+                        }
                     }
-                    if let error { Text(error).font(.system(size: 28)).foregroundStyle(Theme.amber) }
+                    status
                 }
                 .frame(width: 948, alignment: .leading)
                 .padding(.top, 44)
                 HStack(spacing: 28) {
-                    Button("Enter an address") {
-                        typing = true
-                        fieldFocused = true
+                    if case .failed(let error) = address.state {
+                        if error != .badServer { Button("Try again") { check(found: found) } }
+                        Button("Change the address", action: enterAddress)
+                    } else if !typing {
+                        Button("Enter an address", action: enterAddress)
                     }
                     Button("Search again") { discovery.restart() }
                 }
@@ -77,9 +101,22 @@ struct ChooseServerView: View {
             }
             .padding(.leading, 120).padding(.top, 120)
         }
-        .onAppear { if address.isEmpty { address = model.lastServer } }
-        .task { discovery.start() }
-        .onDisappear { discovery.stop() }
+    }
+
+    @ViewBuilder private var status: some View {
+        switch address.state {
+        case .checking:
+            HStack(spacing: 16) {
+                ProgressView()
+                Text("Checking \(address.text)…").font(.system(size: 28)).foregroundStyle(Theme.synopsis)
+            }
+        case .failed(let error):
+            Text(error.localizedDescription).font(.system(size: 28)).foregroundStyle(Theme.red)
+        default:
+            if typing {
+                Text("A nearby iPhone offers its keyboard.").font(.system(size: 28)).foregroundStyle(Theme.synopsis)
+            }
+        }
     }
 
     private var subtitle: String {
@@ -90,18 +127,26 @@ struct ChooseServerView: View {
         return "Searching this network for Rabbit Ears servers."
     }
 
-    private func submit() {
-        guard let server = ServerEndpoint(userInput: address) else {
-            error = AppError.badServer.localizedDescription
-            return
+    private func enterAddress() {
+        typing = true
+        fieldFocused = true
+    }
+
+    /// Checks the address typed or picked, and moves on once its server is
+    /// found; one that answers only plain http shows its warning first.
+    private func check(found: Bool) {
+        guard address.state != .checking else { return }
+        self.found = found
+        Task {
+            await address.retry(with: model)
+            if let server = address.server { chosen(server, found) }
         }
-        chosen(server, false)
     }
 }
 
 struct ServerRow: View {
     let name: String
-    let detail: String
+    let endpoint: ServerEndpoint
 
     var body: some View {
         HStack(spacing: 34) {
@@ -109,13 +154,48 @@ struct ServerRow: View {
                 .frame(width: 40, height: 46)
             VStack(alignment: .leading, spacing: 4) {
                 Text(name).font(.system(size: 36, weight: .bold))
-                Text(detail).font(.system(size: 28)).foregroundStyle(.secondary)
+                Text("\(endpoint.display) · on this network\(endpoint.encrypted ? "" : " · not encrypted")")
+                    .font(.system(size: 28)).foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)
+            Image(systemName: endpoint.encrypted ? "lock.fill" : "lock.open.fill").font(.system(size: 30))
+                .foregroundStyle(endpoint.encrypted ? Theme.green : Theme.red)
+                .accessibilityLabel(endpoint.encrypted ? "Encrypted" : "Not encrypted")
         }
         .padding(.horizontal, 34)
         .frame(width: 948, height: 126)
         .background(Theme.control, in: .rect(cornerRadius: 20))
+    }
+}
+
+/// The warning a server that answers only plain http waits behind. Go back
+/// takes the focus first.
+struct UnencryptedView: View {
+    @Environment(AppModel.self) private var model
+    let server: ServerEndpoint
+    let back: () -> Void
+    let connect: () -> Void
+
+    var body: some View {
+        AccountPage(name: model.serverName(at: server)) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("This connection isn't encrypted").font(.system(size: 80, weight: .bold))
+                Text(
+                    "\(model.serverName(at: server)) at \(server.display) answers only over plain HTTP. "
+                        + "Anyone on this network could read your password and see what you watch."
+                )
+                .font(.system(size: 34)).foregroundStyle(Theme.synopsis).frame(width: 1200, alignment: .leading)
+                .padding(.top, 20)
+                HStack(spacing: 28) {
+                    Button("Go back", action: back)
+                    Button("Connect without encryption", action: connect)
+                }
+                .buttonStyle(TVButtonStyle())
+                .padding(.top, 44)
+            }
+            .padding(.leading, 120).padding(.top, 120)
+        }
+        .onExitCommand(perform: back)
     }
 }
 
@@ -217,23 +297,14 @@ struct LinkView: View {
 
 struct PasswordView: View {
     @Environment(AppModel.self) private var model
+    let server: ServerEndpoint
     let found: Bool
-    let useCode: (ServerEndpoint) -> Void
+    let useCode: () -> Void
     let back: () -> Void
-    @State private var server: String
     @State private var email = ""
     @State private var password = ""
     @State private var error: String?
     @State private var busy = false
-
-    init(
-        server: ServerEndpoint, found: Bool, useCode: @escaping (ServerEndpoint) -> Void, back: @escaping () -> Void
-    ) {
-        _server = State(initialValue: server.baseURL.absoluteString)
-        self.found = found
-        self.useCode = useCode
-        self.back = back
-    }
 
     var body: some View {
         AccountPage(name: model.serverName(at: server)) {
@@ -241,9 +312,9 @@ struct PasswordView: View {
                 VStack(alignment: .leading, spacing: 24) {
                     Text("Sign in to \(model.serverName(at: server))").font(.system(size: 80, weight: .bold))
                         .lineLimit(1).padding(.bottom, 12)
-                    FormField(label: "Server", trailing: found ? "Found on your network" : nil) {
-                        TextField("Server", text: $server).textContentType(.URL)
-                            .textInputAutocapitalization(.never).autocorrectionDisabled()
+                    FormField(label: "Server", trailing: marks.isEmpty ? nil : marks.joined(separator: " · ")) {
+                        Label(server.display, systemImage: server.encrypted ? "lock.fill" : "lock.open.fill")
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     FormField(label: "Email") {
                         TextField("Email", text: $email, prompt: Text("Enter your email")).textContentType(.username)
@@ -255,21 +326,14 @@ struct PasswordView: View {
                             .accessibilityLabel("Password")
                             .textContentType(.password).onSubmit(submit)
                     }
-                    if let error { Text(error).font(.system(size: 28)).foregroundStyle(Theme.amber) }
+                    if let error { Text(error).font(.system(size: 28)).foregroundStyle(Theme.red) }
                     HStack(spacing: 28) {
                         Button(action: submit) {
                             if busy { ProgressView().tint(Theme.ground) } else { Text("Sign in") }
                         }
                         .buttonStyle(TVButtonStyle(primary: true))
                         .disabled(busy)
-                        Button("Use a code instead") {
-                            guard let endpoint = ServerEndpoint(userInput: server) else {
-                                error = AppError.badServer.localizedDescription
-                                return
-                            }
-                            useCode(endpoint)
-                        }
-                        .buttonStyle(TVButtonStyle())
+                        Button("Use a code instead", action: useCode).buttonStyle(TVButtonStyle())
                     }
                     .padding(.top, 16)
                 }
@@ -289,13 +353,17 @@ struct PasswordView: View {
         .onExitCommand(perform: back)
     }
 
+    private var marks: [String] {
+        (found ? ["Found on your network"] : []) + (server.encrypted ? [] : ["Not encrypted"])
+    }
+
     private func submit() {
         guard !busy else { return }
         busy = true
         Task {
             defer { busy = false }
             do {
-                try await model.signIn(server: server, email: email, password: password)
+                try await model.signIn(server: server.display, email: email, password: password)
             } catch {
                 self.error = error.localizedDescription
             }

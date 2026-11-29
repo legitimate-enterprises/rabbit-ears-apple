@@ -121,7 +121,7 @@ final class HouseholdModelTests: XCTestCase {
         transport.routes["POST /profiles/\(UID.n(3))/join-code"] = (.created, invite)
         transport.routes["POST /profiles/\(UID.n(2))/make-adult"] = (.created, invite)
         let resent = try await model.resendCode(cy)
-        XCTAssertEqual(resent.url.absoluteString, "http://rabbit.local:8477/join/7KQ4-MNP2")
+        XCTAssertEqual(resent.url.absoluteString, "https://rabbit.local/join/7KQ4-MNP2")
         let made = try await model.makeAdult(kid, email: "robin@example.test")
         XCTAssertEqual(made.code, "7KQ4-MNP2")
         XCTAssertEqual(

@@ -24,13 +24,15 @@ func sqlID(_ number: Int) -> String { String(format: "x'00000000000070008000%012
 
 final class MemoryCredentialStore: CredentialStore {
     var server: URL?
+    var insecureServers: Set<URL> = []
     var serverName: String?
     var token: String?
     var profileMemories: [String: ProfileMemory] = [:]
 }
 
 /// Answers each request from a table keyed by "METHOD /path" (query
-/// excluded) and records what was sent. Unknown routes answer 404.
+/// excluded) and records what was sent. Unknown routes answer 404, but for
+/// Health, which every address a test signs in at must answer first.
 final class RoutingTransport: ClientTransport, @unchecked Sendable {
     struct Sent {
         let method: HTTPRequest.Method
@@ -94,7 +96,8 @@ final class RoutingTransport: ClientTransport, @unchecked Sendable {
         sentLock.withLock { sentLog.append(record) }
         try await hold?(record)
         let (status, reply) =
-            respond?(record) ?? routes["\(request.method.rawValue) \(path)"] ?? (.notFound, Fixtures.error("not_found"))
+            respond?(record) ?? routes["\(request.method.rawValue) \(path)"]
+            ?? (path == "/health" ? (.ok, Fixtures.health) : (.notFound, Fixtures.error("not_found")))
         try Task.checkCancellation()
         var response = HTTPResponse(status: status)
         response.headerFields = headers
@@ -106,6 +109,8 @@ final class RoutingTransport: ClientTransport, @unchecked Sendable {
 enum Fixtures {
     /// A replica directory of its own, for an AppModel or a catalog that reads nothing from it.
     static var replicas: URL { FileManager.default.temporaryDirectory.appending(path: "Replica \(UUID().uuidString)") }
+
+    static let health = #"{"status":"ok","version":"1.0.0","setupRequired":false}"#
 
     static func error(_ code: String, _ message: String = "nope") -> String {
         #"{"code":"\#(code)","message":"\#(message)"}"#

@@ -2,7 +2,7 @@ import Foundation
 import OpenAPIRuntime
 import RabbitEarsAPI
 
-/// Where the Rabbit Ears server is reached; 8477 matches the server's default port.
+/// Where the Rabbit Ears server is reached; 8477 is the server's own port, which answers plain http.
 public struct ServerEndpoint: Equatable, Hashable, Sendable {
     public static let defaultPort = 8477
     public static let `default` = ServerEndpoint(baseURL: URL(string: "http://localhost:8477")!)
@@ -19,25 +19,47 @@ public struct ServerEndpoint: Equatable, Hashable, Sendable {
         self.baseURL = baseURL
     }
 
-    /// Reads what a person types in the Server field: a host, host and port,
-    /// or any URL on the server (a join link works). A bare host gets http
-    /// and the default port; a URL keeps its own scheme and port.
+    /// Reads what a person types or pastes in the Server field, a host, host
+    /// and port, or any URL on the server, as the https address a check
+    /// tries first: the host, and the port when one other than 443 was given.
     public init?(userInput: String) {
         let text = userInput.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, !text.contains(where: \.isWhitespace) else { return nil }
-        let hasScheme = text.contains("://")
-        guard var parts = URLComponents(string: hasScheme ? text : "http://\(text)"),
+        guard var parts = URLComponents(string: text.contains("://") ? text : "https://\(text)"),
             let scheme = parts.scheme?.lowercased(), ["http", "https"].contains(scheme),
             let host = parts.host, !host.isEmpty
         else { return nil }
-        parts.scheme = scheme
+        parts.scheme = "https"
+        parts.user = nil
+        parts.password = nil
         parts.host = host.lowercased()
-        if !hasScheme && parts.port == nil { parts.port = Self.defaultPort }
+        if parts.port == 443 { parts.port = nil }
         parts.path = ""
         parts.query = nil
         parts.fragment = nil
         guard let url = parts.url else { return nil }
         self.init(baseURL: url)
+    }
+
+    public var encrypted: Bool { baseURL.scheme == "https" }
+
+    /// The plain http address a check falls back to: this one's port when
+    /// it names one, else the server's own.
+    var plain: ServerEndpoint {
+        var parts = URLComponents(url: baseURL, resolvingAgainstBaseURL: false)
+        parts?.scheme = "http"
+        parts?.port = baseURL.port ?? Self.defaultPort
+        return ServerEndpoint(baseURL: parts?.url ?? baseURL)
+    }
+
+    /// The address as the interface shows it and the Server field reads it
+    /// back: the host, and the port only when it is not the default, 443
+    /// over https and the server's own over plain http.
+    public var display: String {
+        var host = baseURL.host(percentEncoded: false) ?? ""
+        if host.contains(":") { host = "[\(host)]" }
+        let port = baseURL.port ?? (encrypted ? 443 : 80)
+        return port == (encrypted ? 443 : Self.defaultPort) ? host : "\(host):\(port)"
     }
 
     /// A server-relative path from the API, such as a subtitle sidecar, as an absolute URL.

@@ -15,6 +15,11 @@ final class PlaybackUITests: XCTestCase {
         server.tap()
         server.typeText(demo.server)
         app.textFields["Email"].tap()
+        // The demo server answers plain http only, so leaving the field brings its warning.
+        let connect = app.buttons["Connect without encryption"]
+        XCTAssertTrue(connect.waitForExistence(timeout: 15))
+        connect.tap()
+        app.textFields["Email"].tap()
         app.textFields["Email"].typeText(demo.email)
         app.secureTextFields["Password"].tap()
         app.secureTextFields["Password"].typeText(demo.password + "\n")
