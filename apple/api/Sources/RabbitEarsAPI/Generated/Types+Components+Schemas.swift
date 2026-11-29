@@ -1761,6 +1761,14 @@ extension Components {
             public var householdId: Components.Schemas.Id
             /// - Remark: Generated from `#/components/schemas/Device/lastSeenAt`.
             public var lastSeenAt: Foundation.Date?
+            /// As the device last reported it in X-Device-Model; absent when never reported.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Device/model`.
+            public var model: Swift.String?
+            /// As the device last reported it in X-Client-Version; absent when never reported.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Device/appVersion`.
+            public var appVersion: Swift.String?
             /// - Remark: Generated from `#/components/schemas/Device/revokedAt`.
             public var revokedAt: Foundation.Date?
             /// - Remark: Generated from `#/components/schemas/Device/createdAt`.
@@ -1776,6 +1784,8 @@ extension Components {
             ///   - accountId:
             ///   - householdId:
             ///   - lastSeenAt:
+            ///   - model: As the device last reported it in X-Device-Model; absent when never reported.
+            ///   - appVersion: As the device last reported it in X-Client-Version; absent when never reported.
             ///   - revokedAt:
             ///   - createdAt:
             ///   - modifiedAt:
@@ -1786,6 +1796,8 @@ extension Components {
                 accountId: Components.Schemas.Id,
                 householdId: Components.Schemas.Id,
                 lastSeenAt: Foundation.Date? = nil,
+                model: Swift.String? = nil,
+                appVersion: Swift.String? = nil,
                 revokedAt: Foundation.Date? = nil,
                 createdAt: Foundation.Date,
                 modifiedAt: Foundation.Date
@@ -1796,6 +1808,8 @@ extension Components {
                 self.accountId = accountId
                 self.householdId = householdId
                 self.lastSeenAt = lastSeenAt
+                self.model = model
+                self.appVersion = appVersion
                 self.revokedAt = revokedAt
                 self.createdAt = createdAt
                 self.modifiedAt = modifiedAt
@@ -1807,6 +1821,8 @@ extension Components {
                 case accountId
                 case householdId
                 case lastSeenAt
+                case model
+                case appVersion
                 case revokedAt
                 case createdAt
                 case modifiedAt
