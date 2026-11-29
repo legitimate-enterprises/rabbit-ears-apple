@@ -47,8 +47,8 @@ public final class PlayerModel {
     private var cues: [SubtitleCue] = []
     /// Rises with every cue load, so text arriving for an older one is dropped.
     private var cueLoads = 0
-    /// The file in play, read once for the tracks its menu lists.
-    private var file: Components.Schemas.MediaFile?
+    /// The file in play, read once for the tracks its menu lists and its chapters.
+    private(set) var file: Components.Schemas.MediaFile?
     var audioTrackId: UID?
     private var reporter: Task<Void, Never>?
     /// Capability groups whose last send failed, which the next tick sends again.
