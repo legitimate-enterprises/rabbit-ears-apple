@@ -62,6 +62,27 @@ final class APIClientTests: XCTestCase {
         XCTAssertEqual(sent.request.headerFields[.authorization], "Bearer tok")
     }
 
+    func testEveryRequestSaysWhichVersionOnWhichHardwareAsks() async throws {
+        let transport = RecordingTransport(body: Fixtures.health)
+        _ = try await ServerEndpoint.default.client(token: nil, transport: transport).getHealth().ok
+        _ = try? await ServerEndpoint.default.client(token: "tok", transport: transport).getMe()
+        XCTAssertEqual(transport.requests.count, 2)
+        for sent in transport.requests {
+            let fields = sent.request.headerFields
+            XCTAssertEqual(fields[HTTPField.Name("X-Client-Version")!], ErrorReports.appVersion)
+            XCTAssertEqual(
+                ErrorReports.appVersion,
+                Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0")
+            let model = try XCTUnwrap(fields[HTTPField.Name("X-Device-Model")!])
+            XCTAssertEqual(model, DeviceHeaders.model)
+            #if targetEnvironment(simulator)
+                XCTAssertEqual(model, ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"])
+            #else
+                XCTAssertTrue(model.contains(","), "a hardware identifier, as Mac14,2: \(model)")
+            #endif
+        }
+    }
+
     func testSendsOneCapabilityGroupAlone() async throws {
         let transport = RecordingTransport(
             body:

@@ -23,6 +23,8 @@ final class DownloadStoreTests: XCTestCase {
         let fetched = harness.downloader.requests.filter { $0.url?.path() == "/api/v2/downloads/\(UID.n(5))/file" }
         XCTAssertEqual(fetched.count, 1, "a title two requests cover is stored once")
         XCTAssertEqual(fetched.first?.value(forHTTPHeaderField: "Authorization"), "Bearer tok-1")
+        XCTAssertEqual(fetched.first?.value(forHTTPHeaderField: "X-Client-Version"), DeviceHeaders.appVersion)
+        XCTAssertEqual(fetched.first?.value(forHTTPHeaderField: "X-Device-Model"), DeviceHeaders.model)
         XCTAssertEqual(fetched.first?.url?.query(), "wait=1", "the server holds the fetch until the file is ready")
         XCTAssertEqual(store.titles[5]?.subtitles.map(\.trackId), [4])
         XCTAssertNotNil(store.onDevice(5, profile: 2))

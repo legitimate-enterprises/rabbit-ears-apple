@@ -348,6 +348,7 @@ extension DownloadStore {
     private func fileRequest(_ path: String, _ link: Link) -> URLRequest {
         var request = URLRequest(url: link.endpoint.resolve(path))
         request.setValue("Bearer \(link.token)", forHTTPHeaderField: "Authorization")
+        for (name, value) in DeviceHeaders.fields { request.setValue(value, forHTTPHeaderField: name) }
         request.allowsExpensiveNetworkAccess = !ledger.wifiOnly
         request.allowsConstrainedNetworkAccess = false
         return request

@@ -11,9 +11,8 @@ enum ErrorReports {
     static let contextLimit = 100
     static let detailLimit = 4000
 
-    /// The app's M.m.N, as its bundle states it.
-    static let appVersion = bounded(
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0", 64)
+    /// The app's M.m.N, as every request's X-Client-Version says it.
+    static let appVersion = bounded(DeviceHeaders.appVersion, 64)
 
     /// The platform and its version, as "iOS 27.1".
     static let osVersion: String = {

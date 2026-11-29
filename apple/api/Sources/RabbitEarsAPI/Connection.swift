@@ -21,6 +21,48 @@ public struct BearerAuth: ClientMiddleware {
     }
 }
 
+/// Which build on which hardware is asking, on every request: X-Client-Version and X-Device-Model.
+public struct DeviceHeaders: ClientMiddleware {
+    /// The app's M.m.N, as its bundle states it.
+    public static let appVersion =
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
+
+    /// The hardware identifier, as `iPhone15,2` or `Mac14,2`; in a simulator, the one it simulates.
+    public static let model: String = {
+        #if targetEnvironment(simulator)
+            if let simulated = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] { return simulated }
+        #endif
+        #if os(macOS)
+            let name = "hw.model"
+        #else
+            let name = "hw.machine"
+        #endif
+        var size = 0
+        guard sysctlbyname(name, nil, &size, nil, 0) == 0, size > 0 else { return "unknown" }
+        var bytes = [CChar](repeating: 0, count: size)
+        guard sysctlbyname(name, &bytes, &size, nil, 0) == 0 else { return "unknown" }
+        return String(cString: bytes)
+    }()
+
+    public static let fields: [String: String] = ["X-Client-Version": appVersion, "X-Device-Model": model]
+
+    public init() {}
+
+    public func intercept(
+        _ request: HTTPRequest,
+        body: HTTPBody?,
+        baseURL: URL,
+        operationID: String,
+        next: (HTTPRequest, HTTPBody?, URL) async throws -> (HTTPResponse, HTTPBody?)
+    ) async throws -> (HTTPResponse, HTTPBody?) {
+        var request = request
+        for (name, value) in Self.fields {
+            if let name = HTTPField.Name(name) { request.headerFields[name] = value }
+        }
+        return try await next(request, body, baseURL)
+    }
+}
+
 extension Client {
     /// The session every client without its own transport shares. An answer
     /// stalled half a minute fails, rather than after URLSession's minute.
@@ -38,7 +80,7 @@ extension Client {
     }
 
     /// `server` is scheme, host and port. A nil token suits sign in and join
-    /// only. `middlewares` run before the token is added.
+    /// only. `middlewares` run before the device's headers and the token are added.
     public static func connect(
         to server: URL,
         token: String?,
@@ -49,7 +91,7 @@ extension Client {
             serverURL: server.appending(path: "api/v2"),
             configuration: Configuration(dateTranscoder: ServerDates()),
             transport: transport ?? sharedTransport,
-            middlewares: middlewares + (token.map { [BearerAuth(token: $0)] } ?? [])
+            middlewares: middlewares + [DeviceHeaders()] + (token.map { [BearerAuth(token: $0)] } ?? [])
         )
     }
 }
