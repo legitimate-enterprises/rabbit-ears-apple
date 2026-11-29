@@ -348,16 +348,4 @@ extension PlayerSurface {
         remote.halt()
         scrubbing = nil
     }
-
-    /// While in sync, play, pause and seek go to the other member too, and the model applies them here.
-    private var together: WatchTogetherModel? { request.together?.inSync == true ? request.together : nil }
-
-    private func play() {
-        if let together { Task { await together.play() } } else { output.play() }
-    }
-
-    private func pause() {
-        if let together { Task { await together.pause() } } else { output.pause() }
-        Task { await model.reportPosition() }
-    }
 }
