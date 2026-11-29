@@ -54,7 +54,7 @@ final class AppModelServerTests: XCTestCase {
             (.notConnectedToInternet, .notAnswering(host)), (.networkConnectionLost, .notAnswering(host)),
             (.serverCertificateUntrusted, .badCertificate(host)), (.serverCertificateHasBadDate, .badCertificate(host)),
             (.serverCertificateHasUnknownRoot, .badCertificate(host)),
-            (.serverCertificateNotYetValid, .badCertificate(host)), (.secureConnectionFailed, .badCertificate(host)),
+            (.serverCertificateNotYetValid, .badCertificate(host)), (.secureConnectionFailed, .notRabbitEars(host)),
         ]
         for (code, want) in kinds {
             fail(https: code)
@@ -112,7 +112,7 @@ final class AppModelServerTests: XCTestCase {
         XCTAssertEqual(local.baseURL.absoluteString, "http://192.168.1.20:9000")
         let web = try await model.check("nas.local:80")
         XCTAssertEqual(web.baseURL.absoluteString, "http://nas.local:80")
-        await assertThrows(.badCertificate("media.example.com:8443")) {
+        await assertThrows(.notRabbitEars("media.example.com:8443")) {
             _ = try await self.model.check("media.example.com:8443")
         }
         XCTAssertEqual(

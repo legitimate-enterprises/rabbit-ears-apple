@@ -54,15 +54,17 @@ public enum AppError: Error, Equatable, LocalizedError {
 
     /// Why asking `host` for its Health failed: what the connection
     /// reported, or, for any answer that is not Health, that something else
-    /// lives there. A TLS handshake that fails counts as a certificate
-    /// problem.
+    /// lives there. A TLS handshake that fails without faulting the
+    /// certificate, such as TLS spoken to a plain http port, counts as
+    /// something else answering.
     static func unchecked(_ error: any Error, host: String) -> AppError {
         guard let url = ((error as? ClientError)?.underlyingError ?? error) as? URLError else {
             return .notRabbitEars(host)
         }
         switch url.code {
         case .cannotFindHost, .dnsLookupFailed: return .notFound(host)
-        case .secureConnectionFailed, .serverCertificateHasBadDate, .serverCertificateUntrusted,
+        case .secureConnectionFailed: return .notRabbitEars(host)
+        case .serverCertificateHasBadDate, .serverCertificateUntrusted,
             .serverCertificateHasUnknownRoot, .serverCertificateNotYetValid, .clientCertificateRejected,
             .clientCertificateRequired:
             return .badCertificate(host)
