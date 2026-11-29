@@ -9,6 +9,7 @@ struct PlayerSurface: View {
     enum Focus: Hashable {
         case surface, pill, subtitles, next
         case option(Int)
+        case chapter(Int)
     }
 
     @Environment(AppModel.self) private var app
@@ -28,6 +29,7 @@ struct PlayerSurface: View {
     @State private var remote = RemoteScrub()
     @State private var scan: Task<Void, Never>?
     @State private var popup: Popup?
+    @State private var strip = false
     @FocusState private var focus: Focus?
 
     var body: some View {
@@ -38,6 +40,7 @@ struct PlayerSurface: View {
             Button(action: select) { Color.clear }
                 .buttonStyle(BareButtonStyle())
                 .focused($focus, equals: .surface)
+                .disabled(strip)
                 .onMoveCommand(perform: move)
             TimelineView(.periodic(from: .now, by: 0.25)) { _ in
                 let now = output.player.currentTime().seconds
@@ -81,7 +84,8 @@ struct PlayerSurface: View {
         .onAppear { output.onEnd = ended }
         .modifier(PlayerLive(request: request, model: model, browser: browser, leave: leave, finish: finish))
         .task(id: lastActivity) {
-            guard await ControlsFade.idle(output.player, for: ControlsFade.remoteDelay), popup == nil, scrubbing == nil
+            guard await ControlsFade.idle(output.player, for: ControlsFade.remoteDelay), popup == nil, scrubbing == nil,
+                !strip
             else { return }
             if !reduceMotion { withAnimation(ControlsFade.animation) { showControls = false } }
             try? await Task.sleep(for: .seconds(ControlsFade.fade))
@@ -98,7 +102,9 @@ struct PlayerSurface: View {
         let chapters = model.chapters
         return ZStack(alignment: .bottom) {
             LinearGradient(
-                stops: [.init(color: .clear, location: 0.45), .init(color: .black.opacity(0.85), location: 1)],
+                stops: strip
+                    ? [.init(color: .clear, location: 0.15), .init(color: .black.opacity(0.9), location: 0.65)]
+                    : [.init(color: .clear, location: 0.45), .init(color: .black.opacity(0.85), location: 1)],
                 startPoint: .top, endPoint: .bottom
             )
             .ignoresSafeArea()
@@ -118,7 +124,7 @@ struct PlayerSurface: View {
                 HStack(alignment: .bottom) {
                     heading(chapter: chapters.isEmpty ? nil : chapters.line(at: position))
                     Spacer(minLength: 40)
-                    if scrubbing == nil { buttons(next: next) }
+                    if scrubbing == nil, !strip { buttons(next: next) }
                 }
                 ScrubTrack(
                     position: position, duration: total, scrubbing: scrubbing != nil,
@@ -128,6 +134,13 @@ struct PlayerSurface: View {
                 )
                 .padding(.top, 26)
                 timeRow(position: position, total: total)
+                if strip {
+                    ChapterStrip(
+                        chapters: chapters, playing: chapters.index(at: playing), picture: model.previewURL,
+                        focus: $focus, play: play(from:)
+                    )
+                    .onMoveCommand { if $0 == .up { closeStrip() } }
+                }
             }
             .padding(Theme.safeArea)
         }
@@ -142,7 +155,8 @@ struct PlayerSurface: View {
                 if let together, let name = together.partnerName { SyncChip(name: name) }
                 if output.player.timeControlStatus == .paused || scrubbing != nil { Tag(text: "Paused") }
             }
-            ForEach([Catalog.playerSubtitle(request.item), chapter].compactMap { $0 }, id: \.self) { line in
+            let lines = strip ? [] : [Catalog.playerSubtitle(request.item), chapter].compactMap { $0 }
+            ForEach(lines, id: \.self) { line in
                 Text(line).font(.system(size: 30)).foregroundStyle(Theme.synopsis).lineLimit(1)
             }
         }
@@ -186,6 +200,11 @@ struct PlayerSurface: View {
 
     private func select() {
         guard let target = scrubbing else { return togglePlay() }
+        play(from: target)
+    }
+
+    /// One seek, which Watch together sends to the partner too.
+    private func play(from target: Double) {
         if let together {
             Task {
                 await together.seek(toMs: Int64(target * 1000))
@@ -196,7 +215,7 @@ struct PlayerSurface: View {
             output.play()
         }
         endScrub()
-        poke()
+        closeStrip()
     }
 
     private func move(_ direction: MoveCommandDirection) {
@@ -204,6 +223,7 @@ struct PlayerSurface: View {
         case .left, .right:
             if let seconds = remote.move(direction == .left ? .back : .forward, at: Self.now) { scrub(by: seconds) }
         case .up where showControls && scrubbing == nil: focus = .pill
+        case .down where showControls && popup == nil && !model.chapters.isEmpty: openStrip()
         default: poke()
         }
     }
@@ -219,6 +239,8 @@ struct PlayerSurface: View {
             leave()
         } else if let open = popup {
             close(open == .quality ? .pill : .subtitles)
+        } else if strip {
+            closeStrip()
         } else if scrubbing != nil {
             endScrub()
             play()
@@ -249,8 +271,24 @@ struct PlayerSurface: View {
         lastActivity = Date()
     }
 
+    /// Focus starts on the chapter at the position shown, which is the pending one while scrubbing.
+    private func openStrip() {
+        let shown = scrubbing ?? output.player.currentTime().seconds
+        strip = true
+        poke()
+        Task { focus = .chapter(model.chapters.index(at: shown) ?? 0) }
+    }
+
+    private func closeStrip() {
+        strip = false
+        poke()
+        // Focus moves once the surface is enabled again.
+        Task { focus = .surface }
+    }
+
     private func hideControls() {
         popup = nil
+        strip = false
         (showControls, controlsGone) = (false, true)
         focus = .surface
     }

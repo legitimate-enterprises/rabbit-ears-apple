@@ -118,6 +118,56 @@ struct ScrubBadgeView: View {
     }
 }
 
+/// One card a chapter, its picture the seek-preview frame just after its start.
+struct ChapterStrip: View {
+    let chapters: Chapters
+    /// The chapter at the playback position.
+    let playing: Int?
+    let picture: (Double) -> URL?
+    var focus: FocusState<PlayerSurface.Focus?>.Binding
+    let play: (Double) -> Void
+
+    var body: some View {
+        ScrollView(.horizontal) {
+            HStack(alignment: .top, spacing: 40) {
+                ForEach(0..<chapters.count, id: \.self) { index in
+                    Button {
+                        play(chapters.start(index))
+                    } label: {
+                        card(index)
+                    }
+                    .buttonStyle(CardButtonStyle())
+                    .focused(focus, equals: .chapter(index))
+                }
+            }
+            .padding(.vertical, 30)
+        }
+        .scrollClipDisabled()
+        .focusSection()
+        .padding(.top, 24)
+    }
+
+    private func card(_ index: Int) -> some View {
+        let start = chapters.start(index)
+        let now = index == playing
+        return VStack(alignment: .leading, spacing: 10) {
+            // Frames are 10 s apart, so 5 s in rounds to the first frame after the start.
+            AsyncImage(url: picture(start + 5)) { image in
+                image.resizable().scaledToFill()
+            } placeholder: {
+                LinearGradient(
+                    colors: [Color(hex: 0x2E6B8A), Color(hex: 0x17304A)], startPoint: .topLeading,
+                    endPoint: .bottomTrailing)
+            }
+            .frame(width: 320, height: 180).clipShape(.rect(cornerRadius: 12))
+            Text(chapters.label(index)).font(.system(size: 26, weight: .bold)).lineLimit(1)
+            Text(Format.clock(seconds: start) + (now ? " · Playing" : "")).font(.system(size: 24)).monospacedDigit()
+                .foregroundStyle(now ? Theme.amber : Theme.synopsis)
+        }
+        .frame(width: 320, alignment: .leading)
+    }
+}
+
 /// Hears Left and Right on the remote go down and come up, which move
 /// commands do not tell. Its recognizer sits on the window, so it hears
 /// every arrow press while the player is on screen, whatever has focus.
