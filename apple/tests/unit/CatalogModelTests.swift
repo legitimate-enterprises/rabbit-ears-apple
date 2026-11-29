@@ -68,7 +68,7 @@ final class CatalogModelTests: XCTestCase {
         let robin = await loaded(replica, 2)
         XCTAssertEqual(robin.catalog.grid(.movie).map(\.id).sorted(), [2, 20])
         XCTAssertEqual(robin.catalog.grid(.show).map(\.id), [10])
-        XCTAssertEqual(robin.catalog.grid(.movie, filter: .kids).map(\.id), [1], "held apart for the Kids pill")
+        XCTAssertEqual(robin.catalog.grid(.movie, filters: [.kids]).map(\.id), [1], "held apart for the Kids pill")
         XCTAssertEqual(robin.catalog.episodes(under: 30).map(\.id), [32])
 
         let kit = await loaded(replica, 3)
@@ -272,7 +272,7 @@ final class CatalogModelTests: XCTestCase {
         await model.setKidsContent(true, for: item)
         XCTAssertEqual(model.catalog.item(20)?.kidsContent, true)
         XCTAssertEqual(model.catalog.item(20)?.kidsContentOverride, true)
-        let pill = model.catalog.grid(.movie, filter: .kids).map(\.id)
+        let pill = model.catalog.grid(.movie, filters: [.kids]).map(\.id)
         XCTAssertEqual(pill.sorted(), [1, 20], "Robin's Kids pill holds it now")
         await model.setKidsContent(nil, for: item)
         XCTAssertEqual(model.catalog.item(20)?.kidsContent, false)

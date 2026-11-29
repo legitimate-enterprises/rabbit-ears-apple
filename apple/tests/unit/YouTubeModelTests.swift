@@ -138,6 +138,27 @@ final class YouTubeModelTests: XCTestCase {
         XCTAssertEqual(off.items.count, 5, "off, every video")
     }
 
+    /// Avery starred Gears (73) and its channel, Clockwork Corner (61).
+    func testInProgressAndFavoritesCombineAndTheCountIsOfEveryMatch() async throws {
+        let youTube = model(
+            try library { db in
+                for item: UID in [73, 61] {
+                    try db.execute(
+                        sql: "INSERT INTO favorite VALUES (?, ?, ?)", arguments: [1 as UID, item, 1_800_000_000_000])
+                }
+            })
+        let progress = try await youTube.videos(inProgress: true)
+        XCTAssertEqual(progress.items.map(\.id), [70, 73])
+        let starred = try await youTube.videos(favorites: true)
+        XCTAssertEqual(starred.items.map(\.id), [73], "a starred channel stars none of its videos")
+        let both = try await youTube.videos(channelId: 60, inProgress: true, favorites: true)
+        XCTAssertEqual(both.items.map(\.id), [])
+        let page = try await youTube.videos(unwatched: true, limit: 1)
+        XCTAssertEqual([page.items.count, page.total], [1, 4])
+        let total = try await youTube.videoTotal()
+        XCTAssertEqual(total, 5)
+    }
+
     func testChannelsWithVideosCountTheProfilesUnwatched() async throws {
         let youTube = model(try library())
         let channels = try await youTube.channels()
@@ -153,6 +174,10 @@ final class YouTubeModelTests: XCTestCase {
         XCTAssertEqual(channels[0].forKids, true)
         let latest = try await youTube.channels(sort: .latest)
         XCTAssertEqual(latest.map(\.id), [60, 61, 63])
+        let watched = model(try library { db in try db.watch(74, for: 1, watched: true) })
+        let all = try await watched.channels()
+        XCTAssertEqual(all.matching(.init(on: [.unwatched])).map(\.id), [61, 60], "Mixtapes' only video watched")
+        XCTAssertEqual(all.matching(.init()).count, 3)
     }
 
     func testChannelHasItsVideosInTheChosenOrderAndAnEmptyOneIsFound() async throws {

@@ -187,36 +187,54 @@ public struct Catalog: Sendable {
         return episodes.first { !isWatched($0.id) } ?? episodes.first
     }
 
-    /// `onDevice`, while the Downloaded filter is on, is what `DownloadStore.playable` names.
+    /// The titles of a kind matching every filter in `filters`. `onDevice`, while
+    /// Downloaded is on, is what `DownloadStore.playable` names; Kids alone reaches the titles held apart.
     public func grid(
-        _ kind: ItemKind, filter: GridFilter = .all, sort: GridSort = .recentlyAdded, genre: Genre.ID? = nil,
+        _ kind: ItemKind, filters: Set<ListFilter> = [], sort: LibrarySort = .recentlyAdded, genre: Genre.ID? = nil,
         favorites: Set<Item.ID> = [], onDevice: Set<Item.ID>? = nil
     ) -> [Item] {
         items.values
-            .filter { $0.kind == kind && (filter == .kids || !apart.contains($0.id)) }
+            .filter { $0.kind == kind && (filters.contains(.kids) || !apart.contains($0.id)) }
             .filter { onDevice?.contains($0.id) ?? true }
             .filter { item in genre.map { id in item.genres?.contains { $0.id == id } ?? false } ?? true }
             .filter { item in
-                switch filter {
-                case .all: true
-                case .unwatched: unwatchedCount(item.id) > 0
-                case .inProgress: isInProgress(item.id) || showStarted(item)
-                case .favorites: favorites.contains(item.id)
-                case .kids: item.kidsContent == true
+                filters.allSatisfy { filter in
+                    switch filter {
+                    case .unwatched: unwatchedCount(item.id) > 0
+                    case .inProgress: isInProgress(item.id) || showStarted(item)
+                    case .favorites: favorites.contains(item.id)
+                    case .kids: item.kidsContent == true
+                    case .downloaded: true
+                    }
                 }
             }
             .sorted { lhs, rhs in
                 switch sort {
-                case .recentlyAdded: lhs.addedAt > rhs.addedAt
                 case .title: Self.sortTitle(lhs).localizedStandardCompare(Self.sortTitle(rhs)) == .orderedAscending
-                case .year: (Self.year(lhs) ?? 0) > (Self.year(rhs) ?? 0)
+                case .released: (Self.year(lhs) ?? 0) > (Self.year(rhs) ?? 0)
+                case .lastWatched:
+                    (lastWatched(lhs) ?? .distantPast, lhs.addedAt) > (lastWatched(rhs) ?? .distantPast, rhs.addedAt)
+                default: lhs.addedAt > rhs.addedAt
                 }
             }
     }
 
-    /// The count beside a grid: every title of the kind, or under the Kids pill the kids' content.
-    public func total(_ kind: ItemKind, filter: GridFilter = .all) -> Int {
-        grid(kind, filter: filter == .kids ? .kids : .all).count
+    /// shortcut: the single-choice chips' call until every app takes `filters`; delete with GridFilter.
+    public func grid(
+        _ kind: ItemKind, filter: GridFilter, sort: GridSort, genre: Genre.ID? = nil, favorites: Set<Item.ID> = [],
+        onDevice: Set<Item.ID>? = nil
+    ) -> [Item] {
+        let filters = ListFilter(rawValue: filter.rawValue).map { Set([$0]) } ?? []
+        let sorted: LibrarySort = sort == .title ? .title : sort == .year ? .released : .recentlyAdded
+        return grid(kind, filters: filters, sort: sorted, genre: genre, favorites: favorites, onDevice: onDevice)
+    }
+
+    /// Every title of the kind, as the count beside a grid has it before any filter.
+    public func total(_ kind: ItemKind) -> Int { grid(kind).count }
+
+    /// shortcut: as `grid(_:filter:sort:)`.
+    public func total(_ kind: ItemKind, filter: GridFilter) -> Int {
+        filter == .kids ? grid(kind, filters: [.kids]).count : total(kind)
     }
 
     /// The genres carried by any item of this kind, by name.
@@ -255,6 +273,12 @@ public struct Catalog: Sendable {
         let episodes = episodes(under: item.id)
         return episodes.contains { isInProgress($0.id) }
             || episodes.contains { isWatched($0.id) } && episodes.contains { !isWatched($0.id) }
+    }
+
+    /// When a movie, or any episode of a show, was last played.
+    private func lastWatched(_ item: Item) -> Date? {
+        let played = (item.kind == .show ? episodes(under: item.id) : [item]).compactMap { watch[$0.id]?.lastPlayedAt }
+        return played.max()
     }
 
     private func latestPlayed(_ items: [Item]) -> Item? {

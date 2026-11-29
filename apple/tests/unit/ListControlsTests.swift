@@ -1,0 +1,159 @@
+import Foundation
+import RabbitEarsAPI
+import XCTest
+
+@testable import RabbitEarsKit
+
+/// Each list's sort, kept per profile across launches, and its filters, kept until the app quits.
+@MainActor
+final class ListControlsTests: XCTestCase {
+    private var suite: String!
+    private var defaults: UserDefaults!
+
+    override func setUp() async throws {
+        suite = "ListControlsTests \(UUID().uuidString)"
+        defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+    }
+
+    override func tearDown() async throws { defaults.removePersistentDomain(forName: suite) }
+
+    func testEachListOffersItsSortsDefaultFirstAndArtistsNone() {
+        XCTAssertEqual(LibraryList.movies.sorts.map(\.title), ["Recently added", "Title", "Released", "Last watched"])
+        XCTAssertEqual(LibraryList.albums.sorts.map(\.title), ["Recently added", "Title", "Artist", "Year"])
+        XCTAssertEqual(LibraryList.artists.sorts, [])
+        XCTAssertEqual(LibraryList.songs.sorts.map(\.title), ["Title", "Artist", "Album", "Recently added"])
+        XCTAssertEqual(
+            LibraryList.videos.sorts.map(\.title),
+            ["Newest", "Oldest", "Title", "Channel", "Length", "Recently played"])
+        XCTAssertEqual(LibraryList.channels.sorts.map(\.title), ["Title", "Latest video"])
+    }
+
+    func testEachSortIsTheListingsOwnKey() {
+        XCTAssertEqual(MusicAlbumSort(.recentlyAdded), .added)
+        XCTAssertEqual(MusicAlbumSort(.year), .year)
+        XCTAssertEqual(MusicSongSort(.album), .album)
+        XCTAssertEqual(YouTubeVideoSort(.recentlyPlayed), .played)
+        XCTAssertEqual(YouTubeVideoSort(.length), .length)
+        XCTAssertEqual(YouTubeChannelSort(.latestVideo), .latest)
+        for list in LibraryList.allCases where list != .movies && list != .shows {
+            for sort in list.sorts {
+                let known: Bool =
+                    switch list {
+                    case .albums: MusicAlbumSort(rawValue: sort.key) != nil
+                    case .songs: MusicSongSort(rawValue: sort.key) != nil
+                    case .videos: YouTubeVideoSort(rawValue: sort.key) != nil
+                    default: YouTubeChannelSort(rawValue: sort.key) != nil
+                    }
+                XCTAssertTrue(known, "\(list) \(sort)")
+            }
+        }
+    }
+
+    func testEachListOffersItsFiltersKidsToAdultsAndDownloadedWhereKept() {
+        XCTAssertEqual(
+            LibraryList.movies.filters(adult: true, downloads: true),
+            [.unwatched, .inProgress, .favorites, .kids, .downloaded])
+        XCTAssertEqual(
+            LibraryList.shows.filters(adult: false, downloads: false), [.unwatched, .inProgress, .favorites])
+        XCTAssertEqual(LibraryList.songs.filters(adult: true, downloads: true), [.favorites, .downloaded])
+        XCTAssertEqual(
+            LibraryList.videos.filters(adult: true, downloads: false), [.unwatched, .inProgress, .favorites])
+        XCTAssertEqual(LibraryList.channels.filters(adult: true, downloads: true), [.unwatched], "no star on a channel")
+        XCTAssertEqual(LibraryList.artists.pick, .genre)
+        XCTAssertEqual(LibraryList.videos.pick, .channel)
+        XCTAssertNil(LibraryList.channels.pick)
+        XCTAssertEqual(ListPick.genre.any, "Any genre")
+        XCTAssertEqual(ListPick.channel.any, "Any channel")
+        XCTAssertEqual(ListPick.genre.label("Comedy"), "Genre: Comedy")
+        XCTAssertEqual(ListPick.genre.label(nil), "Genre")
+    }
+
+    func testTheSortIsRememberedPerProfileAndListAcrossLaunches() {
+        let controls = ListControls(defaults: defaults)
+        XCTAssertEqual(controls.sort(.movies, profile: 1), .recentlyAdded)
+        XCTAssertEqual(controls.sort(.songs, profile: 1), .title)
+        controls.setSort(.title, .movies, profile: 1)
+        XCTAssertEqual(controls.sort(.movies, profile: 1), .title)
+        XCTAssertEqual(controls.sort(.shows, profile: 1), .recentlyAdded, "another list keeps its own")
+        XCTAssertEqual(controls.sort(.movies, profile: 2), .recentlyAdded, "another profile keeps its own")
+        let relaunched = ListControls(defaults: defaults)
+        XCTAssertEqual(relaunched.sort(.movies, profile: 1), .title)
+    }
+
+    func testASortTheListDoesNotOfferReadsAsItsDefault() {
+        defaults.set("newest", forKey: ListControls.key(.albums, 1))
+        defaults.set("gone", forKey: ListControls.key(.songs, 1))
+        let controls = ListControls(defaults: defaults)
+        XCTAssertEqual(controls.sort(.albums, profile: 1), .recentlyAdded)
+        XCTAssertEqual(controls.sort(.songs, profile: 1), .title)
+    }
+
+    func testFiltersLastUntilTheAppQuits() {
+        let controls = ListControls(defaults: defaults)
+        controls.setFilters(.init(on: [.unwatched], pick: 5), .movies, profile: 1)
+        XCTAssertEqual(controls.filters(.movies, profile: 1), .init(on: [.unwatched], pick: 5))
+        XCTAssertEqual(controls.filters(.shows, profile: 1), .init())
+        XCTAssertEqual(controls.filters(.movies, profile: 2), .init())
+        XCTAssertEqual(ListControls(defaults: defaults).filters(.movies, profile: 1), .init(), "the next launch")
+    }
+
+    func testTheyCombineAndCountAndSummarizeWhatIsOn() {
+        var filters = ListFilters()
+        XCTAssertTrue(filters.isEmpty)
+        XCTAssertEqual(filters.summary([.unwatched], pickName: nil), "None")
+        filters.toggle(.favorites)
+        filters.toggle(.unwatched)
+        filters.pick = 7
+        XCTAssertEqual(filters.count, 3)
+        XCTAssertEqual(
+            filters.summary([.unwatched, .inProgress, .favorites], pickName: "Comedy"), "Unwatched · Favorites · Comedy"
+        )
+        filters.toggle(.favorites)
+        XCTAssertEqual(filters.on, [.unwatched])
+    }
+
+    func testTheCountSaysHowManyOfHowMany() {
+        XCTAssertEqual(LibraryList.movies.count(412, of: 412, filtered: false), "412 movies")
+        XCTAssertEqual(LibraryList.movies.count(38, of: 412, filtered: true), "38 of 412 movies")
+        XCTAssertEqual(LibraryList.songs.count(1, of: 1, filtered: false), "1 song")
+        XCTAssertEqual(LibraryList.albums.count(3, of: 1_210, filtered: true, noun: false), "3 of 1,210")
+        XCTAssertEqual(LibraryList.albums.count(1_210, of: 1_210, filtered: false, noun: false), "1,210")
+    }
+
+    func testDownloadedIsOneFilterEveryListOfferingItShares() async throws {
+        let harness = DownloadHarness()
+        let model = try await signedIn(downloads: harness.store)
+        XCTAssertEqual(model.filtersOffered(.movies), [.unwatched, .inProgress, .favorites, .kids, .downloaded])
+        model.setFilters(.init(on: [.unwatched, .downloaded]), for: .movies)
+        XCTAssertTrue(harness.store.downloadedOnly)
+        XCTAssertEqual(model.filters(.movies).on, [.unwatched, .downloaded])
+        XCTAssertEqual(model.filters(.albums).on, [.downloaded])
+        XCTAssertEqual(model.filters(.channels).on, [], "where it is not offered it is not on")
+        model.setFilters(.init(), for: .albums)
+        XCTAssertFalse(harness.store.downloadedOnly)
+        XCTAssertEqual(model.filters(.movies).on, [.unwatched])
+    }
+
+    func testADeviceWithoutDownloadsOffersNoDownloaded() async throws {
+        let model = try await signedIn(downloads: nil)
+        XCTAssertEqual(model.filtersOffered(.movies), [.unwatched, .inProgress, .favorites, .kids])
+        model.setFilters(.init(on: [.downloaded, .favorites]), for: .movies)
+        XCTAssertEqual(model.filters(.movies).on, [.favorites])
+        XCTAssertEqual(
+            LibraryList.movies.filters(adult: false, downloads: false), [.unwatched, .inProgress, .favorites])
+    }
+
+    private func signedIn(downloads: DownloadStore?) async throws -> AppModel {
+        let transport = RoutingTransport([
+            "POST /auth/sign-in": (.created, Fixtures.signedIn),
+            "GET /me": (.ok, Fixtures.me),
+            "POST /profiles/\(UID.n(1))/unlock": (.noContent, ""),
+        ])
+        let model = AppModel(
+            store: MemoryCredentialStore(), deviceName: "Test", transport: transport, downloads: downloads,
+            replicaDirectory: Fixtures.replicas)
+        try await model.signIn(server: "127.0.0.1", email: "a@example.test", password: "x")
+        try await model.choose(model.profiles[0])
+        return model
+    }
+}

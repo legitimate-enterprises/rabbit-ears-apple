@@ -96,24 +96,9 @@ enum YouTubeRows {
                     COALESCE(w.watched, 0) AS watched, COALESCE(w.position_ms, 0) AS position_ms, w.last_played_at,
                     (SELECT COUNT(*) > 0 AND COUNT(*) = COUNT(uf.missing_at) FROM item_file ux
                         JOIN media_file uf ON uf.id = ux.media_file_id WHERE ux.item_id = v.id) AS unavailable
-                FROM item v JOIN item c ON c.id = v.parent_id
-                    LEFT JOIN item_metadata m ON m.item_id = v.id AND m.source = 'local'
-                    LEFT JOIN watch_state w ON w.item_id = v.id AND w.account_id = :me
-                WHERE v.kind = 'video'
-                    AND v.id IN (SELECT item_id FROM \(filter.audience.rawValue) WHERE account_id = :me)
-                    AND (:channel IS NULL OR v.parent_id = :channel) AND (:id IS NULL OR v.id = :id)
-                    AND (NOT :unwatched OR COALESCE(w.watched, 0) = 0)
-                    AND (:q IS NULL OR instr(lower(v.parsed_title), lower(:q)) > 0)
-                    AND (NOT :progress OR COALESCE(w.position_ms, 0) > 0)
-                    AND (NOT :favorites OR v.id IN (SELECT item_id FROM favorite WHERE account_id = :me))
-                    AND (:onDevice IS NULL OR v.id IN (SELECT unhex(value, '-') FROM json_each(:onDevice)))
-                ORDER BY \(by) LIMIT :limit OFFSET :offset
+                \(videosFrom(filter)) ORDER BY \(by) LIMIT :limit OFFSET :offset
                 """,
-            arguments: [
-                "me": profile, "channel": filter.channelId, "id": filter.id, "unwatched": filter.unwatched,
-                "q": filter.query, "progress": filter.inProgress, "limit": filter.limit + 1, "offset": filter.offset,
-                "favorites": filter.favorites, "onDevice": filter.onDevice.map { ReplicaRows.json($0) },
-            ]
+            arguments: arguments(profile, filter)
         ).map { row in
             let external = text(row["external_id"])
             return YouTubeVideo(
@@ -128,6 +113,39 @@ enum YouTubeRows {
         }
         guard rows.count > filter.limit else { return (rows, nil) }
         return (Array(rows.prefix(filter.limit)), filter.offset + filter.limit)
+    }
+
+    /// How many videos match `filter`, past its page.
+    static func countVideos(_ db: Database, _ profile: UID, _ filter: VideoFilter) throws -> Int {
+        try Int.fetchOne(
+            db, sql: "SELECT COUNT(*) \(videosFrom(filter))", arguments: arguments(profile, filter, page: false)) ?? 0
+    }
+
+    private static func videosFrom(_ filter: VideoFilter) -> String {
+        """
+        FROM item v JOIN item c ON c.id = v.parent_id
+            LEFT JOIN item_metadata m ON m.item_id = v.id AND m.source = 'local'
+            LEFT JOIN watch_state w ON w.item_id = v.id AND w.account_id = :me
+        WHERE v.kind = 'video'
+            AND v.id IN (SELECT item_id FROM \(filter.audience.rawValue) WHERE account_id = :me)
+            AND (:channel IS NULL OR v.parent_id = :channel) AND (:id IS NULL OR v.id = :id)
+            AND (NOT :unwatched OR COALESCE(w.watched, 0) = 0)
+            AND (:q IS NULL OR instr(lower(v.parsed_title), lower(:q)) > 0)
+            AND (NOT :progress OR COALESCE(w.position_ms, 0) > 0)
+            AND (NOT :favorites OR v.id IN (SELECT item_id FROM favorite WHERE account_id = :me))
+            AND (:onDevice IS NULL OR v.id IN (SELECT unhex(value, '-') FROM json_each(:onDevice)))
+        """
+    }
+
+    /// SQLite takes only the named parameters a statement holds, so a count leaves out the page's.
+    private static func arguments(_ profile: UID, _ filter: VideoFilter, page: Bool = true) -> StatementArguments {
+        var arguments: StatementArguments = [
+            "me": profile, "channel": filter.channelId, "id": filter.id, "unwatched": filter.unwatched,
+            "q": filter.query, "progress": filter.inProgress, "favorites": filter.favorites,
+            "onDevice": filter.onDevice.map { ReplicaRows.json($0) },
+        ]
+        if page { arguments += ["limit": filter.limit + 1, "offset": filter.offset] }
+        return arguments
     }
 
     /// The YouTube page of a channel id (UC...) or playlist id (PL...).

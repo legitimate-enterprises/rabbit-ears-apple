@@ -160,15 +160,15 @@ final class CatalogTests: XCTestCase {
         let catalog = sampleCatalog(watch: [Fixtures.watch(20, watched: true)])
         XCTAssertEqual(catalog.grid(.movie, sort: .title).map(\.id), [21, 22, 20])
         XCTAssertEqual(catalog.grid(.movie, sort: .recentlyAdded).map(\.id), [21, 20, 22])
-        XCTAssertEqual(catalog.grid(.movie, sort: .year).map(\.id), [22, 20, 21])
-        XCTAssertEqual(catalog.grid(.movie, filter: .unwatched, sort: .title).map(\.id), [21, 22])
-        XCTAssertEqual(catalog.grid(.movie, filter: .kids, sort: .title).map(\.id), [22])
+        XCTAssertEqual(catalog.grid(.movie, sort: .released).map(\.id), [22, 20, 21])
+        XCTAssertEqual(catalog.grid(.movie, filters: [.unwatched], sort: .title).map(\.id), [21, 22])
+        XCTAssertEqual(catalog.grid(.movie, filters: [.kids], sort: .title).map(\.id), [22])
         XCTAssertEqual(catalog.grid(.movie, sort: .title, genre: 878).map(\.id), [21, 20])
         XCTAssertEqual(catalog.grid(.movie, genre: 12).map(\.id), [20])
         XCTAssertEqual(catalog.genres(.movie).map(\.name), ["Adventure", "Science Fiction"])
         XCTAssertEqual(catalog.genres(.show), [])
-        XCTAssertEqual(catalog.grid(.show, filter: .unwatched).map(\.id), [10])
-        XCTAssertEqual(catalog.grid(.show, filter: .inProgress).map(\.id), [])
+        XCTAssertEqual(catalog.grid(.show, filters: [.unwatched]).map(\.id), [10])
+        XCTAssertEqual(catalog.grid(.show, filters: [.inProgress]).map(\.id), [])
     }
 
     func testTheDownloadedFilterKeepsWhatIsPlayableHereAlongsideTheOtherFilters() {
@@ -178,9 +178,9 @@ final class CatalogTests: XCTestCase {
         XCTAssertEqual(catalog.grid(.movie, sort: .title, onDevice: here).map(\.id), [22, 20])
         XCTAssertEqual(catalog.grid(.show, onDevice: here).map(\.id), [10])
         XCTAssertEqual(catalog.grid(.show, onDevice: [20]).map(\.id), [])
-        XCTAssertEqual(catalog.grid(.movie, filter: .unwatched, onDevice: here).map(\.id), [22])
+        XCTAssertEqual(catalog.grid(.movie, filters: [.unwatched], onDevice: here).map(\.id), [22])
         XCTAssertEqual(catalog.grid(.movie, genre: 878, onDevice: here).map(\.id), [20])
-        XCTAssertEqual(catalog.grid(.movie, filter: .kids, onDevice: [20]).map(\.id), [])
+        XCTAssertEqual(catalog.grid(.movie, filters: [.kids], onDevice: [20]).map(\.id), [])
         XCTAssertEqual(catalog.grid(.movie, onDevice: []).map(\.id), [], "nothing here, nothing shown")
     }
 
@@ -190,7 +190,7 @@ final class CatalogTests: XCTestCase {
             Fixtures.item(41, "show", "Unmarked", rating: "TV-Y", kids: false),
             Fixtures.item(42, "show", "Unknown", rating: "TV-Y"),
         ].map { Fixtures.decode($0, as: Item.self) }
-        XCTAssertEqual(Catalog(items: items).grid(.show, filter: .kids).map(\.id), [40])
+        XCTAssertEqual(Catalog(items: items).grid(.show, filters: [.kids]).map(\.id), [40])
     }
 
     func testTheHeroIsOnlyWhatIsInProgressWithTheRestBesideIt() {
@@ -204,16 +204,32 @@ final class CatalogTests: XCTestCase {
         XCTAssertEqual(several?.alsoInProgress.map(\.id), ["item/\(UID.n(21))", "item/\(UID.n(22))"])
     }
 
-    func testTheChipsAreAllUnwatchedInProgressFavoritesAndKids() {
+    func testFiltersCombineSoATitleShowsOnlyWhenItMatchesEach() {
+        let catalog = sampleCatalog(watch: [Fixtures.watch(21, position: 600_000), Fixtures.watch(102, position: 1)])
+        XCTAssertEqual(catalog.grid(.movie, filters: [.unwatched, .inProgress]).map(\.id), [21])
         XCTAssertEqual(
-            GridFilter.allCases.map(\.rawValue), ["All", "Unwatched", "In progress", "Favorites", "Kids"])
+            catalog.grid(.movie, filters: [.unwatched, .favorites], favorites: [22, 20]).map(\.id), [20, 22])
+        XCTAssertEqual(catalog.grid(.movie, filters: [.kids, .favorites], favorites: [21]).map(\.id), [])
+        XCTAssertEqual(catalog.grid(.movie, filters: [.unwatched], genre: 878, onDevice: [20]).map(\.id), [20])
+        XCTAssertEqual(catalog.grid(.show, filters: [.unwatched, .inProgress]).map(\.id), [10])
+        XCTAssertEqual(catalog.grid(.movie, filters: [.downloaded]).count, 3, "Downloaded is `onDevice`")
+    }
+
+    func testLastWatchedIsTheLatestPlayOfTheTitleOrAnyEpisodeUnplayedLast() {
+        let catalog = sampleCatalog(watch: [
+            Fixtures.watch(20, watched: true, played: "2026-05-01T00:00:00Z"),
+            Fixtures.watch(201, watched: true, played: "2026-05-03T00:00:00Z"),
+            Fixtures.watch(22, watched: true, played: "2026-05-02T00:00:00Z"),
+        ])
+        XCTAssertEqual(catalog.grid(.movie, sort: .lastWatched).map(\.id), [22, 20, 21])
+        XCTAssertEqual(catalog.grid(.show, sort: .lastWatched).map(\.id), [10])
     }
 
     func testTheFavoritesChipKeepsTheStarredTitlesOfTheKind() {
         let catalog = sampleCatalog()
-        let starred = catalog.grid(.movie, filter: .favorites, sort: .title, favorites: [22, 20, 10])
+        let starred = catalog.grid(.movie, filters: [.favorites], sort: .title, favorites: [22, 20, 10])
         XCTAssertEqual(starred.map(\.id), [22, 20])
-        XCTAssertEqual(catalog.grid(.movie, filter: .favorites).map(\.id), [])
+        XCTAssertEqual(catalog.grid(.movie, filters: [.favorites]).map(\.id), [])
     }
 }
 

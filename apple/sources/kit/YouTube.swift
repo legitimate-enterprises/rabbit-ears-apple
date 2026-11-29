@@ -33,6 +33,20 @@ public enum YouTubeTab: String, CaseIterable, Sendable {
     public var tab: YouTubeTab { self == .channels ? .channels : .videos }
 }
 
+/// A page of videos, with how many the listing holds in all, which the replica counts.
+public struct VideoPage: CountedPage {
+    public let items: [YouTubeVideo]
+    public let nextOffset: Int?
+    public let total: Int
+}
+
+extension [YouTubeChannel] {
+    /// Those the Channels list's filters keep: under Unwatched, each with a video the profile has not watched.
+    public func matching(_ filters: ListFilters) -> [YouTubeChannel] {
+        filters.on.contains(.unwatched) ? filter { $0.unwatchedCount > 0 } : self
+    }
+}
+
 /// Channel: the header and every video in the chosen order.
 public struct ChannelDetail: Equatable, Sendable {
     public let channel: YouTubeChannel
@@ -73,18 +87,25 @@ public final class YouTubeModel {
         }
     }
 
-    /// One page of the Videos view; `query` is the toolbar search.
+    /// One page of the Videos view, with how many match in all; `query` is the toolbar search.
     public func videos(
-        sort: YouTubeVideoSort = .newest, channelId: UID? = nil,
-        unwatched: Bool = false, onDevice: Set<UID>? = nil, query: String? = nil, offset: Int? = nil, limit: Int = 100
-    ) async throws -> Components.Schemas.YouTubeVideoPage {
+        sort: YouTubeVideoSort = .newest, channelId: UID? = nil, unwatched: Bool = false, inProgress: Bool = false,
+        favorites: Bool = false, onDevice: Set<UID>? = nil, query: String? = nil, offset: Int? = nil,
+        limit: Int = 100
+    ) async throws -> VideoPage {
         let filter = YouTubeRows.VideoFilter(
-            channelId: channelId, unwatched: unwatched, onDevice: onDevice, query: query.map { String($0.prefix(200)) },
-            sort: sort.rawValue, limit: limit, offset: offset ?? 0)
+            channelId: channelId, unwatched: unwatched, inProgress: inProgress, favorites: favorites,
+            onDevice: onDevice, query: query.map { String($0.prefix(200)) }, sort: sort.rawValue, limit: limit,
+            offset: offset ?? 0)
         return try await read { db, me in
             let (items, next) = try YouTubeRows.videos(db, me, filter)
-            return .init(items: items, nextOffset: next)
+            return VideoPage(items: items, nextOffset: next, total: try YouTubeRows.countVideos(db, me, filter))
         }
+    }
+
+    /// Every video the profile browses, as the count's "of 412".
+    public func videoTotal() async throws -> Int {
+        try await read { db, me in try YouTubeRows.countVideos(db, me, .init()) }
     }
 
     public func channels(sort: YouTubeChannelSort = .title) async throws -> [YouTubeChannel] {

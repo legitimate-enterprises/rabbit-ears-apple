@@ -36,16 +36,16 @@ final class KidsHiddenTests: XCTestCase {
 
     func testWithHideOffThePillFiltersTheCatalog() async throws {
         let model = try await model(hiding: false)
-        XCTAssertEqual(model.catalog.grid(.movie, filter: .kids).map(\.id), [60])
-        XCTAssertEqual(model.catalog.total(.movie, filter: .kids), 1)
+        XCTAssertEqual(model.catalog.grid(.movie, filters: [.kids]).map(\.id), [60])
+        XCTAssertEqual(model.catalog.grid(.movie, filters: [.kids]).count, 1)
         XCTAssertEqual(model.catalog.total(.movie), 2)
     }
 
     func testWithHideOnKidsTitlesAreHeldApartForThePillAndNothingElseSeesThem() async throws {
         let model = try await model(hiding: true)
-        XCTAssertEqual(model.catalog.grid(.movie, filter: .kids).map(\.id), [60])
-        XCTAssertEqual(model.catalog.grid(.show, filter: .kids).map(\.id), [50])
-        XCTAssertEqual(model.catalog.total(.movie, filter: .kids), 1)
+        XCTAssertEqual(model.catalog.grid(.movie, filters: [.kids]).map(\.id), [60])
+        XCTAssertEqual(model.catalog.grid(.show, filters: [.kids]).map(\.id), [50])
+        XCTAssertEqual(model.catalog.grid(.movie, filters: [.kids]).count, 1)
 
         // Opening and playing one works: its tree is there.
         XCTAssertNotNil(model.catalog.item(60))
@@ -55,7 +55,7 @@ final class KidsHiddenTests: XCTestCase {
 
         // Nowhere else.
         XCTAssertEqual(model.catalog.grid(.movie).map(\.id), [20])
-        XCTAssertEqual(model.catalog.grid(.movie, filter: .unwatched).map(\.id), [20])
+        XCTAssertEqual(model.catalog.grid(.movie, filters: [.unwatched]).map(\.id), [20])
         XCTAssertEqual(model.catalog.grid(.show).map(\.id), [10])
         XCTAssertEqual(model.catalog.total(.movie), 1)
         XCTAssertEqual(model.catalog.total(.show), 1)
@@ -92,7 +92,7 @@ final class KidsHiddenTests: XCTestCase {
         try await hide(true, model)
         await model.profileChanged(profile(2, hiding: true))
         XCTAssertEqual(model.catalog.grid(.movie).map(\.id), [20])
-        XCTAssertEqual(model.catalog.grid(.movie, filter: .kids).map(\.id), [60])
+        XCTAssertEqual(model.catalog.grid(.movie, filters: [.kids]).map(\.id), [60])
         XCTAssertTrue(model.hidingKids)
     }
 

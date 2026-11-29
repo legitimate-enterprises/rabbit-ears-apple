@@ -191,6 +191,30 @@ final class MusicModelTests: XCTestCase {
         XCTAssertEqual(off.items.count, 5, "off, every album")
     }
 
+    /// In Rainbows (50), The Beatles (41) and Come Together (5, on Abbey Road) starred.
+    func testFavoritesKeepsOnlyWhatWasStarredItselfAndTheTotalCountsBeforeAnyFilter() async throws {
+        let music = model(
+            try library { db in
+                for item: UID in [50, 41, 5] {
+                    try db.execute(
+                        sql: "INSERT INTO favorite VALUES (?, ?, ?)", arguments: [1 as UID, item, 1_800_000_000_000])
+                }
+            })
+        let albums = try await music.albums(favorites: true)
+        XCTAssertEqual(albums.items.map(\.id), [50], "not Abbey Road for its starred song")
+        XCTAssertEqual(albums.total, 1)
+        let artists = try await music.artists(favorites: true)
+        XCTAssertEqual(artists.items.map(\.id), [41], "not Radiohead for its starred album")
+        let songs = try await music.songs(favorites: true)
+        XCTAssertEqual(songs.items.map(\.id), [5], "not In Rainbows' songs")
+        let rock = try await music.albums(genreId: 6, favorites: true)
+        XCTAssertEqual(rock.items.map(\.id), [50])
+        let albumTotal = try await music.total(.albums)
+        let artistTotal = try await music.total(.artists)
+        let songTotal = try await music.total(.songs)
+        XCTAssertEqual([albumTotal, artistTotal, songTotal], [5, 3, 7])
+    }
+
     func testHomeIsRecentlyPlayedFromTheServerAndRecentlyAddedAlbums() async throws {
         let recent =
             #"{"kind":"album","playedAt":"2026-05-01T00:00:00Z","album":\#(Fixtures.album(50, "In Rainbows"))}"#

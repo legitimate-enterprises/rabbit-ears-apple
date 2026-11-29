@@ -100,13 +100,14 @@ public final class MusicModel {
         }
     }
 
+    /// `favorites` keeps the albums starred themselves, not those holding a starred song.
     public func albums(
-        sort: MusicAlbumSort = .title, genreId: UID? = nil, letter: String? = nil, onDevice: Set<UID>? = nil,
-        offset: Int? = nil, limit: Int = 100
+        sort: MusicAlbumSort = .title, genreId: UID? = nil, letter: String? = nil, favorites: Bool = false,
+        onDevice: Set<UID>? = nil, offset: Int? = nil, limit: Int = 100
     ) async throws -> Components.Schemas.MusicAlbumPage {
         let filter = MusicRows.Filter(
             genreId: genreId, letter: letter, sort: sort.rawValue, limit: limit, offset: offset ?? 0,
-            onDevice: onDevice)
+            favorites: favorites, onDevice: onDevice)
         return try await read { db, me in
             let (items, next) = try MusicRows.albums(db, me, filter)
             return .init(items: items, nextOffset: next, total: try MusicRows.countAlbums(db, me, filter))
@@ -114,10 +115,12 @@ public final class MusicModel {
     }
 
     public func artists(
-        genreId: UID? = nil, letter: String? = nil, onDevice: Set<UID>? = nil, offset: Int? = nil, limit: Int = 100
+        genreId: UID? = nil, letter: String? = nil, favorites: Bool = false, onDevice: Set<UID>? = nil,
+        offset: Int? = nil, limit: Int = 100
     ) async throws -> Components.Schemas.MusicArtistPage {
         let filter = MusicRows.Filter(
-            genreId: genreId, letter: letter, limit: limit, offset: offset ?? 0, onDevice: onDevice)
+            genreId: genreId, letter: letter, limit: limit, offset: offset ?? 0, favorites: favorites,
+            onDevice: onDevice)
         return try await read { db, me in
             let (items, next) = try MusicRows.artists(db, me, filter)
             return .init(items: items, nextOffset: next, total: try MusicRows.countArtists(db, me, filter))
@@ -125,14 +128,27 @@ public final class MusicModel {
     }
 
     public func songs(
-        sort: MusicSongSort = .title, genreId: UID? = nil, onDevice: Set<UID>? = nil, offset: Int? = nil,
-        limit: Int = 100
+        sort: MusicSongSort = .title, genreId: UID? = nil, favorites: Bool = false, onDevice: Set<UID>? = nil,
+        offset: Int? = nil, limit: Int = 100
     ) async throws -> Components.Schemas.MusicSongPage {
         let filter = MusicRows.Filter(
-            genreId: genreId, sort: sort.rawValue, limit: limit, offset: offset ?? 0, onDevice: onDevice)
+            genreId: genreId, sort: sort.rawValue, limit: limit, offset: offset ?? 0, favorites: favorites,
+            onDevice: onDevice)
         return try await read { db, me in
             let (items, next) = try MusicRows.songs(db, me, filter)
             return .init(items: items, nextOffset: next, total: try MusicRows.countSongs(db, me, filter))
+        }
+    }
+
+    /// How many albums, artists or songs the profile hears before any filter, as the count's "of 412".
+    public func total(_ tab: MusicTab) async throws -> Int {
+        try await read { db, me in
+            switch tab {
+            case .albums: try MusicRows.countAlbums(db, me, .init())
+            case .artists: try MusicRows.countArtists(db, me, .init())
+            case .songs: try MusicRows.countSongs(db, me, .init())
+            case .playlists, .stations: 0
+            }
         }
     }
 
