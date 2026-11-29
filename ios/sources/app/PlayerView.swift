@@ -41,7 +41,7 @@ struct PlayerScreen: View {
 }
 
 struct PlayerSurface: View {
-    enum Popup { case quality, subtitles }
+    enum Popup { case quality, subtitles, chapters }
 
     @Environment(AppModel.self) private var app
     @Environment(CatalogModel.self) private var catalog
@@ -182,7 +182,9 @@ struct PlayerSurface: View {
     private func footer(now: Double, next: Item?) -> some View {
         let duration = output.player.currentItem?.duration.seconds ?? 0
         let total = duration.isFinite ? duration : 0
+        let chapters = model.chapters
         return VStack(spacing: 10) {
+            if !chapters.isEmpty { chapterLine(chapters, now: now) }
             HStack(spacing: 12) {
                 Text(Format.clock(seconds: scrubbing ?? now)).monospacedDigit()
                 ScrubBar(
@@ -195,7 +197,7 @@ struct PlayerSurface: View {
                         seek(toMs: Int64(target * 1000))
                         scrubbing = nil
                         poke()
-                    }, chapters: model.chapters)
+                    }, chapters: chapters)
                 Text("-" + Format.clock(seconds: total - (scrubbing ?? now))).monospacedDigit()
             }
             .font(.system(size: 13))
@@ -227,6 +229,23 @@ struct PlayerSurface: View {
             }
             .frame(minHeight: 44)
         }
+    }
+
+    private func chapterLine(_ chapters: Chapters, now: Double) -> some View {
+        ChapterLine(
+            chapters: chapters, seconds: scrubbing ?? now, open: popup == .chapters, toggle: { toggle(.chapters) },
+            move: moveChapter
+        )
+        .overlay(alignment: .bottomLeading) {
+            if popup == .chapters {
+                ChapterPopup(chapters: chapters, playing: chapters.index(at: now)) { start in
+                    popup = nil
+                    seek(toMs: Int64((start * 1000).rounded()))
+                }
+                .offset(y: -52).fixedSize()
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func toggle(_ menu: Popup) {
@@ -265,6 +284,16 @@ struct PlayerSurface: View {
 
     private func skip(_ seconds: Double) {
         seek(toMs: output.positionMs + Int64(seconds * 1000))
+        poke()
+    }
+
+    /// From the position a pending seek is headed to, so quick presses go a chapter each.
+    private func moveChapter(forward: Bool) {
+        let chapters = model.chapters
+        let from = Double(output.positionMs) / 1000
+        if let target = forward ? chapters.next(after: from) : chapters.previous(before: from) {
+            seek(toMs: Int64((target * 1000).rounded()))
+        }
         poke()
     }
 

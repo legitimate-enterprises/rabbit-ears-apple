@@ -75,6 +75,7 @@ final class PlaybackUITests: XCTestCase {
         XCTAssertFalse(menu.exists)
         XCTAssertTrue(quality.waitForNonExistence(timeout: 10), "the controls fade once a closed menu leaves them idle")
         assertChapterGap(in: app, video: video)
+        assertChapterSteps(in: app)
     }
 
     /// Aurora's last chapter starts at 1:00 of its 1:30, two thirds along the bar. Paused before
@@ -88,6 +89,34 @@ final class PlaybackUITests: XCTestCase {
         XCTAssertLessThan(
             brightness(of: shot, at: gap) + 0.1, brightness(of: shot, at: CGPoint(x: gap.x + 6, y: gap.y)),
             "a dark gap across the bar where the chapter starts")
+    }
+
+    /// From paused, so each move lands on a chapter's start and stays there.
+    private func assertChapterSteps(in app: XCUIApplication) {
+        let line = app.buttons["Chapters"]
+        let previous = app.buttons["Previous chapter"]
+        let next = app.buttons["Next chapter"]
+        line.tap()
+        let row = { (label: String) in
+            app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", label)).firstMatch
+        }
+        XCTAssertTrue(row("1 · Northern Lights").waitForExistence(timeout: 5), "the list names each chapter")
+        XCTAssertTrue(row("Chapter 2").exists, "an untitled chapter by its number")
+        row("1 · Northern Lights").tap()
+        XCTAssertTrue(row("1 · Northern Lights").waitForNonExistence(timeout: 5), "a choice closes the list")
+        wait(line, reads: "1 · Northern Lights")
+        XCTAssertFalse(previous.isEnabled, "nothing before the first chapter's first 3 s")
+        next.tap()
+        wait(line, reads: "Chapter 2")
+        next.tap()
+        wait(line, reads: "3 · The Way Home")
+        XCTAssertFalse(next.isEnabled, "nothing after the last chapter")
+        previous.tap()
+        wait(line, reads: "Chapter 2")
+    }
+
+    private func wait(_ element: XCUIElement, reads value: String) {
+        wait(for: [expectation(for: NSPredicate(format: "value == %@", value), evaluatedWith: element)], timeout: 5)
     }
 
     private func brightness(of image: UIImage, at point: CGPoint) -> CGFloat {
