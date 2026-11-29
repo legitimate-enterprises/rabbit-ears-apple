@@ -170,7 +170,7 @@ struct PlayerSurface: View {
                     onCommit: { target in
                         seek(toMs: Int64(target * 1000))
                         scrubbing = nil
-                    })
+                    }, chapters: model.chapters)
                 Text("-" + Format.clock(seconds: total - (scrubbing ?? now))).monospacedDigit()
             }
             .font(.system(size: 13))

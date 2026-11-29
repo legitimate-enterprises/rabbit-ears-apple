@@ -2,13 +2,15 @@ import RabbitEarsKit
 import SwiftUI
 
 /// The board's seek bar. While the pointer is over it or dragging, a card
-/// shows the stream's preview frame for that position; no previews, no card.
+/// shows the stream's preview frame for that position and the chapter
+/// there; with neither, no card.
 struct ScrubBar: View {
     let position: Double
     let duration: Double
     let previewURL: (Double) -> URL?
     let onScrub: (Double) -> Void
     let onCommit: (Double) -> Void
+    var chapters = Chapters([])
     @State private var pointerX: Double?
     @State private var dragging = false
 
@@ -21,14 +23,28 @@ struct ScrubBar: View {
             ZStack(alignment: .leading) {
                 Capsule().fill(.white.opacity(0.25)).frame(height: 4)
                 Capsule().fill(Theme.amber).frame(width: width * fraction, height: 4)
+                if let pointer = pointerX, duration > 0,
+                    let index = chapters.index(at: Scrub.seconds(atX: pointer, width: width, duration: duration))
+                {
+                    let start = chapters.start(index)
+                    let end = index + 1 < chapters.count ? chapters.start(index + 1) : duration
+                    Capsule().fill(.white.opacity(0.55)).frame(width: width * (end - start) / duration, height: 6)
+                        .offset(x: width * start / duration)
+                }
+                ForEach((0..<chapters.count).map(chapters.start).filter { $0 > 0 && $0 < duration }, id: \.self) {
+                    Rectangle().fill(Color(hex: 0x0B0F14)).frame(width: 3, height: 6).offset(
+                        x: width * $0 / duration - 1.5)
+                }
                 Circle().fill(Theme.amber).frame(width: 14, height: 14).offset(x: width * fraction - 7)
             }
             .frame(maxHeight: .infinity)
             .overlay(alignment: .bottomLeading) {
                 if let pointer = pointerX, duration > 0 {
                     let seconds = Scrub.seconds(atX: pointer, width: width, duration: duration)
-                    if let url = previewURL(seconds) {
-                        previewCard(url: url, seconds: seconds)
+                    let url = previewURL(seconds)
+                    let chapter = chapters.isEmpty ? nil : chapters.line(at: seconds)
+                    if url != nil || chapter != nil {
+                        previewCard(url: url, seconds: seconds, chapter: chapter)
                             .offset(x: Scrub.cardCenter(atX: pointer, width: width, card: card) - card / 2, y: -30)
                             .allowsHitTesting(false)
                     }
@@ -66,19 +82,22 @@ struct ScrubBar: View {
         }
     }
 
-    private func previewCard(url: URL, seconds: Double) -> some View {
+    private func previewCard(url: URL?, seconds: Double, chapter: String?) -> some View {
         VStack(spacing: 0) {
-            AsyncImage(url: url) { image in
-                image.resizable().scaledToFill()
-            } placeholder: {
-                LinearGradient(
-                    colors: [Color(hex: 0x2E6B8A), Color(hex: 0x17304A), Color(hex: 0x0E1C2C)], startPoint: .topLeading,
-                    endPoint: .bottomTrailing)
+            if let url {
+                AsyncImage(url: url) { image in
+                    image.resizable().scaledToFill()
+                } placeholder: {
+                    LinearGradient(
+                        colors: [Color(hex: 0x2E6B8A), Color(hex: 0x17304A), Color(hex: 0x0E1C2C)],
+                        startPoint: .topLeading, endPoint: .bottomTrailing)
+                }
+                .frame(width: card, height: card * 9 / 16).clipped()
             }
-            .frame(width: card, height: card * 9 / 16).clipped()
-            HStack {
+            HStack(spacing: 10) {
                 Text(Format.clock(seconds: seconds))
-                Spacer()
+                Spacer(minLength: 0)
+                if let chapter { Text(chapter).fontWeight(.regular).foregroundStyle(Theme.synopsis).lineLimit(1) }
             }
             .font(.system(size: 12, weight: .semibold)).monospacedDigit().padding(.horizontal, 10).padding(.vertical, 6)
         }
