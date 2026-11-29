@@ -46,7 +46,8 @@ final class SmartRulesTests: XCTestCase {
             SmartField.fields(.collection),
             [.title, .year, .runtime, .contentRating, .genre, .cast, .director, .hdr, .uhd])
         XCTAssertFalse(SmartField.fields(.collection).contains(where: \.isPersonal))
-        XCTAssertEqual(SmartField.allCases.filter(\.isPersonal), [.watched, .playCount, .favorite])
+        XCTAssertEqual(
+            SmartField.allCases.filter(\.isPersonal), [.watched, .playCount, .favorite, .lastPlayed, .favorited])
     }
 
     func testOperatorsAndTheirLabelsFollowTheFieldsType() {
@@ -60,6 +61,9 @@ final class SmartRulesTests: XCTestCase {
         XCTAssertEqual(SmartField.runtime.unit, "min")
         XCTAssertEqual(SmartField.duration.unit, "s")
         XCTAssertNil(SmartField.year.unit)
+        XCTAssertEqual(SmartField.lastPlayed.label, "Last played")
+        XCTAssertEqual(SmartField.added.type, .number)
+        XCTAssertEqual(SmartField.released.unit, "days ago")
         XCTAssertEqual(SmartField.uhd.label, "4K")
         XCTAssertTrue(SmartField.contentRating.suggestions(.playlist(.movies)).contains("PG-13"))
         XCTAssertTrue(SmartField.contentRating.suggestions(.playlist(.tv)).contains("TV-MA"))

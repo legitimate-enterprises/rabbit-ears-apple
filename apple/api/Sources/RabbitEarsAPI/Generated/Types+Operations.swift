@@ -757,7 +757,7 @@ public enum Operations {
     }
     /// Sends the browser to the provider to sign in with the authorization code flow and PKCE.
     ///
-    /// The redirect URI sent to the provider is this server's `/api/v2/auth/sso/callback` at the host the request names, over https when the connection is TLS or a reverse proxy on this host sent `X-Forwarded-Proto: https`. The cookie binds the sign-in to this browser for 10 minutes. A provider that is unknown, disabled or does not answer sends the browser back to the sign-in page with `#sso_error=provider_error`. When too many sign-ins are in flight, the one closest to expiring is dropped.
+    /// The redirect URI sent to the provider is this server's `/api/v2/auth/sso/callback` at the host the request names, over https when the connection is TLS or a reverse proxy on this host sent `X-Forwarded-Proto: https`. A request naming the host of the server's `publicUrl` has that address's scheme instead. The cookie binds the sign-in to this browser for 10 minutes. A provider that is unknown, disabled or does not answer sends the browser back to the sign-in page with `#sso_error=provider_error`. When too many sign-ins are in flight, the one closest to expiring is dropped.
     ///
     /// - Remark: HTTP `GET /auth/sso/{providerId}/start`.
     /// - Remark: Generated from `#/paths//auth/sso/{providerId}/start/get(startSso)`.
@@ -3841,6 +3841,8 @@ public enum Operations {
         }
     }
     /// A QR code of the web `/link` URL carrying the code, for the device to show.
+    ///
+    /// The URL is at the server's `publicUrl` when it has one, else at the address this request reached the server at.
     ///
     /// - Remark: HTTP `GET /device-links/{linkId}/qr`.
     /// - Remark: Generated from `#/paths//device-links/{linkId}/qr/get(getDeviceLinkQr)`.
@@ -9572,9 +9574,9 @@ public enum Operations {
             }
         }
     }
-    /// Sets a profile's color and autoplay, and the active adult's own hideKidsContent.
+    /// Sets a profile's color, autoplay and skip amounts, and the active adult's own hideKidsContent.
     ///
-    /// The active adult sets their own color, autoplay and hideKidsContent, and the color and autoplay of any kid of the household. An active kid sets their own autoplay only. Another adult's profile, a kid's hideKidsContent, and anything else while a kid is active answer 403.
+    /// The active adult sets their own color, autoplay, skip amounts and hideKidsContent, and the color, autoplay and skip amounts of any kid of the household. An active kid sets their own autoplay and skip amounts only. Another adult's profile, a kid's hideKidsContent, and anything else while a kid is active answer 403.
     ///
     /// - Remark: HTTP `PUT /profiles/{profileId}/preferences`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/preferences/put(setProfilePreferences)`.
@@ -16214,7 +16216,7 @@ public enum Operations {
                 ///
                 /// - Remark: Generated from `#/paths/items/GET/query/personId`.
                 public var personId: Components.Schemas.Id?
-                /// Members of this occasion (listOccasionMembers).
+                /// Members of this occasion (listOccasionMembers); none while it is not active.
                 ///
                 /// - Remark: Generated from `#/paths/items/GET/query/occasionId`.
                 public var occasionId: Components.Schemas.Id?
@@ -16243,7 +16245,7 @@ public enum Operations {
                 ///   - q: Case-insensitive substring of a movie's or show's parsed or provider title, or of an episode's provider title. Seasons never match.
                 ///   - genreId:
                 ///   - personId: Items crediting this person in cast or crew.
-                ///   - occasionId: Members of this occasion (listOccasionMembers).
+                ///   - occasionId: Members of this occasion (listOccasionMembers); none while it is not active.
                 ///   - resolution: uhd, the 4K chip: only movies and episodes with a file whose video is at least 3200 wide or 2000 tall, and shows and seasons with such an episode.
                 ///   - sort: daily without occasionId is a 400.
                 ///   - kidsContent: true lists only kids' content (Item.kidsContent), and does so for an adult with hideKidsContent too. A kid's own ceilings and allow list still apply. Omit it otherwise; false is the same.
@@ -20722,7 +20724,7 @@ public enum Operations {
             }
         }
     }
-    /// Occasions by name.
+    /// Occasions by name; an admin's include those not active.
     ///
     /// - Remark: HTTP `GET /occasions`.
     /// - Remark: Generated from `#/paths//occasions/get(listOccasions)`.
@@ -21114,6 +21116,8 @@ public enum Operations {
             }
         }
     }
+    /// One not active is not found except by an admin.
+    ///
     /// - Remark: HTTP `GET /occasions/{occasionId}`.
     /// - Remark: Generated from `#/paths//occasions/{occasionId}/get(getOccasion)`.
     public enum GetOccasion {
@@ -22359,142 +22363,9 @@ public enum Operations {
             }
         }
     }
-    /// The holidays built into the server that an occasion may be anchored to, in calendar order.
+    /// The active occasions in season on a day, nearest its anchor first.
     ///
-    /// - Remark: HTTP `GET /holidays`.
-    /// - Remark: Generated from `#/paths//holidays/get(listHolidays)`.
-    public enum ListHolidays {
-        public static let id: Swift.String = "listHolidays"
-        public struct Input: Sendable, Hashable {
-            /// - Remark: Generated from `#/paths/holidays/GET/header`.
-            public struct Headers: Sendable, Hashable {
-                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.ListHolidays.AcceptableContentType>]
-                /// Creates a new `Headers`.
-                ///
-                /// - Parameters:
-                ///   - accept:
-                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.ListHolidays.AcceptableContentType>] = .defaultValues()) {
-                    self.accept = accept
-                }
-            }
-            public var headers: Operations.ListHolidays.Input.Headers
-            /// Creates a new `Input`.
-            ///
-            /// - Parameters:
-            ///   - headers:
-            public init(headers: Operations.ListHolidays.Input.Headers = .init()) {
-                self.headers = headers
-            }
-        }
-        @frozen public enum Output: Sendable, Hashable {
-            public struct Ok: Sendable, Hashable {
-                /// - Remark: Generated from `#/paths/holidays/GET/responses/200/content`.
-                @frozen public enum Body: Sendable, Hashable {
-                    /// - Remark: Generated from `#/paths/holidays/GET/responses/200/content/application\/json`.
-                    case json(Components.Schemas.HolidayList)
-                    /// The associated value of the enum case if `self` is `.json`.
-                    ///
-                    /// - Throws: An error if `self` is not `.json`.
-                    /// - SeeAlso: `.json`.
-                    public var json: Components.Schemas.HolidayList {
-                        get throws {
-                            switch self {
-                            case let .json(body):
-                                return body
-                            }
-                        }
-                    }
-                }
-                /// Received HTTP response body
-                public var body: Operations.ListHolidays.Output.Ok.Body
-                /// Creates a new `Ok`.
-                ///
-                /// - Parameters:
-                ///   - body: Received HTTP response body
-                public init(body: Operations.ListHolidays.Output.Ok.Body) {
-                    self.body = body
-                }
-            }
-            /// Holidays.
-            ///
-            /// - Remark: Generated from `#/paths//holidays/get(listHolidays)/responses/200`.
-            ///
-            /// HTTP response code: `200 ok`.
-            case ok(Operations.ListHolidays.Output.Ok)
-            /// The associated value of the enum case if `self` is `.ok`.
-            ///
-            /// - Throws: An error if `self` is not `.ok`.
-            /// - SeeAlso: `.ok`.
-            public var ok: Operations.ListHolidays.Output.Ok {
-                get throws {
-                    switch self {
-                    case let .ok(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "ok",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// Missing, unknown or revoked device token, or bad credentials.
-            ///
-            /// - Remark: Generated from `#/paths//holidays/get(listHolidays)/responses/401`.
-            ///
-            /// HTTP response code: `401 unauthorized`.
-            case unauthorized(Components.Responses.Unauthorized)
-            /// The associated value of the enum case if `self` is `.unauthorized`.
-            ///
-            /// - Throws: An error if `self` is not `.unauthorized`.
-            /// - SeeAlso: `.unauthorized`.
-            public var unauthorized: Components.Responses.Unauthorized {
-                get throws {
-                    switch self {
-                    case let .unauthorized(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "unauthorized",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// Undocumented response.
-            ///
-            /// A response with a code that is not documented in the OpenAPI document.
-            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
-        }
-        @frozen public enum AcceptableContentType: AcceptableProtocol {
-            case json
-            case other(Swift.String)
-            public init?(rawValue: Swift.String) {
-                switch rawValue.lowercased() {
-                case "application/json":
-                    self = .json
-                default:
-                    self = .other(rawValue)
-                }
-            }
-            public var rawValue: Swift.String {
-                switch self {
-                case let .other(string):
-                    return string
-                case .json:
-                    return "application/json"
-                }
-            }
-            public static var allCases: [Self] {
-                [
-                    .json
-                ]
-            }
-        }
-    }
-    /// The occasions in season on a day, nearest its anchor first.
-    ///
-    /// An occasion is listed when the day falls in its window for some year's anchor and at least one of its members is one the profile lists with listItems and occasionId. Ties in distance go by name. Each response picks each occasion's headline afresh, at random from its phrases.
+    /// An active occasion is listed when the day falls in its window for some year's anchor and at least one of its members is one the profile lists with listItems and occasionId. Ties in distance go by name. Each response picks each occasion's headline afresh, at random from its phrases.
     ///
     /// - Remark: HTTP `GET /profiles/{profileId}/occasions`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/occasions/get(listActiveOccasions)`.
@@ -41588,14 +41459,20 @@ public enum Operations {
     }
     /// The profile's own playlists and those shared with it, by name.
     ///
-    /// A playlist belongs to one adult's profile and holds one library
-    /// kind: movies, tv or music. Its owner may share it with other
-    /// profiles (listPlaylistShares) and with households
+    /// A playlist belongs to one profile and holds one library kind:
+    /// movies, tv or music. Its owner may share it with other profiles
+    /// (listPlaylistShares) and with households
     /// (listPlaylistHouseholdShares); it is then listed for everyone it
-    /// reaches too, with access and ownerName. A kid owns none, so a
-    /// kid's page holds only playlists shared with the kid or a
-    /// household of theirs. A playlist a station owns is
-    /// not listed. Another household's
+    /// reaches too, with access and ownerName. While a music library
+    /// exists, the server gives each profile, once, its own smart music
+    /// playlists of 100 songs at most: New to the library, Newly
+    /// released, Most played (in the last 90 days), Least recently
+    /// played and Favorites. The profile owns them like any other, so an
+    /// adult renames, changes or deletes them, and a deleted one never
+    /// comes back. A kid owns only those and only reads them, so a kid's
+    /// page holds them and the playlists shared with the kid or a
+    /// household of theirs. A playlist
+    /// a station owns is not listed. Another household's
     /// profile is not found, and other profiles answer 403 while a kid is
     /// active.
     ///
@@ -44740,15 +44617,20 @@ public enum Operations {
     /// playlist songs, each title once and without an edition (its default
     /// plays), in a fixed order: movies by sort title; episodes by show,
     /// season (specials last) and number; songs by artist, album and track.
-    /// An entry keeps its id while its title still matches. watched,
-    /// playCount and favorite read the owner's, whoever the playlist is
-    /// shared with; every profile sees only the entries it may see. While
-    /// it has rules, adding, moving and removing entries, and changing its
-    /// kind, answer 409. The server applies the rules again whenever the
-    /// library or the owner's watch state or favorites change. A field or
+    /// The rules' order (SmartOrder) can order by a field first and keep
+    /// only the first titles. An entry keeps its id while its title still
+    /// matches. watched, playCount, favorite, lastPlayed and favorited read
+    /// the owner's, whoever the playlist is shared with; a kid's music
+    /// playlist holds only songs a kid hears; every profile sees only the
+    /// entries it may see. While it has rules, adding, moving and removing
+    /// entries, and changing its kind, answer 409. The server applies the
+    /// rules again whenever the library or the owner's watch state or
+    /// favorites change, and every hour, so rules that count days stay
+    /// current. Rules without an order keep the playlist's order, so a
+    /// client that knows no order edits the conditions alone. A field or
     /// operator the kind lacks, or a missing, blank or extra value, answers
-    /// 400 naming it, as groups.0.conditions.2.text. A station's own
-    /// playlist takes rules through its owner's profile.
+    /// 400 naming it, as groups.0.conditions.2.text or order.limit. A
+    /// station's own playlist takes rules through its owner's profile.
     ///
     ///
     /// - Remark: HTTP `PUT /profiles/{profileId}/playlists/{playlistId}/rules`.

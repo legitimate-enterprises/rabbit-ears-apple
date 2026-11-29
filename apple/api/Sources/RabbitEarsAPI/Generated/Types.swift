@@ -39,7 +39,7 @@ public protocol APIProtocol: Sendable {
     func listSsoOptions(_ input: Operations.ListSsoOptions.Input) async throws -> Operations.ListSsoOptions.Output
     /// Sends the browser to the provider to sign in with the authorization code flow and PKCE.
     ///
-    /// The redirect URI sent to the provider is this server's `/api/v2/auth/sso/callback` at the host the request names, over https when the connection is TLS or a reverse proxy on this host sent `X-Forwarded-Proto: https`. The cookie binds the sign-in to this browser for 10 minutes. A provider that is unknown, disabled or does not answer sends the browser back to the sign-in page with `#sso_error=provider_error`. When too many sign-ins are in flight, the one closest to expiring is dropped.
+    /// The redirect URI sent to the provider is this server's `/api/v2/auth/sso/callback` at the host the request names, over https when the connection is TLS or a reverse proxy on this host sent `X-Forwarded-Proto: https`. A request naming the host of the server's `publicUrl` has that address's scheme instead. The cookie binds the sign-in to this browser for 10 minutes. A provider that is unknown, disabled or does not answer sends the browser back to the sign-in page with `#sso_error=provider_error`. When too many sign-ins are in flight, the one closest to expiring is dropped.
     ///
     /// - Remark: HTTP `GET /auth/sso/{providerId}/start`.
     /// - Remark: Generated from `#/paths//auth/sso/{providerId}/start/get(startSso)`.
@@ -186,6 +186,8 @@ public protocol APIProtocol: Sendable {
     /// - Remark: Generated from `#/paths//device-links/{linkId}/delete(deleteDeviceLink)`.
     func deleteDeviceLink(_ input: Operations.DeleteDeviceLink.Input) async throws -> Operations.DeleteDeviceLink.Output
     /// A QR code of the web `/link` URL carrying the code, for the device to show.
+    ///
+    /// The URL is at the server's `publicUrl` when it has one, else at the address this request reached the server at.
     ///
     /// - Remark: HTTP `GET /device-links/{linkId}/qr`.
     /// - Remark: Generated from `#/paths//device-links/{linkId}/qr/get(getDeviceLinkQr)`.
@@ -364,9 +366,9 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `POST /profiles/{profileId}/make-adult`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/make-adult/post(makeProfileAdult)`.
     func makeProfileAdult(_ input: Operations.MakeProfileAdult.Input) async throws -> Operations.MakeProfileAdult.Output
-    /// Sets a profile's color and autoplay, and the active adult's own hideKidsContent.
+    /// Sets a profile's color, autoplay and skip amounts, and the active adult's own hideKidsContent.
     ///
-    /// The active adult sets their own color, autoplay and hideKidsContent, and the color and autoplay of any kid of the household. An active kid sets their own autoplay only. Another adult's profile, a kid's hideKidsContent, and anything else while a kid is active answer 403.
+    /// The active adult sets their own color, autoplay, skip amounts and hideKidsContent, and the color, autoplay and skip amounts of any kid of the household. An active kid sets their own autoplay and skip amounts only. Another adult's profile, a kid's hideKidsContent, and anything else while a kid is active answer 403.
     ///
     /// - Remark: HTTP `PUT /profiles/{profileId}/preferences`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/preferences/put(setProfilePreferences)`.
@@ -647,7 +649,7 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `DELETE /genres/{genreId}`.
     /// - Remark: Generated from `#/paths//genres/{genreId}/delete(deleteGenre)`.
     func deleteGenre(_ input: Operations.DeleteGenre.Input) async throws -> Operations.DeleteGenre.Output
-    /// Occasions by name.
+    /// Occasions by name; an admin's include those not active.
     ///
     /// - Remark: HTTP `GET /occasions`.
     /// - Remark: Generated from `#/paths//occasions/get(listOccasions)`.
@@ -655,6 +657,8 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `POST /occasions`.
     /// - Remark: Generated from `#/paths//occasions/post(createOccasion)`.
     func createOccasion(_ input: Operations.CreateOccasion.Input) async throws -> Operations.CreateOccasion.Output
+    /// One not active is not found except by an admin.
+    ///
     /// - Remark: HTTP `GET /occasions/{occasionId}`.
     /// - Remark: Generated from `#/paths//occasions/{occasionId}/get(getOccasion)`.
     func getOccasion(_ input: Operations.GetOccasion.Input) async throws -> Operations.GetOccasion.Output
@@ -681,14 +685,9 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `DELETE /occasions/{occasionId}/members/{itemId}`.
     /// - Remark: Generated from `#/paths//occasions/{occasionId}/members/{itemId}/delete(removeOccasionMember)`.
     func removeOccasionMember(_ input: Operations.RemoveOccasionMember.Input) async throws -> Operations.RemoveOccasionMember.Output
-    /// The holidays built into the server that an occasion may be anchored to, in calendar order.
+    /// The active occasions in season on a day, nearest its anchor first.
     ///
-    /// - Remark: HTTP `GET /holidays`.
-    /// - Remark: Generated from `#/paths//holidays/get(listHolidays)`.
-    func listHolidays(_ input: Operations.ListHolidays.Input) async throws -> Operations.ListHolidays.Output
-    /// The occasions in season on a day, nearest its anchor first.
-    ///
-    /// An occasion is listed when the day falls in its window for some year's anchor and at least one of its members is one the profile lists with listItems and occasionId. Ties in distance go by name. Each response picks each occasion's headline afresh, at random from its phrases.
+    /// An active occasion is listed when the day falls in its window for some year's anchor and at least one of its members is one the profile lists with listItems and occasionId. Ties in distance go by name. Each response picks each occasion's headline afresh, at random from its phrases.
     ///
     /// - Remark: HTTP `GET /profiles/{profileId}/occasions`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/occasions/get(listActiveOccasions)`.
@@ -1216,14 +1215,20 @@ public protocol APIProtocol: Sendable {
     func putYouTubeChannelWatchState(_ input: Operations.PutYouTubeChannelWatchState.Input) async throws -> Operations.PutYouTubeChannelWatchState.Output
     /// The profile's own playlists and those shared with it, by name.
     ///
-    /// A playlist belongs to one adult's profile and holds one library
-    /// kind: movies, tv or music. Its owner may share it with other
-    /// profiles (listPlaylistShares) and with households
+    /// A playlist belongs to one profile and holds one library kind:
+    /// movies, tv or music. Its owner may share it with other profiles
+    /// (listPlaylistShares) and with households
     /// (listPlaylistHouseholdShares); it is then listed for everyone it
-    /// reaches too, with access and ownerName. A kid owns none, so a
-    /// kid's page holds only playlists shared with the kid or a
-    /// household of theirs. A playlist a station owns is
-    /// not listed. Another household's
+    /// reaches too, with access and ownerName. While a music library
+    /// exists, the server gives each profile, once, its own smart music
+    /// playlists of 100 songs at most: New to the library, Newly
+    /// released, Most played (in the last 90 days), Least recently
+    /// played and Favorites. The profile owns them like any other, so an
+    /// adult renames, changes or deletes them, and a deleted one never
+    /// comes back. A kid owns only those and only reads them, so a kid's
+    /// page holds them and the playlists shared with the kid or a
+    /// household of theirs. A playlist
+    /// a station owns is not listed. Another household's
     /// profile is not found, and other profiles answer 403 while a kid is
     /// active.
     ///
@@ -1326,15 +1331,20 @@ public protocol APIProtocol: Sendable {
     /// playlist songs, each title once and without an edition (its default
     /// plays), in a fixed order: movies by sort title; episodes by show,
     /// season (specials last) and number; songs by artist, album and track.
-    /// An entry keeps its id while its title still matches. watched,
-    /// playCount and favorite read the owner's, whoever the playlist is
-    /// shared with; every profile sees only the entries it may see. While
-    /// it has rules, adding, moving and removing entries, and changing its
-    /// kind, answer 409. The server applies the rules again whenever the
-    /// library or the owner's watch state or favorites change. A field or
+    /// The rules' order (SmartOrder) can order by a field first and keep
+    /// only the first titles. An entry keeps its id while its title still
+    /// matches. watched, playCount, favorite, lastPlayed and favorited read
+    /// the owner's, whoever the playlist is shared with; a kid's music
+    /// playlist holds only songs a kid hears; every profile sees only the
+    /// entries it may see. While it has rules, adding, moving and removing
+    /// entries, and changing its kind, answer 409. The server applies the
+    /// rules again whenever the library or the owner's watch state or
+    /// favorites change, and every hour, so rules that count days stay
+    /// current. Rules without an order keep the playlist's order, so a
+    /// client that knows no order edits the conditions alone. A field or
     /// operator the kind lacks, or a missing, blank or extra value, answers
-    /// 400 naming it, as groups.0.conditions.2.text. A station's own
-    /// playlist takes rules through its owner's profile.
+    /// 400 naming it, as groups.0.conditions.2.text or order.limit. A
+    /// station's own playlist takes rules through its owner's profile.
     ///
     ///
     /// - Remark: HTTP `PUT /profiles/{profileId}/playlists/{playlistId}/rules`.
@@ -2184,7 +2194,7 @@ extension APIProtocol {
     }
     /// Sends the browser to the provider to sign in with the authorization code flow and PKCE.
     ///
-    /// The redirect URI sent to the provider is this server's `/api/v2/auth/sso/callback` at the host the request names, over https when the connection is TLS or a reverse proxy on this host sent `X-Forwarded-Proto: https`. The cookie binds the sign-in to this browser for 10 minutes. A provider that is unknown, disabled or does not answer sends the browser back to the sign-in page with `#sso_error=provider_error`. When too many sign-ins are in flight, the one closest to expiring is dropped.
+    /// The redirect URI sent to the provider is this server's `/api/v2/auth/sso/callback` at the host the request names, over https when the connection is TLS or a reverse proxy on this host sent `X-Forwarded-Proto: https`. A request naming the host of the server's `publicUrl` has that address's scheme instead. The cookie binds the sign-in to this browser for 10 minutes. A provider that is unknown, disabled or does not answer sends the browser back to the sign-in page with `#sso_error=provider_error`. When too many sign-ins are in flight, the one closest to expiring is dropped.
     ///
     /// - Remark: HTTP `GET /auth/sso/{providerId}/start`.
     /// - Remark: Generated from `#/paths//auth/sso/{providerId}/start/get(startSso)`.
@@ -2451,6 +2461,8 @@ extension APIProtocol {
         ))
     }
     /// A QR code of the web `/link` URL carrying the code, for the device to show.
+    ///
+    /// The URL is at the server's `publicUrl` when it has one, else at the address this request reached the server at.
     ///
     /// - Remark: HTTP `GET /device-links/{linkId}/qr`.
     /// - Remark: Generated from `#/paths//device-links/{linkId}/qr/get(getDeviceLinkQr)`.
@@ -2847,9 +2859,9 @@ extension APIProtocol {
             body: body
         ))
     }
-    /// Sets a profile's color and autoplay, and the active adult's own hideKidsContent.
+    /// Sets a profile's color, autoplay and skip amounts, and the active adult's own hideKidsContent.
     ///
-    /// The active adult sets their own color, autoplay and hideKidsContent, and the color and autoplay of any kid of the household. An active kid sets their own autoplay only. Another adult's profile, a kid's hideKidsContent, and anything else while a kid is active answer 403.
+    /// The active adult sets their own color, autoplay, skip amounts and hideKidsContent, and the color, autoplay and skip amounts of any kid of the household. An active kid sets their own autoplay and skip amounts only. Another adult's profile, a kid's hideKidsContent, and anything else while a kid is active answer 403.
     ///
     /// - Remark: HTTP `PUT /profiles/{profileId}/preferences`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/preferences/put(setProfilePreferences)`.
@@ -3590,7 +3602,7 @@ extension APIProtocol {
             headers: headers
         ))
     }
-    /// Occasions by name.
+    /// Occasions by name; an admin's include those not active.
     ///
     /// - Remark: HTTP `GET /occasions`.
     /// - Remark: Generated from `#/paths//occasions/get(listOccasions)`.
@@ -3614,6 +3626,8 @@ extension APIProtocol {
             body: body
         ))
     }
+    /// One not active is not found except by an admin.
+    ///
     /// - Remark: HTTP `GET /occasions/{occasionId}`.
     /// - Remark: Generated from `#/paths//occasions/{occasionId}/get(getOccasion)`.
     public func getOccasion(
@@ -3692,16 +3706,9 @@ extension APIProtocol {
             headers: headers
         ))
     }
-    /// The holidays built into the server that an occasion may be anchored to, in calendar order.
+    /// The active occasions in season on a day, nearest its anchor first.
     ///
-    /// - Remark: HTTP `GET /holidays`.
-    /// - Remark: Generated from `#/paths//holidays/get(listHolidays)`.
-    public func listHolidays(headers: Operations.ListHolidays.Input.Headers = .init()) async throws -> Operations.ListHolidays.Output {
-        try await listHolidays(Operations.ListHolidays.Input(headers: headers))
-    }
-    /// The occasions in season on a day, nearest its anchor first.
-    ///
-    /// An occasion is listed when the day falls in its window for some year's anchor and at least one of its members is one the profile lists with listItems and occasionId. Ties in distance go by name. Each response picks each occasion's headline afresh, at random from its phrases.
+    /// An active occasion is listed when the day falls in its window for some year's anchor and at least one of its members is one the profile lists with listItems and occasionId. Ties in distance go by name. Each response picks each occasion's headline afresh, at random from its phrases.
     ///
     /// - Remark: HTTP `GET /profiles/{profileId}/occasions`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/occasions/get(listActiveOccasions)`.
@@ -4987,14 +4994,20 @@ extension APIProtocol {
     }
     /// The profile's own playlists and those shared with it, by name.
     ///
-    /// A playlist belongs to one adult's profile and holds one library
-    /// kind: movies, tv or music. Its owner may share it with other
-    /// profiles (listPlaylistShares) and with households
+    /// A playlist belongs to one profile and holds one library kind:
+    /// movies, tv or music. Its owner may share it with other profiles
+    /// (listPlaylistShares) and with households
     /// (listPlaylistHouseholdShares); it is then listed for everyone it
-    /// reaches too, with access and ownerName. A kid owns none, so a
-    /// kid's page holds only playlists shared with the kid or a
-    /// household of theirs. A playlist a station owns is
-    /// not listed. Another household's
+    /// reaches too, with access and ownerName. While a music library
+    /// exists, the server gives each profile, once, its own smart music
+    /// playlists of 100 songs at most: New to the library, Newly
+    /// released, Most played (in the last 90 days), Least recently
+    /// played and Favorites. The profile owns them like any other, so an
+    /// adult renames, changes or deletes them, and a deleted one never
+    /// comes back. A kid owns only those and only reads them, so a kid's
+    /// page holds them and the playlists shared with the kid or a
+    /// household of theirs. A playlist
+    /// a station owns is not listed. Another household's
     /// profile is not found, and other profiles answer 403 while a kid is
     /// active.
     ///
@@ -5207,15 +5220,20 @@ extension APIProtocol {
     /// playlist songs, each title once and without an edition (its default
     /// plays), in a fixed order: movies by sort title; episodes by show,
     /// season (specials last) and number; songs by artist, album and track.
-    /// An entry keeps its id while its title still matches. watched,
-    /// playCount and favorite read the owner's, whoever the playlist is
-    /// shared with; every profile sees only the entries it may see. While
-    /// it has rules, adding, moving and removing entries, and changing its
-    /// kind, answer 409. The server applies the rules again whenever the
-    /// library or the owner's watch state or favorites change. A field or
+    /// The rules' order (SmartOrder) can order by a field first and keep
+    /// only the first titles. An entry keeps its id while its title still
+    /// matches. watched, playCount, favorite, lastPlayed and favorited read
+    /// the owner's, whoever the playlist is shared with; a kid's music
+    /// playlist holds only songs a kid hears; every profile sees only the
+    /// entries it may see. While it has rules, adding, moving and removing
+    /// entries, and changing its kind, answer 409. The server applies the
+    /// rules again whenever the library or the owner's watch state or
+    /// favorites change, and every hour, so rules that count days stay
+    /// current. Rules without an order keep the playlist's order, so a
+    /// client that knows no order edits the conditions alone. A field or
     /// operator the kind lacks, or a missing, blank or extra value, answers
-    /// 400 naming it, as groups.0.conditions.2.text. A station's own
-    /// playlist takes rules through its owner's profile.
+    /// 400 naming it, as groups.0.conditions.2.text or order.limit. A
+    /// station's own playlist takes rules through its owner's profile.
     ///
     ///
     /// - Remark: HTTP `PUT /profiles/{profileId}/playlists/{playlistId}/rules`.

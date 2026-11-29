@@ -45,13 +45,14 @@ extension SmartField {
     public var type: SmartValueType {
         switch self {
         case .title, .contentRating, .genre, .cast, .director, .show, .artist, .album: .text
-        case .year, .runtime, .playCount, .season, .episode, .duration: .number
+        case .year, .runtime, .playCount, .season, .episode, .duration, .added, .released, .lastPlayed, .favorited:
+            .number
         case .hdr, .uhd, .watched, .favorite, .explicit, .lossless: .boolean
         }
     }
 
     /// Read from the list owner's own plays and favorites, so a collection has none.
-    public var isPersonal: Bool { [.watched, .playCount, .favorite].contains(self) }
+    public var isPersonal: Bool { [.watched, .playCount, .favorite, .lastPlayed, .favorited].contains(self) }
 
     public var label: String {
         switch self {
@@ -75,6 +76,10 @@ extension SmartField {
         case .duration: "Duration"
         case .explicit: "Explicit"
         case .lossless: "Lossless"
+        case .added: "Added"
+        case .released: "Released"
+        case .lastPlayed: "Last played"
+        case .favorited: "Favorited"
         }
     }
 
@@ -83,6 +88,7 @@ extension SmartField {
         switch self {
         case .runtime: "min"
         case .duration: "s"
+        case .added, .released, .lastPlayed, .favorited: "days ago"
         default: nil
         }
     }

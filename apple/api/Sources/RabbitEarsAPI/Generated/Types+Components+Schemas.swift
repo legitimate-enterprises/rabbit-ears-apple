@@ -110,6 +110,10 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/Health/serverName`.
             public var serverName: Swift.String?
+            /// The address the server is reached at from outside its network: a scheme and host, with a port unless it is the scheme's own, and no path. RABBIT_EARS_URL sets it at start-up; absent when that is unset.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Health/publicUrl`.
+            public var publicUrl: Swift.String?
             /// Creates a new `Health`.
             ///
             /// - Parameters:
@@ -117,22 +121,26 @@ extension Components {
             ///   - version: Server SemVer.
             ///   - setupRequired: True until first run has created the admin.
             ///   - serverName: Set at first run.
+            ///   - publicUrl: The address the server is reached at from outside its network: a scheme and host, with a port unless it is the scheme's own, and no path. RABBIT_EARS_URL sets it at start-up; absent when that is unset.
             public init(
                 status: Components.Schemas.Health.StatusPayload,
                 version: Swift.String,
                 setupRequired: Swift.Bool,
-                serverName: Swift.String? = nil
+                serverName: Swift.String? = nil,
+                publicUrl: Swift.String? = nil
             ) {
                 self.status = status
                 self.version = version
                 self.setupRequired = setupRequired
                 self.serverName = serverName
+                self.publicUrl = publicUrl
             }
             public enum CodingKeys: String, CodingKey {
                 case status
                 case version
                 case setupRequired
                 case serverName
+                case publicUrl
             }
         }
         /// - Remark: Generated from `#/components/schemas/Attribution`.
@@ -736,6 +744,14 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/Account/autoplay`.
             public var autoplay: Swift.Bool?
+            /// Always present. How far a player's skip forward control jumps; 10 for a new profile. Set with setProfilePreferences.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Account/skipForwardSeconds`.
+            public var skipForwardSeconds: Components.Schemas.SkipSeconds?
+            /// Always present. How far a player's skip back control jumps; 10 for a new profile. Set with setProfilePreferences.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Account/skipBackSeconds`.
+            public var skipBackSeconds: Components.Schemas.SkipSeconds?
             /// - Remark: Generated from `#/components/schemas/Account/revokedAt`.
             public var revokedAt: Foundation.Date?
             /// - Remark: Generated from `#/components/schemas/Account/createdAt`.
@@ -774,6 +790,8 @@ extension Components {
             ///   - avatarUrl: Server-relative URL of the adult's Gravatar picture, served by getProfileAvatar with the device token like artwork. Present on getMe, listProfiles and getProfile only, for an adult whose email has a Gravatar while the gravatar setting is on; absent for kids. Clients never contact gravatar.com.
             ///   - hideKidsContent: Adults only: whether this adult's browsing leaves out kids' content (Item.kidsContent movies and shows with their seasons and episodes, and YouTubeChannel.forKids channels with their videos), in every list that browses titles: items, search, collections, genres, people, playlists, stations and YouTube. Opening one item, playing it and listItems with kidsContent=true are not affected. Set with setProfilePreferences.
             ///   - autoplay: Always present. Whether Up next plays the next item when a movie, episode or video ends, after a 10-second countdown; on for a new profile. Set with setProfilePreferences.
+            ///   - skipForwardSeconds: Always present. How far a player's skip forward control jumps; 10 for a new profile. Set with setProfilePreferences.
+            ///   - skipBackSeconds: Always present. How far a player's skip back control jumps; 10 for a new profile. Set with setProfilePreferences.
             ///   - revokedAt:
             ///   - createdAt:
             ///   - modifiedAt:
@@ -801,6 +819,8 @@ extension Components {
                 avatarUrl: Swift.String? = nil,
                 hideKidsContent: Swift.Bool? = nil,
                 autoplay: Swift.Bool? = nil,
+                skipForwardSeconds: Components.Schemas.SkipSeconds? = nil,
+                skipBackSeconds: Components.Schemas.SkipSeconds? = nil,
                 revokedAt: Foundation.Date? = nil,
                 createdAt: Foundation.Date,
                 modifiedAt: Foundation.Date,
@@ -828,6 +848,8 @@ extension Components {
                 self.avatarUrl = avatarUrl
                 self.hideKidsContent = hideKidsContent
                 self.autoplay = autoplay
+                self.skipForwardSeconds = skipForwardSeconds
+                self.skipBackSeconds = skipBackSeconds
                 self.revokedAt = revokedAt
                 self.createdAt = createdAt
                 self.modifiedAt = modifiedAt
@@ -856,6 +878,8 @@ extension Components {
                 case avatarUrl
                 case hideKidsContent
                 case autoplay
+                case skipForwardSeconds
+                case skipBackSeconds
                 case revokedAt
                 case createdAt
                 case modifiedAt
@@ -881,26 +905,51 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/ProfilePreferences/autoplay`.
             public var autoplay: Swift.Bool?
+            /// The active profile's own, or an adult's for a kid of the household.
+            ///
+            /// - Remark: Generated from `#/components/schemas/ProfilePreferences/skipForwardSeconds`.
+            public var skipForwardSeconds: Components.Schemas.SkipSeconds?
+            /// The active profile's own, or an adult's for a kid of the household.
+            ///
+            /// - Remark: Generated from `#/components/schemas/ProfilePreferences/skipBackSeconds`.
+            public var skipBackSeconds: Components.Schemas.SkipSeconds?
             /// Creates a new `ProfilePreferences`.
             ///
             /// - Parameters:
             ///   - color:
             ///   - hideKidsContent: The active adult's own only; on any other profile it answers 403.
             ///   - autoplay: The active profile's own, or an adult's for a kid of the household.
+            ///   - skipForwardSeconds: The active profile's own, or an adult's for a kid of the household.
+            ///   - skipBackSeconds: The active profile's own, or an adult's for a kid of the household.
             public init(
                 color: Components.Schemas.ProfileColor? = nil,
                 hideKidsContent: Swift.Bool? = nil,
-                autoplay: Swift.Bool? = nil
+                autoplay: Swift.Bool? = nil,
+                skipForwardSeconds: Components.Schemas.SkipSeconds? = nil,
+                skipBackSeconds: Components.Schemas.SkipSeconds? = nil
             ) {
                 self.color = color
                 self.hideKidsContent = hideKidsContent
                 self.autoplay = autoplay
+                self.skipForwardSeconds = skipForwardSeconds
+                self.skipBackSeconds = skipBackSeconds
             }
             public enum CodingKeys: String, CodingKey {
                 case color
                 case hideKidsContent
                 case autoplay
+                case skipForwardSeconds
+                case skipBackSeconds
             }
+        }
+        /// The seconds one press of a skip control jumps. Any other value is a bad_request.
+        ///
+        /// - Remark: Generated from `#/components/schemas/SkipSeconds`.
+        @frozen public enum SkipSeconds: Int, Codable, Hashable, Sendable, CaseIterable {
+            case _10 = 10
+            case _20 = 20
+            case _30 = 30
+            case _60 = 60
         }
         /// Households are set by joining and by profiles, never here.
         ///
@@ -3414,7 +3463,7 @@ extension Components {
                 case nextOffset
             }
         }
-        /// A seasonal label, anchored to a holiday or to a month and day, in season from daysBefore days before its anchor through daysAfter days after it.
+        /// A seasonal label, anchored to a month and day each year or to its own date in each year of dates, in season from daysBefore days before its anchor through daysAfter days after it, and in no year dates lacks. Viewers see only an active one.
         ///
         /// - Remark: Generated from `#/components/schemas/Occasion`.
         public struct Occasion: Codable, Hashable, Sendable {
@@ -3422,18 +3471,24 @@ extension Components {
             public var id: Components.Schemas.Id
             /// - Remark: Generated from `#/components/schemas/Occasion/name`.
             public var name: Swift.String
-            /// A Holiday key; absent when anchored to month and day.
+            /// With day; absent when dates is given.
             ///
-            /// - Remark: Generated from `#/components/schemas/Occasion/holiday`.
-            public var holiday: Swift.String?
             /// - Remark: Generated from `#/components/schemas/Occasion/month`.
             public var month: Swift.Int?
             /// - Remark: Generated from `#/components/schemas/Occasion/day`.
             public var day: Swift.Int?
+            /// Its date in each year it has one, oldest first; absent with month and day.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Occasion/dates`.
+            public var dates: [Swift.String]?
             /// - Remark: Generated from `#/components/schemas/Occasion/daysBefore`.
             public var daysBefore: Swift.Int
             /// - Remark: Generated from `#/components/schemas/Occasion/daysAfter`.
             public var daysAfter: Swift.Int
+            /// False keeps it from every viewer: Home, its page, its wash and listActiveOccasions.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Occasion/active`.
+            public var active: Swift.Bool
             /// TMDB keyword ids; movies and shows carrying any are members.
             ///
             /// - Remark: Generated from `#/components/schemas/Occasion/keywordIds`.
@@ -3465,11 +3520,12 @@ extension Components {
             /// - Parameters:
             ///   - id:
             ///   - name:
-            ///   - holiday: A Holiday key; absent when anchored to month and day.
-            ///   - month:
+            ///   - month: With day; absent when dates is given.
             ///   - day:
+            ///   - dates: Its date in each year it has one, oldest first; absent with month and day.
             ///   - daysBefore:
             ///   - daysAfter:
+            ///   - active: False keeps it from every viewer: Home, its page, its wash and listActiveOccasions.
             ///   - keywordIds: TMDB keyword ids; movies and shows carrying any are members.
             ///   - phrases: Phrases to title the occasion's Home row in place of its name, in the order given; ActiveOccasion.headline is one of them.
             ///   - colors: Three colors, as #RRGGBB, for the wash behind the occasion's screen; absent or empty keeps the plain background.
@@ -3481,11 +3537,12 @@ extension Components {
             public init(
                 id: Components.Schemas.Id,
                 name: Swift.String,
-                holiday: Swift.String? = nil,
                 month: Swift.Int? = nil,
                 day: Swift.Int? = nil,
+                dates: [Swift.String]? = nil,
                 daysBefore: Swift.Int,
                 daysAfter: Swift.Int,
+                active: Swift.Bool,
                 keywordIds: [Swift.Int64],
                 phrases: [Swift.String],
                 colors: [Swift.String]? = nil,
@@ -3497,11 +3554,12 @@ extension Components {
             ) {
                 self.id = id
                 self.name = name
-                self.holiday = holiday
                 self.month = month
                 self.day = day
+                self.dates = dates
                 self.daysBefore = daysBefore
                 self.daysAfter = daysAfter
+                self.active = active
                 self.keywordIds = keywordIds
                 self.phrases = phrases
                 self.colors = colors
@@ -3514,11 +3572,12 @@ extension Components {
             public enum CodingKeys: String, CodingKey {
                 case id
                 case name
-                case holiday
                 case month
                 case day
+                case dates
                 case daysBefore
                 case daysAfter
+                case active
                 case keywordIds
                 case phrases
                 case colors
@@ -3529,7 +3588,7 @@ extension Components {
                 case modifiedBy
             }
         }
-        /// Exactly one of holiday, or month with day. February 29 anchors only leap years. phrases are trimmed, and a phrase equal to an earlier one ignoring case is dropped; a phrase blank once trimmed is refused. colors are none or exactly three. On createOccasion, phrases or colors absent give an occasion anchored to a holiday that holiday's built-in phrases or colors, and any other occasion none; an empty array gives none. On replaceOccasion, phrases or colors absent are left as stored, and an empty array clears them. wash absent gives the server's defaults on createOccasion and is left as stored on replaceOccasion.
+        /// Exactly one of dates, or month with day. February 29 anchors only leap years. dates holds at most one date a year. phrases are trimmed, and a phrase equal to an earlier one ignoring case is dropped; a phrase blank once trimmed is refused. colors are none or exactly three. On createOccasion, phrases or colors absent give none, and active absent gives true. On replaceOccasion, phrases, colors or active absent are left as stored, and an empty array clears phrases or colors. wash absent gives the server's defaults on createOccasion and is left as stored on replaceOccasion.
         ///
         /// - Remark: Generated from `#/components/schemas/OccasionInput`.
         public struct OccasionInput: Codable, Hashable, Sendable {
@@ -3539,18 +3598,18 @@ extension Components {
             public var id: Components.Schemas.Id?
             /// - Remark: Generated from `#/components/schemas/OccasionInput/name`.
             public var name: Swift.String
-            /// A key of listHolidays.
-            ///
-            /// - Remark: Generated from `#/components/schemas/OccasionInput/holiday`.
-            public var holiday: Swift.String?
             /// - Remark: Generated from `#/components/schemas/OccasionInput/month`.
             public var month: Swift.Int?
             /// - Remark: Generated from `#/components/schemas/OccasionInput/day`.
             public var day: Swift.Int?
+            /// - Remark: Generated from `#/components/schemas/OccasionInput/dates`.
+            public var dates: [Swift.String]?
             /// - Remark: Generated from `#/components/schemas/OccasionInput/daysBefore`.
             public var daysBefore: Swift.Int
             /// - Remark: Generated from `#/components/schemas/OccasionInput/daysAfter`.
             public var daysAfter: Swift.Int
+            /// - Remark: Generated from `#/components/schemas/OccasionInput/active`.
+            public var active: Swift.Bool?
             /// - Remark: Generated from `#/components/schemas/OccasionInput/keywordIds`.
             public var keywordIds: [Swift.Int64]
             /// - Remark: Generated from `#/components/schemas/OccasionInput/phrases`.
@@ -3566,11 +3625,12 @@ extension Components {
             /// - Parameters:
             ///   - id: On createOccasion: the new occasion's id, a UUIDv7 the client chose; absent, the server chooses one. An id already in use answers 409. On replaceOccasion, an id other than the path's answers 400.
             ///   - name:
-            ///   - holiday: A key of listHolidays.
             ///   - month:
             ///   - day:
+            ///   - dates:
             ///   - daysBefore:
             ///   - daysAfter:
+            ///   - active:
             ///   - keywordIds:
             ///   - phrases:
             ///   - colors: Three colors, as #RRGGBB, for the wash behind the occasion's screen; absent or empty keeps the plain background.
@@ -3578,11 +3638,12 @@ extension Components {
             public init(
                 id: Components.Schemas.Id? = nil,
                 name: Swift.String,
-                holiday: Swift.String? = nil,
                 month: Swift.Int? = nil,
                 day: Swift.Int? = nil,
+                dates: [Swift.String]? = nil,
                 daysBefore: Swift.Int,
                 daysAfter: Swift.Int,
+                active: Swift.Bool? = nil,
                 keywordIds: [Swift.Int64],
                 phrases: [Swift.String]? = nil,
                 colors: [Swift.String]? = nil,
@@ -3590,11 +3651,12 @@ extension Components {
             ) {
                 self.id = id
                 self.name = name
-                self.holiday = holiday
                 self.month = month
                 self.day = day
+                self.dates = dates
                 self.daysBefore = daysBefore
                 self.daysAfter = daysAfter
+                self.active = active
                 self.keywordIds = keywordIds
                 self.phrases = phrases
                 self.colors = colors
@@ -3603,11 +3665,12 @@ extension Components {
             public enum CodingKeys: String, CodingKey {
                 case id
                 case name
-                case holiday
                 case month
                 case day
+                case dates
                 case daysBefore
                 case daysAfter
+                case active
                 case keywordIds
                 case phrases
                 case colors
@@ -3813,60 +3876,6 @@ extension Components {
             /// - Parameters:
             ///   - items:
             public init(items: [Components.Schemas.ActiveOccasion]) {
-                self.items = items
-            }
-            public enum CodingKeys: String, CodingKey {
-                case items
-            }
-        }
-        /// - Remark: Generated from `#/components/schemas/Holiday`.
-        public struct Holiday: Codable, Hashable, Sendable {
-            /// - Remark: Generated from `#/components/schemas/Holiday/key`.
-            public var key: Swift.String
-            /// - Remark: Generated from `#/components/schemas/Holiday/name`.
-            public var name: Swift.String
-            /// The three colors, as #RRGGBB, an occasion anchored to this holiday starts with.
-            ///
-            /// - Remark: Generated from `#/components/schemas/Holiday/colors`.
-            public var colors: [Swift.String]?
-            /// Its date in each year the server knows, oldest first; an occasion is not in season around a year missing here.
-            ///
-            /// - Remark: Generated from `#/components/schemas/Holiday/dates`.
-            public var dates: [Swift.String]
-            /// Creates a new `Holiday`.
-            ///
-            /// - Parameters:
-            ///   - key:
-            ///   - name:
-            ///   - colors: The three colors, as #RRGGBB, an occasion anchored to this holiday starts with.
-            ///   - dates: Its date in each year the server knows, oldest first; an occasion is not in season around a year missing here.
-            public init(
-                key: Swift.String,
-                name: Swift.String,
-                colors: [Swift.String]? = nil,
-                dates: [Swift.String]
-            ) {
-                self.key = key
-                self.name = name
-                self.colors = colors
-                self.dates = dates
-            }
-            public enum CodingKeys: String, CodingKey {
-                case key
-                case name
-                case colors
-                case dates
-            }
-        }
-        /// - Remark: Generated from `#/components/schemas/HolidayList`.
-        public struct HolidayList: Codable, Hashable, Sendable {
-            /// - Remark: Generated from `#/components/schemas/HolidayList/items`.
-            public var items: [Components.Schemas.Holiday]
-            /// Creates a new `HolidayList`.
-            ///
-            /// - Parameters:
-            ///   - items:
-            public init(items: [Components.Schemas.Holiday]) {
                 self.items = items
             }
             public enum CodingKeys: String, CodingKey {
@@ -5644,6 +5653,8 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/TaskRun/summary`.
             public var summary: Swift.String?
+            /// - Remark: Generated from `#/components/schemas/TaskRun/secondsLeft`.
+            public var secondsLeft: Components.Schemas.SecondsLeft?
             /// - Remark: Generated from `#/components/schemas/TaskRun/startedAt`.
             public var startedAt: Foundation.Date
             /// - Remark: Generated from `#/components/schemas/TaskRun/finishedAt`.
@@ -5657,6 +5668,7 @@ extension Components {
             ///   - progress:
             ///   - error:
             ///   - summary: One line on what the run did, such as 3 movies added. Absent when the task reports none.
+            ///   - secondsLeft:
             ///   - startedAt:
             ///   - finishedAt:
             public init(
@@ -5666,6 +5678,7 @@ extension Components {
                 progress: Swift.Double,
                 error: Swift.String? = nil,
                 summary: Swift.String? = nil,
+                secondsLeft: Components.Schemas.SecondsLeft? = nil,
                 startedAt: Foundation.Date,
                 finishedAt: Foundation.Date? = nil
             ) {
@@ -5675,6 +5688,7 @@ extension Components {
                 self.progress = progress
                 self.error = error
                 self.summary = summary
+                self.secondsLeft = secondsLeft
                 self.startedAt = startedAt
                 self.finishedAt = finishedAt
             }
@@ -5685,10 +5699,15 @@ extension Components {
                 case progress
                 case error
                 case summary
+                case secondsLeft
                 case startedAt
                 case finishedAt
             }
         }
+        /// Estimated seconds until a running run or conversion finishes, at the rate its progress rose over the last two minutes. Absent until it has reported for two minutes, while its progress does not rise (as for a task whose total is unknown, or a conversion paused for playback), beyond 30 days, and once it is finished.
+        ///
+        /// - Remark: Generated from `#/components/schemas/SecondsLeft`.
+        public typealias SecondsLeft = Swift.Int
         /// - Remark: Generated from `#/components/schemas/TaskRunPage`.
         public struct TaskRunPage: Codable, Hashable, Sendable {
             /// - Remark: Generated from `#/components/schemas/TaskRunPage/items`.
@@ -5842,6 +5861,10 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/Settings/port`.
             public var port: Swift.Int
+            /// The server's public address, as on Health; RABBIT_EARS_URL sets it at start-up.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Settings/publicUrl`.
+            public var publicUrl: Swift.String?
             /// The database file; RABBIT_EARS_DB sets it at start-up.
             ///
             /// - Remark: Generated from `#/components/schemas/Settings/databasePath`.
@@ -5875,6 +5898,7 @@ extension Components {
             ///   - tasksPaused: Pause all. While true, scheduled and file-change task runs wait; running tasks finish and Run now still runs.
             ///   - dataDir: Where caches, artwork and thumbnails live; RABBIT_EARS_DATA sets it at start-up.
             ///   - port: The TCP port the server listens on; RABBIT_EARS_PORT sets it at start-up.
+            ///   - publicUrl: The server's public address, as on Health; RABBIT_EARS_URL sets it at start-up.
             ///   - databasePath: The database file; RABBIT_EARS_DB sets it at start-up.
             ///   - storage:
             ///   - hardware:
@@ -5888,6 +5912,7 @@ extension Components {
                 tasksPaused: Swift.Bool,
                 dataDir: Swift.String,
                 port: Swift.Int,
+                publicUrl: Swift.String? = nil,
                 databasePath: Swift.String,
                 storage: Components.Schemas.StorageFacts,
                 hardware: Components.Schemas.HardwareFacts,
@@ -5901,6 +5926,7 @@ extension Components {
                 self.tasksPaused = tasksPaused
                 self.dataDir = dataDir
                 self.port = port
+                self.publicUrl = publicUrl
                 self.databasePath = databasePath
                 self.storage = storage
                 self.hardware = hardware
@@ -5915,6 +5941,7 @@ extension Components {
                 case tasksPaused
                 case dataDir
                 case port
+                case publicUrl
                 case databasePath
                 case storage
                 case hardware
@@ -9491,7 +9518,7 @@ extension Components {
             case all = "all"
             case any = "any"
         }
-        /// What a smart playlist or collection holds: the titles that match `match` of its groups, each group matching `match` of its conditions. At most 50 conditions in all.
+        /// What a smart playlist or collection holds: the titles that match `match` of its groups, each group matching `match` of its conditions, as `order` orders and cuts them. At most 50 conditions in all. The server always sends `order`; rules replaced without one keep the list's.
         ///
         /// - Remark: Generated from `#/components/schemas/SmartRules`.
         public struct SmartRules: Codable, Hashable, Sendable {
@@ -9499,21 +9526,64 @@ extension Components {
             public var match: Components.Schemas.SmartMatch
             /// - Remark: Generated from `#/components/schemas/SmartRules/groups`.
             public var groups: [Components.Schemas.SmartGroup]
+            /// - Remark: Generated from `#/components/schemas/SmartRules/order`.
+            public var order: Components.Schemas.SmartOrder?
             /// Creates a new `SmartRules`.
             ///
             /// - Parameters:
             ///   - match:
             ///   - groups:
+            ///   - order:
             public init(
                 match: Components.Schemas.SmartMatch,
-                groups: [Components.Schemas.SmartGroup]
+                groups: [Components.Schemas.SmartGroup],
+                order: Components.Schemas.SmartOrder? = nil
             ) {
                 self.match = match
                 self.groups = groups
+                self.order = order
             }
             public enum CodingKeys: String, CodingKey {
                 case match
                 case groups
+                case order
+            }
+        }
+        /// How a smart list orders and cuts the titles its conditions match. With `field`, a number field of the list's kind, by it ascending, or descending, a missing value last and ties in the kind's fixed order; without, the fixed order alone. With `limit`, only the first that many titles; without, all. With `playDays`, playCount counts only the plays of the last that many days, in the conditions and the order alike (not for a collection); without, every play. The server dates plays from the release that added playDays on, so playDays counts none before it. An empty order is the fixed order of every title.
+        ///
+        /// - Remark: Generated from `#/components/schemas/SmartOrder`.
+        public struct SmartOrder: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/SmartOrder/field`.
+            public var field: Components.Schemas.SmartField?
+            /// - Remark: Generated from `#/components/schemas/SmartOrder/descending`.
+            public var descending: Swift.Bool?
+            /// - Remark: Generated from `#/components/schemas/SmartOrder/limit`.
+            public var limit: Swift.Int?
+            /// - Remark: Generated from `#/components/schemas/SmartOrder/playDays`.
+            public var playDays: Swift.Int?
+            /// Creates a new `SmartOrder`.
+            ///
+            /// - Parameters:
+            ///   - field:
+            ///   - descending:
+            ///   - limit:
+            ///   - playDays:
+            public init(
+                field: Components.Schemas.SmartField? = nil,
+                descending: Swift.Bool? = nil,
+                limit: Swift.Int? = nil,
+                playDays: Swift.Int? = nil
+            ) {
+                self.field = field
+                self.descending = descending
+                self.limit = limit
+                self.playDays = playDays
+            }
+            public enum CodingKeys: String, CodingKey {
+                case field
+                case descending
+                case limit
+                case playDays
             }
         }
         /// - Remark: Generated from `#/components/schemas/SmartGroup`.
@@ -9557,8 +9627,13 @@ extension Components {
         /// runtime, playCount (number); hdr, uhd, watched, favorite (boolean,
         /// favorite also of its season or show). music, of each song: title,
         /// artist, album, genre (text, genre the album's or its artist's);
-        /// year, duration in seconds, playCount (number); explicit, lossless,
-        /// favorite (boolean, favorite also of its album or an artist of it).
+        /// year, duration in seconds, playCount, and in whole days since:
+        /// added (to the library), released (the date the song or its album
+        /// shows, else their year; a date known to its year or month alone
+        /// counts from its last day, so may lie ahead, below 0), lastPlayed
+        /// (by the owner) and favorited (the owner's latest star of what
+        /// favorite reads) (number); explicit, lossless, favorite (boolean,
+        /// favorite also of its album or an artist of it).
         ///
         ///
         /// - Remark: Generated from `#/components/schemas/SmartCondition`.
@@ -9618,6 +9693,10 @@ extension Components {
             case duration = "duration"
             case explicit = "explicit"
             case lossless = "lossless"
+            case added = "added"
+            case released = "released"
+            case lastPlayed = "lastPlayed"
+            case favorited = "favorited"
         }
         /// - Remark: Generated from `#/components/schemas/SmartOperator`.
         @frozen public enum SmartOperator: String, Codable, Hashable, Sendable, CaseIterable {
@@ -12264,6 +12343,8 @@ extension Components {
             public var estimated: Swift.Bool
             /// - Remark: Generated from `#/components/schemas/Conversion/progress`.
             public var progress: Swift.Double
+            /// - Remark: Generated from `#/components/schemas/Conversion/secondsLeft`.
+            public var secondsLeft: Components.Schemas.SecondsLeft?
             /// The downloads that need it.
             ///
             /// - Remark: Generated from `#/components/schemas/Conversion/downloads`.
@@ -12292,6 +12373,7 @@ extension Components {
             ///   - sizeBytes:
             ///   - estimated:
             ///   - progress:
+            ///   - secondsLeft:
             ///   - downloads: The downloads that need it.
             ///   - error:
             ///   - createdAt:
@@ -12310,6 +12392,7 @@ extension Components {
                 sizeBytes: Swift.Int64,
                 estimated: Swift.Bool,
                 progress: Swift.Double,
+                secondsLeft: Components.Schemas.SecondsLeft? = nil,
                 downloads: Swift.Int,
                 error: Swift.String? = nil,
                 createdAt: Foundation.Date,
@@ -12328,6 +12411,7 @@ extension Components {
                 self.sizeBytes = sizeBytes
                 self.estimated = estimated
                 self.progress = progress
+                self.secondsLeft = secondsLeft
                 self.downloads = downloads
                 self.error = error
                 self.createdAt = createdAt
@@ -12347,6 +12431,7 @@ extension Components {
                 case sizeBytes
                 case estimated
                 case progress
+                case secondsLeft
                 case downloads
                 case error
                 case createdAt
