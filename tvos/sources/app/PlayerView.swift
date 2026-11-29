@@ -95,6 +95,7 @@ struct PlayerSurface: View {
     private func controls(position: Double, playing: Double, next: Item?) -> some View {
         let duration = output.player.currentItem?.duration.seconds ?? 0
         let total = duration.isFinite ? duration : 0
+        let chapters = model.chapters
         return ZStack(alignment: .bottom) {
             LinearGradient(
                 stops: [.init(color: .clear, location: 0.45), .init(color: .black.opacity(0.85), location: 1)],
@@ -115,29 +116,35 @@ struct PlayerSurface: View {
                     .focusSection()
                 }
                 HStack(alignment: .bottom) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack(spacing: 20) {
-                            Text(catalog.catalog.playerTitle(request.item, edition: request.queue?.editionName))
-                                .font(.system(size: 52, weight: .bold)).lineLimit(1)
-                            if let together, let name = together.partnerName { SyncChip(name: name) }
-                            if output.player.timeControlStatus == .paused || scrubbing != nil { Tag(text: "Paused") }
-                        }
-                        if let subtitle = Catalog.playerSubtitle(request.item) {
-                            Text(subtitle).font(.system(size: 30)).foregroundStyle(Theme.synopsis)
-                        }
-                    }
+                    heading(chapter: chapters.isEmpty ? nil : chapters.line(at: position))
                     Spacer(minLength: 40)
                     if scrubbing == nil { buttons(next: next) }
                 }
                 ScrubTrack(
                     position: position, duration: total, scrubbing: scrubbing != nil,
                     preview: scrubbing.flatMap { model.previewURL(at: $0) }, origin: playing,
-                    badges: badges(moved: position - playing)
+                    badges: badges(moved: position - playing), chapterStarts: (0..<chapters.count).map(chapters.start),
+                    chapter: chapters.isEmpty ? nil : chapters.line(at: position)
                 )
                 .padding(.top, 26)
                 timeRow(position: position, total: total)
             }
             .padding(Theme.safeArea)
+        }
+    }
+
+    /// For an episode the chapter follows the episode line.
+    private func heading(chapter: String?) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 20) {
+                Text(catalog.catalog.playerTitle(request.item, edition: request.queue?.editionName))
+                    .font(.system(size: 52, weight: .bold)).lineLimit(1)
+                if let together, let name = together.partnerName { SyncChip(name: name) }
+                if output.player.timeControlStatus == .paused || scrubbing != nil { Tag(text: "Paused") }
+            }
+            ForEach([Catalog.playerSubtitle(request.item), chapter].compactMap { $0 }, id: \.self) { line in
+                Text(line).font(.system(size: 30)).foregroundStyle(Theme.synopsis).lineLimit(1)
+            }
         }
     }
 

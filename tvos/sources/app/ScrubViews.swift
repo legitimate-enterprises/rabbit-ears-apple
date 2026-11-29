@@ -10,6 +10,9 @@ struct ScrubTrack: View {
     /// Where Back returns to.
     var origin: Double?
     var badges: [ScrubBadge] = []
+    var chapterStarts: [Double] = []
+    /// The chapter at the position, for the preview card.
+    var chapter: String?
 
     private let card = 400.0
 
@@ -20,6 +23,10 @@ struct ScrubTrack: View {
             ZStack(alignment: .leading) {
                 Capsule().fill(.white.opacity(0.3)).frame(height: 12)
                 Capsule().fill(Theme.amber).frame(width: width * fraction, height: 12)
+                ForEach(chapterStarts.filter { $0 > 0 && $0 < duration }, id: \.self) { start in
+                    Rectangle().fill(Color(hex: 0x0B0F14)).frame(width: 6, height: 14)
+                        .offset(x: width * start / duration - 3)
+                }
                 if scrubbing, let origin, duration > 0 {
                     Rectangle().fill(.white.opacity(0.7)).frame(width: 4, height: 28)
                         .offset(x: width * min(1, max(0, origin / duration)) - 2)
@@ -32,7 +39,7 @@ struct ScrubTrack: View {
                     let center = Scrub.cardCenter(atX: width * fraction, width: width, card: card)
                     VStack(alignment: .leading, spacing: 20) {
                         HStack(spacing: 16) { ForEach(badges, id: \.self, content: ScrubBadgeView.init) }
-                        if let preview { PreviewCard(url: preview, seconds: position, width: card) }
+                        if let preview { PreviewCard(url: preview, seconds: position, chapter: chapter, width: card) }
                     }
                     .offset(x: center - card / 2, y: -40)
                 }
@@ -48,6 +55,7 @@ struct ScrubTrack: View {
 struct PreviewCard: View {
     let url: URL
     let seconds: Double
+    var chapter: String?
     let width: CGFloat
 
     var body: some View {
@@ -60,8 +68,14 @@ struct PreviewCard: View {
                     endPoint: .bottomTrailing)
             }
             .frame(width: width, height: width * 9 / 16).clipped()
-            Text(Format.clock(seconds: seconds)).font(.system(size: 28, weight: .bold)).monospacedDigit()
-                .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.vertical, 10)
+            HStack(alignment: .firstTextBaseline, spacing: 20) {
+                Text(Format.clock(seconds: seconds)).font(.system(size: 28, weight: .bold)).monospacedDigit()
+                Spacer(minLength: 0)
+                if let chapter {
+                    Text(chapter).font(.system(size: 24)).foregroundStyle(Theme.synopsis).lineLimit(1)
+                }
+            }
+            .padding(.horizontal, 16).padding(.vertical, 10)
         }
         .frame(width: width)
         .background(Theme.card)
