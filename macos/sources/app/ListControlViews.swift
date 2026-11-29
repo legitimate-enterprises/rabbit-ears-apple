@@ -1,0 +1,173 @@
+import RabbitEarsAPI
+import RabbitEarsKit
+import SwiftUI
+
+/// W-A's second line: check tags, the Genre or Channel tag, Clear while anything is on, then Sort and
+/// `trailing` (Select) at the end. As the window narrows, Sort drops its label, then In progress, Favorites
+/// and Kids fold into a Filter menu and Sort becomes an icon, then every filter folds into Filter.
+struct ListBar<Trailing: View>: View {
+    @Environment(AppModel.self) private var app
+    let list: LibraryList
+    var choices: [ListChoice] = []
+    @ViewBuilder var trailing: Trailing
+
+    private static var folding: Set<ListFilter> { [.inProgress, .favorites, .kids] }
+
+    var body: some View {
+        let offered = app.filtersOffered(list)
+        let kept = offered.filter { !Self.folding.contains($0) }
+        let folded = offered.filter(Self.folding.contains)
+        ViewThatFits(in: .horizontal) {
+            line(tags: offered, folded: [], pick: true, sort: .labeled)
+            line(tags: offered, folded: [], pick: true, sort: .bare)
+            line(tags: kept, folded: folded, pick: true, sort: .icon)
+            line(tags: [], folded: offered, pick: false, sort: .icon)
+        }
+        .focusedSceneValue(\.sortList, list)
+    }
+
+    private func line(tags: [ListFilter], folded: [ListFilter], pick: Bool, sort: SortLook) -> some View {
+        let filters = app.filtersBinding(list)
+        return HStack(spacing: 8) {
+            ForEach(tags, id: \.self) { CheckTag(title: $0.rawValue, isOn: filters.isOn($0)) }
+            if pick { PickTag(list: list, choices: choices) }
+            if !folded.isEmpty || !pick { FilterMenu(list: list, only: folded, pick: !pick, choices: choices) }
+            if !filters.wrappedValue.isEmpty { Button("Clear") { filters.wrappedValue = .init() }.fixedSize() }
+            Spacer(minLength: 12)
+            SortMenu(list: list, look: sort)
+            trailing
+        }
+    }
+}
+
+/// S-2: a toggle button with a checkbox glyph.
+struct CheckTag: View {
+    let title: String
+    @Binding var isOn: Bool
+
+    var body: some View {
+        Toggle(isOn: $isOn) { Label(title, systemImage: isOn ? "checkmark.square.fill" : "square") }
+            .toggleStyle(.button)
+            .fixedSize()
+    }
+}
+
+/// The Genre or Channel tag: `Genre`, or `Genre: Comedy` checked, opening the choices.
+private struct PickTag: View {
+    @Environment(AppModel.self) private var app
+    let list: LibraryList
+    let choices: [ListChoice]
+
+    var body: some View {
+        if let pick = list.pick, !choices.isEmpty {
+            let filters = app.filtersBinding(list)
+            let name = choices.first { $0.id == filters.wrappedValue.pick }?.name
+            Menu {
+                Picker(pick.rawValue, selection: filters.pick) {
+                    Text(pick.any).tag(UID?.none)
+                    ForEach(choices) { Text($0.name).tag(Optional($0.id)) }
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+            } label: {
+                Label(pick.label(name), systemImage: name == nil ? "square" : "checkmark.square.fill")
+            }
+            .fixedSize()
+        }
+    }
+}
+
+/// The folded filters: their toggles, the genre or channel a level down when `pick`, and Clear all. Its
+/// label counts what is on.
+private struct FilterMenu: View {
+    @Environment(AppModel.self) private var app
+    let list: LibraryList
+    let only: [ListFilter]
+    let pick: Bool
+    let choices: [ListChoice]
+
+    var body: some View {
+        let filters = app.filtersBinding(list)
+        let on =
+            only.filter(filters.wrappedValue.on.contains).count + (pick && filters.wrappedValue.pick != nil ? 1 : 0)
+        Menu {
+            ForEach(only, id: \.self) { Toggle($0.rawValue, isOn: filters.isOn($0)) }
+            if pick, let kind = list.pick, !choices.isEmpty {
+                Picker(kind.rawValue, selection: filters.pick) {
+                    Text(kind.any).tag(UID?.none)
+                    ForEach(choices) { Text($0.name).tag(Optional($0.id)) }
+                }
+                .pickerStyle(.menu)
+            }
+            if !filters.wrappedValue.isEmpty {
+                Divider()
+                Button("Clear all") { filters.wrappedValue = .init() }
+            }
+        } label: {
+            Label(on > 0 ? "Filter (\(on))" : "Filter", systemImage: "line.3.horizontal.decrease")
+        }
+        .fixedSize()
+        .accessibilityValue(on > 0 ? "\(on) on" : "None")
+    }
+}
+
+private enum SortLook { case labeled, bare, icon }
+
+private struct SortMenu: View {
+    @Environment(AppModel.self) private var app
+    let list: LibraryList
+    let look: SortLook
+
+    var body: some View {
+        if !list.sorts.isEmpty {
+            let sort = app.sortBinding(list)
+            let picker = Picker("Sort:", selection: sort) {
+                ForEach(list.sorts, id: \.self) { Text($0.title) }
+            }
+            switch look {
+            case .labeled: picker.fixedSize()
+            case .bare: picker.labelsHidden().fixedSize()
+            case .icon:
+                Menu {
+                    picker.pickerStyle(.inline).labelsHidden()
+                } label: {
+                    Image(systemName: "arrow.up.arrow.down")
+                }
+                .menuIndicator(.hidden)
+                .fixedSize()
+                .accessibilityLabel("Sort: \(sort.wrappedValue.title)")
+            }
+        }
+    }
+}
+
+extension FocusedValues {
+    /// The list whose controls the focused window shows, for View > Sort By.
+    @Entry var sortList: LibraryList?
+}
+
+/// View > Sort By: the list in view's sorts, the current one checked, each on Control-Option-Command and
+/// its place in the menu.
+struct SortCommands: Commands {
+    let model: AppModel
+    @FocusedValue(\.sortList) private var list
+
+    var body: some Commands {
+        CommandGroup(after: .toolbar) {
+            Menu("Sort By") {
+                if let list {
+                    ForEach(Array(list.sorts.enumerated()), id: \.element) { index, sort in
+                        Toggle(
+                            sort.title,
+                            isOn: Binding(
+                                get: { model.sort(list) == sort }, set: { if $0 { model.setSort(sort, for: list) } })
+                        )
+                        .keyboardShortcut(
+                            KeyEquivalent(Character("\(index + 1)")), modifiers: [.command, .option, .control])
+                    }
+                }
+            }
+            .disabled(list?.sorts.isEmpty ?? true)
+        }
+    }
+}

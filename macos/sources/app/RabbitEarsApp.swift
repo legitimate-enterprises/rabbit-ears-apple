@@ -40,6 +40,7 @@ struct RabbitEarsApp: App {
         .defaultSize(width: 1200, height: 760)
         .commands {
             NavigationCommands()
+            SortCommands(model: model)
             PreferencesCommands(model: model, app: app)
         }
         .windowToolbarStyle(.unified)

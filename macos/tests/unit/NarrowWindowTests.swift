@@ -93,12 +93,12 @@ final class NarrowWindowTests: XCTestCase {
         try assertInside("collapsed")
     }
 
-    /// Squeezed, a button or chip keeps its whole label on one line rather than wrapping it letter by letter.
-    func testButtonsAndChipsKeepTheirLabelsWhole() {
+    /// Squeezed, a button or check tag keeps its whole label on one line rather than wrapping it letter by letter.
+    func testButtonsAndCheckTagsKeepTheirLabelsWhole() {
         let views: [(String, AnyView)] = [
             ("secondary", AnyView(Button("Select") {}.buttonStyle(SecondaryButtonStyle()))),
             ("primary", AnyView(Button("Resume") {}.buttonStyle(PrimaryButtonStyle()))),
-            ("chip", AnyView(Chip(title: "In progress", picked: false) {})),
+            ("check tag", AnyView(CheckTag(title: "In progress", isOn: .constant(false)))),
         ]
         for (name, view) in views {
             let host = NSHostingController(rootView: view)

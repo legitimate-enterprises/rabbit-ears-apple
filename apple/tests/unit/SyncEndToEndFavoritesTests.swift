@@ -32,10 +32,10 @@ extension SyncEndToEndTests {
             served.first { $0.itemId == movie }.map { ActionQueue.ms($0.createdAt) }, starredAt,
             "the server keeps the instant of the action")
         try await other.engine.catchUp()
-        let shelves = try await other.replica.read { try Favorites.shelves($0, profile: adult.id, only: nil) }
-        XCTAssertEqual(shelves.movies.map(\.id), served.filter { $0.kind == .movie }.map { $0.itemId })
-        XCTAssertEqual(shelves.shows.map(\.id), served.filter { $0.kind == .show }.map { $0.itemId })
-        XCTAssertTrue(shelves.movies.contains { $0.id == movie })
+        let favorites = Favorites()
+        await favorites.load(profile: adult.id, replica: other.replica)
+        XCTAssertEqual(favorites.ids, Set(served.map(\.itemId)))
+        XCTAssertTrue(favorites.contains(movie) && favorites.contains(show))
 
         for item in [movie, show] {
             _ = try await rest.deleteFavorite(path: .init(profileId: adult.id, itemId: item)).noContent

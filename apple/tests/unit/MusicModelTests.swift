@@ -270,8 +270,6 @@ final class MusicModelTests: XCTestCase {
     }
 
     func testSortMenusNameEachOrder() {
-        XCTAssertEqual(MusicAlbumSort.added.title, "Recently added")
-        XCTAssertEqual(MusicSongSort.popular.title, "Popular")
         XCTAssertEqual(YouTubeVideoSort.played.title, "Recently played")
     }
 }

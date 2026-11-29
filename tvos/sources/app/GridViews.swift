@@ -127,7 +127,9 @@ struct GridView: View {
 
     private func caption(_ shown: Int, _ filters: ListFilters) -> String {
         switch view {
-        case .titles: return list.count(shown, of: model.catalog.total(kind), filtered: !filters.isEmpty)
+        case .titles:
+            return list.count(
+                shown, of: model.catalog.total(kind, kids: filters.on.contains(.kids)), filtered: !filters.isEmpty)
         case .playlists:
             let count = playlists.playlists(PlaylistKind(holding: kind)).count
             return Format.count(count, "playlist")

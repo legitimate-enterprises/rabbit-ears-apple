@@ -11,31 +11,6 @@ public typealias MusicSearchResult = Components.Schemas.MusicSearchResult
 public typealias MusicAlbumSort = Components.Schemas.MusicAlbumSort
 public typealias MusicSongSort = Components.Schemas.MusicSongSort
 
-extension MusicAlbumSort {
-    /// The Sort menu's name for it.
-    public var title: String {
-        switch self {
-        case .title: "Title"
-        case .artist: "Artist"
-        case .year: "Year"
-        case .added: "Recently added"
-        }
-    }
-}
-
-extension MusicSongSort {
-    /// The Sort menu's name for it.
-    public var title: String {
-        switch self {
-        case .added: "Recently added"
-        case .title: "Title"
-        case .artist: "Artist"
-        case .album: "Album"
-        case .popular: "Popular"
-        }
-    }
-}
-
 /// The Music screen's tabs, in tab order.
 public enum MusicTab: String, CaseIterable, Sendable {
     case albums = "Albums"

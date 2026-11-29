@@ -5,14 +5,6 @@ public typealias WatchState = Components.Schemas.WatchState
 public typealias ItemKind = Components.Schemas.ItemKind
 public typealias Genre = Components.Schemas.Genre
 
-public enum GridFilter: String, CaseIterable, Sendable {
-    case all = "All"
-    case unwatched = "Unwatched"
-    case inProgress = "In progress"
-    case favorites = "Favorites"
-    case kids = "Kids"
-}
-
 /// The views a Movies or TV screen switches between, in tab order.
 public enum GridTab: Hashable, Sendable {
     case titles, collections, playlists, stations
@@ -31,12 +23,6 @@ public enum GridTab: Hashable, Sendable {
         case .stations: "Stations"
         }
     }
-}
-
-public enum GridSort: String, CaseIterable, Sendable {
-    case recentlyAdded = "Recently added"
-    case title = "Title"
-    case year = "Released"
 }
 
 /// A profile's whole catalog and watch state, with every derived list the
@@ -219,22 +205,10 @@ public struct Catalog: Sendable {
             }
     }
 
-    /// shortcut: the single-choice chips' call until every app takes `filters`; delete with GridFilter.
-    public func grid(
-        _ kind: ItemKind, filter: GridFilter, sort: GridSort, genre: Genre.ID? = nil, favorites: Set<Item.ID> = [],
-        onDevice: Set<Item.ID>? = nil
-    ) -> [Item] {
-        let filters = ListFilter(rawValue: filter.rawValue).map { Set([$0]) } ?? []
-        let sorted: LibrarySort = sort == .title ? .title : sort == .year ? .released : .recentlyAdded
-        return grid(kind, filters: filters, sort: sorted, genre: genre, favorites: favorites, onDevice: onDevice)
-    }
-
-    /// Every title of the kind, as the count beside a grid has it before any filter.
-    public func total(_ kind: ItemKind) -> Int { grid(kind).count }
-
-    /// shortcut: as `grid(_:filter:sort:)`.
-    public func total(_ kind: ItemKind, filter: GridFilter) -> Int {
-        filter == .kids ? grid(kind, filters: [.kids]).count : total(kind)
+    /// Every title of the kind before any filter, as the count beside a grid says it; under `kids`, with the
+    /// kids' titles held apart, which only that filter reaches.
+    public func total(_ kind: ItemKind, kids: Bool = false) -> Int {
+        items.values.count { $0.kind == kind && (kids || !apart.contains($0.id)) }
     }
 
     /// The genres carried by any item of this kind, by name.

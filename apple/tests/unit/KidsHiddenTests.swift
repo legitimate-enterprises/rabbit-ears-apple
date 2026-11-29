@@ -59,6 +59,7 @@ final class KidsHiddenTests: XCTestCase {
         XCTAssertEqual(model.catalog.grid(.show).map(\.id), [10])
         XCTAssertEqual(model.catalog.total(.movie), 1)
         XCTAssertEqual(model.catalog.total(.show), 1)
+        XCTAssertEqual(model.catalog.total(.movie, kids: true), 2, "under Kids, of every title it can reach")
         XCTAssertEqual(model.catalog.recentlyAdded.map(\.id).sorted(), [10, 20])
         XCTAssertEqual(model.catalog.genres(.movie).map(\.name), ["Science Fiction"])
 

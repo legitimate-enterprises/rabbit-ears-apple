@@ -5,8 +5,7 @@ import XCTest
 
 @testable import RabbitEarsKit
 
-/// A profile's favorites as the replica holds them: the stars it shows,
-/// and its lists, most recently starred first, of what it browses.
+/// A profile's favorites as the replica holds them: the stars it shows.
 @MainActor
 final class FavoritesTests: XCTestCase {
     var fixture: ReplicaFixture!
@@ -52,10 +51,6 @@ final class FavoritesTests: XCTestCase {
         }
     }
 
-    private func shelves(_ replica: Replica, _ id: UID, only: FavoriteSection? = nil) async throws -> FavoriteShelves {
-        try await replica.read { try Favorites.shelves($0, profile: id, only: only) }
-    }
-
     func testTheStarsAreTheProfilesOwnOfWhatItMayOpen() async throws {
         let replica = try library()
         let favorites = Favorites()
@@ -64,51 +59,11 @@ final class FavoritesTests: XCTestCase {
         XCTAssertTrue(favorites.contains(30))
         await favorites.load(profile: 3, replica: replica)
         XCTAssertEqual(favorites.ids, [30, 1], "Dune is over Kit's ceiling and Weird Fishes explicit")
-        XCTAssertEqual(favorites.sections, [.movies, .songs])
         await favorites.load(profile: 2, replica: replica)
         XCTAssertTrue(favorites.contains(30), "a hidden kids' title still shows its star")
     }
 
-    func testTheSectionsAreInOrderEachMostRecentlyStarredFirst() async throws {
-        let replica = try library()
-        let favorites = Favorites()
-        await favorites.load(profile: 1, replica: replica)
-        XCTAssertEqual(favorites.sections, FavoriteSection.allCases)
-        let all = try await shelves(replica, 1)
-        XCTAssertEqual(all.sections, FavoriteSection.allCases)
-        XCTAssertEqual(all.movies.map(\.id), [30, 20])
-        XCTAssertEqual(all.shows.map(\.id), [10])
-        XCTAssertEqual(all.seasons.map(\.id), [11])
-        XCTAssertEqual(all.episodes.map(\.id), [12])
-        XCTAssertEqual(all.artists.map(\.id), [40])
-        XCTAssertEqual(all.albums.map(\.id), [50])
-        XCTAssertEqual(all.songs.map(\.id), [2, 1])
-        XCTAssertEqual(all.videos.map(\.id), [70])
-    }
-
-    func testAKidListsOnlyWhatItMayHearAndSee() async throws {
-        let kid = try await shelves(library(), 3)
-        XCTAssertEqual(kid.sections, [.movies, .songs])
-        XCTAssertEqual(kid.movies.map(\.id), [30])
-        XCTAssertEqual(kid.songs.map(\.id), [1])
-    }
-
-    func testAnAdultHidingKidsContentIsNotListedIt() async throws {
-        let hiding = try await shelves(library(), 2)
-        XCTAssertEqual(hiding.movies.map(\.id), [20])
-    }
-
-    func testOneKindReadsThatKindAlone() async throws {
-        let replica = try library()
-        let songs = try await shelves(replica, 1, only: .songs)
-        XCTAssertEqual(songs.sections, [.songs])
-        XCTAssertEqual(songs.songs.map(\.id), [2, 1])
-        let shows = try await shelves(replica, 1, only: .shows)
-        XCTAssertEqual(shows.sections, [.shows])
-    }
-
     func testAChannelIsNoKindOfFavorite() {
         XCTAssertNil(FavoriteKind(rawValue: "channel"))
-        XCTAssertEqual(FavoriteSection.allCases.map(\.kind.rawValue), FavoriteKind.allCases.map(\.rawValue))
     }
 }

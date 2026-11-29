@@ -19,7 +19,7 @@ struct GridView: View {
     var body: some View {
         let filters = app.filters(list)
         let items = titles(filters)
-        let total = model.catalog.total(kind)
+        let total = model.catalog.total(kind, kids: filters.on.contains(.kids))
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 ControlledTabs(

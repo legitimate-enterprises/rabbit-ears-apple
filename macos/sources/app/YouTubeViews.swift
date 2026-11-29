@@ -2,82 +2,58 @@ import RabbitEarsAPI
 import RabbitEarsKit
 import SwiftUI
 
-extension YouTubeChannelSort {
-    var title: String {
-        switch self {
-        case .title: "Title"
-        case .latest: "Latest video"
-        }
-    }
-}
-
 struct YouTubeScreen: View {
     @Environment(AppModel.self) private var app
     @Environment(Browser.self) private var browser
     let search: String
     @AppStorage("youtube.tab") private var tab = YouTubeTab.videos
-    @AppStorage("youtube.sort") private var sort = YouTubeVideoSort.newest
-    @AppStorage("youtube.channelSort") private var channelSort = YouTubeChannelSort.title
-    @State private var channel: UID?
     @State private var channels: [YouTubeChannel] = []
+    @State private var videoTotal: Int?
     @State private var videos: Pager<YouTubeVideo>?
     @State private var selection = Selection()
 
-    private var shown: YouTubeTab { search.isEmpty ? tab : .videos }
+    private var shown: YouTubeTab { search.isEmpty ? tab.tab : .videos }
+    private var list: LibraryList { shown == .channels ? .channels : .videos }
 
     var body: some View {
+        let filters = app.filters(list)
+        let listed = shown == .channels ? channels.matching(filters) : []
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 ViewTabs(
                     options: YouTubeTab.tabs, label: \.rawValue,
                     selection: Binding(get: { tab.tab }, set: { if $0 != tab.tab { tab = $0 } }))
-                FilterBar {
-                    if shown != .channels {
-                        Chips(
-                            options: [YouTubeTab.unwatched], label: \.rawValue,
-                            selection: Binding(get: { tab }, set: { tab = $0 == tab ? .videos : $0 }))
-                        DownloadedChip()
-                    }
-                } trailing: {
-                    if shown == .channels {
-                        Picker("Sort", selection: $channelSort) {
-                            ForEach(YouTubeChannelSort.allCases, id: \.self) { Text($0.title) }
-                        }
-                        .fixedSize()
-                    } else {
-                        Picker("Sort", selection: $sort) {
-                            ForEach(YouTubeVideoSort.allCases, id: \.self) { Text($0.title) }
-                        }
-                        .fixedSize()
-                        Picker("Channel", selection: $channel) {
-                            Text("Any").tag(UID?.none)
-                            ForEach(channels, id: \.id) { Text($0.title).tag(Optional($0.id)) }
-                        }
-                        .fixedSize()
-                    }
+                ListBar(list: list, choices: channels.map(ListChoice.init)) {
                     SelectButton(selection: selection, kind: shown == .channels ? .channel : .video)
                 }
                 switch shown {
                 case .videos, .unwatched: videoGrid
-                case .channels: channelGrid
+                case .channels: channelGrid(listed)
                 }
             }
             .padding(EdgeInsets(top: 10, leading: 22, bottom: 24, trailing: 22))
         }
         .selectionBar(
             selection, shown == .channels ? .channel : .video,
-            order: shown == .channels ? channels.map(\.id) : (videos?.items ?? []).map(\.id)
+            order: shown == .channels ? listed.map(\.id) : (videos?.items ?? []).map(\.id)
         )
         .onChange(of: shown) { selection.end() }
-        .navigationSubtitle("\(channels.count) channels")
-        .task(id: "\(channelSort.rawValue)/\(browser.revision)") {
-            channels = (try? await app.youtubeModel?.channels(sort: channelSort)) ?? []
+        .navigationSubtitle(subtitle(filters, listed))
+        .task(id: "\(app.sort(.channels).rawValue)/\(browser.revision)") {
+            channels = (try? await app.youtubeModel?.channels(sort: YouTubeChannelSort(app.sort(.channels)))) ?? []
+            videoTotal = (try? await app.youtubeModel?.videoTotal()) ?? videoTotal
         }
-        .task(id: "\(shown.rawValue)/\(sort.rawValue)/\(channel?.description ?? "")/\(search)/\(downloadedOnly)") {
+        .task(id: "\(shown.rawValue)/\(app.sort(.videos).rawValue)/\(app.filters(.videos).hashValue)/\(search)") {
             await load()
         }
         // A watch-state change refreshes the rows in place; the scroll position stays.
         .task(id: browser.revision) { await videos?.refresh() }
+    }
+
+    private func subtitle(_ filters: ListFilters, _ listed: [YouTubeChannel]) -> String {
+        if shown == .channels { return list.count(listed.count, of: channels.count, filtered: !filters.isEmpty) }
+        guard let videos else { return "" }
+        return list.count(videos.count, of: videoTotal ?? videos.count, filtered: !filters.isEmpty || !search.isEmpty)
     }
 
     private var downloadedOnly: Bool { app.downloads?.downloadedOnly == true }
@@ -99,34 +75,29 @@ struct YouTubeScreen: View {
         }
     }
 
-    private var channelGrid: some View {
+    private func channelGrid(_ listed: [YouTubeChannel]) -> some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 130), spacing: 16, alignment: .top)], spacing: 18) {
-            let order = channels.map(\.id)
-            ForEach(channels, id: \.id) { ChannelTile(channel: $0).selectable(selection, $0.id, in: order) }
+            let order = listed.map(\.id)
+            ForEach(listed, id: \.id) { ChannelTile(channel: $0).selectable(selection, $0.id, in: order) }
         }
     }
 
     private func load() async {
-        guard let youtube = app.youtubeModel else { return }
+        guard let youtube = app.youtubeModel, shown != .channels else { return }
         if !search.isEmpty {
             try? await Task.sleep(for: .milliseconds(250))
             guard !Task.isCancelled else { return }
         }
-        let (sort, channel, search, unwatched, onDevice) = (
-            sort, channel, search, shown == .unwatched, app.downloadedFilter
-        )
-        switch shown {
-        case .videos, .unwatched:
-            let pager = Pager { offset in
-                let page = try await youtube.videos(
-                    sort: sort, channelId: channel, unwatched: unwatched, onDevice: onDevice,
-                    query: search.isEmpty ? nil : search, offset: offset, limit: 100)
-                return (page.items, page.nextOffset)
-            }
-            await pager.loadMore()
-            videos = pager
-        case .channels: break
-        }
+        let filters = app.filters(.videos)
+        let (sort, search, onDevice) = (YouTubeVideoSort(app.sort(.videos)), search, app.downloadedFilter)
+        let pager = Pager(counted: { offset in
+            try await youtube.videos(
+                sort: sort, channelId: filters.pick, unwatched: filters.on.contains(.unwatched),
+                inProgress: filters.on.contains(.inProgress), favorites: filters.on.contains(.favorites),
+                onDevice: onDevice, query: search.isEmpty ? nil : search, offset: offset, limit: 100)
+        })
+        await pager.loadMore()
+        videos = pager
     }
 }
 

@@ -7,7 +7,7 @@ import XCTest
 
 @testable import RabbitEarsKit
 
-/// The sidebar's Favorites and the star beside Play, drawn offscreen and read back.
+/// The star beside Play, and a sidebar without Favorites, drawn offscreen and read back.
 @MainActor
 final class FavoriteViewsTests: XCTestCase {
     private var model: AppModel!
@@ -44,23 +44,13 @@ final class FavoriteViewsTests: XCTestCase {
         fixture.remove()
     }
 
-    func testTheSidebarListsOnlyStarredKindsBetweenTheLibrariesAndPlaylists() async throws {
+    func testTheSidebarHasNoFavoritesWhateverIsStarred() async throws {
         try await show(MainView(nowPlaying: SystemNowPlayingCenter { _ in nil }).environment(MainWindowState()))
-        var sidebar = try await sidebarText()
-        XCTAssertFalse(sidebar.contains { $0.hasPrefix("Favo") }, "no stars, no section: \(sidebar)")
-        XCTAssertTrue(sidebar.contains("Playlists"), "\(sidebar)")
-
         try await star([20, 1])
-        sidebar = try await sidebarText()
+        let sidebar = try await sidebarText()
+        XCTAssertTrue(sidebar.contains("Playlists"), "\(sidebar)")
         // Recognition can misread the small header, as "Favontes.".
-        let favorites = try XCTUnwrap(sidebar.firstIndex { $0.hasPrefix("Favo") }, "\(sidebar)")
-        let playlists = try XCTUnwrap(sidebar.firstIndex(of: "Playlists"), "\(sidebar)")
-        XCTAssertEqual(Array(sidebar[(favorites + 1)...playlists]), ["Movies", "Songs", "Playlists"])
-        XCTAssertTrue(sidebar[favorites - 1].contains("Stations"), "after the last library: \(sidebar)")
-
-        try await unstar([20, 1])
-        sidebar = try await sidebarText()
-        XCTAssertFalse(sidebar.contains { $0.hasPrefix("Favo") }, "the last star gone: \(sidebar)")
+        XCTAssertFalse(sidebar.contains { $0.hasPrefix("Favo") }, "a filter in each list instead: \(sidebar)")
     }
 
     func testTheStarFillsAmberOnceTheTitleIsStarred() async throws {
@@ -78,14 +68,6 @@ final class FavoriteViewsTests: XCTestCase {
                 try db.execute(
                     sql: "INSERT INTO favorite VALUES (?, ?, ?)", arguments: [1 as UID, id, 1_800_000_000_000])
             }
-        }
-        await model.loadFavorites()
-        try await settle()
-    }
-
-    private func unstar(_ ids: [UID]) async throws {
-        try await replica.write { db in
-            for id in ids { try db.execute(sql: "DELETE FROM favorite WHERE item_id = ?", arguments: [id]) }
         }
         await model.loadFavorites()
         try await settle()

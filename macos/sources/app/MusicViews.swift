@@ -7,8 +7,6 @@ struct MusicScreen: View {
     @Environment(Browser.self) private var browser
     @Environment(PlaylistsModel.self) private var playlists: PlaylistsModel?
     @AppStorage("music.tab") private var stored = MusicTab.albums
-    @AppStorage("music.albumSort") private var sort = MusicAlbumSort.added
-    @State private var genre: Genre.ID?
     @State private var board: MusicBoard?
     @State private var selection = Selection()
 
@@ -21,28 +19,16 @@ struct MusicScreen: View {
     private var songs: Pager<MusicSong>? { board?.songs }
 
     var body: some View {
+        let filters = tab.list.map(app.filters) ?? .init()
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 ViewTabs(
                     options: tabs, label: \.rawValue,
                     selection: Binding(get: { tab }, set: { stored = $0 }))
-                FilterBar {
-                    if tab != .playlists && tab != .stations { DownloadedChip() }
-                } trailing: {
-                    if tab == .albums {
-                        Picker("Sort", selection: $sort) {
-                            ForEach(MusicAlbumSort.allCases, id: \.self) { Text($0.title) }
-                        }
-                        .fixedSize()
+                if let list = tab.list, let selectKind {
+                    ListBar(list: list, choices: genres.map(ListChoice.init)) {
+                        SelectButton(selection: selection, kind: selectKind)
                     }
-                    if tab != .playlists && tab != .stations && !genres.isEmpty {
-                        Picker("Genre", selection: $genre) {
-                            Text("Any").tag(Genre.ID?.none)
-                            ForEach(genres) { Text($0.name).tag(Optional($0.id)) }
-                        }
-                        .fixedSize()
-                    }
-                    if let selectKind { SelectButton(selection: selection, kind: selectKind) }
                 }
                 if downloadedOnly && order.isEmpty && done {
                     Text("Nothing downloaded here yet.").foregroundStyle(Theme.secondary)
@@ -59,31 +45,30 @@ struct MusicScreen: View {
         }
         .selectionBar(selection, selectKind ?? .album, order: order)
         .onChange(of: tab) { selection.end() }
-        .navigationSubtitle(subtitle)
-        .task(id: "\(tab.rawValue)/\(sort.rawValue)/\(genre?.description ?? "")/\(downloadedOnly)") {
+        .navigationSubtitle(subtitle(filtered: !filters.isEmpty))
+        .task(id: "\(tab.rawValue)/\(sortKey)/\(filters.hashValue)") {
             guard let music = app.musicModel else { return }
             let board = board ?? MusicBoard(music: music)
             if self.board == nil {
                 self.board = board
                 Task { await board.loadGenres() }
             }
-            await board.load(tab, sort: sort, genre: genre, onDevice: app.downloadedFilter)
+            await board.load(
+                tab, sort: MusicAlbumSort(app.sort(.albums)), songSort: MusicSongSort(app.sort(.songs)),
+                genre: filters.pick, favorites: filters.on.contains(.favorites), onDevice: app.downloadedFilter)
         }
         // A change the server tells of refreshes the rows in place; the scroll position stays.
         .task(id: browser.revision) { await board?.refresh(tab) }
     }
 
-    private var subtitle: String {
-        func count(_ pager: Pager<some Sendable>?, _ noun: String) -> String {
-            guard let pager else { return "" }
-            return "\(pager.countText) \(noun)"
-        }
+    /// The sort of the tab in view, so a new one reloads it.
+    private var sortKey: String { tab.list.map { app.sort($0).rawValue } ?? "" }
+
+    private func subtitle(filtered: Bool) -> String {
         switch tab {
-        case .albums: return count(albums, "albums")
-        case .artists: return count(artists, "artists")
-        case .songs: return count(songs, "songs")
-        case .playlists: return "\(playlists?.playlists(.music).count ?? 0) playlists"
-        case .stations: return ""
+        case .playlists: "\(playlists?.playlists(.music).count ?? 0) playlists"
+        case .stations: ""
+        default: board?.caption(tab, playlists: 0, filtered: filtered) ?? ""
         }
     }
 
