@@ -19,52 +19,29 @@ struct MusicScreen: View {
     @Environment(PlaylistsModel.self) private var playlists
     @Environment(MusicPlayer.self) private var player
     @AppStorage("music.chip") private var tab = MusicTab.albums
-    @AppStorage("music.sort") private var sort = MusicAlbumSort.added
-    @State private var genre: Genre.ID?
     @State private var board: MusicBoard?
     @State private var stations: [Station]?
 
     var body: some View {
         let musicCount = playlists.playlists(.music).count
+        let filters = tab.list.map(app.filters) ?? .init()
         ScrollView {
             VStack(alignment: .leading, spacing: 44) {
                 ViewTabs(
                     options: MusicTab.tabs(playlists: playlists.offersView(.music)), label: \.rawValue,
-                    selection: $tab)
-                HStack(spacing: 16) {
-                    Text(board?.caption(tab, playlists: musicCount, stations: stations?.count) ?? "").font(
-                        .system(size: 30)
-                    )
-                    .foregroundStyle(Theme.secondary)
-                    Spacer()
-                    if tab == .albums {
-                        Menu {
-                            Picker("Sort", selection: $sort) {
-                                ForEach(MusicAlbumSort.allCases, id: \.self) { Text($0.title) }
-                            }
-                        } label: {
-                            MenuLabel(key: "Sort", value: sort.title)
-                        }
-                    }
-                    if tab != .playlists, tab != .stations, let genres = board?.genres, !genres.isEmpty {
-                        Menu {
-                            Picker("Genre", selection: $genre) {
-                                Text("Any").tag(Genre.ID?.none)
-                                ForEach(genres) { Text($0.name).tag(Optional($0.id)) }
-                            }
-                        } label: {
-                            MenuLabel(key: "Genre", value: genres.first { $0.id == genre }?.name ?? "Any")
-                        }
-                    }
+                    selection: $tab
+                ) {
+                    ListMenus(
+                        caption: board?.caption(
+                            tab, playlists: musicCount, stations: stations?.count, filtered: !filters.isEmpty) ?? "",
+                        list: tab.list, choices: (board?.genres ?? []).map(ListChoice.init))
                 }
-                .buttonStyle(ChipStyle(selected: false, radius: 12))
-                .focusSection()
                 content
             }
             .padding(EdgeInsets(top: shellTop + 8, leading: 80, bottom: 60, trailing: 80))
         }
         .scrollClipDisabled()
-        .task(id: "\(tab.rawValue)/\(sort.rawValue)/\(genre?.description ?? "")") {
+        .task(id: "\(tab.rawValue)/\(sortKey)/\(filters.hashValue)") {
             // The tab is remembered per device, so an adult's Playlists may be what a kid finds.
             if !MusicTab.tabs(playlists: playlists.offersView(.music)).contains(tab) { tab = .albums }
             guard let model = app.musicModel else { return }
@@ -74,10 +51,15 @@ struct MusicScreen: View {
                 Task { await board.loadGenres() }
                 Task { await playlists.load() }
             }
-            await board.load(tab, sort: sort, genre: genre)
+            await board.load(
+                tab, sort: MusicAlbumSort(app.sort(.albums)), songSort: MusicSongSort(app.sort(.songs)),
+                genre: filters.pick, favorites: filters.on.contains(.favorites))
         }
         .task(id: browser.returns) { await board?.refresh(tab) }
     }
+
+    /// The sort of the tab in view, so a new one reloads it.
+    private var sortKey: String { tab.list.map { app.sort($0).rawValue } ?? "" }
 
     @ViewBuilder
     private var content: some View {

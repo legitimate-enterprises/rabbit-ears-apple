@@ -276,7 +276,6 @@ struct ShellView: View {
             case .search: SearchView(field: $searchField)
             case .music: MusicScreen()
             case .youTube: YouTubeScreen()
-            case .favorites: FavoritesView()
             }
         }
     }

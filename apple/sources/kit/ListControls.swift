@@ -131,7 +131,7 @@ public struct ListChoice: Identifiable, Hashable, Sendable {
 }
 
 /// What a list's filters hold. They combine: a row shows only when it matches every one.
-public struct ListFilters: Equatable, Sendable {
+public struct ListFilters: Hashable, Sendable {
     public var on: Set<ListFilter> = []
     /// The genre or channel picked; nil is any.
     public var pick: UID?

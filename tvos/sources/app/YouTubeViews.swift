@@ -7,72 +7,50 @@ let videoColumns = Array(repeating: GridItem(.fixed(410), spacing: 40, alignment
 struct YouTubeScreen: View {
     @Environment(AppModel.self) private var app
     @Environment(Browser.self) private var browser
-    @AppStorage("youtube.chip") private var tab = YouTubeTab.videos
-    @AppStorage("youtube.sort") private var sort = YouTubeVideoSort.newest
-    @State private var channel: UID?
+    /// A stored Unwatched, once a tab of its own, reads as Videos.
+    @AppStorage("youtube.chip") private var stored = YouTubeTab.videos
     @State private var board: YouTubeBoard?
 
+    private var tab: YouTubeTab { stored.tab }
+
+    private var list: LibraryList { tab == .channels ? .channels : .videos }
+
     var body: some View {
+        let filters = app.filters(list)
+        let sort = app.sort(list)
         ScrollView {
             VStack(alignment: .leading, spacing: 44) {
-                ViewTabs(
-                    options: YouTubeTab.tabs, label: \.rawValue,
-                    selection: Binding(get: { tab.tab }, set: { if $0 != tab.tab { tab = $0 } }))
-                HStack(spacing: 16) {
-                    if tab != .channels {
-                        Button("Unwatched") { tab = tab == .unwatched ? .videos : .unwatched }
-                            .buttonStyle(ChipStyle(selected: tab == .unwatched))
-                    }
-                    Text(board?.caption ?? "").font(.system(size: 30)).foregroundStyle(Theme.secondary)
-                        .padding(.leading, tab != .channels ? 16 : 0)
-                    Spacer()
-                    if tab == .videos || tab == .unwatched {
-                        Menu {
-                            Picker("Sort", selection: $sort) {
-                                ForEach(YouTubeVideoSort.allCases, id: \.self) { Text($0.title) }
-                            }
-                        } label: {
-                            MenuLabel(key: "Sort", value: sort.title)
-                        }
-                    }
-                    if tab == .videos || tab == .unwatched, let channels = board?.channels, !channels.isEmpty {
-                        Menu {
-                            Picker("Channel", selection: $channel) {
-                                Text("Any").tag(UID?.none)
-                                ForEach(channels, id: \.id) { Text($0.title).tag(Optional($0.id)) }
-                            }
-                        } label: {
-                            MenuLabel(key: "Channel", value: channels.first { $0.id == channel }?.title ?? "Any")
-                        }
-                    }
+                ViewTabs(options: YouTubeTab.tabs, label: \.rawValue, selection: $stored) {
+                    ListMenus(
+                        caption: board?.caption(tab, filters: filters) ?? "", list: list,
+                        choices: (board?.channels ?? []).map(ListChoice.init))
                 }
-                .buttonStyle(ChipStyle(selected: false, radius: 12))
-                .focusSection()
-                content
+                content(filters)
             }
             .padding(EdgeInsets(top: shellTop + 8, leading: 80, bottom: 60, trailing: 80))
         }
         .scrollClipDisabled()
-        .task(id: "\(tab.rawValue)/\(sort.rawValue)/\(channel?.description ?? "")") {
+        .task(id: "\(tab.rawValue)/\(sort.rawValue)/\(filters.hashValue)") {
+            if stored != tab { stored = tab }
             guard let model = app.youTubeModel else { return }
             let board = board ?? YouTubeBoard(youTube: model)
             if self.board == nil {
                 self.board = board
-                Task { await board.loadChannels() }
+                Task { await board.loadChannels(sort: YouTubeChannelSort(app.sort(.channels))) }
             }
-            await board.load(tab, sort: sort, channel: channel)
+            await board.load(tab, sort: sort, filters: filters)
         }
         // Returning from the player refreshes the rows in place; the focused tile stays.
-        .task(id: browser.returns) { await board?.refresh(tab) }
+        .task(id: browser.returns) { await board?.refresh(tab, sort: sort) }
     }
 
     @ViewBuilder
-    private var content: some View {
+    private func content(_ filters: ListFilters) -> some View {
         switch tab {
         case .videos, .unwatched:
             let videos = board?.videos?.items ?? []
             if board?.videos?.done == true && videos.isEmpty {
-                Text(tab == .unwatched ? "Nothing unwatched." : "No videos yet.").font(.system(size: 30))
+                Text(filters.isEmpty ? "No videos yet." : "No videos match.").font(.system(size: 30))
                     .foregroundStyle(Theme.secondary).frame(maxWidth: .infinity).padding(80)
             }
             LazyVGrid(columns: videoColumns, alignment: .leading, spacing: 50) {
@@ -84,7 +62,7 @@ struct YouTubeScreen: View {
             .focusSection()
         case .channels:
             LazyVGrid(columns: GridView.columns, alignment: .leading, spacing: 50) {
-                ForEach(board?.channels ?? [], id: \.id) { ChannelTile(channel: $0) }
+                ForEach(board?.channels.matching(filters) ?? [], id: \.id) { ChannelTile(channel: $0) }
             }
             .focusSection()
         }

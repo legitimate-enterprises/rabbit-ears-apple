@@ -113,7 +113,7 @@ struct CollectionsLine: View {
             Text("Collections").font(.system(size: 28)).foregroundStyle(Theme.secondary).padding(.trailing, 8)
             ForEach(collections) { collection in
                 Button(collection.name) { browser.open(.collection(collection.id)) }
-                    .buttonStyle(ChipStyle(selected: false, radius: 12))
+                    .buttonStyle(ChipStyle())
             }
         }
         .focusSection()

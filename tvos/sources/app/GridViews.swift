@@ -2,21 +2,27 @@ import RabbitEarsAPI
 import RabbitEarsKit
 import SwiftUI
 
-/// The views a library screen switches between, 24pt above the row below.
-struct ViewTabs<Option: Hashable>: View {
+/// The views a library screen switches between, 24pt above the row below, and at the line's end what
+/// `trailing` holds: the count and the list's Filter and Sort.
+struct ViewTabs<Option: Hashable, Trailing: View>: View {
     let options: [Option]
     let label: (Option) -> String
     @Binding var selection: Option
+    @ViewBuilder var trailing: Trailing
 
     var body: some View {
-        if options.count > 1 {
+        if options.count > 1 || Trailing.self != EmptyView.self {
             HStack(spacing: 4) {
-                ForEach(options, id: \.self) { option in
-                    let current = selection == option
-                    Button(label(option)) { selection = option }
-                        .buttonStyle(TabButtonStyle(current: current))
-                        .accessibilityAddTraits(current ? .isSelected : [])
+                if options.count > 1 {
+                    ForEach(options, id: \.self) { option in
+                        let current = selection == option
+                        Button(label(option)) { selection = option }
+                            .buttonStyle(TabButtonStyle(current: current))
+                            .accessibilityAddTraits(current ? .isSelected : [])
+                    }
                 }
+                Spacer(minLength: 24)
+                HStack(spacing: 16) { trailing }.buttonStyle(ChipStyle())
             }
             // Full width, so Up from anywhere in the row below lands here before the top bar.
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -28,51 +34,85 @@ struct ViewTabs<Option: Hashable>: View {
     }
 }
 
+extension ViewTabs where Trailing == EmptyView {
+    init(options: [Option], label: @escaping (Option) -> String, selection: Binding<Option>) {
+        self.init(options: options, label: label, selection: selection) { EmptyView() }
+    }
+}
+
+/// The count, then T-B's two dropdowns: Filter, its label saying what is on, with each toggle, the genre or
+/// channel a level down and Clear all; and Sort, one choice. `list` nil leaves the count alone.
+struct ListMenus: View {
+    @Environment(AppModel.self) private var app
+    let caption: String
+    let list: LibraryList?
+    var choices: [ListChoice] = []
+
+    var body: some View {
+        Text(caption).font(.system(size: 30)).foregroundStyle(Theme.secondary).padding(.trailing, 8)
+        if let list {
+            let filters = app.filtersBinding(list)
+            let offered = app.filtersOffered(list)
+            Menu {
+                ForEach(offered, id: \.self) { Toggle($0.rawValue, isOn: filters.isOn($0)) }
+                if let pick = list.pick, !choices.isEmpty {
+                    Picker(pick.rawValue, selection: filters.pick) {
+                        Text(pick.any).tag(UID?.none)
+                        ForEach(choices) { Text($0.name).tag(Optional($0.id)) }
+                    }
+                    .pickerStyle(.menu)
+                }
+                if !filters.wrappedValue.isEmpty {
+                    Divider()
+                    Button("Clear all") { filters.wrappedValue = .init() }
+                }
+            } label: {
+                let name = choices.first { $0.id == filters.wrappedValue.pick }?.name
+                MenuLabel(key: "Filter", value: filters.wrappedValue.summary(offered, pickName: name))
+            }
+            if !list.sorts.isEmpty {
+                let sort = app.sortBinding(list)
+                Menu {
+                    Picker("Sort", selection: sort) {
+                        ForEach(list.sorts, id: \.self) { Text($0.title) }
+                    }
+                } label: {
+                    MenuLabel(key: "Sort", value: sort.wrappedValue.title)
+                }
+            }
+        }
+    }
+}
+
 struct GridView: View {
     @Environment(AppModel.self) private var app
     @Environment(CatalogModel.self) private var model
     @Environment(PlaylistsModel.self) private var playlists
     @Environment(CollectionsModel.self) private var collections
     let kind: ItemKind
-    @AppStorage private var filter: GridFilter
-    @AppStorage private var sort: GridSort
-    @State private var genre: Genre.ID?
     @State private var view = GridTab.titles
     @State private var stations: [Station]?
 
-    init(kind: ItemKind) {
-        self.kind = kind
-        _filter = AppStorage(wrappedValue: .all, "grid.\(kind.rawValue).filter")
-        _sort = AppStorage(wrappedValue: .recentlyAdded, "grid.\(kind.rawValue).sort")
-    }
-
     static let columns = Array(repeating: GridItem(.fixed(260), spacing: 40, alignment: .top), count: 6)
+
+    private var list: LibraryList { kind == .movie ? .movies : .shows }
 
     var body: some View {
         let catalog = model.catalog
-        let items = catalog.grid(kind, filter: shown, sort: sort, genre: genre, favorites: app.favorites.ids)
-        let total = catalog.total(kind, filter: shown)
-        let genres = catalog.genres(kind)
+        let filters = app.filters(list)
+        let items = catalog.grid(
+            kind, filters: filters.on, sort: app.sort(list), genre: filters.pick, favorites: app.favorites.ids)
         ScrollView {
             VStack(alignment: .leading, spacing: 44) {
                 ViewTabs(
                     options: GridTab.tabs(kind, playlists: playlists.offersView(PlaylistKind(holding: kind))),
                     label: { $0.title(kind) },
-                    selection: $view)
-                HStack(spacing: 16) {
-                    if view == .titles {
-                        ForEach(filters, id: \.self) { option in
-                            Button(option.rawValue) { filter = option }
-                                .buttonStyle(ChipStyle(selected: shown == option))
-                        }
-                    }
-                    Text(caption(total)).font(.system(size: 30)).foregroundStyle(Theme.secondary)
-                        .padding(.leading, view == .titles ? 16 : 0)
-                    Spacer()
-                    if view == .titles { menus(genres) }
-                }
-                .buttonStyle(ChipStyle(selected: false, radius: 12))
-                .focusSection()
+                    selection: $view,
+                    trailing: {
+                        ListMenus(
+                            caption: caption(items.count, filters), list: view == .titles ? list : nil,
+                            choices: catalog.genres(kind).map(ListChoice.init))
+                    })
                 switch view {
                 case .playlists: PlaylistTiles(kind: PlaylistKind(holding: kind))
                 case .collections: CollectionTiles()
@@ -85,9 +125,9 @@ struct GridView: View {
         .scrollClipDisabled()
     }
 
-    private func caption(_ total: Int) -> String {
+    private func caption(_ shown: Int, _ filters: ListFilters) -> String {
         switch view {
-        case .titles: return "\(total.formatted()) \(kind == .movie ? "movies" : "shows")"
+        case .titles: return list.count(shown, of: model.catalog.total(kind), filtered: !filters.isEmpty)
         case .playlists:
             let count = playlists.playlists(PlaylistKind(holding: kind)).count
             return Format.count(count, "playlist")
@@ -95,27 +135,6 @@ struct GridView: View {
             let count = collections.collections.count
             return Format.count(count, "collection")
         case .stations: return StationTiles.count(stations)
-        }
-    }
-
-    @ViewBuilder
-    private func menus(_ genres: [Genre]) -> some View {
-        Menu {
-            Picker("Sort", selection: $sort) {
-                ForEach(GridSort.allCases, id: \.self) { Text($0.rawValue) }
-            }
-        } label: {
-            MenuLabel(key: "Sort", value: sort.rawValue)
-        }
-        if !genres.isEmpty {
-            Menu {
-                Picker("Genre", selection: $genre) {
-                    Text("Any").tag(Genre.ID?.none)
-                    ForEach(genres) { Text($0.name).tag(Optional($0.id)) }
-                }
-            } label: {
-                MenuLabel(key: "Genre", value: genres.first { $0.id == genre }?.name ?? "Any")
-            }
         }
     }
 
@@ -129,13 +148,6 @@ struct GridView: View {
             ForEach(items) { Tile(item: $0) }
         }
         .focusSection()
-    }
-
-    /// The stored pick is per device, so a chip this profile lacks, such as an adult's Kids, reads as All.
-    private var shown: GridFilter { filters.contains(filter) ? filter : .all }
-
-    private var filters: [GridFilter] {
-        GridFilter.allCases.filter { $0 != .kids || app.activeProfile?.kind == .adult }
     }
 }
 
@@ -152,31 +164,15 @@ struct MenuLabel: View {
     }
 }
 
+/// A control on a library screen's tab line or a detail screen's button row.
 struct ChipStyle: ButtonStyle {
-    let selected: Bool
-    var radius: CGFloat?
-
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 30, weight: .semibold))
             .padding(.horizontal, 26)
             .frame(height: 56)
-            .background {
-                if let radius {
-                    RoundedRectangle(cornerRadius: radius).fill(Theme.control)
-                } else {
-                    Capsule().fill(selected ? Theme.amber : Theme.control)
-                }
-            }
-            .modifier(FocusLift(radius: radius))
-            .modifier(SelectedText(selected: selected))
-    }
-
-    private struct SelectedText: ViewModifier {
-        let selected: Bool
-        func body(content: Content) -> some View {
-            if selected { content.foregroundStyle(Theme.ground) } else { content }
-        }
+            .background(RoundedRectangle(cornerRadius: 12).fill(Theme.control))
+            .modifier(FocusLift(radius: 12))
     }
 }
 

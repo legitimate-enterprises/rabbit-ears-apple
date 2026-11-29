@@ -37,7 +37,7 @@ final class YouTubeBoardTests: XCTestCase {
     override func tearDown() async throws { fixture.remove() }
 
     func testVideosTakeTheSortAndChannelAndPageOnDemand() async {
-        await board.load(.videos, sort: .length, channel: 60)
+        await board.load(.videos, sort: .length, filters: .init(pick: 60))
         XCTAssertEqual(board.videos?.items.count, 100)
         XCTAssertEqual(board.videos?.items.first?.id, 200, "longest first")
         XCTAssertEqual(board.videos?.done, false)
@@ -46,21 +46,25 @@ final class YouTubeBoardTests: XCTestCase {
         XCTAssertEqual(board.videos?.done, true)
     }
 
-    func testUnwatchedIsTheVideosListFilteredToUnwatched() async {
-        await board.load(.unwatched, sort: .newest, channel: 61)
+    func testFiltersCombineAndTheCountSaysHowManyOfAll() async {
+        await board.load(.videos, sort: .newest, filters: .init(on: [.unwatched], pick: 61))
         XCTAssertEqual(board.videos?.items.map(\.id), [])
-        await board.load(.videos, sort: .newest, channel: 61)
+        XCTAssertEqual(board.caption(.videos, filters: .init(on: [.unwatched], pick: 61)), "0 of 102 videos")
+        await board.load(.videos, sort: .newest, filters: .init(pick: 61))
         XCTAssertEqual(board.videos?.items.map(\.id), [300])
+        await board.load(.videos, sort: .newest, filters: .init())
+        XCTAssertEqual(board.caption(.videos, filters: .init()), "102 videos")
     }
 
-    func testChannelsGiveTheCountForEveryTab() async {
-        await board.loadChannels()
-        XCTAssertEqual(board.caption, "2 channels")
+    func testChannelsTakeTheirSortAndUnwatchedKeepsThoseWithSomethingNew() async {
+        await board.load(.channels, sort: .title, filters: .init())
         XCTAssertEqual(board.channels.map(\.id), [61, 60])
+        XCTAssertEqual(board.caption(.channels, filters: .init()), "2 channels")
+        XCTAssertEqual(board.caption(.channels, filters: .init(on: [.unwatched])), "1 of 2 channels")
     }
 
     func testRefreshRereadsTheLoadedPagesInPlace() async throws {
-        await board.load(.videos, sort: .length, channel: 60)
+        await board.load(.videos, sort: .length, filters: .init(pick: 60))
         await board.videos?.loadMore()
         XCTAssertEqual(board.videos?.items.count, 101)
         let shown = board.videos
@@ -68,7 +72,7 @@ final class YouTubeBoardTests: XCTestCase {
             try db.watch(200, for: 1, watched: true)
             try db.watch(100, for: 1, watched: true)
         }
-        await board.refresh(.videos)
+        await board.refresh(.videos, sort: .length)
         XCTAssertTrue(board.videos === shown)
         XCTAssertEqual(board.videos?.items.count, 101)
         XCTAssertEqual(board.videos?.items.first?.watched, true)
@@ -76,9 +80,9 @@ final class YouTubeBoardTests: XCTestCase {
     }
 
     func testChangingTheSortStartsOverFromTheFirstPage() async {
-        await board.load(.videos, sort: .length, channel: nil)
+        await board.load(.videos, sort: .length, filters: .init())
         let shown = board.videos
-        await board.load(.videos, sort: .title, channel: nil)
+        await board.load(.videos, sort: .title, filters: .init())
         XCTAssertFalse(board.videos === shown)
         XCTAssertEqual(board.videos?.items.first?.title, "Gears")
     }

@@ -218,7 +218,7 @@ struct PlayableDetail: View {
                                 Image(systemName: "chevron.down").font(.system(size: 20, weight: .bold))
                             }
                         }
-                        .buttonStyle(ChipStyle(selected: false, radius: 12))
+                        .buttonStyle(ChipStyle())
                     }
                 } else if let audio = media.defaultAudio {
                     KeyValue(key: "Audio", keyWidth: width, value: media.label(audio))
