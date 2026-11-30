@@ -13,10 +13,12 @@ XCODEBUILD=(xcodebuild -project RabbitEars.xcodeproj -scheme RabbitEars -derived
 "${XCODEBUILD[@]}" -destination 'generic/platform=tvOS Simulator' build-for-testing -only-testing:RabbitEarsTests
 
 # simctl can take minutes to answer the first time, and never answers when
-# CoreSimulator is older than Xcode.
+# CoreSimulator is older than Xcode. Devices are listed by runtime, oldest
+# first; the newest is taken, since an older one installed as a duplicate disk
+# image is remounted under a booted simulator, which shuts it down mid-run.
 udid="$(
     perl -e 'alarm shift; exec @ARGV' 300 xcrun simctl list devices available "Apple TV" |
-        sed -nE 's/^ +Apple TV.*\(([0-9A-F-]{36})\).*/\1/p' | head -1
+        sed -nE 's/^ +Apple TV.*\(([0-9A-F-]{36})\).*/\1/p' | tail -1
 )" || true
 [ -n "$udid" ] || {
     echo "no usable Apple TV simulator: test bundle compiled, tests not run" >&2
