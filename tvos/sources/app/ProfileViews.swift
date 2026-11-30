@@ -79,6 +79,7 @@ struct PreferencesView: View {
                     amount("Skip back", "How far a click left on the remote jumps.", profile.skipBack) {
                         save(profile, skipBack: $0)
                     }
+                    homeRows(profile)
                 }
                 if let error { Text(error).font(.system(size: 28)).foregroundStyle(Theme.amber) }
                 setting(
@@ -105,6 +106,58 @@ struct PreferencesView: View {
                 try await model.savePreferences(
                     for: profile, color: nil, hideKidsContent: hideKidsContent, skipForward: skipForward,
                     skipBack: skipBack)
+                error = nil
+            } catch {
+                self.error = error.localizedDescription
+            }
+        }
+    }
+
+    /// Each of Home's rows: a click turns it on or off, and the arrows beside it move it.
+    private func homeRows(_ profile: Account) -> some View {
+        let rows = profile.homeRowSettings
+        return VStack(alignment: .leading, spacing: 14) {
+            Text("Home").font(.system(size: 40, weight: .bold))
+            ForEach(Array(rows.enumerated()), id: \.element.kind) { index, row in
+                HStack(spacing: 20) {
+                    Button {
+                        saveHomeRows(profile) { $0[index].enabled.toggle() }
+                    } label: {
+                        HStack {
+                            Text(row.kind.label)
+                            Spacer()
+                            Text(row.enabled ? "On" : "Off").foregroundStyle(Theme.secondary)
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(TVButtonStyle())
+                    .accessibilityValue(row.enabled ? "On" : "Off")
+                    Button {
+                        saveHomeRows(profile) { $0.swapAt(index, index - 1) }
+                    } label: {
+                        Image(systemName: "chevron.up")
+                    }
+                    .buttonStyle(TVButtonStyle())
+                    .disabled(index == 0)
+                    .accessibilityLabel("Move \(row.kind.label) up")
+                    Button {
+                        saveHomeRows(profile) { $0.swapAt(index, index + 1) }
+                    } label: {
+                        Image(systemName: "chevron.down")
+                    }
+                    .buttonStyle(TVButtonStyle())
+                    .disabled(index == rows.count - 1)
+                    .accessibilityLabel("Move \(row.kind.label) down")
+                }
+            }
+            Text("Continue watching is always first.").font(.system(size: 26)).foregroundStyle(Theme.secondary)
+        }
+    }
+
+    private func saveHomeRows(_ profile: Account, _ change: @escaping (inout [HomeRowSetting]) -> Void) {
+        Task {
+            do {
+                try await model.saveHomeRows(of: profile, change)
                 error = nil
             } catch {
                 self.error = error.localizedDescription

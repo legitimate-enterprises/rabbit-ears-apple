@@ -8,6 +8,7 @@ public typealias Home = Components.Schemas.Home
 public typealias HomeRow = Components.Schemas.HomeRow
 public typealias HomeRowKind = Components.Schemas.HomeRowKind
 public typealias HomeEntry = Components.Schemas.HomeEntry
+public typealias HomeRowSetting = Components.Schemas.HomeRowSetting
 
 extension HomeRow {
     /// Unique among a Home's rows: one of each kind but occasion, one of those per occasion.
@@ -50,7 +51,7 @@ public final class HomeModel {
         if profileId != profile { (profileId, rows, loaded) = (profile, [], false) }
         let key = AppModel.keptHome(server, profile)
         let kept = replica.kept(key).flatMap { try? DownloadStore.decoder.decode(Home.self, from: $0) }
-        let shown = await Self.merged(kept?.rows ?? [], profile, replica)
+        let shown = await Self.merged(Self.arranged(kept?.rows ?? [], profile, replica), profile, replica)
         guard mine == loads else { return }
         rows = shown
         let fresh: Home
@@ -66,6 +67,28 @@ public final class HomeModel {
         let next = await Self.merged(fresh.rows, profile, replica)
         guard mine == loads, !Task.isCancelled else { return }
         (rows, loaded) = (next, true)
+    }
+
+    /// Kept rows as the profile's Home row settings in the replica have
+    /// them, this device's unsent edit among them: a kind turned off left
+    /// out, the rest in its order after Continue watching.
+    private static func arranged(_ rows: [HomeRow], _ profile: UID, _ replica: Replica) async -> [HomeRow] {
+        guard
+            let settings = try? await replica.read({ db in
+                try Row.fetchAll(
+                    db, sql: "SELECT kind, enabled FROM profile_home_row WHERE account_id = ? ORDER BY position, kind",
+                    arguments: [profile]
+                ).map { ($0["kind"] as String, $0["enabled"] as Bool) }
+            })
+        else { return rows }
+        let place = Dictionary(settings.enumerated().map { ($1.0, $0) }) { first, _ in first }
+        let off = Set(settings.filter { !$0.1 }.map(\.0))
+        // Continue watching has no place, so it stays first.
+        return rows.filter { !off.contains($0.kind.rawValue) }.enumerated()
+            .sorted {
+                (place[$0.element.kind.rawValue] ?? -1, $0.offset) < (place[$1.element.kind.rawValue] ?? -1, $1.offset)
+            }
+            .map(\.element)
     }
 
     /// `rows` without the entries whose title or video the replica no
@@ -144,5 +167,34 @@ private struct HomeReload: ViewModifier {
 extension View {
     public func reloadingHome(_ home: HomeModel, with catalog: CatalogModel, also: AnyHashable = 0) -> some View {
         modifier(HomeReload(home: home, catalog: catalog, also: also))
+    }
+}
+
+extension HomeRowSetting.KindPayload {
+    /// The row's name in Preferences, as Home titles it.
+    public var label: String {
+        switch self {
+        case .nextUp: "Next up"
+        case .onNow: "On now"
+        case .occasion: "Occasions"
+        case .recentlyAdded: "Recently added"
+        case .newVideos: "New from your channels"
+        }
+    }
+}
+
+extension Account {
+    /// Home's rows after Continue watching, which is always first and shown, in the profile's order.
+    public var homeRowSettings: [HomeRowSetting] {
+        homeRows ?? HomeRowSetting.KindPayload.allCases.map { .init(kind: $0, enabled: true) }
+    }
+}
+
+extension AppModel {
+    /// Saves the profile's Home rows with `change` made to them, here at once and offline too.
+    public func saveHomeRows(of profile: Account, _ change: (inout [HomeRowSetting]) -> Void) async throws {
+        var rows = profile.homeRowSettings
+        change(&rows)
+        try await savePreferences(for: profile, color: nil, hideKidsContent: nil, homeRows: rows)
     }
 }

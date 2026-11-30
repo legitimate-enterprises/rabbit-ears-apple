@@ -96,6 +96,32 @@ final class HomeModelTests: XCTestCase {
         XCTAssertTrue(home.loaded)
     }
 
+    /// A Home row setting changed here, offline too, shows on the kept
+    /// rows at once; the server's next answer is drawn as it comes.
+    func testKeptRowsFollowTheProfilesHomeRowsAtOnce() async throws {
+        let replica = try library()
+        try answer(
+            1,
+            [
+                rows(.continueWatching, movie(20, "Dune", position: 60_000)), rows(.nextUp, movie(22, "Heat")),
+                rows(.recentlyAdded, movie(21, "Arrival")),
+            ])
+        await HomeModel().load(catalog(replica), server: server)
+        try await replica.write { db in
+            try db.execute(
+                sql: "INSERT INTO home_row VALUES (?1, 'recently_added', 10, 1), (?1, 'next_up', 20, 0)",
+                arguments: [UID.n(1)])
+        }
+        transport.failure = URLError(.notConnectedToInternet)
+        let home = HomeModel()
+        await home.load(catalog(replica), server: server)
+        XCTAssertEqual(home.rows.map(\.kind), [.continueWatching, .recentlyAdded])
+
+        try await replica.write { try $0.execute(sql: "UPDATE home_row SET enabled = 1") }
+        await home.load(catalog(replica), server: server)
+        XCTAssertEqual(home.rows.map(\.kind), [.continueWatching, .recentlyAdded, .nextUp])
+    }
+
     func testTheReplicasNewerWatchStateWinsOverTheKeptOne() async throws {
         let replica = try library()
         try answer(

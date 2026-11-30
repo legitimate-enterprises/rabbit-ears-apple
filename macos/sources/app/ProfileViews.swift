@@ -145,6 +145,7 @@ struct PreferencesSheet: View {
         .toggleStyle(.switch)
         skipPicker("Skip forward", profile.skipForward) { save(profile, skipForward: $0) }
         skipPicker("Skip back", profile.skipBack) { save(profile, skipBack: $0) }
+        homeRows(profile)
         Toggle(isOn: $model.profileMemory.remember) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Remember profile").font(.system(size: 13, weight: .semibold))
@@ -167,6 +168,31 @@ struct PreferencesSheet: View {
         if let error { Text(error).font(.system(size: 12)).foregroundStyle(Theme.red) }
     }
 
+    /// Home's rows after Continue watching, each with its switch, dragged into order.
+    @ViewBuilder
+    private func homeRows(_ profile: Account) -> some View {
+        heading("Home")
+        List {
+            ForEach(profile.homeRowSettings, id: \.kind) { row in
+                Toggle(
+                    row.kind.label,
+                    isOn: Binding(
+                        get: { row.enabled },
+                        set: { on in
+                            saveHomeRows(profile) {
+                                $0 = $0.map { $0.kind == row.kind ? .init(kind: $0.kind, enabled: on) : $0 }
+                            }
+                        })
+                )
+                .toggleStyle(.switch)
+            }
+            .onMove { from, to in saveHomeRows(profile) { $0.move(fromOffsets: from, toOffset: to) } }
+        }
+        .frame(height: 150)
+        Text("Drag a row to move it. Continue watching is always first.")
+            .font(.system(size: 12)).foregroundStyle(Theme.secondary)
+    }
+
     private func skipPicker(
         _ title: String, _ amount: SkipSeconds, set: @escaping (SkipSeconds) -> Void
     ) -> some View {
@@ -186,6 +212,17 @@ struct PreferencesSheet: View {
         Task {
             do {
                 try await model.leaveHousehold()
+            } catch {
+                self.error = error.localizedDescription
+            }
+        }
+    }
+
+    private func saveHomeRows(_ profile: Account, _ change: @escaping (inout [HomeRowSetting]) -> Void) {
+        Task {
+            do {
+                try await model.saveHomeRows(of: profile, change)
+                error = nil
             } catch {
                 self.error = error.localizedDescription
             }

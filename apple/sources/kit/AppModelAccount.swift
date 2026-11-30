@@ -21,45 +21,56 @@ extension AppModel {
     }
 
     /// Saves a profile's color, as the server's uppercase hex, its
-    /// Autoplay and skip amounts, and an adult's Hide kids' content; nil
-    /// keeps what it has.
+    /// Autoplay, skip amounts and Home rows, and an adult's Hide kids'
+    /// content; nil keeps what it has.
     /// Saved here at once, offline too; one the server refuses is told and undone by catch-up.
     public func savePreferences(
         for profile: Account, color: String?, hideKidsContent: Bool?, autoplay: Bool? = nil,
-        skipForward: SkipSeconds? = nil, skipBack: SkipSeconds? = nil
+        skipForward: SkipSeconds? = nil, skipBack: SkipSeconds? = nil, homeRows: [HomeRowSetting]? = nil
     ) async throws {
         guard let sync, let acting = serverActiveProfile?.id else { throw AppError.signedOut }
         do {
             try await sync.queue.setProfilePreferences(
                 profile.id, color: color?.uppercased(), hideKidsContent: hideKidsContent, autoplay: autoplay,
-                skipForward: skipForward, skipBack: skipBack, as: acting)
+                skipForward: skipForward, skipBack: skipBack, homeRows: homeRows, as: acting)
         } catch {
             throw AppError.from(error, unauthorized: .signedOut)
         }
         await reload()
     }
 
-    /// `me` with each profile's color, Autoplay, skip amounts and Hide kids' content as
+    /// `me` with each profile's color, Autoplay, skip amounts, Home rows and Hide kids' content as
     /// the replica holds them, which includes this device's unsent changes;
     /// the rest of a profile is the server's, as pinLocked has no column there.
     func replicaSettings(_ me: Components.Schemas.Me) async -> Components.Schemas.Me {
         let ids = [me.account.id] + me.profiles.map(\.id)
         guard
-            let rows = try? await sync?.replica.read({ db in
-                try SQLRequest<Row>(
+            let (rows, homeRows) = try? await sync?.replica.read({ db in
+                let homeRows = try SQLRequest<Row>(
                     literal: """
-                        SELECT id, color, hide_kids_content, no_autoplay, skip_forward_seconds, skip_back_seconds
-                        FROM account WHERE id IN \(ids)
+                        SELECT account_id, kind, enabled FROM profile_home_row WHERE account_id IN \(ids)
+                        ORDER BY position, kind
                         """
-                ).fetchAll(db).map {
-                    (
-                        id: $0["id"] as UID, color: $0["color"] as String?,
-                        hide: $0["hide_kids_content"] as Bool? ?? false,
-                        stopped: $0["no_autoplay"] as Bool? ?? false,
-                        forward: ($0["skip_forward_seconds"] as Int?).flatMap(SkipSeconds.init),
-                        back: ($0["skip_back_seconds"] as Int?).flatMap(SkipSeconds.init)
-                    )
+                ).fetchAll(db).reduce(into: [UID: [HomeRowSetting]]()) { all, row in
+                    guard let kind = HomeRowSetting.KindPayload(rawValue: row["kind"]) else { return }
+                    all[row["account_id"], default: []].append(.init(kind: kind, enabled: row["enabled"]))
                 }
+                return (
+                    try SQLRequest<Row>(
+                        literal: """
+                            SELECT id, color, hide_kids_content, no_autoplay, skip_forward_seconds, skip_back_seconds
+                            FROM account WHERE id IN \(ids)
+                            """
+                    ).fetchAll(db).map {
+                        (
+                            id: $0["id"] as UID, color: $0["color"] as String?,
+                            hide: $0["hide_kids_content"] as Bool? ?? false,
+                            stopped: $0["no_autoplay"] as Bool? ?? false,
+                            forward: ($0["skip_forward_seconds"] as Int?).flatMap(SkipSeconds.init),
+                            back: ($0["skip_back_seconds"] as Int?).flatMap(SkipSeconds.init)
+                        )
+                    }, homeRows
+                )
             })
         else { return me }
         let settings = Dictionary(rows.map { ($0.id, $0) }) { first, _ in first }
@@ -71,6 +82,7 @@ extension AppModel {
             profile.autoplay = !row.stopped
             profile.skipForwardSeconds = row.forward ?? profile.skipForwardSeconds
             profile.skipBackSeconds = row.back ?? profile.skipBackSeconds
+            profile.homeRows = homeRows[profile.id] ?? profile.homeRows
             if profile.kind == .adult { profile.hideKidsContent = row.hide }
         }
         var settled = me

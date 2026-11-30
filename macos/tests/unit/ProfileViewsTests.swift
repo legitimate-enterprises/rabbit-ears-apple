@@ -52,14 +52,15 @@ final class ProfileViewsTests: XCTestCase {
         try await show(PreferencesSheet(), height: 900)
         let text = try await everything()
         for expected in [
-            "Autoplay", "Skip forward", "Skip back", "10 seconds", "Downloads", "Prefer downloads", "Wi-Fi only",
-            "Account", "Password…", "PIN…", "Admin", "Delete account…", "Done",
+            "Autoplay", "Skip forward", "Skip back", "10 seconds", "Home", "Next up", "Recently added",
+            "Downloads", "Prefer downloads", "Wi-Fi only", "Account", "Password…", "PIN…", "Admin", "Delete account…",
+            "Done",
         ] {
             XCTAssertTrue(text.contains(expected), "\(expected) in \(text)")
         }
         for gone in [
             "Save", "Cancel", "Downloads…", "Household", "Add a kid…", "Add an adult…", "Manage household…",
-            "Leave this household…",
+            "Leave this household…", "Continue watching",
         ] {
             XCTAssertFalse(text.contains(gone), "\(gone) in \(text)")
         }

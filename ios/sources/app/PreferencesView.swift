@@ -56,6 +56,22 @@ struct PreferencesView: View {
                             skipPicker("Skip back", profile.skipBack) { save(profile, skipBack: $0) }
                         }
                         .padding(12).background(Theme.raised, in: .rect(cornerRadius: 8))
+                        NavigationLink {
+                            HomeRowsEditor()
+                        } label: {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Home").font(.system(size: 15, weight: .semibold))
+                                    Text("Which rows Home shows, and in what order.")
+                                        .font(.system(size: 12)).foregroundStyle(Theme.secondary)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right").foregroundStyle(Theme.secondary)
+                            }
+                            .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                        .padding(12).background(Theme.raised, in: .rect(cornerRadius: 8))
                         @Bindable var model = model
                         VStack(spacing: 12) {
                             Toggle(isOn: $model.profileMemory.remember) {
@@ -212,6 +228,49 @@ struct PreferencesView: View {
                 try await model.savePreferences(
                     for: profile, color: color, hideKidsContent: hideKidsContent, autoplay: autoplay,
                     skipForward: skipForward, skipBack: skipBack)
+                error = nil
+            } catch {
+                self.error = error.localizedDescription
+            }
+        }
+    }
+}
+
+/// The active profile's Home rows, each with its switch, dragged into
+/// order; Continue watching is always first, so it is not among them.
+struct HomeRowsEditor: View {
+    @Environment(AppModel.self) private var model
+    @State private var error: String?
+
+    var body: some View {
+        List {
+            Section {
+                ForEach(model.activeProfile?.homeRowSettings ?? [], id: \.kind) { row in
+                    Toggle(
+                        row.kind.label,
+                        isOn: Binding(
+                            get: { row.enabled },
+                            set: { on in
+                                save { $0 = $0.map { $0.kind == row.kind ? .init(kind: $0.kind, enabled: on) : $0 } }
+                            })
+                    )
+                    .tint(Theme.amber)
+                }
+                .onMove { from, to in save { $0.move(fromOffsets: from, toOffset: to) } }
+            } footer: {
+                Text(error ?? "Continue watching is always first.")
+            }
+        }
+        .environment(\.editMode, .constant(.active))
+        .navigationTitle("Home")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func save(_ change: @escaping (inout [HomeRowSetting]) -> Void) {
+        guard let profile = model.activeProfile else { return }
+        Task {
+            do {
+                try await model.saveHomeRows(of: profile, change)
                 error = nil
             } catch {
                 self.error = error.localizedDescription

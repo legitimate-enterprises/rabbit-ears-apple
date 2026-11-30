@@ -100,6 +100,33 @@ final class HouseholdActionsTests: XCTestCase {
         XCTAssertNil(body["autoplay"])
     }
 
+    /// Continue watching is never among them; each kind's place and switch is the profile's.
+    func testHomeRowsAreSavedHereAtOnceInTheirOrderAndTheProfileWearsThem() async throws {
+        let sync = try await app.synced()
+        try await app.model.choose(try XCTUnwrap(app.model.profiles.first))
+        app.offline()
+        let rows: [HomeRowSetting] = [
+            .init(kind: .recentlyAdded, enabled: true), .init(kind: .nextUp, enabled: false),
+            .init(kind: .onNow, enabled: true), .init(kind: .occasion, enabled: true),
+            .init(kind: .newVideos, enabled: true),
+        ]
+        try await app.model.savePreferences(for: robin, color: nil, hideKidsContent: nil, homeRows: rows)
+        XCTAssertEqual(app.model.profiles.first { $0.id == 2 }?.homeRows, rows)
+        let stored = try await sync.replica.read { db in
+            try String.fetchAll(
+                db, sql: "SELECT kind || ' ' || enabled FROM profile_home_row WHERE account_id = ? ORDER BY position",
+                arguments: [UID.n(2)])
+        }
+        XCTAssertEqual(stored, ["recently_added 1", "next_up 0", "on_now 1", "occasion 1", "new_videos 1"])
+
+        app.routes.failure = nil
+        _ = await sync.queue.flush()
+        let sent = try XCTUnwrap(app.sentBodies().last?["homeRows"] as? [[String: Any]])
+        XCTAssertEqual(sent.compactMap { $0["kind"] as? String }.first, "recently_added")
+        XCTAssertEqual(sent.compactMap { $0["enabled"] as? Bool }, [true, false, true, true, true])
+        XCTAssertNil(app.sentBodies().last?["color"])
+    }
+
     func testKidsContentIsTheItemsOwnRowNullWhenCleared() async throws {
         let queue = try await app.synced().queue
         app.offline()
