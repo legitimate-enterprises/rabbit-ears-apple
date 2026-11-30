@@ -2,7 +2,8 @@ import RabbitEarsAPI
 import RabbitEarsKit
 import SwiftUI
 
-/// Up next only shows what is coming, since the queue is not edited on a TV.
+/// Up next plays a song when it is selected, and removes one or clears them
+/// all, but does not reorder them, which a remote does poorly.
 /// Focus runs art, surface, controls from top to bottom; the art takes focus
 /// only while the stream carries file details.
 struct NowPlayingView: View {
@@ -41,7 +42,7 @@ struct NowPlayingView: View {
             if let song = player.current, player.stream != nil {
                 HStack(alignment: .top, spacing: 96) {
                     nowPlaying(song).frame(width: 760, alignment: .leading)
-                    upNext.frame(maxWidth: .infinity, alignment: .topLeading)
+                    upNext.frame(maxWidth: .infinity, alignment: .topLeading).focusSection()
                 }
                 .padding(Theme.safeArea)
             } else {
@@ -116,20 +117,37 @@ struct NowPlayingView: View {
 
     private var upNext: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Up next").font(.system(size: 52, weight: .bold))
+            HStack {
+                Text("Up next").font(.system(size: 52, weight: .bold))
+                Spacer()
+                if !player.queue.upNext.isEmpty {
+                    Button("Clear") { player.clearUpNext() }.buttonStyle(ToggleStyle(on: false))
+                }
+            }
             Text("Playing from \(player.queue.source)").font(.system(size: 30)).foregroundStyle(Theme.secondary)
                 .padding(.top, 4)
             VStack(spacing: 0) {
                 ForEach(Array(player.queue.upNext.prefix(8).enumerated()), id: \.element.id) { index, entry in
-                    HStack(spacing: 24) {
-                        Text("\(index + 1)").foregroundStyle(Theme.secondary).frame(width: 56, alignment: .trailing)
-                        Text(entry.song.title).font(.system(size: 32, weight: .semibold)).lineLimit(1)
-                        Spacer(minLength: 20)
-                        Text(entry.song.durationMs.map { Format.clock(seconds: Double($0) / 1000) } ?? "")
-                            .foregroundStyle(Theme.secondary).monospacedDigit()
+                    Button {
+                        Task { await player.jump(to: entry.id) }
+                    } label: {
+                        HStack(spacing: 24) {
+                            Text("\(index + 1)").foregroundStyle(Theme.secondary)
+                                .frame(width: 56, alignment: .trailing)
+                            Text(entry.song.title).font(.system(size: 32, weight: .semibold)).lineLimit(1)
+                            Spacer(minLength: 20)
+                            Text(entry.song.durationMs.map { Format.clock(seconds: Double($0) / 1000) } ?? "")
+                                .foregroundStyle(Theme.secondary).monospacedDigit()
+                        }
+                        .font(.system(size: 30))
+                        .padding(.vertical, 18).padding(.horizontal, 16)
                     }
-                    .font(.system(size: 30))
-                    .padding(.vertical, 18)
+                    .buttonStyle(RowButtonStyle(radius: 12))
+                    .contextMenu {
+                        Button("Remove from Up next", systemImage: "minus.circle", role: .destructive) {
+                            player.removeFromUpNext(entry.id)
+                        }
+                    }
                 }
             }
             .padding(.top, 28)
