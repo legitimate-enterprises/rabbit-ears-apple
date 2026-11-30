@@ -3,16 +3,11 @@ import OpenAPIRuntime
 import RabbitEarsAPI
 import Synchronization
 
-/// reportClientErrors' entries as the device makes them: scrubbed of what a
-/// client must not send, then cut to the spec's lengths in Unicode code
-/// points, so the server never refuses one as invalid.
+/// reportClientErrors' entries as the device makes them, their text as it
+/// is: the server scrubs and cuts it.
 enum ErrorReports {
-    static let messageLimit = 1000
-    static let contextLimit = 100
-    static let detailLimit = 4000
-
     /// The app's M.m.N, as every request's X-Client-Version says it.
-    static let appVersion = bounded(DeviceHeaders.appVersion, 64)
+    static let appVersion = DeviceHeaders.appVersion
 
     /// The platform and its version, as "iOS 27.1".
     static let osVersion: String = {
@@ -31,40 +26,10 @@ enum ErrorReports {
     typealias Entry = Components.Schemas.ClientError
 
     static func entry(at: Date, message: String, context: String, detail: String? = nil) -> Entry {
-        let message = cut(message, messageLimit)
-        let context = cut(context, contextLimit)
-        let detail = detail.map { cut($0, detailLimit) }
-        return .init(
+        .init(
             id: UID.new(), at: at,
             message: message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Unknown error." : message,
             context: context.isEmpty ? "app" : context, detail: detail?.isEmpty == false ? detail : nil)
-    }
-
-    /// At most `limit` Unicode code points of `text`, as the server counts length.
-    static func bounded(_ text: String, _ limit: Int) -> String {
-        var scalars = String.UnicodeScalarView()
-        scalars.append(contentsOf: text.unicodeScalars.prefix(limit))
-        return String(scalars)
-    }
-
-    /// Cut before scrubbing too, so no long text meets the expressions.
-    private static func cut(_ text: String, _ limit: Int) -> String {
-        bounded(scrubbed(bounded(text, limit * 2)), limit)
-    }
-
-    /// `text` with no URL's user-info, query or fragment, no stream or
-    /// station key from a media path, no `name=value` secret or bearer
-    /// token, and no email address.
-    static func scrubbed(_ text: String) -> String {
-        text.replacing(#/([A-Za-z][A-Za-z0-9+.\-]*:\/\/)(?:[^\s\/?#@]*@)?([^\s?#"'<>]*)[^\s"'<>]*/#) {
-            "\($0.1)\($0.2)"
-        }
-        .replacing(#/(\/(?:streams|channels)\/)[^\/\s"'?#]+/#) { "\($0.1)[redacted]" }
-        .replacing(#/((?:api_?key|access_token|token|password|pin|secret|code|verifier)=)[^&\s"]+/#.ignoresCase()) {
-            "\($0.1)[redacted]"
-        }
-        .replacing(#/(bearer\s+)\S+/#.ignoresCase()) { "\($0.1)[redacted]" }
-        .replacing(#/[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}/#, with: "[email]")
     }
 }
 

@@ -65,24 +65,14 @@ final class ErrorReportsTests: ActionQueueCase {
 
     private func settle() async { try? await Task.sleep(for: .milliseconds(100)) }
 
-    // MARK: Bounds and scrubbing
+    // MARK: Entries
 
-    func testBoundsCountUnicodeCodePointsAsTheServerDoes() {
-        XCTAssertEqual(ErrorReports.bounded("abc", 5), "abc")
-        XCTAssertEqual(
-            ErrorReports.bounded("e\u{301}xyz", 2), "e\u{301}", "a combining mark is a code point of its own")
-        let family = "👨‍👩‍👧"
-        XCTAssertEqual(ErrorReports.bounded(family, 3).unicodeScalars.count, 3)
-        XCTAssertEqual(ErrorReports.bounded(String(repeating: "é", count: 1200), 1000).unicodeScalars.count, 1000)
-    }
-
-    func testAnEntryIsBoundedToTheSpecsLengths() {
-        let entry = ErrorReports.entry(
-            at: Self.now, message: String(repeating: "m", count: 1500), context: String(repeating: "c", count: 150),
-            detail: String(repeating: "d", count: 5000))
-        XCTAssertEqual(entry.message.unicodeScalars.count, 1000)
-        XCTAssertEqual(entry.context.unicodeScalars.count, 100)
-        XCTAssertEqual(entry.detail?.unicodeScalars.count, 4000)
+    func testAnEntryIsSentAsItIsForTheServerToScrubAndCut() {
+        let message = "bad answer from https://ann:pw@x.example/a?token=t " + String(repeating: "m", count: 1500)
+        let context = "ann@example.com " + String(repeating: "c", count: 150)
+        let detail = "Bearer zzz " + String(repeating: "d", count: 5000)
+        let entry = ErrorReports.entry(at: Self.now, message: message, context: context, detail: detail)
+        XCTAssertEqual([entry.message, entry.context, entry.detail], [message, context, detail])
         XCTAssertEqual(entry.at, Self.now)
 
         let blank = ErrorReports.entry(at: Self.now, message: " ", context: "", detail: "")
@@ -92,41 +82,8 @@ final class ErrorReportsTests: ActionQueueCase {
         XCTAssertNotEqual(blank.id, entry.id)
     }
 
-    func testTheScrubberKeepsNoCredentialsAddressesOrStreamKeys() {
-        let cases: [(String, String)] = [
-            (
-                "GET https://ann:hunter2@media.example.com:8477/api/v2/items?token=abc&x=1#top failed",
-                "GET https://media.example.com:8477/api/v2/items failed"
-            ),
-            ("http://rabbit.local/api/v2/me?cursor=5", "http://rabbit.local/api/v2/me"),
-            (
-                "fetching /api/v2/streams/k3y-S3cret/e1/master.m3u8",
-                "fetching /api/v2/streams/[redacted]/e1/master.m3u8"
-            ),
-            ("live /api/v2/channels/ch4nKey/live.m3u8", "live /api/v2/channels/[redacted]/live.m3u8"),
-            ("Authorization: Bearer abc.def-123", "Authorization: Bearer [redacted]"),
-            ("sent pin=1234 and password=pw secret", "sent pin=[redacted] and password=[redacted] secret"),
-            ("no account for ann.smith+tv@example.co.uk", "no account for [email]"),
-            (
-                "item 0190a8f2-3c4d-7e5f-8a9b-0c1d2e3f4a5b not found at 12:00",
-                "item 0190a8f2-3c4d-7e5f-8a9b-0c1d2e3f4a5b not found at 12:00"
-            ),
-        ]
-        for (text, scrubbed) in cases { XCTAssertEqual(ErrorReports.scrubbed(text), scrubbed, text) }
-    }
-
-    func testEntriesAreScrubbedBeforeTheyAreBounded() {
-        let entry = ErrorReports.entry(
-            at: Self.now, message: "bad answer from https://x.example/a?token=t", context: "ann@example.com",
-            detail: "Bearer zzz")
-        XCTAssertEqual(entry.message, "bad answer from https://x.example/a")
-        XCTAssertEqual(entry.context, "[email]")
-        XCTAssertEqual(entry.detail, "Bearer [redacted]")
-    }
-
     func testTheVersionsAreTheAppsAndThePlatformsOwn() {
         XCTAssertFalse(ErrorReports.appVersion.isEmpty)
-        XCTAssertLessThanOrEqual(ErrorReports.appVersion.unicodeScalars.count, 64)
         #if os(macOS)
             let platform = "macOS"
         #elseif os(tvOS)
