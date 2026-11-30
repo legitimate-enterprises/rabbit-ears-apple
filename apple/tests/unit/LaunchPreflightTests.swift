@@ -50,7 +50,7 @@ final class LaunchPreflightTests: XCTestCase {
             try db.execute(
                 sql: """
                     DROP TABLE smart_list;
-                    CREATE TABLE smart_list (id BLOB, playlist_id BLOB, created_at INTEGER, PRIMARY KEY (id));
+                    CREATE TABLE smart_list (id BLOB, playlist_id BLOB, PRIMARY KEY (id));
                     """)
         }
         XCTAssertTrue(shorter.dropOutdated(), "a column missing")

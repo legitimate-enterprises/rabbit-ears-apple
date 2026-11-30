@@ -7,8 +7,8 @@ import XCTest
 
 /// The server's seeded fixture, as household 201's replica: Wide (703) is a
 /// server-wide station of account 111 of household 202, which the replica
-/// lacks; it brings its own playlist (512) and Lent (403), 202's custom
-/// collection one of its entries names. Small (704) plays Bo's (102)
+/// lacks; it brings its own playlist (512) and Lent (403), the collection
+/// one of its entries names. Small (704) plays Bo's (102)
 /// playlist 513. None of them is listed but where the server lists it.
 @MainActor
 final class ForeignRowsTests: XCTestCase {
@@ -42,22 +42,6 @@ final class ForeignRowsTests: XCTestCase {
         let order = await ada.playOrder(of: 513)
         XCTAssertNil(order)
         XCTAssertEqual(ada.error, AppError.server("not found").localizedDescription)
-    }
-
-    func testCollectionsAreTheHouseholdsOwnAndTMDBs() async {
-        let model = synced.collections(101)
-        await model.load()
-        XCTAssertEqual(model.collections.map(\.id), [401])
-        let holding = await model.collections(of: 1)
-        XCTAssertEqual(holding.map(\.id), [401], "Lent holds it too")
-        let lent = await model.movies(of: 403)
-        XCTAssertNil(lent)
-    }
-
-    func testRelatedCollectionsAreTheHouseholdsOwnAndTMDBs() async throws {
-        let catalog = CatalogModel(client: synced.client, replica: synced.replica, profileId: 101)
-        let related = try await unwrapped(await catalog.related(1))
-        XCTAssertEqual(related.collections.map(\.collection.id), [401])
     }
 
     func testStationsListAnotherHouseholdsServerWideOneWithItsOwnersHousehold() async throws {

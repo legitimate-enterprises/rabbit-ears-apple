@@ -34,20 +34,17 @@ public enum StatusMark: CaseIterable, Sendable {
     case downloaded
     case shared
     case smart
-    /// A collection in a hand-made order.
-    case handOrdered
 
     /// The marks that apply, outward from the artwork's bottom trailing
     /// corner in this fixed order, none leaving a gap.
     public static func outward(
-        downloaded: Bool = false, shared: Bool = false, smart: Bool = false, handOrdered: Bool = false
+        downloaded: Bool = false, shared: Bool = false, smart: Bool = false
     ) -> [StatusMark] {
         allCases.filter {
             switch $0 {
             case .downloaded: downloaded
             case .shared: shared
             case .smart: smart
-            case .handOrdered: handOrdered
             }
         }
     }
@@ -57,7 +54,6 @@ public enum StatusMark: CaseIterable, Sendable {
         case .downloaded: "arrow.down.circle.fill"
         case .shared: "person.2.fill"
         case .smart: "sparkles"
-        case .handOrdered: "arrow.up.arrow.down"
         }
     }
 
@@ -66,7 +62,6 @@ public enum StatusMark: CaseIterable, Sendable {
         case .downloaded: "Downloaded"
         case .shared: "Shared"
         case .smart: "Smart"
-        case .handOrdered: "In your order"
         }
     }
 }
@@ -79,7 +74,6 @@ public struct StatusBadges: View {
     let id: UID?
     let scope: DownloadTarget.Scope
     let overBar: Bool
-    let handOrdered: Bool
     let shared: Bool
     let smart: Bool
     let inline: Bool
@@ -88,21 +82,19 @@ public struct StatusBadges: View {
     /// clear of a progress bar inset along the artwork's bottom; `inline`
     /// draws the marks for a row of text.
     public init(
-        id: UID?, scope: DownloadTarget.Scope = .item, overBar: Bool = false, handOrdered: Bool = false,
-        shared: Bool = false, smart: Bool = false, inline: Bool = false
+        id: UID?, scope: DownloadTarget.Scope = .item, overBar: Bool = false, shared: Bool = false,
+        smart: Bool = false, inline: Bool = false
     ) {
         self.id = id
         self.scope = scope
         self.overBar = overBar
-        self.handOrdered = handOrdered
         self.shared = shared
         self.smart = smart
         self.inline = inline
     }
 
     public var body: some View {
-        let marks = StatusMark.outward(
-            downloaded: downloaded, shared: shared, smart: smart, handOrdered: handOrdered)
+        let marks = StatusMark.outward(downloaded: downloaded, shared: shared, smart: smart)
         if !marks.isEmpty {
             // A row's last view sits at its trailing end, in either layout direction.
             HStack(spacing: 4) { ForEach(marks.reversed(), id: \.self, content: mark) }

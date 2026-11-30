@@ -14,15 +14,13 @@ extension SyncEndToEndTests {
         let (adult, rest) = (server.adult, server.adult.rest)
         let (watched, played) = (try server.movie("After the Rain"), try server.movie("Golden Hour"))
         let show = try server.item("The Guild", .show)
-        let (playlist, collection) = try await queuedLists()
-        let (kept, dropped) = (try server.movie("Aurora"), try server.movie("Wildflower"))
+        let playlist = try await queuedPlaylist()
         let playsBefore = try await Served.watchState(rest, adult.id, played)?.playCount ?? 0
         try await device.engine.catchUp()
 
         let queue = device.queue
         let playlists = PlaylistsModel(
             client: rest, replica: device.replica, queue: queue, profileId: adult.id)
-        let collections = CollectionsModel(replica: device.replica, queue: queue, profileId: adult.id)
         try await queue.putWatchState(true, item: watched, as: adult.id)
         try await queue.putWatchStates(true, items: [show], as: adult.id, in: device.replica)
         try await queue.setProfilePreferences(adult.id, color: nil, hideKidsContent: nil, autoplay: false, as: adult.id)
@@ -30,31 +28,25 @@ extension SyncEndToEndTests {
         let entries = try XCTUnwrap(read)
         await playlists.move(entries[3], to: 1)
         await playlists.remove(entries[0])
-        let added = await collections.add(movie: kept, to: collection)
-        XCTAssertTrue(added)
-        await collections.remove(movie: dropped, from: collection)
         try await queue.recordPlay(item: played, edition: nil, as: adult.id, at: Date())
         XCTAssertNil(playlists.error)
-        XCTAssertNil(collections.error)
 
-        let episodes = try await assertShownAtOnce(device, watched: watched, show: show, shelf: collection, kept: kept)
+        let episodes = try await assertShownAtOnce(device, watched: watched, show: show)
         let order = await playlists.entries(of: playlist)?.map(\.itemId)
         XCTAssertEqual(order, [entries[3], entries[1], entries[2]].map(\.itemId), "the playlist changed at once")
         let unsent = try await device.queued()
-        XCTAssertEqual(unsent, 8, "nothing sent")
+        XCTAssertEqual(unsent, 6, "nothing sent")
 
         let started = ContinuousClock.now
         let flushed = await queue.flush()
         XCTAssertEqual(flushed, .done)
-        print("sync-e2e: 8 queued actions flushed in \(ContinuousClock.now - started)")
+        print("sync-e2e: 6 queued actions flushed in \(ContinuousClock.now - started)")
         try await device.engine.catchUp()
 
         let served = try await rest.listPlaylistEntries(path: .init(profileId: adult.id, playlistId: playlist))
             .ok.body.json.items
         Parity.list(await playlists.entries(of: playlist) ?? [], served, "the queued playlist")
         XCTAssertEqual(served.map(\.itemId), order, "the server's order is the queue's")
-        let shelf = try await rest.listCollectionMovies(path: .init(collectionId: collection)).ok.body.json.items
-        XCTAssertEqual(shelf.map(\.id), [kept])
         try await assertWatchStates(device, watched: [watched] + episodes)
         let playsAfter = try await Served.watchState(rest, adult.id, played)?.playCount
         XCTAssertEqual(playsAfter, playsBefore + 1, "one play")
@@ -66,11 +58,9 @@ extension SyncEndToEndTests {
             .ok
     }
 
-    /// The replica shows the watched movie and the show's episodes watched,
-    /// autoplay off and the shelf holding only `kept`; answers the episodes.
-    private func assertShownAtOnce(
-        _ device: SyncDevice, watched: UID, show: UID, shelf: UID, kept: UID
-    ) async throws -> [UID] {
+    /// The replica shows the watched movie and the show's episodes watched
+    /// and autoplay off; answers the episodes.
+    private func assertShownAtOnce(_ device: SyncDevice, watched: UID, show: UID) async throws -> [UID] {
         let adult = server.adult.id
         let episodes = try await device.replica.read { db in
             try UID.fetchAll(
@@ -85,19 +75,16 @@ extension SyncEndToEndTests {
                     sql: "SELECT watched FROM watch_state WHERE account_id = ? "
                         + "AND item_id IN (SELECT unhex(value, '-') FROM json_each(?))",
                     arguments: [adult, ReplicaRows.json([watched] + episodes)]),
-                try Bool.fetchOne(db, sql: "SELECT no_autoplay FROM account WHERE id = ?", arguments: [adult]),
-                try UID.fetchAll(
-                    db, sql: "SELECT item_id FROM collection_movie WHERE collection_id = ?", arguments: [shelf])
+                try Bool.fetchOne(db, sql: "SELECT no_autoplay FROM account WHERE id = ?", arguments: [adult])
             )
         }
         XCTAssertEqual(local.0, Array(repeating: true, count: episodes.count + 1), "watched at once")
         XCTAssertEqual(local.1, true, "autoplay off at once")
-        XCTAssertEqual(local.2, [kept], "the shelf changed at once")
         return episodes
     }
 
-    /// A playlist of four movies and a collection of one, made online.
-    private func queuedLists() async throws -> (playlist: UID, collection: UID) {
+    /// A playlist of four movies, made online.
+    private func queuedPlaylist() async throws -> UID {
         let (adult, rest) = (server.adult.id, server.adult.rest)
         let playlist = try await rest.createPlaylist(
             path: .init(profileId: adult), body: .json(.init(name: "Queued", kind: .movies))
@@ -108,11 +95,7 @@ extension SyncEndToEndTests {
                 body: .json(.init(itemId: try server.movie(title)))
             ).created
         }
-        let collection = try await rest.createCollection(body: .json(.init(name: "Queued shelf"))).created.body.json
-        _ = try await rest.addCollectionMovie(
-            path: .init(collectionId: collection.id, itemId: try server.movie("Wildflower"))
-        ).noContent
-        return (playlist.id, collection.id)
+        return playlist.id
     }
 
     /// The adult's watch states read are the server's, `watched` among them watched.
@@ -129,7 +112,7 @@ extension SyncEndToEndTests {
 
     // MARK: 4a. Creates queued offline
 
-    /// A playlist with entries, a collection, and a station made and then
+    /// A playlist with entries, and a station made and then
     /// replaced, all while the models reach no server: each shows at once
     /// under the id made here, and the server keeps every id it is sent.
     func testCreatesQueuedOfflineKeepTheIdsMadeOnTheDevice() async throws {
@@ -140,7 +123,6 @@ extension SyncEndToEndTests {
         let (replica, queue, engine) = (device.replica, device.queue, device.engine)
         let playlists = PlaylistsModel(
             client: offline, replica: replica, queue: queue, profileId: adult.id)
-        let collections = CollectionsModel(replica: replica, queue: queue, profileId: adult.id)
         let stations = StationsModel(client: offline, replica: replica, queue: queue, profileId: adult.id)
 
         let made = await playlists.create(name: "Made offline", kind: .movies)
@@ -151,8 +133,6 @@ extension SyncEndToEndTests {
         let read = await playlists.entries(of: playlist.id)
         let entries = try XCTUnwrap(read)
         XCTAssertEqual(entries.map(\.itemId), titles)
-        let shelf = await collections.create(name: "Shelf made offline")
-        let collection = try XCTUnwrap(shelf, "createCollection")
         var form = StationForm(kind: .movies)
         (form.name, form.schedule, form.days) = ("Offline evenings", .chosen, [.monday, .friday])
         form.times = [.init(from: "18:00", to: "20:00")]
@@ -164,14 +144,13 @@ extension SyncEndToEndTests {
         let second = await stations.save(form, as: station.id)
         let replaced = try XCTUnwrap(second, "replaceStation")
         XCTAssertNil(playlists.error)
-        XCTAssertNil(collections.error)
         XCTAssertEqual(replaced.id, station.id)
         XCTAssertEqual(replaced.playlistId, station.playlistId, "the station keeps its own playlist")
         XCTAssertEqual(replaced.times.first?.id, station.times.first?.id, "an unchanged range keeps its id")
         let times = replaced.times.compactMap(\.id)
         XCTAssertEqual(Set(times).count, 2, "every range has an id of its own")
         let unsent = try await device.queued()
-        XCTAssertEqual(unsent, 5, "nothing sent")
+        XCTAssertEqual(unsent, 4, "nothing sent")
 
         let flushed = await queue.flush()
         XCTAssertEqual(flushed, .done)
@@ -187,10 +166,6 @@ extension SyncEndToEndTests {
         ).ok.body.json.items
         XCTAssertEqual(servedEntries.map(\.id), entries.map(\.id), "the entries' ids")
         Parity.list(await playlists.entries(of: playlist.id) ?? [], servedEntries, "the entries")
-        let servedCollection = try await rest.getCollection(path: .init(collectionId: collection.id)).ok.body.json
-        await collections.load()
-        Parity.value(
-            collections.collections.first { $0.id == collection.id }, Optional(servedCollection), "the collection")
         try await assertStationServed(station, times: times, in: stations)
         let left = try await device.queued()
         XCTAssertEqual(left, 0)

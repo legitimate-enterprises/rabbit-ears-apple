@@ -7,38 +7,27 @@ public typealias SmartOperator = Components.Schemas.SmartOperator
 public typealias SmartMatch = Components.Schemas.SmartMatch
 public typealias SmartRules = Components.Schemas.SmartRules
 
-/// What rules choose from: a playlist's kind of title, or a collection's movies.
-public enum SmartScope: Hashable, Sendable {
-    case playlist(PlaylistKind)
-    case collection
-}
-
 /// What a field's conditions compare it with.
 public enum SmartValueType: Sendable {
     case text, number, boolean
 }
 
 extension SmartField {
-    /// The fields the server's catalog has for the scope, in picker order.
-    public static func fields(_ scope: SmartScope) -> [SmartField] {
-        switch scope {
-        case .collection: fields(.playlist(.movies)).filter { !$0.isPersonal }
-        case .playlist(let kind):
-            switch kind {
-            case .movies:
-                [
-                    .title, .year, .runtime, .contentRating, .genre, .cast, .director, .hdr, .uhd, .watched, .playCount,
-                    .favorite,
-                ]
-            case .tv:
-                [
-                    .title, .show, .season, .episode, .year, .runtime, .contentRating, .genre, .cast, .hdr, .uhd,
-                    .watched,
-                    .playCount, .favorite,
-                ]
-            case .music:
-                [.title, .artist, .album, .year, .genre, .duration, .explicit, .lossless, .playCount, .favorite]
-            }
+    /// The fields the server's catalog has for a playlist of the kind, in picker order.
+    public static func fields(_ kind: PlaylistKind) -> [SmartField] {
+        switch kind {
+        case .movies:
+            [
+                .title, .year, .runtime, .contentRating, .genre, .cast, .director, .hdr, .uhd, .watched, .playCount,
+                .favorite,
+            ]
+        case .tv:
+            [
+                .title, .show, .season, .episode, .year, .runtime, .contentRating, .genre, .cast, .hdr, .uhd, .watched,
+                .playCount, .favorite,
+            ]
+        case .music:
+            [.title, .artist, .album, .year, .genre, .duration, .explicit, .lossless, .playCount, .favorite]
         }
     }
 
@@ -51,7 +40,7 @@ extension SmartField {
         }
     }
 
-    /// Read from the list owner's own plays and favorites, so a collection has none.
+    /// Read from the list owner's own plays and favorites.
     public var isPersonal: Bool { [.watched, .playCount, .favorite, .lastPlayed, .favorited].contains(self) }
 
     public var label: String {
@@ -93,10 +82,10 @@ extension SmartField {
         }
     }
 
-    /// Values a text field offers to fill in: the rating scale of the scope's titles.
-    public func suggestions(_ scope: SmartScope) -> [String] {
+    /// Values a text field offers to fill in: the rating scale of the kind's titles.
+    public func suggestions(_ kind: PlaylistKind) -> [String] {
         guard self == .contentRating else { return [] }
-        return scope == .playlist(.tv)
+        return kind == .tv
             ? Components.Schemas.TvRating.allCases.map(\.rawValue)
             : Components.Schemas.MovieRating.allCases.map(\.rawValue)
     }

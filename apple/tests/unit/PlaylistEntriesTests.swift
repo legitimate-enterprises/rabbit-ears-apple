@@ -44,7 +44,7 @@ final class PlaylistEntriesTests: XCTestCase {
             try db.music(81, "album", "In Rainbows", parent: 80)
             try db.music(82, "song", "Nude", parent: 81)
             try db.edition(182, of: 82, ms: 255_000)
-            try db.collection(30, "Comet saga", source: "tmdb")
+            try db.collection(30, "Comet saga")
             try db.item(23, "movie", "Comet", rating: "PG")
             try db.edition(123, of: 23, ms: 6_000_000)
             try db.collect(23, in: 30)

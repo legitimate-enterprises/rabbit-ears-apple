@@ -140,7 +140,6 @@ struct PlayableDetail: View {
     @State private var together: WatchTogetherModel?
     @State private var addTarget: PlaylistTarget?
     @State private var collections: [MovieCollection] = []
-    @State private var collecting = false
 
     var body: some View {
         let catalog = model.catalog
@@ -170,9 +169,6 @@ struct PlayableDetail: View {
         }
         .navigationTitle(episode ? "" : Catalog.title(item))
         .addToPlaylist($addTarget)
-        .sheet(isPresented: $collecting, onDismiss: loadCollections) {
-            AddToCollectionSheet(movieId: item.id).presentationDetents([.medium, .large])
-        }
         .onAppear(perform: loadCollections)
         .task(id: item.id) {
             guard let watch = app.watchTogether(itemId: item.id) else { return }
@@ -255,8 +251,7 @@ struct PlayableDetail: View {
                 .buttonStyle(SecondaryButtonStyle(fullWidth: true)).needsServer(.play, item.id)
             }
             ItemMoreMenu(
-                item: item, together: together, editionId: cuts.sent(together: false) ?? nil, target: $addTarget,
-                addToCollection: item.kind == .movie ? { collecting = true } : nil)
+                item: item, together: together, editionId: cuts.sent(together: false) ?? nil, target: $addTarget)
         }
         NeighborButtons(related: related)
     }
@@ -277,7 +272,7 @@ struct PlayableDetail: View {
         }
     }
 
-    /// Only a movie's own details name its collections, so they are read again after Add to collection.
+    /// Only a movie's own details name its collections.
     private func loadCollections() {
         guard item.kind == .movie else { return }
         Task { collections = await services.collections.collections(of: item.id) }

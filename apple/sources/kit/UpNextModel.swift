@@ -62,7 +62,7 @@ public final class UpNextModel {
             let from: (String, String)? =
                 switch try String.fetchOne(db, sql: "SELECT kind FROM item WHERE id = ?", arguments: [id]) {
                 case "episode": (ReplicaRows.showEpisodes, ReplicaRows.episodeOrder)
-                case "movie": (ReplicaRows.franchise, ReplicaRows.collectionOrder)
+                case "movie": (ReplicaRows.franchise, CollectionRows.order)
                 case "video": (ReplicaRows.channelVideos, ReplicaRows.videoOrder)
                 default: nil
                 }

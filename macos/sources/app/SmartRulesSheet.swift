@@ -10,7 +10,7 @@ struct SmartRulesRequest: Identifiable {
 
 extension View {
     /// A new list opens once made; a station's owner is asked whether to reschedule onto the new titles.
-    func smartRulesSheet(browser: Browser, playlists: PlaylistsModel?, collections: CollectionsModel?) -> some View {
+    func smartRulesSheet(browser: Browser, playlists: PlaylistsModel?) -> some View {
         @Bindable var browser = browser
         return sheet(item: $browser.smartRules) { request in
             if let playlists {
@@ -20,11 +20,8 @@ extension View {
                         profileId: playlists.profileId)
                 ) { editor in
                     await playlists.load()
-                    await collections?.load()
                     browser.revision += 1
-                    if let made = editor.created {
-                        browser.open(editor.scope == .collection ? .collection(made) : .playlist(made))
-                    }
+                    if let made = editor.created { browser.open(.playlist(made)) }
                     if case .station(let station) = editor.target { browser.rescheduling = station }
                 }
             }
@@ -87,9 +84,8 @@ struct SmartRulesSheet: View {
     private var title: String {
         switch editor.target {
         case .newPlaylist: "New smart playlist"
-        case .newCollection: "New smart collection"
         case .station: "Station rules"
-        case .playlist, .collection: "Edit rules"
+        case .playlist: "Edit rules"
         }
     }
 
@@ -150,7 +146,7 @@ struct SmartRulesSheet: View {
         case .boolean: Spacer()
         case .text:
             TextField("Value", text: row.value).textFieldStyle(.roundedBorder)
-            let suggestions = field.suggestions(editor.scope)
+            let suggestions = field.suggestions(editor.kind)
             if !suggestions.isEmpty {
                 Menu {
                     ForEach(suggestions, id: \.self) { rating in Button(rating) { row.wrappedValue.value = rating } }
@@ -184,17 +180,6 @@ extension PlaylistNameRequest {
     func smartRules(named name: String, smart: Bool) -> SmartRulesRequest? {
         guard smart, offersSmart, !name.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
         return SmartRulesRequest(target: .newPlaylist(name: name, kind: kind))
-    }
-}
-
-extension CollectionNameRequest {
-    /// A movie to add, or a rename, is never smart, as rules alone fill a smart collection.
-    var offersSmart: Bool { renaming == nil && movieId == nil }
-
-    /// As a new playlist's, without a kind.
-    func smartRules(named name: String, smart: Bool) -> SmartRulesRequest? {
-        guard smart, offersSmart, !name.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
-        return SmartRulesRequest(target: .newCollection(name: name))
     }
 }
 

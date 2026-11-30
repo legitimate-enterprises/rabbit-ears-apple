@@ -8,8 +8,6 @@ public enum SmartTarget: Sendable {
     case playlist(Playlist)
     /// The station's own playlist, through its owner.
     case station(Station)
-    case newCollection(name: String)
-    case collection(MovieCollection)
 }
 
 /// The editor sheet's rules. They are online only: read and replaced
@@ -52,32 +50,23 @@ public final class SmartRulesEditor {
         case .newPlaylist(_, let kind): self.kind = kind
         case .playlist(let playlist): kind = playlist.kind
         case .station(let station): kind = station.kind
-        case .newCollection, .collection: kind = .movies
         }
         switch target {
-        case .newPlaylist(let name, _), .newCollection(let name): self.name = name
+        case .newPlaylist(let name, _): self.name = name
         case .playlist(let playlist): name = playlist.name
-        case .collection(let collection): name = collection.name
         case .station: break
         }
         ready = !isSmart
         groups = [newGroup()]
     }
 
-    public var scope: SmartScope {
-        switch target {
-        case .newCollection, .collection: .collection
-        default: .playlist(kind)
-        }
-    }
-
-    public var fields: [SmartField] { SmartField.fields(scope) }
+    public var fields: [SmartField] { SmartField.fields(kind) }
     /// Only an existing list's name is edited here: a new one's was asked
     /// before, and a station's own playlist has no name of its own to show.
     public var namesList: Bool {
         switch target {
-        case .playlist, .collection: true
-        case .newPlaylist, .newCollection, .station: false
+        case .playlist: true
+        case .newPlaylist, .station: false
         }
     }
     public var usesPersonal: Bool { groups.contains { $0.conditions.contains { $0.field.isPersonal } } }
@@ -135,8 +124,7 @@ public final class SmartRulesEditor {
         switch target {
         case .playlist(let playlist): playlist.smart == true
         case .station(let station): station.smart == true
-        case .collection(let collection): collection.smart == true
-        case .newPlaylist, .newCollection: false
+        case .newPlaylist: false
         }
     }
 
@@ -153,9 +141,7 @@ public final class SmartRulesEditor {
                 rules = try await client.getPlaylistRules(
                     path: .init(profileId: station.ownerId, playlistId: station.playlistId)
                 ).ok.body.json
-            case .collection(let collection):
-                rules = try await client.getCollectionRules(path: .init(collectionId: collection.id)).ok.body.json
-            case .newPlaylist, .newCollection: return
+            case .newPlaylist: return
             }
             match = rules.match
             groups = rules.groups.map { group in
@@ -191,12 +177,6 @@ public final class SmartRulesEditor {
                 try await made(
                     id, put: { try await put(playlist: id, of: profileId) },
                     delete: { try await queue.deletePlaylist(as: profileId, id) })
-            case .newCollection:
-                let id = UID.new()
-                try await queue.createCollection(as: profileId, id, name: name)
-                try await made(
-                    id, put: { try await put(collection: id) },
-                    delete: { try await queue.deleteCollection(as: profileId, id, entries: []) })
             case .playlist(let playlist):
                 try await put(playlist: playlist.id, of: profileId)
                 if name != playlist.name {
@@ -204,11 +184,6 @@ public final class SmartRulesEditor {
                 }
             case .station(let station):
                 try await put(playlist: station.playlistId, of: station.ownerId)
-            case .collection(let collection):
-                try await put(collection: collection.id)
-                if name != collection.name {
-                    try await queue.renameCollection(as: profileId, collection.id, name: name)
-                }
             }
             error = nil
             return true
@@ -223,10 +198,6 @@ public final class SmartRulesEditor {
             path: .init(profileId: owner, playlistId: playlist), body: .json(body)
         )
         .ok
-    }
-
-    private func put(collection: UID) async throws {
-        _ = try await client.replaceCollectionRules(path: .init(collectionId: collection), body: .json(body)).ok
     }
 
     /// Sends the queued create so the rules have a list to land on, then

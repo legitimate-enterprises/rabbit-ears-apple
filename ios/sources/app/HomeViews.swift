@@ -182,8 +182,6 @@ struct Tile: View {
     var wide = false
     /// Plays at once, with a play arrow over the art; the context menu goes to the details.
     var plays = false
-    /// Remove from collection, on a custom collection's screen.
-    var remove: (() -> Void)?
 
     var body: some View {
         let catalog = model.catalog
@@ -215,7 +213,7 @@ struct Tile: View {
             ItemContextMenu(
                 item: item, play: { browser.play(item, in: catalog) }, selectable: true,
                 goToShow: show.map { show in { browser.open(show) } },
-                details: plays ? { browser.open(item) } : nil, remove: remove)
+                details: plays ? { browser.open(item) } : nil)
         }
     }
 

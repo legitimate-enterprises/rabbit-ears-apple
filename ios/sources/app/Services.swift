@@ -85,7 +85,7 @@ final class Services {
         playlists = PlaylistsModel(
             client: client, replica: sync.replica, queue: sync.queue, profileId: profileId,
             adult: adult)
-        collections = CollectionsModel(replica: sync.replica, queue: sync.queue, profileId: profileId)
+        collections = CollectionsModel(replica: sync.replica, profileId: profileId)
         stations = StationsModel(client: client, replica: sync.replica, queue: sync.queue, profileId: profileId)
         player = MusicPlayer(
             client: client, endpoint: endpoint, profileId: profileId, output: AVAudioOutput(),

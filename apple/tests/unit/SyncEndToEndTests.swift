@@ -148,7 +148,7 @@ final class SyncEndToEndTests: XCTestCase {
             Parity.list(entries ?? [], theirs, "\(who): entries of \(playlist.name)")
         }
 
-        let collections = CollectionsModel(replica: device.replica, queue: device.queue, profileId: profile.id)
+        let collections = CollectionsModel(replica: device.replica, profileId: profile.id)
         await collections.load()
         let shelf = try await rest.listCollections().ok.body.json.items
         Parity.list(collections.collections, shelf, "\(who): collections")

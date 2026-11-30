@@ -14,7 +14,6 @@ final class SmartRulesTests: XCTestCase {
         synced = try SyncedReplica { db in
             try db.account(1, "Avery")
             try db.playlist(4, "Movie night")
-            try db.collection(7, "Rainy days")
         }
         addTeardownBlock { [synced] in await synced?.remove() }
         transport.respond = { sent in sent.path == "/sync/actions" ? ActionQueueCase.answer(sent) : nil }
@@ -26,26 +25,22 @@ final class SmartRulesTests: XCTestCase {
 
     private static let rulesPath = "/profiles/\(UID.n(1))/playlists/\(UID.n(4))/rules"
 
-    func testEachKindOffersItsOwnFieldsAndCollectionsNoPersonalOnes() {
+    func testEachKindOffersItsOwnFields() {
         XCTAssertEqual(
-            SmartField.fields(.playlist(.movies)),
+            SmartField.fields(.movies),
             [
                 .title, .year, .runtime, .contentRating, .genre, .cast, .director, .hdr, .uhd, .watched, .playCount,
                 .favorite,
             ])
         XCTAssertEqual(
-            SmartField.fields(.playlist(.tv)),
+            SmartField.fields(.tv),
             [
                 .title, .show, .season, .episode, .year, .runtime, .contentRating, .genre, .cast, .hdr, .uhd, .watched,
                 .playCount, .favorite,
             ])
         XCTAssertEqual(
-            SmartField.fields(.playlist(.music)),
+            SmartField.fields(.music),
             [.title, .artist, .album, .year, .genre, .duration, .explicit, .lossless, .playCount, .favorite])
-        XCTAssertEqual(
-            SmartField.fields(.collection),
-            [.title, .year, .runtime, .contentRating, .genre, .cast, .director, .hdr, .uhd])
-        XCTAssertFalse(SmartField.fields(.collection).contains(where: \.isPersonal))
         XCTAssertEqual(
             SmartField.allCases.filter(\.isPersonal), [.watched, .playCount, .favorite, .lastPlayed, .favorited])
     }
@@ -65,9 +60,9 @@ final class SmartRulesTests: XCTestCase {
         XCTAssertEqual(SmartField.added.type, .number)
         XCTAssertEqual(SmartField.released.unit, "days ago")
         XCTAssertEqual(SmartField.uhd.label, "4K")
-        XCTAssertTrue(SmartField.contentRating.suggestions(.playlist(.movies)).contains("PG-13"))
-        XCTAssertTrue(SmartField.contentRating.suggestions(.playlist(.tv)).contains("TV-MA"))
-        XCTAssertEqual(SmartField.title.suggestions(.playlist(.movies)), [])
+        XCTAssertTrue(SmartField.contentRating.suggestions(.movies).contains("PG-13"))
+        XCTAssertTrue(SmartField.contentRating.suggestions(.tv).contains("TV-MA"))
+        XCTAssertEqual(SmartField.title.suggestions(.movies), [])
     }
 
     func testChangingAFieldResetsTheOperatorAndClearsAValueOfAnotherType() {
@@ -219,7 +214,7 @@ final class SmartRulesTests: XCTestCase {
         }
         let rules = editor(.newPlaylist(name: " Heat nights ", kind: .tv))
         XCTAssertFalse(rules.namesList, "the name sheet asked it")
-        XCTAssertEqual(rules.fields, SmartField.fields(.playlist(.tv)))
+        XCTAssertEqual(rules.fields, SmartField.fields(.tv))
         rules.groups[0].conditions[0].value = "Heat"
         let saved = await rules.save()
         XCTAssertTrue(saved, "\(rules.error ?? "")")
@@ -235,7 +230,7 @@ final class SmartRulesTests: XCTestCase {
         let refusal =
             #"{"code":"bad_request","message":"invalid request","fields":["#
             + #"{"field":"groups.1.conditions.0.number","message":"must be a whole number"},"#
-            + #"{"field":"groups.0.conditions.0.field","message":"not a collection field"},"#
+            + #"{"field":"groups.0.conditions.0.field","message":"not a movies field"},"#
             + #"{"field":"match","message":"must be all or any"}]}"#
         transport.respond = { sent in
             switch (sent.method, sent.path) {
@@ -244,9 +239,8 @@ final class SmartRulesTests: XCTestCase {
             default: nil
             }
         }
-        let rules = editor(.newCollection(name: "Short ones"))
+        let rules = editor(.newPlaylist(name: "Short ones", kind: .movies))
         XCTAssertFalse(rules.namesList)
-        XCTAssertEqual(rules.fields, SmartField.fields(.collection))
         rules.groups[0].conditions[0].value = "Heat"
         rules.addGroup()
         rules.groups[1].conditions[0].field = .runtime
@@ -255,15 +249,15 @@ final class SmartRulesTests: XCTestCase {
         XCTAssertFalse(saved)
         XCTAssertNil(rules.created)
         XCTAssertEqual(rules.errors[rules.groups[1].conditions[0].id], "must be a whole number")
-        XCTAssertEqual(rules.errors[rules.groups[0].conditions[0].id], "not a collection field")
+        XCTAssertEqual(rules.errors[rules.groups[0].conditions[0].id], "not a movies field")
         XCTAssertEqual(rules.error, "must be all or any")
         let ops = try Fixtures.decode(
             XCTUnwrap(transport.sent.last { $0.path == "/sync/actions" }).body,
             as: Components.Schemas.SyncActionBatch.self
         ).actions.map(\.operationId)
-        XCTAssertEqual(ops, ["deleteCollection"], "the collection just made goes again")
-        let left: [String] = try await synced.read("SELECT name FROM collection ORDER BY name")
-        XCTAssertEqual(left, ["Rainy days"])
+        XCTAssertEqual(ops, ["deletePlaylist"], "the playlist just made goes again")
+        let left: [String] = try await synced.read("SELECT name FROM playlist ORDER BY name")
+        XCTAssertEqual(left, ["Movie night"])
     }
 
     func testOfflineANewListIsNotLeftBehind() async throws {
@@ -284,7 +278,7 @@ final class SmartRulesTests: XCTestCase {
         let station: Station = Fixtures.decode(Fixtures.station(5, "Late show", kind: "tv"))
         let rules = editor(.station(station))
         XCTAssertFalse(rules.namesList)
-        XCTAssertEqual(rules.fields, SmartField.fields(.playlist(.tv)))
+        XCTAssertEqual(rules.fields, SmartField.fields(.tv))
         await rules.load()
         XCTAssertTrue(rules.ready, "a station not yet smart starts from one row")
         rules.groups[0].conditions[0].value = "Pilot"

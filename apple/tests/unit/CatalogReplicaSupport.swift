@@ -39,21 +39,16 @@ extension Database {
         try self.file(file, in: edition, missing: missing)
     }
 
-    /// A collection holding `movies` in order; `positions` sets a hand order.
-    func collection(
-        _ id: UID, _ name: String, source: String = "custom", household: UID? = 7, movies: [UID],
-        positions: Bool = false
-    ) throws {
+    /// A TMDB collection holding `movies`.
+    func collection(_ id: UID, _ name: String, movies: [UID]) throws {
         // Ten times the n of a `UID.n` id, as each TMDB collection has its own.
         let tmdbID = withUnsafeBytes(of: id.uuid.uuid) { $0.suffix(6).reduce(Int64(0)) { $0 << 8 | Int64($1) } } * 10
         try execute(
-            sql: "INSERT INTO collection(id, source, household_id, tmdb_id, name, created_at, modified_at) "
-                + "VALUES (?, ?, ?, ?, ?, 0, 0)",
-            arguments: [id, source, source == "tmdb" ? nil : household, source == "tmdb" ? tmdbID : nil, name])
-        for (index, movie) in movies.enumerated() {
+            sql: "INSERT INTO collection(id, tmdb_id, name, created_at, modified_at) VALUES (?, ?, ?, 0, 0)",
+            arguments: [id, tmdbID, name])
+        for movie in movies {
             try execute(
-                sql: "INSERT INTO collection_movie(collection_id, item_id, position) VALUES (?, ?, ?)",
-                arguments: [id, movie, positions ? index : nil])
+                sql: "INSERT INTO collection_movie(collection_id, item_id) VALUES (?, ?)", arguments: [id, movie])
         }
     }
 

@@ -34,7 +34,7 @@ final class SyncedReplica {
     }
 
     func collections(_ profile: UID = 1) -> CollectionsModel {
-        CollectionsModel(replica: replica, queue: queue, profileId: profile)
+        CollectionsModel(replica: replica, profileId: profile)
     }
 
     /// Each queued action as `operationId METHOD path`, oldest first.
@@ -140,22 +140,18 @@ extension Database {
     }
 
     /// A TMDB collection's tmdb_id is 100 times the n of its uid.N id, n below 256.
-    func collection(_ id: UID, _ name: String, source: String = "custom", household: UID? = 7) throws {
+    func collection(_ id: UID, _ name: String) throws {
         try execute(
             sql: """
-                INSERT INTO collection(id, source, household_id, tmdb_id, name, overview, created_at, modified_at)
-                VALUES (?, ?, ?, ?, ?, ?, 1000, 2000)
+                INSERT INTO collection(id, tmdb_id, name, overview, created_at, modified_at)
+                VALUES (?, ?, ?, 'Three of them.', 1000, 2000)
                 """,
-            arguments: [
-                id, source, source == "custom" ? household : nil, source == "tmdb" ? Int(id.uuid.uuid.15) * 100 : nil,
-                name, source == "tmdb" ? "Three of them." : nil,
-            ])
+            arguments: [id, Int(id.uuid.uuid.15) * 100, name])
     }
 
-    func collect(_ item: UID, in collection: UID, at position: Int? = nil) throws {
+    func collect(_ item: UID, in collection: UID) throws {
         try execute(
-            sql: "INSERT INTO collection_movie(collection_id, item_id, position) VALUES (?, ?, ?)",
-            arguments: [collection, item, position])
+            sql: "INSERT INTO collection_movie(collection_id, item_id) VALUES (?, ?)", arguments: [collection, item])
     }
 
     /// An edition of the item with one file of `ms`, tagged when `tag` is given; the file has the edition's id.

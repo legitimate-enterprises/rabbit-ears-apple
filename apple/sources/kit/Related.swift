@@ -50,7 +50,7 @@ extension CatalogModel {
         var collections: [(Components.Schemas.Collection, [UID])] = []
         if kind == "movie" {
             around = try ReplicaRows.neighbors(
-                db, from: ReplicaRows.franchise, order: ReplicaRows.collectionOrder, of: id, browsedBy: profile)
+                db, from: ReplicaRows.franchise, order: CollectionRows.order, of: id, browsedBy: profile)
             collections = try Self.collections(holding: id, profile, db)
         } else if kind == "episode" {
             around = try ReplicaRows.neighbors(
@@ -65,27 +65,24 @@ extension CatalogModel {
             similar: [], previous: around.previous.flatMap { items[$0] }, next: around.next.flatMap { items[$0] })
     }
 
-    /// The collections holding the movie that the household and profile
-    /// see, TMDB's first then the rest by name, each with the ids of the
-    /// relatedLimit other movies nearest it; one with none is left out.
+    /// The collections holding the movie that the profile sees, by name,
+    /// each with the ids of the relatedLimit other movies nearest it; one
+    /// with none is left out.
     private nonisolated static func collections(
         holding movie: Item.ID, _ profile: UID, _ db: Database
     ) throws -> [(Components.Schemas.Collection, [UID])] {
-        // As collection.seen: an adult hiding kids' content still sees an empty one.
+        // As collection.seen.
         let rows = try Row.fetchAll(
             db,
             sql: ReplicaRows.collectionSQL + """
-                 WHERE (c.household_id = (SELECT household_id FROM replica_meta)
-                        OR c.source = 'tmdb' AND (SELECT use_remote FROM metadata_setting)
-                            AND (SELECT COUNT(*) FROM collection_movie n WHERE n.collection_id = c.id) >= 2)
-                    AND (a.browse_mode = 0 OR movie_count > 0
-                        OR a.browse_mode = 2
-                            AND NOT EXISTS (SELECT 1 FROM collection_movie e WHERE e.collection_id = c.id))
+                 WHERE (SELECT use_remote FROM metadata_setting)
+                    AND (SELECT COUNT(*) FROM collection_movie n WHERE n.collection_id = c.id) >= 2
+                    AND (a.browse_mode = 0 OR movie_count > 0)
                     AND EXISTS (SELECT 1 FROM collection_movie x WHERE x.collection_id = c.id AND x.item_id = ?)
-                ORDER BY c.source != 'tmdb', c.name COLLATE NOCASE, c.id
+                ORDER BY c.name COLLATE NOCASE, c.id
                 """, arguments: [profile, movie])
         return try rows.compactMap { row -> (Components.Schemas.Collection, [UID])? in
-            guard let collection = ReplicaRows.collection(row) else { return nil }
+            let collection = ReplicaRows.collection(row)
             let movies = try Self.around(movie, in: collection.id, profile, db)
             return movies.isEmpty ? nil : (collection, movies)
         }
@@ -103,7 +100,7 @@ extension CatalogModel {
             sql: """
                 SELECT item.id, item.id IN (SELECT item_id FROM profile_item WHERE account_id = ?2) AS seen
                 FROM collection_movie cm JOIN item ON item.id = cm.item_id WHERE cm.collection_id = ?1
-                ORDER BY \(ReplicaRows.collectionOrder)
+                ORDER BY \(CollectionRows.order)
                 """, arguments: [collection, profile])
         var others: [UID] = []
         var at = 0

@@ -18,31 +18,23 @@ final class StatusBadgesTests: XCTestCase {
         XCTAssertEqual(size(StatusBadges(id: nil)), .zero)
         let one = size(StatusBadges(id: nil, smart: true))
         XCTAssertEqual(size(StatusBadges(id: nil, shared: true)), one)
-        XCTAssertEqual(size(StatusBadges(id: nil, handOrdered: true)), one)
         let two = size(StatusBadges(id: nil, shared: true, smart: true))
-        let three = size(StatusBadges(id: nil, handOrdered: true, shared: true, smart: true))
         XCTAssertEqual(two.height, one.height)
-        XCTAssertEqual(three.height, one.height)
         XCTAssertGreaterThan(two.width, one.width)
-        XCTAssertEqual(three.width - two.width, two.width - one.width, accuracy: 0.01)
     }
 
     /// A smart list's tile is a plain one's but for its Smart mark in the artwork's bottom trailing corner.
-    func testASmartPlaylistCollectionAndStationTileCarryTheMarkInTheArtworksCorner() async throws {
+    func testASmartPlaylistAndStationTileCarryTheMarkInTheArtworksCorner() async throws {
         var playlist: Playlist = Fixtures.decode(Fixtures.playlist(4, "Movie night"))
-        var collection: MovieCollection = Fixtures.decode(Fixtures.collection(6, "Short ones"))
         var station: Station = Fixtures.decode(Fixtures.station(5, "Late show", kind: "music"))
         let plain: [(String, AnyView)] = [
             ("playlist", AnyView(PlaylistTile(playlist: playlist))),
-            ("collection", AnyView(CollectionTile(collection: collection))),
             ("station", AnyView(StationTile(station: station))),
         ]
         playlist.smart = true
-        collection.smart = true
         station.smart = true
         let smart = [
-            AnyView(PlaylistTile(playlist: playlist)), AnyView(CollectionTile(collection: collection)),
-            AnyView(StationTile(station: station)),
+            AnyView(PlaylistTile(playlist: playlist)), AnyView(StationTile(station: station)),
         ]
         for ((name, plain), smart) in zip(plain, smart) {
             let before = try await draw(plain)

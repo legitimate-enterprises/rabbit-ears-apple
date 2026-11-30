@@ -245,7 +245,7 @@ public actor ActionQueue {
     /// server made it, lost the answer and was sent it again. Its rows come by sync.
     private static func madeBefore(_ operationId: String, _ code: String?) -> Bool {
         code == "conflict"
-            && ["createPlaylist", "addPlaylistEntry", "addPlaylistEntries", "createCollection", "createStation"]
+            && ["createPlaylist", "addPlaylistEntry", "addPlaylistEntries", "createStation"]
                 .contains(operationId)
     }
 

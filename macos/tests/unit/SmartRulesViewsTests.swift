@@ -58,14 +58,7 @@ final class SmartRulesViewsTests: XCTestCase {
         XCTAssertTrue(grouped.contains("of:"), "\(grouped)")
     }
 
-    func testACollectionsSheetNamesNoKindAndAStationsNoName() async throws {
-        let collection = SmartRulesEditor(
-            target: .newCollection(name: "Short ones"), client: synced.client, queue: synced.queue, profileId: 1)
-        try await show(SmartRulesSheet(editor: collection))
-        let text = try await shown()
-        XCTAssertTrue(text.contains("New smart collection"), "\(text)")
-        XCTAssertFalse(text.contains("Movies") || text.contains("Music"), "\(text)")
-
+    func testAStationsSheetNamesNoName() async throws {
         let station: Station = Fixtures.decode(Fixtures.station(5, "Late show", kind: "tv"))
         let rules = SmartRulesEditor(
             target: .station(station), client: synced.client, queue: synced.queue, profileId: 1)
@@ -78,7 +71,6 @@ final class SmartRulesViewsTests: XCTestCase {
     func testANewListsNameSheetOffersSmartOffByDefaultAndARenameDoesNot() async throws {
         let app = try await signedIn()
         let playlists = synced.playlists()
-        let collections = synced.collections()
         try await show(
             PlaylistNameSheet(request: PlaylistNameRequest(kind: .tv)).environment(playlists).environment(Browser())
                 .environment(app))
@@ -86,11 +78,6 @@ final class SmartRulesViewsTests: XCTestCase {
         for expected in ["New playlist", "Smart", "Fills itself from rules you set.", "Create"] {
             XCTAssertTrue(text.contains(expected), "\(expected) in \(text)")
         }
-        try await show(
-            CollectionNameSheet(request: CollectionNameRequest()).environment(collections).environment(Browser())
-                .environment(app))
-        let collection = try await shown()
-        XCTAssertTrue(collection.contains("Smart") && collection.contains("New collection"), "\(collection)")
 
         await playlists.load()
         let renaming = PlaylistNameRequest(renaming: try XCTUnwrap(playlists.playlists.first))
@@ -110,12 +97,6 @@ final class SmartRulesViewsTests: XCTestCase {
         XCTAssertEqual(kind, .tv)
         XCTAssertNil(PlaylistNameRequest(kind: .tv, itemId: UID.n(9)).smartRules(named: "x", smart: true))
         XCTAssertNil(request.smartRules(named: "  ", smart: true), "Return in a blank name goes nowhere")
-
-        XCTAssertNil(CollectionNameRequest().smartRules(named: "Short ones", smart: false))
-        let collection = try XCTUnwrap(CollectionNameRequest().smartRules(named: "Short ones", smart: true))
-        guard case .newCollection(let named) = collection.target else { return XCTFail("a new collection's rules") }
-        XCTAssertEqual(named, "Short ones")
-        XCTAssertNil(CollectionNameRequest(movieId: UID.n(9)).smartRules(named: "x", smart: true))
     }
 
     func testASmartPlaylistsPageCarriesTheBadgeByItsName() async throws {

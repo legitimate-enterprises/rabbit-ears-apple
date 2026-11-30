@@ -9,14 +9,11 @@ struct ItemMoreMenu: View {
     var together: WatchTogetherModel?
     var editionId: UID?
     @Binding var target: PlaylistTarget?
-    var addToCollection: (() -> Void)?
 
     var body: some View {
         FavoriteButton(id: item.id).buttonStyle(SecondaryButtonStyle())
         Menu {
-            ItemMenuContent(
-                item: item, together: together, editionId: editionId, target: $target,
-                addToCollection: addToCollection)
+            ItemMenuContent(item: item, together: together, editionId: editionId, target: $target)
         } label: {
             Label("More", systemImage: "ellipsis").frame(maxWidth: .infinity)
         }
@@ -32,7 +29,6 @@ struct ItemMenuContent: View {
     var together: WatchTogetherModel?
     var editionId: UID?
     @Binding var target: PlaylistTarget?
-    var addToCollection: (() -> Void)?
     var onTile = false
 
     var body: some View {
@@ -68,21 +64,17 @@ struct ItemMenuContent: View {
                 AddToButtons(
                     target: $target, itemIds: [item.id], kind: PlaylistKind(holding: item.kind),
                     editionId: editionId)
-                if actions.addToCollection, let addToCollection {
-                    Button("Add to collection", systemImage: "rectangle.stack.badge.plus", action: addToCollection)
-                }
             }
         }
     }
 }
 
-/// Where Add to playlist, Add to station and Add to collection open from a tile's menu: sheets on
+/// Where Add to playlist and Add to station open from a tile's menu: sheets on
 /// the tab, since the tile that asked may be gone by the time one is answered.
 @MainActor
 @Observable
 final class TitleMenuState {
     var target: PlaylistTarget?
-    var collecting: UID?
 }
 
 extension View {
@@ -96,12 +88,7 @@ private struct TitleMenuHost: ViewModifier {
         content
             .environment(state)
             .addToPlaylist($state.target)
-            .sheet(item: Binding(get: { state.collecting.map(Collecting.init) }, set: { state.collecting = $0?.id })) {
-                AddToCollectionSheet(movieId: $0.id).presentationDetents([.medium, .large])
-            }
     }
-
-    private struct Collecting: Identifiable { let id: UID }
 }
 
 /// A title's long-press menu: Select and Play, what More on its details offers, then the tile's own.
@@ -113,7 +100,6 @@ struct ItemContextMenu: View {
     var selectable = false
     var goToShow: (() -> Void)?
     var details: (() -> Void)?
-    var remove: (() -> Void)?
 
     var body: some View {
         if selectable { SelectMenuItem(id: item.id) }
@@ -121,11 +107,6 @@ struct ItemContextMenu: View {
         if let details { Button("Go to details", systemImage: "info.circle", action: details) }
         if let goToShow { Button("Go to show", systemImage: "tv", action: goToShow) }
         ItemMenuContent(
-            item: item,
-            target: Binding(get: { state?.target }, set: { state?.target = $0 }),
-            addToCollection: { state?.collecting = item.id }, onTile: true)
-        if let remove {
-            Button("Remove from collection", systemImage: "minus.circle", role: .destructive, action: remove)
-        }
+            item: item, target: Binding(get: { state?.target }, set: { state?.target = $0 }), onTile: true)
     }
 }

@@ -24,8 +24,8 @@ enum ReplicaSchema {
         CREATE TABLE occasion_exclusion (occasion_id BLOB, item_id BLOB, PRIMARY KEY (occasion_id, item_id));
         CREATE TABLE occasion_phrase (occasion_id BLOB, phrase TEXT COLLATE NOCASE, PRIMARY KEY (occasion_id, phrase));
         CREATE TABLE server_info (id INTEGER, name TEXT, metadata_source TEXT, metadata_mode TEXT, PRIMARY KEY (id));
-        CREATE TABLE collection (id BLOB, source TEXT, household_id BLOB, tmdb_id INTEGER, name TEXT, overview TEXT, poster_path TEXT, backdrop_path TEXT, created_at INTEGER, modified_at INTEGER, created_by BLOB, modified_by BLOB, PRIMARY KEY (id));
-        CREATE TABLE collection_movie (collection_id BLOB, item_id BLOB, position INTEGER, PRIMARY KEY (collection_id, item_id));
+        CREATE TABLE collection (id BLOB, tmdb_id INTEGER, name TEXT, overview TEXT, poster_path TEXT, backdrop_path TEXT, created_at INTEGER, modified_at INTEGER, PRIMARY KEY (id));
+        CREATE TABLE collection_movie (collection_id BLOB, item_id BLOB, PRIMARY KEY (collection_id, item_id));
         CREATE TABLE household (id BLOB, name TEXT, adult_id BLOB, created_at INTEGER, modified_at INTEGER, created_by BLOB, modified_by BLOB, PRIMARY KEY (id));
         CREATE TABLE account (id BLOB, kind TEXT, email TEXT COLLATE NOCASE, name TEXT, is_admin INTEGER, household_id BLOB, birthday TEXT, filter_mode TEXT, movie_ceiling TEXT, tv_ceiling TEXT, revoked_at INTEGER, created_at INTEGER, modified_at INTEGER, created_by BLOB, modified_by BLOB, hide_kids_content INTEGER, color TEXT, no_autoplay INTEGER, skip_forward_seconds INTEGER, skip_back_seconds INTEGER, has_pin, pending, PRIMARY KEY (id));
         CREATE TABLE account_card (id BLOB, name TEXT, kind TEXT, color TEXT, household_id BLOB, revoked_at INTEGER, pending, PRIMARY KEY (id));
@@ -41,7 +41,7 @@ enum ReplicaSchema {
         CREATE TABLE favorite (account_id BLOB, item_id BLOB, created_at INTEGER, PRIMARY KEY (account_id, item_id));
         CREATE TABLE playlist (id BLOB, account_id BLOB, name TEXT, kind TEXT, last_played_at INTEGER, created_at INTEGER, modified_at INTEGER, created_by BLOB, modified_by BLOB, station_owned INTEGER, PRIMARY KEY (id));
         CREATE TABLE playlist_entry (id BLOB, playlist_id BLOB, item_id BLOB, collection_id BLOB, rank TEXT, added_at INTEGER, edition_id BLOB, created_at INTEGER, modified_at INTEGER, created_by BLOB, modified_by BLOB, PRIMARY KEY (id));
-        CREATE TABLE smart_list (id BLOB, playlist_id BLOB, collection_id BLOB, created_at INTEGER, PRIMARY KEY (id));
+        CREATE TABLE smart_list (id BLOB, playlist_id BLOB, created_at INTEGER, PRIMARY KEY (id));
         CREATE TABLE playlist_share (playlist_id BLOB, account_id BLOB, access TEXT, created_at INTEGER, PRIMARY KEY (playlist_id, account_id));
         CREATE TABLE playlist_household_share (playlist_id BLOB, household_id BLOB, access TEXT, created_at INTEGER, PRIMARY KEY (playlist_id, household_id));
         CREATE TABLE station (id BLOB, account_id BLOB, playlist_id BLOB, name TEXT, shuffled INTEGER, visibility TEXT, rating TEXT, loop INTEGER, created_at INTEGER, modified_at INTEGER, created_by BLOB, modified_by BLOB, timing TEXT, household_id BLOB, PRIMARY KEY (id));
@@ -293,7 +293,7 @@ enum ReplicaSchema {
         			(SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id)))
         		ELSE EXISTS (SELECT 1 FROM item vr JOIN item_shown vm ON vm.item_id = vr.id WHERE vr.id = COALESCE((SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id), item.parent_id, item.id)
         			AND instr(CASE vr.kind WHEN 'movie' THEN a.movie ELSE a.tv END, ',' || vm.content_rating || ',') > 0)
-        	END END) ORDER BY cm.position IS NULL, cm.position, COALESCE((SELECT md.release_date FROM item_shown md WHERE md.item_id = item.id), CAST(item.parsed_year AS TEXT)) IS NULL, COALESCE((SELECT md.release_date FROM item_shown md WHERE md.item_id = item.id), CAST(item.parsed_year AS TEXT)), item.sort_title COLLATE NOCASE, item.id LIMIT 1), ''), '') AS poster_url,
+        	END END) ORDER BY COALESCE((SELECT md.release_date FROM item_shown md WHERE md.item_id = item.id), CAST(item.parsed_year AS TEXT)) IS NULL, COALESCE((SELECT md.release_date FROM item_shown md WHERE md.item_id = item.id), CAST(item.parsed_year AS TEXT)), item.sort_title COLLATE NOCASE, item.id LIMIT 1), ''), '') AS poster_url,
         		'/api/v2/artwork/' || NULLIF(COALESCE('w1280' || NULLIF(c.backdrop_path, ''), (SELECT CASE WHEN item.kind = 'artist' THEN '' ELSE COALESCE(COALESCE((SELECT CASE WHEN COALESCE(m.backdrop_path, '') = '' THEN NULL WHEN m.backdrop_from = 'tmdb' THEN 'w1280' || m.backdrop_path
         		ELSE CASE WHEN m.backdrop_path LIKE 'images/caa/%' OR m.backdrop_path LIKE 'thumbnails/local/%' OR m.backdrop_path LIKE 'thumbnails/music/%'
         			OR m.backdrop_path LIKE 'cache/youtube/%' THEN substr(m.backdrop_path, instr(m.backdrop_path, '/') + 1)
@@ -324,7 +324,7 @@ enum ReplicaSchema {
         			(SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id)))
         		ELSE EXISTS (SELECT 1 FROM item vr JOIN item_shown vm ON vm.item_id = vr.id WHERE vr.id = COALESCE((SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id), item.parent_id, item.id)
         			AND instr(CASE vr.kind WHEN 'movie' THEN a.movie ELSE a.tv END, ',' || vm.content_rating || ',') > 0)
-        	END END) ORDER BY cm.position IS NULL, cm.position, COALESCE((SELECT md.release_date FROM item_shown md WHERE md.item_id = item.id), CAST(item.parsed_year AS TEXT)) IS NULL, COALESCE((SELECT md.release_date FROM item_shown md WHERE md.item_id = item.id), CAST(item.parsed_year AS TEXT)), item.sort_title COLLATE NOCASE, item.id LIMIT 1), ''), '') AS backdrop_url
+        	END END) ORDER BY COALESCE((SELECT md.release_date FROM item_shown md WHERE md.item_id = item.id), CAST(item.parsed_year AS TEXT)) IS NULL, COALESCE((SELECT md.release_date FROM item_shown md WHERE md.item_id = item.id), CAST(item.parsed_year AS TEXT)), item.sort_title COLLATE NOCASE, item.id LIMIT 1), ''), '') AS backdrop_url
         	FROM profile_audience a CROSS JOIN collection c
         /* profile_collection_art(account_id,collection_id,poster_url,backdrop_url) */;
         CREATE VIEW kids_item AS SELECT id AS item_id FROM item WHERE EXISTS (SELECT 1 FROM item vr WHERE vr.id = COALESCE((SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id), item.parent_id, item.id)
@@ -391,7 +391,7 @@ enum ReplicaSchema {
         	SELECT e.id, e.rank, item.id, (SELECT de.id FROM edition de WHERE de.item_id = item.id
         		AND EXISTS (SELECT 1 FROM edition_file def WHERE def.edition_id = de.id)
         		ORDER BY NOT EXISTS (SELECT 1 FROM edition_file dp JOIN media_file dpf ON dpf.id = dp.media_file_id
-        			WHERE dp.edition_id = de.id AND dpf.missing_at IS NULL), de.tag IS NOT NULL, de.id LIMIT 1), cm.position IS NULL, COALESCE(cm.position, 0),
+        			WHERE dp.edition_id = de.id AND dpf.missing_at IS NULL), de.tag IS NOT NULL, de.id LIMIT 1), 0, 0,
         		COALESCE(COALESCE((SELECT md.release_date FROM item_shown md WHERE md.item_id = item.id), CAST(item.parsed_year AS TEXT)), '~'), 0, 0, 0, 0, item.sort_title
         	FROM e CROSS JOIN collection_movie cm ON cm.collection_id = e.collection_id CROSS JOIN item ON item.id = cm.item_id
         )\#u{20}
@@ -400,6 +400,27 @@ enum ReplicaSchema {
         	WHERE rf.edition_id = re.id ORDER BY f.size_bytes DESC, f.id LIMIT 1)) FROM edition re WHERE re.id = x.edition_id) AS runtime_ms
         		FROM x CROSS JOIN playlist_entry pe ON pe.id = x.entry_id WHERE (x.edition_id IS NULL OR EXISTS (SELECT 1 FROM edition_file vf WHERE vf.edition_id = x.edition_id))
         /* playlist_row(playlist_id,seq,entry_id,item_id,edition_id,runtime_ms) */;
+        CREATE VIEW profile_playlist AS SELECT a.account_id, p.id AS playlist_id FROM profile_audience a CROSS JOIN playlist p
+        	WHERE NOT p.station_owned AND (p.account_id = a.account_id
+        		OR p.id IN (SELECT r.playlist_id FROM playlist_reach r WHERE r.account_id = a.account_id) AND (a.mode = 0 OR EXISTS (
+        			SELECT 1 FROM playlist_row x CROSS JOIN item ON item.id = x.item_id WHERE x.playlist_id = p.id AND (a.mode = 0 OR a.mode = 2 AND NOT EXISTS (SELECT 1 FROM item vr WHERE vr.id = COALESCE((SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id), item.parent_id, item.id)
+        		AND COALESCE(vr.kids_content, vr.kind = 'movie' AND (SELECT vm.content_rating FROM item_shown vm WHERE vm.item_id = vr.id) IN ('G')
+        			OR vr.kind = 'show' AND (SELECT vm.content_rating FROM item_shown vm WHERE vm.item_id = vr.id) IN ('TV-Y','TV-Y7','TV-G')) = 1) OR a.mode = 1 AND CASE (SELECT vl.kind FROM library vl WHERE vl.id = item.library_id)
+        	WHEN 'music' THEN CASE item.kind WHEN 'song' THEN item.explicit = 0
+        		WHEN 'album' THEN EXISTS (SELECT 1 FROM item vs WHERE vs.parent_id = item.id AND vs.explicit = 0)
+        		WHEN 'artist' THEN EXISTS (SELECT 1 FROM item vs WHERE vs.explicit = 0 AND +vs.kind = 'song'
+        			AND (vs.artist_id = item.id OR vs.parent_id IN (SELECT va.id FROM item va WHERE va.parent_id = item.id)))
+        		ELSE 0 END
+        	WHEN 'youtube' THEN CASE WHEN a.allow_list = 1
+        		THEN EXISTS (SELECT 1 FROM account_allow vw WHERE vw.account_id = a.account_id AND vw.item_id = COALESCE((SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id), item.parent_id, item.id))
+        		ELSE EXISTS (SELECT 1 FROM item vc WHERE vc.id = COALESCE((SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id), item.parent_id, item.id) AND vc.kids_content = 1) END
+        	ELSE CASE WHEN a.allow_list = 1
+        		THEN EXISTS (SELECT 1 FROM account_allow vw WHERE vw.account_id = a.account_id AND vw.item_id IN (item.id, item.parent_id,
+        			(SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id)))
+        		ELSE EXISTS (SELECT 1 FROM item vr JOIN item_shown vm ON vm.item_id = vr.id WHERE vr.id = COALESCE((SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id), item.parent_id, item.id)
+        			AND instr(CASE vr.kind WHEN 'movie' THEN a.movie ELSE a.tv END, ',' || vm.content_rating || ',') > 0)
+        	END END))))
+        /* profile_playlist(account_id,playlist_id) */;
         CREATE VIEW profile_station AS SELECT a.account_id, s.id AS station_id FROM profile_audience a CROSS JOIN station s
         	WHERE  (s.account_id = a.account_id OR s.visibility = 'server' OR s.visibility = 'household' AND s.household_id = (SELECT household_id FROM replica_meta)) AND (a.browse_mode = 0 OR
         		(SELECT (seen = total OR a.browse_mode = 2 AND seen > 0) FROM (SELECT COUNT(*) AS total, COALESCE(SUM((a.browse_mode = 0 OR a.browse_mode = 2 AND NOT EXISTS (SELECT 1 FROM item vr WHERE vr.id = COALESCE((SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id), item.parent_id, item.id)
@@ -471,7 +492,6 @@ enum ReplicaSchema {
         /* music_song(item_id,album_title,album_artist_id,performer_id,artist_name,duration_ms,year,codec,unavailable,clean) */;
         CREATE INDEX account_household ON account(household_id, id);
         CREATE INDEX adult_link_b ON adult_link(b_id);
-        CREATE INDEX collection_household ON collection(household_id, name COLLATE NOCASE, id);
         CREATE INDEX collection_movie_item ON collection_movie(item_id);
         CREATE INDEX cover_item ON cover(item_id);
         CREATE INDEX credit_person ON credit(person_id);
@@ -1480,13 +1500,13 @@ enum ReplicaSchema {
         INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','Year-End Highlights');
         INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','Year-End Showtime');
         INSERT INTO server_info VALUES(1,'Test','local','preferred');
-        INSERT INTO collection VALUES(x'00000000000070008000000000000191','custom',x'000000000000700080000000000000c9',NULL,'Picks',NULL,NULL,NULL,0,0,NULL,NULL);
-        INSERT INTO collection VALUES(x'00000000000070008000000000000193','custom',x'000000000000700080000000000000ca',NULL,'Lent',NULL,NULL,NULL,0,0,NULL,NULL);
-        INSERT INTO collection_movie VALUES(x'00000000000070008000000000000191',x'00000000000070008000000000000001',1);
-        INSERT INTO collection_movie VALUES(x'00000000000070008000000000000191',x'00000000000070008000000000000002',NULL);
-        INSERT INTO collection_movie VALUES(x'00000000000070008000000000000191',x'00000000000070008000000000000004',0);
-        INSERT INTO collection_movie VALUES(x'00000000000070008000000000000193',x'00000000000070008000000000000001',0);
-        INSERT INTO collection_movie VALUES(x'00000000000070008000000000000193',x'00000000000070008000000000000004',1);
+        INSERT INTO collection VALUES(x'00000000000070008000000000000191',1,'Picks',NULL,NULL,NULL,0,0);
+        INSERT INTO collection VALUES(x'00000000000070008000000000000193',2,'Lent',NULL,NULL,NULL,0,0);
+        INSERT INTO collection_movie VALUES(x'00000000000070008000000000000191',x'00000000000070008000000000000001');
+        INSERT INTO collection_movie VALUES(x'00000000000070008000000000000191',x'00000000000070008000000000000002');
+        INSERT INTO collection_movie VALUES(x'00000000000070008000000000000191',x'00000000000070008000000000000004');
+        INSERT INTO collection_movie VALUES(x'00000000000070008000000000000193',x'00000000000070008000000000000001');
+        INSERT INTO collection_movie VALUES(x'00000000000070008000000000000193',x'00000000000070008000000000000004');
         INSERT INTO household VALUES(x'000000000000700080000000000000c9','Home',x'00000000000070008000000000000065',0,0,NULL,NULL);
         INSERT INTO account VALUES(x'00000000000070008000000000000065','adult','ada@example.test','Ada',0,x'000000000000700080000000000000c9',NULL,'ratings',NULL,NULL,NULL,0,0,NULL,NULL,0,NULL,0,10,10,0,0);
         INSERT INTO account VALUES(x'00000000000070008000000000000066','adult',NULL,'Bo',0,x'000000000000700080000000000000c9',NULL,'ratings',NULL,NULL,NULL,0,0,NULL,NULL,1,NULL,0,10,10,1,1);
@@ -1650,7 +1670,7 @@ enum ReplicaSchema {
         INSERT INTO holiday_color VALUES('0000000000007000900000000000000f',0,'#1E4FA3');
         INSERT INTO holiday_color VALUES('0000000000007000900000000000000f',1,'#C9D3DE');
         INSERT INTO holiday_color VALUES('0000000000007000900000000000000f',2,'#E8B84A');
-        INSERT INTO replica_meta VALUES(1,208,x'000000000000700080000000000000c9');
+        INSERT INTO replica_meta VALUES(1,206,x'000000000000700080000000000000c9');
         """#
 }
 // swiftlint:enable file_length line_length type_body_length

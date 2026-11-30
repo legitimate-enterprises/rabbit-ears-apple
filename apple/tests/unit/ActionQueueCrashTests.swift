@@ -124,7 +124,7 @@ final class ActionQueueCrashTests: ActionQueueCase {
     }
 
     private static let createIds = [
-        "createPlaylist", "addPlaylistEntry", "addPlaylistEntries", "createCollection", "createStation",
+        "createPlaylist", "addPlaylistEntry", "addPlaylistEntries", "createStation",
     ]
 
     /// One call of each operation in `createIds`, in that order.
@@ -141,7 +141,6 @@ final class ActionQueueCrashTests: ActionQueueCase {
             _ = try await client.addPlaylistEntries(
                 path: .init(profileId: 1, playlistId: 9), body: .json(.init(entries: [.init(id: 11, itemId: 40)])))
         },
-        { client, _ in _ = try await client.createCollection(body: .json(.init(id: 12, name: "Late"))) },
         { client, _ in _ = try await client.createStation(body: .json(.init(id: 13, name: "Late", kind: .movies))) },
     ]
 

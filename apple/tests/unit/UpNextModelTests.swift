@@ -38,7 +38,7 @@ final class UpNextModelTests: XCTestCase {
             try db.item(30, "movie", "Dune Part Two", rating: "PG-13", year: 2024)
             try db.item(31, "movie", "Dune", rating: "PG-13", year: 2021)
             try db.playable(30)
-            try db.collection(6, "Dune", source: "tmdb", movies: [30, 31])
+            try db.collection(6, "Dune", movies: [30, 31])
             try db.library(2, "youtube")
             try db.execute(
                 sql: """

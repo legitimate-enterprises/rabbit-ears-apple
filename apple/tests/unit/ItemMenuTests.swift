@@ -14,11 +14,7 @@ final class ItemMenuActionsTests: XCTestCase {
         }
     }
 
-    func testAnAdultAddsAnyKindAndOnlyAMovieToACollection() {
-        XCTAssertEqual(
-            [ItemKind.movie, .show, .season, .episode].map {
-                ItemMenuActions(kind: $0, adult: true).addToCollection
-            }, [true, false, false, false])
+    func testAnAdultAddsAnyKind() {
         XCTAssertTrue(ItemMenuActions(kind: .episode, adult: true).addTo)
     }
 
@@ -32,8 +28,7 @@ final class ItemMenuActionsTests: XCTestCase {
     func testAKidGetsNoRulesAndNoAdding() {
         for kind in [ItemKind.movie, .show, .season, .episode] {
             let actions = ItemMenuActions(kind: kind, adult: false)
-            XCTAssertEqual(
-                [actions.kidsRules, actions.addTo, actions.addToCollection], [false, false, false], "\(kind)")
+            XCTAssertEqual([actions.kidsRules, actions.addTo], [false, false], "\(kind)")
         }
     }
 }

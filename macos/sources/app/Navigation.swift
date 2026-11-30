@@ -80,11 +80,9 @@ final class Browser: VideoBrowser {
     var deleting: Playlist?
     var sharing: Playlist?
     var imaging: ImageRequest?
-    var namingCollection: CollectionNameRequest?
     var smartRules: SmartRulesRequest?
     /// The rule editor a name sheet's Create with Smart on leads to, shown once that sheet is gone.
     var smartNext: SmartRulesRequest?
-    var deletingCollection: MovieCollection?
     /// The movies or tv station playing in the player, in place of `playing`.
     var tuning: Station?
     var editingStation: StationEditRequest?

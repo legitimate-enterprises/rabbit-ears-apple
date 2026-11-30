@@ -149,23 +149,7 @@ struct MainView: View {
         ) {
             Button("OK") { browser.alert = nil }
         }
-        .sheet(item: $browser.namingCollection, onDismiss: browser.showSmartNext) { request in
-            if let collections { CollectionNameSheet(request: request).environment(collections).environment(browser) }
-        }
-        .smartRulesSheet(browser: browser, playlists: playlists, collections: collections)
-        .confirmationDialog(
-            "Delete “\(browser.deletingCollection?.name ?? "")”?", isPresented: deleteCollectionBinding,
-            titleVisibility: .visible
-        ) {
-            Button("Delete", role: .destructive) {
-                if let doomed = browser.deletingCollection {
-                    browser.path.removeAll { $0 == .collection(doomed.id) }
-                    Task { await collections?.delete(doomed) }
-                }
-            }
-        } message: {
-            Text("Its movies stay in your libraries.")
-        }
+        .smartRulesSheet(browser: browser, playlists: playlists)
         .onChange(of: section) { browser.history.reset() }
         .onChange(of: browser.playing == nil && browser.tuning == nil) { _, free in
             // Video and music share the speakers and the system's transport; a video or station takes both.
@@ -230,7 +214,7 @@ struct MainView: View {
             client: client, replica: sync.replica, queue: sync.queue, profileId: profile.id,
             hidingKids: profile.hideKidsContent == true)
         catalog = next
-        let sets = CollectionsModel(replica: sync.replica, queue: sync.queue, profileId: profile.id)
+        let sets = CollectionsModel(replica: sync.replica, profileId: profile.id)
         collections = sets
         let tuned = StationsModel(client: client, replica: sync.replica, queue: sync.queue, profileId: profile.id)
         stations = tuned
@@ -261,11 +245,6 @@ struct MainView: View {
 
     private var deleteBinding: Binding<Bool> {
         Binding(get: { browser.deleting != nil }, set: { if !$0 { browser.deleting = nil } })
-    }
-
-    private var deleteCollectionBinding: Binding<Bool> {
-        Binding(
-            get: { browser.deletingCollection != nil }, set: { if !$0 { browser.deletingCollection = nil } })
     }
 
     private var sidebar: some View {

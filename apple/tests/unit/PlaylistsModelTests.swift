@@ -38,7 +38,7 @@ extension Fixtures {
     static func entry(_ id: UID, playlist: UID = 3, position: Int, collection: UID, count: Int = 3) -> String {
         #"{"id":"\#(id)","playlistId":"\#(playlist)","position":\#(position),"collectionId":"\#(collection)","#
             + #""kind":"collection","itemCount":\#(count),"durationMs":0,"#
-            + #""collection":\#(Fixtures.collection(collection, "Comet saga", source: "tmdb", count: count)),"#
+            + #""collection":\#(Fixtures.collection(collection, "Comet saga", count: count)),"#
             + #""addedAt":"2026-01-01T00:00:00Z","createdAt":"2026-01-01T00:00:00Z","#
             + #""modifiedAt":"2026-01-01T00:00:00Z"}"#
     }
@@ -229,7 +229,7 @@ final class PlaylistsModelTests: XCTestCase {
             try db.item(21, "movie", "Arrival", rating: "PG")
             try db.edition(122, of: 21, ms: 6_960_000)
             try db.item(70, "show", "Severance", rating: "TV-MA")
-            try db.collection(30, "Comet saga", source: "tmdb")
+            try db.collection(30, "Comet saga")
         }
     }
 

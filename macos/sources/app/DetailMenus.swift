@@ -3,7 +3,7 @@ import RabbitEarsKit
 import SwiftUI
 
 /// The title's star, then details' More menu: watch state and, for an adult, who may see the title;
-/// then Add to playlist, Add to station, Add to collection and Download.
+/// then Add to playlist, Add to station and Download.
 struct DetailMoreMenu: View {
     let item: Item
     var editionId: UID?
@@ -53,7 +53,6 @@ struct ItemMenuContent: View {
         }
         Divider()
         PlaylistMenu(itemId: item.id, editionId: editionId, kind: PlaylistKind(holding: item.kind))
-        if actions.addToCollection { CollectionMenu(movieId: item.id) }
         DownloadMenu(.item(item, editionId: editionId))
     }
 }
@@ -65,14 +64,12 @@ struct ItemContextMenu: View {
     var play: (() -> Void)?
     var goToShow: (() -> Void)?
     var details: (() -> Void)?
-    var remove: (() -> Void)?
 
     var body: some View {
         if let play { Button("Play", action: play).needsServer(.play, item.id) }
         if let details { Button("Go to details", action: details) }
         if let goToShow { Button("Go to show", action: goToShow) }
         ItemMenuContent(item: item, onTile: true)
-        if let remove { Button("Remove from collection", action: remove) }
     }
 }
 

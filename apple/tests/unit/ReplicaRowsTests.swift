@@ -27,8 +27,7 @@ final class ReplicaRowsTests: XCTestCase {
                 "membership", "metadata_setting", "music_album", "music_artist", "music_song", "occasion_member",
                 "playlist_reach", "playlist_row", "profile_art", "profile_audience", "profile_collection_art",
                 "profile_item",
-                "profile_item_open",
-                "profile_station",
+                "profile_item_open", "profile_playlist", "profile_station",
             ])
         for view in views {
             XCTAssertNoThrow(try db.read { try Row.fetchAll($0, sql: "SELECT * FROM \(view) LIMIT 1") }, view)
@@ -53,7 +52,8 @@ final class ReplicaRowsTests: XCTestCase {
             try db.item(13, "episode", "One", parent: 12, season: 1, episode: 1)
             try db.art(10, poster: "dune", backdrop: "dune-wide")
             try db.art(11, poster: "andor")
-            try db.collection(9, "Dunes", movies: [10])
+            try db.item(14, "movie", "Dune Two", rating: "G")
+            try db.collection(9, "Dunes", movies: [10, 14])
             try db.playlist(8, "Mix")
             try db.entry(80, in: 8, item: 10, rank: "a0")
             try db.artist(40, "Radiohead")
@@ -114,15 +114,13 @@ final class ReplicaRowsTests: XCTestCase {
         XCTAssertEqual(found.last?.posterUrl, "/api/v2/artwork/local/heat.jpg")
     }
 
-    /// A playlist or collection is smart while a smart_list row names it, and a station while its playlist is.
+    /// A playlist is smart while a smart_list row names it, and a station while its playlist is.
     func testAListIsSmartWhileASmartListNamesIt() async throws {
         let replica = try fixture.v1 { db in
             try db.account(1, "Avery")
             try db.item(10, "movie", "Dune")
             try db.playlist(7, "Picked")
             try db.playlist(8, "Ruled")
-            try db.collection(5, "Picked", movies: [10])
-            try db.collection(6, "Ruled", movies: [10])
             try db.station(3, of: 1, playing: 7)
             try db.station(4, of: 1, playing: 8)
             try db.execute(
@@ -132,19 +130,17 @@ final class ReplicaRowsTests: XCTestCase {
                     """, arguments: [UID.n(7)])
             try db.execute(
                 sql: """
-                    INSERT INTO smart_list(id, playlist_id, collection_id, created_at) VALUES (?, ?, NULL, 0),
-                        (?, NULL, ?, 0)
-                    """, arguments: [UID.n(90), UID.n(8), UID.n(91), UID.n(6)])
+                    INSERT INTO smart_list(id, playlist_id, created_at) VALUES (?, ?, 0)
+                    """, arguments: [UID.n(90), UID.n(8)])
         }
-        let (playlists, collections, stations) = try await replica.read { db in
+        let (playlists, stations) = try await replica.read { db in
             (
-                try PlaylistRows.playlists(db, profile: 1), try CollectionRows.list(db, profile: 1),
+                try PlaylistRows.playlists(db, profile: 1),
                 try StationRows.stations(db, profile: 1, at: Date(), calendar: .current)
             )
         }
         XCTAssertEqual(playlists.map(\.name), ["Picked", "Ruled"])
         XCTAssertEqual(playlists.map(\.smart), [false, true])
-        XCTAssertEqual(collections.map(\.smart), [false, true])
         XCTAssertEqual(stations.map(\.smart), [false, true])
     }
 

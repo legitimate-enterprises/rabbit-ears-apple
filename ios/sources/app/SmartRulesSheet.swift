@@ -19,11 +19,8 @@ extension View {
                     profileId: services.playlists.profileId)
             ) { editor in
                 await services.playlists.load()
-                await services.collections.load()
                 browser.revision += 1
-                if let made = editor.created {
-                    browser.open(editor.scope == .collection ? .collection(made) : .playlist(made))
-                }
+                if let made = editor.created { browser.open(.playlist(made)) }
             }
             .environment(services)
         }
@@ -103,9 +100,8 @@ struct SmartRulesSheet: View {
     private var title: String {
         switch editor.target {
         case .newPlaylist: "New smart playlist"
-        case .newCollection: "New smart collection"
         case .station: "Station rules"
-        case .playlist, .collection: "Edit rules"
+        case .playlist: "Edit rules"
         }
     }
 
@@ -148,7 +144,7 @@ struct SmartRulesSheet: View {
         case .text:
             HStack {
                 TextField("Value", text: row.value)
-                let suggestions = field.suggestions(editor.scope)
+                let suggestions = field.suggestions(editor.kind)
                 if !suggestions.isEmpty {
                     Menu("Ratings", systemImage: "chevron.down") {
                         ForEach(suggestions, id: \.self) { rating in Button(rating) { row.wrappedValue.value = rating }
@@ -174,7 +170,7 @@ struct SmartRulesSheet: View {
     }
 }
 
-/// A new playlist's or collection's name, and Smart, off at first, to go on
+/// A new playlist's name, and Smart, off at first, to go on
 /// to the rule editor, which makes the list with its rules. Offline, Smart
 /// waits for the server and a plain list can still be made.
 struct NewListSheet: View {

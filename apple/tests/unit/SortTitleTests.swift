@@ -53,7 +53,7 @@ final class SortTitleTests: XCTestCase {
             for (id, sort) in sorts {
                 try db.execute(sql: "UPDATE item SET sort_title = ? WHERE id = ?", arguments: [sort, id])
             }
-            try db.collection(8, "Year 2000", source: "tmdb", movies: [1, 2, 3, 4, 5, 6])
+            try db.collection(8, "Year 2000", movies: [1, 2, 3, 4, 5, 6])
         }
         let model = CatalogModel(
             client: ServerEndpoint.default.client(token: "t", transport: RoutingTransport()), replica: replica,
@@ -65,8 +65,7 @@ final class SortTitleTests: XCTestCase {
         let person = await model.person(9)
         XCTAssertEqual(person?.1.map(\.id), byTitle, "a person's titles")
 
-        let collections = CollectionsModel(
-            replica: replica, queue: ActionQueue(replica: replica, client: model.client), profileId: 1)
+        let collections = CollectionsModel(replica: replica, profileId: 1)
         let movies = await collections.movies(of: 8)
         XCTAssertEqual(movies?.map(\.id), byTitle, "released together, by sort title")
     }

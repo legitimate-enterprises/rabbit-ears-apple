@@ -36,19 +36,8 @@ extension ReplicaRows {
     static let franchise = """
         FROM collection_movie cm JOIN item ON item.id = cm.item_id
         WHERE cm.collection_id = (SELECT x.collection_id FROM collection_movie x
-            JOIN collection xc ON xc.id = x.collection_id
-            WHERE x.item_id = ?1 AND xc.source = 'tmdb' AND (SELECT use_remote FROM metadata_setting))
+            WHERE x.item_id = ?1 AND (SELECT use_remote FROM metadata_setting))
         """
-
-    /// collection.Order: by position while they carry one, else release date, a bare year
-    /// before the full dates of that year and undated last, then sort title.
-    static let collectionOrder: String = {
-        let date =
-            "COALESCE((SELECT md.release_date FROM item_shown md WHERE md.item_id = item.id),"
-            + " CAST(item.parsed_year AS TEXT))"
-        return "cm.position IS NULL, cm.position, \(date) IS NULL, \(date), \(sortTitle("item")) COLLATE NOCASE,"
-            + " item.id"
-    }()
 
     /// An episode's show's episodes, as item.episodes.
     static let showEpisodes = """
@@ -109,30 +98,20 @@ extension ReplicaRows {
     /// A collection as the server answers it to the profile `browsing`,
     /// over `collection c`.
     static let collectionSQL = """
-        SELECT c.id, c.source, c.household_id, c.tmdb_id, c.name, c.overview, c.created_at, c.modified_at,
-            c.created_by, c.modified_by,
+        SELECT c.id, c.tmdb_id, c.name, c.overview, c.created_at, c.modified_at,
             (SELECT COUNT(*) FROM collection_movie cm WHERE cm.collection_id = c.id
                 AND cm.item_id IN (SELECT item_id FROM profile_item WHERE account_id = a.account_id)) AS movie_count,
-            c.source = 'custom' AND EXISTS (SELECT 1 FROM collection_movie o WHERE o.collection_id = c.id
-                AND o.position IS NOT NULL) AS custom_order, \(CollectionRows.smart) AS smart,
             \(CollectionRows.art("poster_url", "a.account_id")) AS poster_url,
             \(CollectionRows.art("backdrop_url", "a.account_id")) AS backdrop_url
         FROM collection c JOIN profile_audience a ON a.account_id = ?
         """
 
-    static func collection(_ row: Row) -> Components.Schemas.Collection? {
-        guard let source = Components.Schemas.CollectionSource(rawValue: row["source"]) else { return nil }
+    static func collection(_ row: Row) -> Components.Schemas.Collection {
         let overview: String? = row["overview"]
         let (created, modified): (Int64, Int64) = (row["created_at"], row["modified_at"])
-        let (household, tmdb): (UID?, Int64?) = (row["household_id"], row["tmdb_id"])
-        let (count, custom): (Int, Bool) = (row["movie_count"], row["custom_order"])
-        let smart: Bool = row["smart"]
-        let (poster, backdrop): (String?, String?) = (row["poster_url"], row["backdrop_url"])
         return .init(
-            id: row["id"], source: source, name: row["name"], overview: overview?.isEmpty == false ? overview : nil,
-            householdId: household, tmdbId: tmdb, movieCount: count, customOrder: custom, smart: smart,
-            posterUrl: poster,
-            backdropUrl: backdrop, createdAt: instant(created), modifiedAt: instant(modified),
-            createdBy: row["created_by"], modifiedBy: row["modified_by"])
+            id: row["id"], source: .tmdb, name: row["name"], overview: overview?.isEmpty == false ? overview : nil,
+            tmdbId: row["tmdb_id"], movieCount: row["movie_count"], posterUrl: row["poster_url"],
+            backdropUrl: row["backdrop_url"], createdAt: instant(created), modifiedAt: instant(modified))
     }
 }

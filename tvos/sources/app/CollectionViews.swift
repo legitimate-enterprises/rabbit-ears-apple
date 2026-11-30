@@ -29,11 +29,6 @@ struct CollectionTile: View {
         } label: {
             VStack(alignment: .leading, spacing: 14) {
                 ArtBlock(id: collection.id, aspect: 2 / 3, collection: true, placeholder: .collection)
-                    .overlay(alignment: .bottomTrailing) {
-                        StatusRow(
-                            marks: StatusMark.outward(
-                                smart: collection.smart == true, handOrdered: collection.isHandOrdered))
-                    }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(collection.name).font(.system(size: 28, weight: .semibold)).lineLimit(2)
                     Text(collection.summary).font(.system(size: 26)).foregroundStyle(.secondary).lineLimit(1)
@@ -44,7 +39,7 @@ struct CollectionTile: View {
     }
 }
 
-/// A collection: its art, name and overview, then its movies in the server's order.
+/// A collection: its art, name and overview, then its movies in release order.
 struct CollectionView: View {
     @Environment(CollectionsModel.self) private var collections
     @Environment(CatalogModel.self) private var model
@@ -59,14 +54,10 @@ struct CollectionView: View {
                 if let collection {
                     HStack(alignment: .top, spacing: 56) {
                         ArtBlock(id: id, aspect: 2 / 3, radius: 16, collection: true, placeholder: .collection)
-                            .overlay(alignment: .bottomTrailing) {
-                                StatusRow(marks: StatusMark.outward(handOrdered: collection.isHandOrdered))
-                            }
                             .frame(width: 300)
                         VStack(alignment: .leading, spacing: 0) {
                             Text(collection.name).font(.system(size: 80, weight: .bold)).lineLimit(2)
                                 .minimumScaleFactor(0.6)
-                            if collection.smart == true { SmartBadge().padding(.top, 12) }
                             Text(collection.summary).font(.system(size: 30)).foregroundStyle(Theme.secondary)
                                 .padding(.top, 12)
                             if let overview = collection.overview {
