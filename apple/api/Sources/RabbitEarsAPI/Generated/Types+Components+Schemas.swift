@@ -3898,6 +3898,122 @@ extension Components {
                 case items
             }
         }
+        /// - Remark: Generated from `#/components/schemas/Home`.
+        public struct Home: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/Home/rows`.
+            public var rows: [Components.Schemas.HomeRow]
+            /// Creates a new `Home`.
+            ///
+            /// - Parameters:
+            ///   - rows:
+            public init(rows: [Components.Schemas.HomeRow]) {
+                self.rows = rows
+            }
+            public enum CodingKeys: String, CodingKey {
+                case rows
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/HomeRowKind`.
+        @frozen public enum HomeRowKind: String, Codable, Hashable, Sendable, CaseIterable {
+            case continueWatching = "continue_watching"
+            case nextUp = "next_up"
+            case onNow = "on_now"
+            case occasion = "occasion"
+            case recentlyAdded = "recently_added"
+            case newVideos = "new_videos"
+        }
+        /// - Remark: Generated from `#/components/schemas/HomeRow`.
+        public struct HomeRow: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/HomeRow/kind`.
+            public var kind: Components.Schemas.HomeRowKind
+            /// An occasion row's occasion, which titles it and links to its members.
+            ///
+            /// - Remark: Generated from `#/components/schemas/HomeRow/occasion`.
+            public var occasion: Components.Schemas.ActiveOccasion?
+            /// - Remark: Generated from `#/components/schemas/HomeRow/entries`.
+            public var entries: [Components.Schemas.HomeEntry]
+            /// Creates a new `HomeRow`.
+            ///
+            /// - Parameters:
+            ///   - kind:
+            ///   - occasion: An occasion row's occasion, which titles it and links to its members.
+            ///   - entries:
+            public init(
+                kind: Components.Schemas.HomeRowKind,
+                occasion: Components.Schemas.ActiveOccasion? = nil,
+                entries: [Components.Schemas.HomeEntry]
+            ) {
+                self.kind = kind
+                self.occasion = occasion
+                self.entries = entries
+            }
+            public enum CodingKeys: String, CodingKey {
+                case kind
+                case occasion
+                case entries
+            }
+        }
+        /// One tile: exactly one of item, video and station. Its ids are the ones every other operation and the sync replica use.
+        ///
+        /// - Remark: Generated from `#/components/schemas/HomeEntry`.
+        public struct HomeEntry: Codable, Hashable, Sendable {
+            /// A movie, show or episode.
+            ///
+            /// - Remark: Generated from `#/components/schemas/HomeEntry/item`.
+            public var item: Components.Schemas.Item?
+            /// An episode's show.
+            ///
+            /// - Remark: Generated from `#/components/schemas/HomeEntry/show`.
+            public var show: Components.Schemas.Item?
+            /// The profile's state of item; absent when it has none.
+            ///
+            /// - Remark: Generated from `#/components/schemas/HomeEntry/watchState`.
+            public var watchState: Components.Schemas.WatchState?
+            /// A show's, as listShowProgress has it.
+            ///
+            /// - Remark: Generated from `#/components/schemas/HomeEntry/showProgress`.
+            public var showProgress: Components.Schemas.ShowProgress?
+            /// A video, with the profile's watch state.
+            ///
+            /// - Remark: Generated from `#/components/schemas/HomeEntry/video`.
+            public var video: Components.Schemas.YouTubeVideo?
+            /// A station, with what is on air.
+            ///
+            /// - Remark: Generated from `#/components/schemas/HomeEntry/station`.
+            public var station: Components.Schemas.Station?
+            /// Creates a new `HomeEntry`.
+            ///
+            /// - Parameters:
+            ///   - item: A movie, show or episode.
+            ///   - show: An episode's show.
+            ///   - watchState: The profile's state of item; absent when it has none.
+            ///   - showProgress: A show's, as listShowProgress has it.
+            ///   - video: A video, with the profile's watch state.
+            ///   - station: A station, with what is on air.
+            public init(
+                item: Components.Schemas.Item? = nil,
+                show: Components.Schemas.Item? = nil,
+                watchState: Components.Schemas.WatchState? = nil,
+                showProgress: Components.Schemas.ShowProgress? = nil,
+                video: Components.Schemas.YouTubeVideo? = nil,
+                station: Components.Schemas.Station? = nil
+            ) {
+                self.item = item
+                self.show = show
+                self.watchState = watchState
+                self.showProgress = showProgress
+                self.video = video
+                self.station = station
+            }
+            public enum CodingKeys: String, CodingKey {
+                case item
+                case show
+                case watchState
+                case showProgress
+                case video
+                case station
+            }
+        }
         /// - Remark: Generated from `#/components/schemas/Person`.
         public struct Person: Codable, Hashable, Sendable {
             /// - Remark: Generated from `#/components/schemas/Person/id`.
@@ -5548,11 +5664,11 @@ extension Components {
         }
         /// - Remark: Generated from `#/components/schemas/ClientErrorBatch`.
         public struct ClientErrorBatch: Codable, Hashable, Sendable {
-            /// The reporting app's version, as M.m.N; the web viewer sends the server's.
+            /// The reporting app's version, as M.m.N; the web viewer sends the server's. Stored cut to 64 characters.
             ///
             /// - Remark: Generated from `#/components/schemas/ClientErrorBatch/appVersion`.
             public var appVersion: Swift.String
-            /// The operating system and its version, as "iOS 27.1"; the web viewer sends the browser's user agent.
+            /// The operating system and its version, as "iOS 27.1"; the web viewer sends the browser's user agent. Stored cut to 256 characters.
             ///
             /// - Remark: Generated from `#/components/schemas/ClientErrorBatch/osVersion`.
             public var osVersion: Swift.String
@@ -5561,8 +5677,8 @@ extension Components {
             /// Creates a new `ClientErrorBatch`.
             ///
             /// - Parameters:
-            ///   - appVersion: The reporting app's version, as M.m.N; the web viewer sends the server's.
-            ///   - osVersion: The operating system and its version, as "iOS 27.1"; the web viewer sends the browser's user agent.
+            ///   - appVersion: The reporting app's version, as M.m.N; the web viewer sends the server's. Stored cut to 64 characters.
+            ///   - osVersion: The operating system and its version, as "iOS 27.1"; the web viewer sends the browser's user agent. Stored cut to 256 characters.
             ///   - entries:
             public init(
                 appVersion: Swift.String,
@@ -5581,36 +5697,36 @@ extension Components {
         }
         /// - Remark: Generated from `#/components/schemas/ClientError`.
         public struct ClientError: Codable, Hashable, Sendable {
-            /// Chosen by the client, once per error, and kept when it is sent again.
+            /// Chosen by the client, once per error, and kept when it is sent again; absent, the server chooses one.
             ///
             /// - Remark: Generated from `#/components/schemas/ClientError/id`.
-            public var id: Components.Schemas.Id
+            public var id: Components.Schemas.Id?
             /// When it happened on the device.
             ///
             /// - Remark: Generated from `#/components/schemas/ClientError/at`.
             public var at: Foundation.Date
-            /// What went wrong, in the words of the error or the screen.
+            /// What went wrong, in the words of the error or the screen. Stored cut to 1000 characters.
             ///
             /// - Remark: Generated from `#/components/schemas/ClientError/message`.
             public var message: Swift.String
-            /// Where: the screen or operation, as home, details or playback.start.
+            /// Where: the screen or operation, as home, details or playback.start. Stored cut to 100 characters.
             ///
             /// - Remark: Generated from `#/components/schemas/ClientError/context`.
             public var context: Swift.String
-            /// More to go on, such as a stack trace or the failing request's operationId and status.
+            /// More to go on, such as a stack trace or the failing request's operationId and status. Stored cut to 4000 characters.
             ///
             /// - Remark: Generated from `#/components/schemas/ClientError/detail`.
             public var detail: Swift.String?
             /// Creates a new `ClientError`.
             ///
             /// - Parameters:
-            ///   - id: Chosen by the client, once per error, and kept when it is sent again.
+            ///   - id: Chosen by the client, once per error, and kept when it is sent again; absent, the server chooses one.
             ///   - at: When it happened on the device.
-            ///   - message: What went wrong, in the words of the error or the screen.
-            ///   - context: Where: the screen or operation, as home, details or playback.start.
-            ///   - detail: More to go on, such as a stack trace or the failing request's operationId and status.
+            ///   - message: What went wrong, in the words of the error or the screen. Stored cut to 1000 characters.
+            ///   - context: Where: the screen or operation, as home, details or playback.start. Stored cut to 100 characters.
+            ///   - detail: More to go on, such as a stack trace or the failing request's operationId and status. Stored cut to 4000 characters.
             public init(
-                id: Components.Schemas.Id,
+                id: Components.Schemas.Id? = nil,
                 at: Foundation.Date,
                 message: Swift.String,
                 context: Swift.String,
@@ -6543,13 +6659,11 @@ extension Components {
             /// ladder and the player moves between its rungs; at home, where
             /// there is no Auto, it plays as Original. maxBitrate must then be
             /// absent (400). Clients send true until the viewer picks Original
-            /// or a rung, then false. Absent marks a v1 client, which gets v1
-            /// rules: a cap tops a ladder, nothing is blocked, and the stream
-            /// has no away or auto.
+            /// or a rung, then false.
             ///
             ///
             /// - Remark: Generated from `#/components/schemas/NetworkPathCapabilities/auto`.
-            public var auto: Swift.Bool?
+            public var auto: Swift.Bool
             /// The viewer's quality cap in bits per second; absent means Original, or Auto when auto is true.
             ///
             /// - Remark: Generated from `#/components/schemas/NetworkPathCapabilities/maxBitrate`.
@@ -6568,7 +6682,7 @@ extension Components {
                 metered: Swift.Bool,
                 lowData: Swift.Bool,
                 vpn: Swift.Bool,
-                auto: Swift.Bool? = nil,
+                auto: Swift.Bool,
                 maxBitrate: Swift.Int64? = nil
             ) {
                 self.discoveredLocally = discoveredLocally

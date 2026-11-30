@@ -22612,6 +22612,276 @@ public enum Operations {
             }
         }
     }
+    /// The profile's Home rows, in the order Home shows them.
+    ///
+    /// Every row is one HomeRowKind, in this order, and a row with no
+    /// entries is left out:
+    ///
+    /// - continue_watching: movies, episodes and YouTube videos with a
+    ///   resume position, watched or not, most recently played first;
+    ///   titles before videos on a tie. At most 20. Clients feature the
+    ///   first.
+    /// - next_up: of the shows the profile has played (ShowProgress
+    ///   lastPlayedAt), the episode ShowProgress.nextEpisodeId names,
+    ///   most recently played show first, then by Item.sortTitle. One
+    ///   every file of which is missing gives way to the first unwatched
+    ///   episode after it in play order that has a file on disk, as
+    ///   getUpNext skips; a show with none is left out. A show whose next
+    ///   episode is in progress is left out, since continue_watching
+    ///   holds it. Specials (season 0) are in play order, last. At most
+    ///   12.
+    /// - on_now: the stations listStations lists with something on air,
+    ///   by name. At most 20.
+    /// - occasion: one row per occasion listActiveOccasions lists for
+    ///   date, in its order, of the members listItems lists with that
+    ///   occasionId and sort daily. At most 20 each.
+    /// - recently_added: movies and shows, newest added first. At most
+    ///   20.
+    /// - new_videos: unwatched YouTube videos, newest published first.
+    ///   At most 20.
+    ///
+    /// Every row holds only what the profile may see, as the operation
+    /// each row names would list it for the profile. An adult with
+    /// hideKidsContent is not listed kids' content (Item.kidsContent,
+    /// YouTubeChannel.forKids).
+    ///
+    ///
+    /// - Remark: HTTP `GET /profiles/{profileId}/home`.
+    /// - Remark: Generated from `#/paths//profiles/{profileId}/home/get(getHome)`.
+    public enum GetHome {
+        public static let id: Swift.String = "getHome"
+        public struct Input: Sendable, Hashable {
+            /// - Remark: Generated from `#/paths/profiles/{profileId}/home/GET/path`.
+            public struct Path: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/profiles/{profileId}/home/GET/path/profileId`.
+                public var profileId: Components.Parameters.ProfileId
+                /// Creates a new `Path`.
+                ///
+                /// - Parameters:
+                ///   - profileId:
+                public init(profileId: Components.Parameters.ProfileId) {
+                    self.profileId = profileId
+                }
+            }
+            public var path: Operations.GetHome.Input.Path
+            /// - Remark: Generated from `#/paths/profiles/{profileId}/home/GET/query`.
+            public struct Query: Sendable, Hashable {
+                /// The calendar day where the client is, which decides the occasions.
+                ///
+                /// - Remark: Generated from `#/paths/profiles/{profileId}/home/GET/query/date`.
+                public var date: Swift.String
+                /// Creates a new `Query`.
+                ///
+                /// - Parameters:
+                ///   - date: The calendar day where the client is, which decides the occasions.
+                public init(date: Swift.String) {
+                    self.date = date
+                }
+            }
+            public var query: Operations.GetHome.Input.Query
+            /// - Remark: Generated from `#/paths/profiles/{profileId}/home/GET/header`.
+            public struct Headers: Sendable, Hashable {
+                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.GetHome.AcceptableContentType>]
+                /// Creates a new `Headers`.
+                ///
+                /// - Parameters:
+                ///   - accept:
+                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.GetHome.AcceptableContentType>] = .defaultValues()) {
+                    self.accept = accept
+                }
+            }
+            public var headers: Operations.GetHome.Input.Headers
+            /// Creates a new `Input`.
+            ///
+            /// - Parameters:
+            ///   - path:
+            ///   - query:
+            ///   - headers:
+            public init(
+                path: Operations.GetHome.Input.Path,
+                query: Operations.GetHome.Input.Query,
+                headers: Operations.GetHome.Input.Headers = .init()
+            ) {
+                self.path = path
+                self.query = query
+                self.headers = headers
+            }
+        }
+        @frozen public enum Output: Sendable, Hashable {
+            public struct Ok: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/profiles/{profileId}/home/GET/responses/200/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/profiles/{profileId}/home/GET/responses/200/content/application\/json`.
+                    case json(Components.Schemas.Home)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.Home {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.GetHome.Output.Ok.Body
+                /// Creates a new `Ok`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.GetHome.Output.Ok.Body) {
+                    self.body = body
+                }
+            }
+            /// Home.
+            ///
+            /// - Remark: Generated from `#/paths//profiles/{profileId}/home/get(getHome)/responses/200`.
+            ///
+            /// HTTP response code: `200 ok`.
+            case ok(Operations.GetHome.Output.Ok)
+            /// The associated value of the enum case if `self` is `.ok`.
+            ///
+            /// - Throws: An error if `self` is not `.ok`.
+            /// - SeeAlso: `.ok`.
+            public var ok: Operations.GetHome.Output.Ok {
+                get throws {
+                    switch self {
+                    case let .ok(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "ok",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// The request failed validation.
+            ///
+            /// - Remark: Generated from `#/paths//profiles/{profileId}/home/get(getHome)/responses/400`.
+            ///
+            /// HTTP response code: `400 badRequest`.
+            case badRequest(Components.Responses.BadRequest)
+            /// The associated value of the enum case if `self` is `.badRequest`.
+            ///
+            /// - Throws: An error if `self` is not `.badRequest`.
+            /// - SeeAlso: `.badRequest`.
+            public var badRequest: Components.Responses.BadRequest {
+                get throws {
+                    switch self {
+                    case let .badRequest(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "badRequest",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Missing, unknown or revoked device token, or bad credentials.
+            ///
+            /// - Remark: Generated from `#/paths//profiles/{profileId}/home/get(getHome)/responses/401`.
+            ///
+            /// HTTP response code: `401 unauthorized`.
+            case unauthorized(Components.Responses.Unauthorized)
+            /// The associated value of the enum case if `self` is `.unauthorized`.
+            ///
+            /// - Throws: An error if `self` is not `.unauthorized`.
+            /// - SeeAlso: `.unauthorized`.
+            public var unauthorized: Components.Responses.Unauthorized {
+                get throws {
+                    switch self {
+                    case let .unauthorized(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Authenticated but not allowed, such as a non-admin on an admin operation.
+            ///
+            /// - Remark: Generated from `#/paths//profiles/{profileId}/home/get(getHome)/responses/403`.
+            ///
+            /// HTTP response code: `403 forbidden`.
+            case forbidden(Components.Responses.Forbidden)
+            /// The associated value of the enum case if `self` is `.forbidden`.
+            ///
+            /// - Throws: An error if `self` is not `.forbidden`.
+            /// - SeeAlso: `.forbidden`.
+            public var forbidden: Components.Responses.Forbidden {
+                get throws {
+                    switch self {
+                    case let .forbidden(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "forbidden",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// No such resource visible to this device.
+            ///
+            /// - Remark: Generated from `#/paths//profiles/{profileId}/home/get(getHome)/responses/404`.
+            ///
+            /// HTTP response code: `404 notFound`.
+            case notFound(Components.Responses.NotFound)
+            /// The associated value of the enum case if `self` is `.notFound`.
+            ///
+            /// - Throws: An error if `self` is not `.notFound`.
+            /// - SeeAlso: `.notFound`.
+            public var notFound: Components.Responses.NotFound {
+                get throws {
+                    switch self {
+                    case let .notFound(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "notFound",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Undocumented response.
+            ///
+            /// A response with a code that is not documented in the OpenAPI document.
+            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
+        }
+        @frozen public enum AcceptableContentType: AcceptableProtocol {
+            case json
+            case other(Swift.String)
+            public init?(rawValue: Swift.String) {
+                switch rawValue.lowercased() {
+                case "application/json":
+                    self = .json
+                default:
+                    self = .other(rawValue)
+                }
+            }
+            public var rawValue: Swift.String {
+                switch self {
+                case let .other(string):
+                    return string
+                case .json:
+                    return "application/json"
+                }
+            }
+            public static var allCases: [Self] {
+                [
+                    .json
+                ]
+            }
+        }
+    }
     /// People by name. A kid sees only people credited on items visible to them.
     ///
     /// - Remark: HTTP `GET /people`.
@@ -34921,7 +35191,7 @@ public enum Operations {
     }
     /// Stores errors a client app met, for the admin Logs page.
     ///
-    /// For an error worth an admin's attention: one that put an error screen in front of the person, stopped what they asked for, or was not caught. The device, its platform and the acting profile are the caller's, never the body's. An entry whose id is stored already, sent before or replayed, is skipped, and the answer is still 204. An `at` ahead of the server's clock is taken as now. listLogs shows each entry at level error with source `client`. More than 100 entries from one device within an hour answer 429 and store none of the batch, so a replayed batch past that is rejected with too_many_requests. The server keeps client entries 30 days, at most the newest 10,000, apart from its own entries, so clients cannot push those out. The text is shown to admins as sent, with control characters escaped and credentials the server recognizes redacted: a client sends no tokens, passwords, PINs, email addresses, stream URLs or other URLs with credentials in them.
+    /// For an error worth an admin's attention: one that put an error screen in front of the person, stopped what they asked for, or was not caught. The device, its platform and the acting profile are the caller's, never the body's. A client sends its text as it is: before anything is stored or logged the server redacts bearer tokens, token-like runs of 32 or more letters, digits, `-` and `_` (one of 40 or more, or one holding a digit, other than a UUID), `name=value` secrets, stream and station keys in media paths and email addresses, drops each URL's user info, query and fragment, escapes control characters, and then cuts each text past its stated length to that many characters. An entry sent without an id is given one, and is stored each time it is sent. An entry whose id is stored already, sent before or replayed, is skipped, and the answer is still 204, so a client that queues a request to resend it gives each entry an id. An `at` ahead of the server's clock is taken as now. listLogs shows each entry at level error with source `client`. A body over 1 MiB answers 413 and one of more than 25 entries 400, storing nothing. More than 100 entries from one device within an hour answer 429 and store none of the batch, so a replayed batch past that is rejected with too_many_requests. The server keeps client entries 30 days, at most the newest 10,000, apart from its own entries, so clients cannot push those out.
     ///
     /// - Remark: HTTP `POST /client-errors`.
     /// - Remark: Generated from `#/paths//client-errors/post(reportClientErrors)`.
