@@ -35,7 +35,8 @@ struct YouTubeScreen: View {
         }
         .selectionBar(
             selection, shown == .channels ? .channel : .video,
-            order: shown == .channels ? listed.map(\.id) : (videos?.items ?? []).map(\.id)
+            order: shown == .channels ? listed.map(\.id) : (videos?.items ?? []).map(\.id),
+            source: shown == .channels ? nil : .init({ videos }, id: \.id)
         )
         .onChange(of: shown) { selection.end() }
         .navigationSubtitle(subtitle(filters, listed))

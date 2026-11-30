@@ -26,10 +26,15 @@ extension View {
         modifier(Selectable(selection: selection, id: id, order: order))
     }
 
-    func selectionBar(_ selection: Selection, _ kind: SelectKind, order: [UID]) -> some View {
+    /// `source` reads a paged listing's unread pages for Select all; without one, Select all picks `order`.
+    func selectionBar(
+        _ selection: Selection, _ kind: SelectKind, order: [UID], source: Selection.Source? = nil
+    ) -> some View {
         safeAreaInset(edge: .bottom) {
             if selection.active { SelectionBar(selection: selection, kind: kind, order: order).padding(12) }
         }
+        .onAppear { selection.source = source ?? .init(ids: { order }) }
+        .onChange(of: order) { selection.source = source ?? .init(ids: { order }) }
     }
 }
 
@@ -85,7 +90,14 @@ private struct SelectionBar: View {
             Spacer()
             // Ahead of the spacer, so the actions wrap only once they cannot share one line.
             Flow(spacing: 8) {
-                Button("Select all") { selection.selectAll(order) }.keyboardShortcut("a", modifiers: .command)
+                if selection.gathering {
+                    ProgressView().controlSize(.small)
+                    Text("\(selection.loaded.formatted())").monospacedDigit().foregroundStyle(Theme.secondary)
+                        .accessibilityLabel("Loading, \(selection.loaded) so far")
+                } else {
+                    Button(selection.allPicked ? "Deselect all" : "Select all") { selection.toggleAll() }
+                        .keyboardShortcut("a", modifiers: .command)
+                }
                 Group {
                     if kind.watches {
                         Button("Mark watched") { run { await watched(true, ids) } }

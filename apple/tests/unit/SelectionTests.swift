@@ -17,7 +17,7 @@ final class SelectionTests: XCTestCase {
         XCTAssertEqual(selection.ordered(order), [4, 2])
         selection.extend(to: 5, in: order)
         XCTAssertEqual(selection.ordered(order), [5, 4, 3, 2])
-        selection.selectAll(order)
+        selection.toggle(1)
         XCTAssertEqual(selection.count, 5)
         selection.end()
         XCTAssertFalse(selection.active)

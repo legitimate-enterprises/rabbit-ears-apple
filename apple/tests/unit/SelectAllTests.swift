@@ -53,7 +53,7 @@ final class SelectAllTests: XCTestCase {
         let pager = pager(pages: 2)
         await pager.loadMore()
         let selection = selecting(pager)
-        selection.selectAll([1, 2, 3])
+        for id: UID in [1, 2, 3] { selection.toggle(id) }
         XCTAssertFalse(selection.allPicked, "the second page has not been read")
         selection.toggleAll()
         await selection.gather?.value

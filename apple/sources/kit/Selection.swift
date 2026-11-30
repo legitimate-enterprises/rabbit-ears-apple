@@ -77,8 +77,6 @@ public final class Selection {
         add(order[min(from, to)...max(from, to)])
     }
 
-    public func selectAll(_ ids: [UID]) { add(ids) }
-
     /// Whether the whole listing, every page of it, is picked.
     public var allPicked: Bool {
         guard let source, source.complete() else { return false }

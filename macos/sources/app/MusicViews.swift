@@ -43,7 +43,7 @@ struct MusicScreen: View {
             }
             .padding(EdgeInsets(top: 10, leading: 22, bottom: 24, trailing: 22))
         }
-        .selectionBar(selection, selectKind ?? .album, order: order)
+        .selectionBar(selection, selectKind ?? .album, order: order, source: source)
         .onChange(of: tab) { selection.end() }
         .navigationSubtitle(subtitle(filtered: !filters.isEmpty))
         .task(id: "\(tab.rawValue)/\(sortKey)/\(filters.hashValue)") {
@@ -77,6 +77,15 @@ struct MusicScreen: View {
         case .albums: .album
         case .artists: .artist
         case .songs: .song
+        case .playlists, .stations: nil
+        }
+    }
+
+    private var source: Selection.Source? {
+        switch tab {
+        case .albums: .init({ albums }, id: \.id)
+        case .artists: .init({ artists }, id: \.id)
+        case .songs: .init({ songs }, id: \.id)
         case .playlists, .stations: nil
         }
     }
