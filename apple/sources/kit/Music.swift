@@ -127,18 +127,13 @@ public final class MusicModel {
         }
     }
 
-    /// Popular, the most played across every profile, is online only: plays are not in the replica.
     public func artist(_ id: UID) async throws -> ArtistDetail {
-        let (artist, albums) = try await read { db, me in
-            (
-                try found(MusicRows.artists(db, me, .init(id: id)).0),
-                try MusicRows.albums(db, me, .init(artistId: id, sort: "year", limit: MusicRows.Filter.all)).0
-            )
+        try await read { db, me in
+            ArtistDetail(
+                artist: try found(MusicRows.artists(db, me, .init(id: id)).0),
+                popular: try MusicRows.songs(db, me, .init(artistId: id, sort: "popular", limit: 5)).0,
+                albums: try MusicRows.albums(db, me, .init(artistId: id, sort: "year", limit: MusicRows.Filter.all)).0)
         }
-        let popular = try await call {
-            try await client.listMusicSongs(query: .init(artistId: id, sort: .popular, limit: 5)).ok.body.json.items
-        }
-        return ArtistDetail(artist: artist, popular: popular, albums: albums)
     }
 
     public func album(_ id: UID) async throws -> AlbumDetail {

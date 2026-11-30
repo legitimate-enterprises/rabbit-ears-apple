@@ -101,8 +101,8 @@ enum MusicRows {
         try count(db, profile, filter, albumsFrom(filter))
     }
 
-    /// With an album and no sort, in disc then track order. "popular" reads
-    /// plays the replica does not hold, and is not served here.
+    /// With an album and no sort, in disc then track order. "popular" counts
+    /// the plays of the profiles the replica holds, not the server's every profile.
     static func songs(_ db: Database, _ profile: UID, _ filter: Filter) throws -> ([MusicSong], Int?) {
         let track = "COALESCE(s.disc_number, 1), s.track_number IS NULL, s.track_number, \(sortKey("s")), s.id"
         let by =
@@ -112,6 +112,8 @@ enum MusicRows {
                     + "\(sortKey("al")), al.id, \(track)",
                 "album": "\(sortKey("al")), al.id, \(track)",
                 "added": "s.added_at DESC, s.id DESC",
+                "popular": "(SELECT COALESCE(SUM(w.play_count), 0) FROM watch_state w WHERE w.item_id = s.id) DESC, "
+                    + "\(sortKey("s")), s.id",
             ][filter.sort ?? ""] ?? (filter.albumId != nil ? track : "\(sortKey("s")), s.id")
         let rows = try page(
             db, profile, filter,
