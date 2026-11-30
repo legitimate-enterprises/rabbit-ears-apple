@@ -108,7 +108,7 @@ final class LaunchPreflightTests: XCTestCase {
 
     /// The bodies of the queued error reports, as JSON text.
     private func reported() throws -> String {
-        try DatabaseQueue(path: app.fixture.queue.path(percentEncoded: false)).read {
+        try app.fixture.queueReader().read {
             try Data.fetchAll($0, sql: "SELECT body FROM action WHERE operation_id = 'reportClientErrors'")
         }.map { String(bytes: $0, encoding: .utf8) ?? "" }.joined(separator: "\n")
     }

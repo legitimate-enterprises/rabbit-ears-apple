@@ -85,8 +85,15 @@ struct ReplicaFixture {
 
     func exists(_ file: URL) -> Bool { FileManager.default.fileExists(atPath: file.path(percentEncoded: false)) }
 
+    /// The queue's file as a second reader, waiting out the app's writes to it as the app does.
+    func queueReader() throws -> DatabaseQueue {
+        var configuration = Configuration()
+        configuration.busyMode = .timeout(2)
+        return try DatabaseQueue(path: queue.path(percentEncoded: false), configuration: configuration)
+    }
+
     func queuedActions() throws -> [String] {
-        try DatabaseQueue(path: queue.path(percentEncoded: false)).read {
+        try queueReader().read {
             try String.fetchAll($0, sql: "SELECT uuid FROM action ORDER BY seq")
         }
     }
@@ -143,7 +150,7 @@ struct ReplicaFixture {
 
     /// The operation of each queued action, in order.
     func queuedOperations() throws -> [String] {
-        try DatabaseQueue(path: queue.path(percentEncoded: false)).read {
+        try queueReader().read {
             try String.fetchAll($0, sql: "SELECT operation_id FROM action ORDER BY seq")
         }
     }

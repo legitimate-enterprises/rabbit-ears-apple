@@ -75,7 +75,7 @@ final class SyncedReplica {
 
     /// Reads the queue's own file, as the app finds it on its next launch.
     private func actions<T>(_ body: (Database) throws -> T) throws -> T {
-        try DatabaseQueue(path: fixture.queue.path(percentEncoded: false)).read(body)
+        try fixture.queueReader().read(body)
     }
 
     func read<T: Sendable>(_ sql: String) async throws -> [T] where T: DatabaseValueConvertible {
