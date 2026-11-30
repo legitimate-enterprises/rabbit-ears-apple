@@ -11,6 +11,8 @@ public protocol CredentialStore: AnyObject {
     var insecureServers: Set<URL> { get set }
     /// What `server` last said it is called.
     var serverName: String? { get set }
+    /// The IANA zone `server` last said it keeps local time in.
+    var serverTimeZone: String? { get set }
     var token: String? { get set }
     /// By `AppModel`'s key for a signed-in adult on a server.
     var profileMemories: [String: ProfileMemory] { get set }
@@ -53,6 +55,11 @@ public final class KeychainCredentialStore: CredentialStore {
     public var serverName: String? {
         get { defaults.string(forKey: "serverName") }
         set { defaults.set(newValue, forKey: "serverName") }
+    }
+
+    public var serverTimeZone: String? {
+        get { defaults.string(forKey: "serverTimeZone") }
+        set { defaults.set(newValue, forKey: "serverTimeZone") }
     }
 
     public var profileMemories: [String: ProfileMemory] {

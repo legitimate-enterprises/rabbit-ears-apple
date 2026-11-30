@@ -87,6 +87,7 @@ public final class AppModel {
         self.platform = platform
         self.rememberProfileByDefault = rememberProfileByDefault
         self.transport = transport
+        Calendar.stationZone = store.serverTimeZone
     }
 
     /// Resumes the stored session, or asks to sign in when there is none, it
@@ -283,7 +284,10 @@ public final class AppModel {
         _ endpoint: ServerEndpoint, _ result: Components.Schemas.SignInResult,
         households: [Components.Schemas.HouseholdChoice] = []
     ) async throws {
-        if store.server != endpoint.baseURL { store.serverName = serverNames[endpoint.baseURL] }
+        if store.server != endpoint.baseURL {
+            store.serverName = serverNames[endpoint.baseURL]
+            keepTimeZone(nil)
+        }
         store.server = endpoint.baseURL
         store.token = result.token
         guard store.token == result.token else {

@@ -11,6 +11,7 @@ extension AppModelTests {
             var server: URL?
             var insecureServers: Set<URL> = []
             var serverName: String?
+            var serverTimeZone: String?
             var token: String? {
                 get { nil }
                 set {}  // swiftlint:disable:this unused_setter_value

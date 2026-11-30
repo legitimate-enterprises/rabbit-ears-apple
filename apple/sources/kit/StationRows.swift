@@ -1,10 +1,11 @@
 import Foundation
 import GRDB
 import RabbitEarsAPI
+import os
 
 /// Stations and their programs from the replica, as getStation, listStations
 /// and listStationSchedule answer them for one profile. Days and time ranges
-/// are read on `calendar`, this device's, where the server reads its own.
+/// are read on `calendar`, as the server reads them in its own zone.
 enum StationRows {
     /// The stations `profile` may see, by name, of one `kind` or any, or the
     /// one `id`, as the server's profile_station lists them.
@@ -202,4 +203,21 @@ enum StationRows {
 
     /// Unix milliseconds, as the replica stores instants.
     private static func millis(_ date: Date) -> Int64 { Int64((date.timeIntervalSince1970 * 1000).rounded(.down)) }
+}
+
+extension Calendar {
+    private static let zone = OSAllocatedUnfairLock<String?>(initialState: nil)
+
+    /// The IANA name of the zone the signed-in server keeps station days and hours in.
+    static var stationZone: String? {
+        get { zone.withLock { $0 } }
+        set { zone.withLock { $0 = newValue } }
+    }
+
+    /// This device's calendar in the server's zone, or in its own when the server names none.
+    public static var station: Calendar {
+        var calendar = Calendar.autoupdatingCurrent
+        if let zone = stationZone.flatMap(TimeZone.init(identifier:)) { calendar.timeZone = zone }
+        return calendar
+    }
 }

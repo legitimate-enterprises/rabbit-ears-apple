@@ -35,7 +35,7 @@ public final class StationTuner {
     /// the server's, the program on now has already ended.
     public init(
         client: Client, replica: Replica, profileId: UID, station: Station,
-        now: @escaping @Sendable () -> Date = Date.init, calendar: Calendar = .autoupdatingCurrent,
+        now: @escaping @Sendable () -> Date = Date.init, calendar: Calendar = .station,
         sleep: @escaping @MainActor (Date) async throws -> Void = { date in
             try await Task.sleep(for: .seconds(max(1, date.timeIntervalSinceNow)))
         }

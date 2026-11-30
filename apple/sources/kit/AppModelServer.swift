@@ -108,12 +108,18 @@ extension AppModel {
         } catch {
             throw AppError.unchecked(error, host: server.display)
         }
+        if server.baseURL == store.server { keepTimeZone(health.timeZone) }
         publicURLs[server.baseURL] = health.publicUrl.flatMap(URL.init(string:)).flatMap {
             ["http", "https"].contains($0.scheme) && $0.host() != nil ? $0 : nil
         }
         guard let name = health.serverName, !name.trimmingCharacters(in: .whitespaces).isEmpty else { return }
         serverNames[server.baseURL] = name
         if server.baseURL == store.server { store.serverName = name }
+    }
+
+    func keepTimeZone(_ zone: String?) {
+        store.serverTimeZone = zone
+        Calendar.stationZone = zone
     }
 
     private func name(of server: URL?) -> String {

@@ -26,6 +26,7 @@ final class MemoryCredentialStore: CredentialStore {
     var server: URL?
     var insecureServers: Set<URL> = []
     var serverName: String?
+    var serverTimeZone: String?
     var token: String?
     var profileMemories: [String: ProfileMemory] = [:]
 }
