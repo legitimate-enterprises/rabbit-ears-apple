@@ -101,7 +101,7 @@ struct VideoTile: View {
             }
         }
         .buttonStyle(CardButtonStyle())
-        .contextMenu { VideoContextMenu(video: video) }
+        .contextMenu { VideoContextMenu(video: video, goesToChannel: showsChannel) }
     }
 }
 

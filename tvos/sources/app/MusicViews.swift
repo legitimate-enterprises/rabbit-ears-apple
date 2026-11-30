@@ -115,6 +115,10 @@ struct AlbumTile: View {
         .contextMenu {
             Button("Play", systemImage: "play.fill") { play(shuffled: false) }
             Button("Shuffle", systemImage: "shuffle") { play(shuffled: true) }
+            // An artist's own page captions its albums by year.
+            if caption == nil {
+                Button("Go to artist", systemImage: "music.mic") { browser.open(.artist(album.artistId)) }
+            }
             FavoriteMenuItem(id: album.id)
         }
     }

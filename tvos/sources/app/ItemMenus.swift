@@ -9,6 +9,7 @@ struct ItemContextMenu: View {
     @Environment(Browser.self) private var browser
     let item: Item
     var details: (() -> Void)?
+    var goToShow: (() -> Void)?
 
     var body: some View {
         let catalog = model.catalog
@@ -17,6 +18,7 @@ struct ItemContextMenu: View {
         let mark = catalog.unwatchedCount(item.id) > 0
         Button("Play", systemImage: "play.fill") { browser.play(item, in: catalog) }
         if let details { Button("Go to details", systemImage: "info.circle", action: details) }
+        if let goToShow { Button("Go to show", systemImage: "tv", action: goToShow) }
         Button(
             group ? (mark ? "Mark all watched" : "Mark all unwatched") : (mark ? "Mark watched" : "Mark unwatched"),
             systemImage: "checkmark"
@@ -30,11 +32,12 @@ struct ItemContextMenu: View {
     }
 }
 
-/// A video's long-press menu: Play and watched, as on its details.
+/// A video's long-press menu: Play and watched, as on its details, and its channel.
 struct VideoContextMenu: View {
     @Environment(CatalogModel.self) private var catalog
     @Environment(Browser.self) private var browser
     let video: YouTubeVideo
+    var goesToChannel = true
 
     var body: some View {
         Button("Play", systemImage: "play.fill") { browser.play(video) }
@@ -51,6 +54,9 @@ struct VideoContextMenu: View {
                     browser.changed()
                 }
             }
+        }
+        if goesToChannel {
+            Button("Go to channel", systemImage: "play.rectangle") { browser.open(.channel(video.channelId)) }
         }
         FavoriteMenuItem(id: video.id)
     }

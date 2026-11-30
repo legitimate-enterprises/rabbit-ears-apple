@@ -159,7 +159,8 @@ struct AlbumView: View {
             Text(album.title).font(.system(size: 72, weight: .bold)).lineLimit(2).minimumScaleFactor(0.6)
                 .padding(.top, 28)
             HStack(spacing: 22) {
-                Text(album.artistName).foregroundStyle(Theme.amber)
+                Button(album.artistName) { browser.open(.artist(album.artistId)) }
+                    .buttonStyle(CardButtonStyle(scale: 1.04)).foregroundStyle(Theme.amber)
                 if let year = album.year { Text(String(year)) }
                 Text(Format.songs(album.songCount, durationMs: album.durationMs)).foregroundStyle(Theme.secondary)
                 if album.lossless { Tag(text: "Lossless") }

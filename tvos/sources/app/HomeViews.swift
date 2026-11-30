@@ -219,7 +219,11 @@ struct Tile: View {
         }
         .buttonStyle(CardButtonStyle())
         .labeled(plays ? EpisodeText.playLabel(item, catalog) : nil)
-        .contextMenu { ItemContextMenu(item: item, details: plays ? { browser.open(item) } : nil) }
+        .contextMenu {
+            ItemContextMenu(
+                item: item, details: plays ? { browser.open(item) } : nil,
+                goToShow: show.map { show in { browser.open(show) } })
+        }
     }
 
     @ViewBuilder
