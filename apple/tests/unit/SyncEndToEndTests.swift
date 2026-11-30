@@ -243,24 +243,29 @@ final class SyncEndToEndTests: XCTestCase {
         XCTAssertFalse(device.sent.paths().contains("/sync/snapshot"), "a tombstone, not a snapshot")
 
         device.sent.clear()
-        let kid = try server.profile("Jamie")
+        let kid = try server.profile("Sam")
         let playlist = try await adult.rest.createPlaylist(
             path: .init(profileId: adult.id), body: .json(.init(name: "Shared by bell", kind: .movies))
         ).created.body.json
+        // A kid is reached only by a playlist that plays something it may see, as Sam may Golden Hour.
+        _ = try await adult.rest.addPlaylistEntry(
+            path: .init(profileId: adult.id, playlistId: playlist.id),
+            body: .json(.init(itemId: try server.movie("Golden Hour")))
+        ).created
         _ = try await adult.rest.createPlaylistShare(
             path: .init(profileId: adult.id, playlistId: playlist.id),
             body: .json(.init(profileId: kid.id, access: .read))
         ).created
-        let jamie = PlaylistsModel(
+        let sam = PlaylistsModel(
             client: kid.rest, replica: device.replica, queue: device.queue, profileId: kid.id,
             adult: false)
         try await until("the share arrives") {
-            await jamie.load()
-            return jamie.playlists.contains { $0.id == playlist.id }
+            await sam.load()
+            return sam.playlists.contains { $0.id == playlist.id }
         }
         XCTAssertTrue(device.sent.paths().contains("/sync/snapshot"), "a share defines the household's scope")
         let theirs = try await kid.rest.listPlaylists(path: .init(profileId: kid.id)).ok.body.json.items
-        Parity.list(jamie.playlists, theirs, "Jamie's playlists after the share")
+        Parity.list(sam.playlists, theirs, "Sam's playlists after the share")
     }
 
     // MARK: Creates

@@ -13,24 +13,20 @@ enum PlaylistRows {
 
     private static let seenRows = "FROM playlist_row r WHERE r.playlist_id = p.id AND \(seen("r.item_id"))"
 
-    /// The profile's own playlists and those reaching it, by name, as
-    /// listPlaylists answers; a station's own is left out.
+    /// The playlists profile_playlist lists for the profile, by name, as listPlaylists answers.
     static func playlists(_ db: Database, profile: UID) throws -> [Playlist] {
-        try playlists(
-            db, profile: profile,
-            where: "(p.account_id = :profile"
-                + " OR p.id IN (SELECT playlist_id FROM playlist_reach WHERE account_id = :profile))"
-                + " AND NOT p.station_owned")
+        try playlists(db, profile: profile, where: "p.id IN \(listed)")
     }
 
-    /// One playlist the profile owns or that reaches it, as getPlaylist answers; nil when neither.
+    /// One playlist the profile owns or that profile_playlist lists, as getPlaylist answers; nil when neither.
     static func playlist(_ db: Database, profile: UID, id: UID) throws -> Playlist? {
         try playlists(
-            db, profile: profile, id: id,
-            where: "p.id = :id AND (p.account_id = :profile"
-                + " OR p.id IN (SELECT playlist_id FROM playlist_reach WHERE account_id = :profile))"
-        ).first
+            db, profile: profile, id: id, where: "p.id = :id AND (p.account_id = :profile OR p.id IN \(listed))"
+        )
+        .first
     }
+
+    private static let listed = "(SELECT playlist_id FROM profile_playlist WHERE account_id = :profile)"
 
     private static func playlists(
         _ db: Database, profile: UID, id: UID? = nil, where condition: String

@@ -101,7 +101,7 @@ public final class UpNextModel {
                 db,
                 sql: """
                     SELECT 1 FROM playlist p WHERE p.id = ?1 AND (p.account_id = ?2
-                        OR EXISTS (SELECT 1 FROM playlist_reach r WHERE r.playlist_id = p.id AND r.account_id = ?2))
+                        OR p.id IN (SELECT playlist_id FROM profile_playlist WHERE account_id = ?2))
                     """, arguments: [queue.playlistId, profile]) == true
         else { return nil }
         let rows = try Row.fetchAll(

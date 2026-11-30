@@ -25,11 +25,14 @@ final class PlaylistSharesTests: XCTestCase {
     func testAKidGetsAPlaylistsViewOnlyForWhatIsSharedAndAddsToNone() async throws {
         let synced = try SyncedReplica { db in
             try db.account(1, "Avery")
-            try db.account(2, "Kit", kind: "kid")
+            try db.account(2, "Kit", kind: "kid", movies: "PG")
             try db.card(9, "Ann")
             try db.playlist(3, "Theirs", owner: 9)
             try db.playlist(4, "Ours", owner: 9)
             try db.playlist(5, "Mine")
+            try db.item(20, "movie", "Puddles", rating: "G")
+            try db.edition(120, of: 20, ms: 60_000)
+            try db.entry(30, in: 3, item: 20, rank: "a0")
             try db.share(3, with: 1, "read")
             try db.share(3, with: 2, "read")
             try db.share(4, with: 1, "write")
@@ -45,6 +48,38 @@ final class PlaylistSharesTests: XCTestCase {
         await adult.load()
         XCTAssertTrue(adult.offersView(.music))
         XCTAssertEqual(adult.editable(.movies).map(\.id), [5, 4])
+    }
+
+    /// As the server's Access and listing, a share reaches a kid only while
+    /// the playlist plays something the kid may see, and a kid only reads.
+    func testAKidReadsOnlyASharedPlaylistOfSomethingItMaySee() async throws {
+        let synced = try SyncedReplica { db in
+            try db.account(1, "Avery")
+            try db.account(2, "Kit", kind: "kid", movies: "PG")
+            try db.card(9, "Ann")
+            try db.item(20, "movie", "Puddles", rating: "G")
+            try db.item(21, "movie", "Heat", rating: "R")
+            try db.edition(120, of: 20, ms: 60_000)
+            try db.edition(121, of: 21, ms: 60_000)
+            try db.playlist(3, "Late", owner: 9)
+            try db.playlist(4, "Early", owner: 9)
+            try db.entry(30, in: 3, item: 21, rank: "a0")
+            try db.entry(31, in: 4, item: 20, rank: "a0")
+            for playlist: UID in [3, 4] { try db.share(playlist, with: 1, "read") }
+            try db.share(3, with: 2, "read")
+            try db.share(4, with: 2, "write")
+        }
+        addTeardownBlock { await synced.remove() }
+        let kid = synced.playlists(2, adult: false)
+        await kid.load()
+        XCTAssertEqual(kid.playlists.map(\.id), [4])
+        XCTAssertEqual(kid.playlists.map(\.access), [.read], "whatever its share says")
+        XCTAssertEqual(kid.playlists.map(\.ownerName), ["Ann"])
+        let entries = await kid.entries(of: 3)
+        XCTAssertNil(entries)
+        let adult = synced.playlists(1)
+        await adult.load()
+        XCTAssertEqual(adult.playlists.map(\.id), [4, 3])
     }
 
     private var synced: SyncedReplica?

@@ -119,14 +119,6 @@ final class PlaylistsModelTests: XCTestCase {
         XCTAssertEqual(model.editable(.movies).map(\.id), [])
     }
 
-    func testAKidReadsWhatIsSharedWithItAndNeverWrites() async {
-        let kid = synced.playlists(2, adult: false)
-        await kid.load()
-        XCTAssertEqual(kid.playlists.map(\.name), ["Movie night", "Ours", "Theirs"])
-        XCTAssertEqual(kid.playlists.map(\.access), [.read, .read, .read], "a kid reads whatever its share says")
-        XCTAssertEqual(kid.playlists.map(\.ownerName), ["Avery", "Ann", "Ann"])
-    }
-
     func testTotalsArtAndImageCountOnlyWhatTheProfileMaySee() async throws {
         try await synced.replica.write { db in
             try db.item(20, "movie", "Dune", rating: "PG-13")
