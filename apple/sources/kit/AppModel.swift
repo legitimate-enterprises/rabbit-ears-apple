@@ -42,8 +42,6 @@ public final class AppModel {
     public internal(set) var librarySections = Set(LibrarySection.allCases)
     /// The lock last sent, which an unlock waits on.
     @ObservationIgnored private var locking: Task<Void, Never>?
-    /// Each profile's HomeSlots as read or last kept, so a Home redraw reads no file.
-    @ObservationIgnored var heldHomeSlots: [String: HomeSlots] = [:]
     public private(set) var artwork: ArtworkStore?
     /// The remembered profile whose PIN a launch asks for at Who's watching, until a profile is picked.
     public private(set) var pinPrompt: Account?
@@ -261,7 +259,6 @@ public final class AppModel {
         store.token = nil
         downloads?.wipe()
         end(wipe: true)
-        heldHomeSlots = [:]
         URLCache.shared.removeAllCachedResponses()
     }
 

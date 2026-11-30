@@ -179,9 +179,6 @@ final class SyncEndToEndTests: XCTestCase {
             XCTAssertEqual(mine == nil, theirs == nil, "\(who): on air")
             XCTAssertLessThan(abs((mine ?? 0) - (theirs ?? 0)), 5_000, "\(who): the live position")
         }
-        let onNow = await stations.onNow()
-        Parity.list(onNow.map(\.id), StationsModel.onNow(tuned).map(\.id), "\(who): stations on now")
-        if profile.adult { XCTAssertFalse(onNow.isEmpty, "\(who): a continuous station is on now") }
         for station in tuned {
             let programs = try await Served.schedule(rest, station.id)
             Parity.list(await stations.schedule(of: station.id) ?? [], programs, "\(who): schedule of \(station.name)")

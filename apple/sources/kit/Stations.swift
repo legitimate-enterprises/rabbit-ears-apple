@@ -61,9 +61,7 @@ public final class StationsModel {
     /// The profile's stations an item of this kind can be added to: none whose rules choose its titles.
     public func mine(_ kind: PlaylistKind) -> [Station] { mine.filter { $0.kind == kind && $0.smart != true } }
 
-    /// Home's On now: every station with something on, kinds mixed.
-    public func onNow() async -> [Station] { Self.onNow(await list() ?? []) }
-
+    /// Every station with something on, kinds mixed.
     public static func onNow(_ stations: [Station]) -> [Station] { stations.filter { $0.onAir.status == .onAir } }
 
     /// Nil when the profile may not see it, or it could not be read.

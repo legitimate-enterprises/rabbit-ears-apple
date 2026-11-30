@@ -3,59 +3,54 @@ import RabbitEarsKit
 import SwiftUI
 
 struct HomeView: View {
-    @Environment(AppModel.self) private var app
     @Environment(CatalogModel.self) private var model
     @Environment(Browser.self) private var browser
-    @State private var videos: [YouTubeVideo] = []
-    @State private var started: [YouTubeVideo] = []
-    @State private var occasions = OccasionsModel()
+    @State private var home = HomeModel()
 
     var body: some View {
-        let catalog = model.catalog
         ScrollView {
             VStack(alignment: .leading, spacing: 26) {
-                if catalog.items.isEmpty {
+                if home.loaded && home.rows.isEmpty {
                     Text("Nothing here yet.").foregroundStyle(Theme.secondary).frame(maxWidth: .infinity).padding(60)
                 }
-                if let hero = HomeHero(catalog.continueWatching(with: started)) {
-                    if hero.alsoInProgress.isEmpty {
-                        HeroTile(entry: hero.hero, wide: true)
-                    } else {
-                        // Beside the hero while a row there has room for its title, otherwise under it.
-                        ViewThatFits(in: .horizontal) {
-                            HStack(alignment: .top, spacing: 18) {
-                                HeroTile(entry: hero.hero, wide: false)
-                                AlsoInProgress(entries: hero.alsoInProgress).frame(minWidth: 240, maxWidth: 320)
-                            }
-                            VStack(alignment: .leading, spacing: 18) {
-                                HeroTile(entry: hero.hero, wide: true)
-                                AlsoInProgress(entries: hero.alsoInProgress)
-                            }
-                        }
-                    }
-                }
-                Strip(title: "Next up", items: catalog.nextUp, wide: true, plays: true)
-                OnNowStrip()
-                ForEach(occasions.shelves) { shelf in
-                    Strip(
-                        title: shelf.title, items: shelf.items, wide: false,
-                        seeAll: (shelf.name, { browser.open(.occasion(shelf.occasion)) }))
-                }
-                ForEach(app.homeSlots(model.profileId).occasions(answered: occasions.answered)) {
-                    RowPlaceholder(slot: $0)
-                }
-                Strip(title: "Recently added", items: catalog.recentlyAdded, wide: false)
-                VideoStrip(title: "New from your channels", videos: videos)
+                ForEach(home.rows, id: \.key) { row($0) }
             }
             .padding(EdgeInsets(top: 34, leading: 22, bottom: 24, trailing: 22))
         }
-        .reloadingOccasions(occasions, with: model)
-        .task(id: browser.revision) {
-            guard let youtube = app.youtubeModel else { return }
-            async let new = youtube.newFromChannels()
-            async let inProgress = youtube.inProgress()
-            videos = (try? await new) ?? []
-            started = (try? await inProgress) ?? []
+        .reloadingHome(home, with: model, also: browser.revision)
+    }
+
+    @ViewBuilder
+    private func row(_ row: HomeRow) -> some View {
+        switch row.kind {
+        case .continueWatching:
+            if let hero = HomeHero(row.resumables) {
+                if hero.alsoInProgress.isEmpty {
+                    HeroTile(entry: hero.hero, wide: true)
+                } else {
+                    // Beside the hero while a row there has room for its title, otherwise under it.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(alignment: .top, spacing: 18) {
+                            HeroTile(entry: hero.hero, wide: false)
+                            AlsoInProgress(entries: hero.alsoInProgress).frame(minWidth: 240, maxWidth: 320)
+                        }
+                        VStack(alignment: .leading, spacing: 18) {
+                            HeroTile(entry: hero.hero, wide: true)
+                            AlsoInProgress(entries: hero.alsoInProgress)
+                        }
+                    }
+                }
+            }
+        case .nextUp: Strip(title: "Next up", items: row.items, wide: true, plays: true)
+        case .onNow: OnNowStrip(list: row.stations)
+        case .occasion:
+            if let occasion = row.occasion {
+                Strip(
+                    title: occasion.rowTitle, items: row.items, wide: false,
+                    seeAll: (occasion.name, { browser.open(.occasion(occasion)) }))
+            }
+        case .recentlyAdded: Strip(title: "Recently added", items: row.items, wide: false)
+        case .newVideos: VideoStrip(title: "New from your channels", videos: row.videos)
         }
     }
 }
@@ -176,39 +171,6 @@ struct InProgressRow: View {
                     { browser.open(show) }
                 })
         }
-    }
-}
-
-/// A row's space, as the last Home showed it, until its own answer comes: flat tiles the size of its real ones.
-struct RowPlaceholder: View {
-    let slot: HomeSlot
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(slot.title).font(.system(size: 15, weight: .bold))
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(alignment: .top, spacing: 14) {
-                    ForEach(Array(slot.wide.enumerated()), id: \.offset) { index, wide in
-                        let onNow = slot.row == .onNow
-                        VStack(alignment: .leading, spacing: onNow ? 4 : 6) {
-                            Color(hex: ArtPalette.colors[index % ArtPalette.colors.count])
-                                .aspectRatio(wide ? 16 / 9 : onNow ? 1 : 2 / 3, contentMode: .fit)
-                                .clipShape(.rect(cornerRadius: 6))
-                                .padding(.bottom, onNow ? 2 : 0)
-                            Group {
-                                Text("Title").font(.system(size: 12, weight: .semibold))
-                                Text("Caption").font(.system(size: 11))
-                            }
-                            .redacted(reason: .placeholder)
-                        }
-                        .frame(width: wide ? 224 : onNow ? 126 : 120)
-                    }
-                }
-            }
-            .scrollDisabled(true)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(slot.title), loading")
     }
 }
 

@@ -4,97 +4,48 @@ import SwiftUI
 
 struct HomeView: View {
     @Environment(CatalogModel.self) private var model
-    @Environment(Services.self) private var services
     @Environment(Browser.self) private var browser
     @Environment(AppModel.self) private var app
-    @State private var channelVideos: [YouTubeVideo] = []
-    @State private var startedVideos: [YouTubeVideo] = []
-    @State private var onNow: [Station] = []
-    @State private var onNowAnswered = false
-    @State private var occasions = OccasionsModel()
+    @State private var home = HomeModel()
 
     var body: some View {
-        let catalog = model.catalog
-        let slots = app.homeSlots(model.profileId)
         ScrollView {
             VStack(alignment: .leading, spacing: 26) {
-                if catalog.items.isEmpty {
+                if home.loaded && home.rows.isEmpty {
                     Text("Nothing here yet.").foregroundStyle(Theme.secondary).frame(maxWidth: .infinity).padding(60)
                 }
-                if let hero = HomeHero(catalog.continueWatching(with: startedVideos)) {
-                    HeroTile(entry: hero.hero)
-                    ProgressStrip(entries: hero.alsoInProgress)
-                }
-                Strip(title: "Next up", items: catalog.nextUp, width: 170, wide: true, plays: true)
-                OnNowStrip(list: onNow)
-                if onNow.isEmpty, let slot = slots.onNow(answered: onNowAnswered) { RowPlaceholder(slot: slot) }
-                ForEach(occasions.shelves) { shelf in
-                    Strip(
-                        title: shelf.title, items: shelf.items, width: 110, wide: false,
-                        seeAll: (shelf.name, { browser.open(.occasion(shelf.occasion)) }))
-                }
-                ForEach(slots.occasions(answered: occasions.answered)) { RowPlaceholder(slot: $0) }
-                Strip(title: "Recently added", items: catalog.recentlyAdded, width: 110, wide: false)
-                NewFromChannels(videos: channelVideos)
+                ForEach(home.rows, id: \.key) { row($0) }
             }
             .padding(EdgeInsets(top: 4, leading: 20, bottom: 20, trailing: 20))
         }
-        // A pull reloads the catalog, which reloads these.
-        .reloadingOccasions(occasions, with: model)
         // Again when a player closes, so a video just watched leaves the strip.
-        .task(id: "\(browser.playing?.id.uuidString ?? "")/\(browser.revision)") { await loadStrips() }
+        .reloadingHome(home, with: model, also: "\(browser.playing?.id.uuidString ?? "")/\(browser.revision)")
         .pulling {
             async let catalog: Void = model.load()
-            await loadStrips()
+            if let server = app.endpoint { await home.load(model, server: server) }
             await catalog
         }
     }
 
-    /// A strip the server could not answer keeps what it showed.
-    private func loadStrips() async {
-        async let new = services.youtube.newFromChannels()
-        async let started = services.youtube.inProgress()
-        async let stations = services.stations.list()
-        channelVideos = (try? await new) ?? channelVideos
-        startedVideos = (try? await started) ?? startedVideos
-        if let stations = await stations {
-            onNow = StationsModel.onNow(stations)
-            app.homeShowed(onNow: onNow, profileId: model.profileId)
-        }
-        onNowAnswered = true
-    }
-}
-
-/// A row's space, as the last Home showed it, until its own answer comes: flat tiles the size of its real ones.
-struct RowPlaceholder: View {
-    let slot: HomeSlot
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(slot.title).font(.system(size: 20, weight: .bold))
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(alignment: .top, spacing: 12) {
-                    ForEach(Array(slot.wide.enumerated()), id: \.offset) { index, wide in
-                        VStack(alignment: .leading, spacing: 5) {
-                            Color(hex: ArtPalette.colors[index % ArtPalette.colors.count])
-                                .aspectRatio(wide ? 16 / 9 : slot.row == .onNow ? 1 : 2 / 3, contentMode: .fit)
-                                .clipShape(.rect(cornerRadius: 8))
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text("Title").font(.system(size: 13, weight: .semibold))
-                                Text("Caption").font(.system(size: 12))
-                            }
-                            .redacted(reason: .placeholder)
-                        }
-                        .frame(width: wide ? 170 : 110)
-                    }
-                }
+    @ViewBuilder
+    private func row(_ row: HomeRow) -> some View {
+        switch row.kind {
+        case .continueWatching:
+            if let hero = HomeHero(row.resumables) {
+                HeroTile(entry: hero.hero)
+                ProgressStrip(entries: hero.alsoInProgress)
             }
-            .scrollDisabled(true)
-            .contentMargins(.horizontal, 20, for: .scrollContent)
-            .padding(.horizontal, -20)
+        case .nextUp: Strip(title: "Next up", items: row.items, width: 170, wide: true, plays: true)
+        case .onNow: OnNowStrip(list: row.stations)
+        case .occasion:
+            if let occasion = row.occasion {
+                Strip(
+                    title: occasion.rowTitle, items: row.items, width: 110, wide: false,
+                    seeAll: (occasion.name, { browser.open(.occasion(occasion)) }))
+            }
+        case .recentlyAdded: Strip(title: "Recently added", items: row.items, width: 110, wide: false)
+        case .newVideos: NewFromChannels(videos: row.videos)
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(slot.title), loading")
     }
 }
 

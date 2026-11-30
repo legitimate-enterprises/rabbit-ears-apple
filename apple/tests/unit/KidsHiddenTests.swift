@@ -60,17 +60,7 @@ final class KidsHiddenTests: XCTestCase {
         XCTAssertEqual(model.catalog.total(.movie), 1)
         XCTAssertEqual(model.catalog.total(.show), 1)
         XCTAssertEqual(model.catalog.total(.movie, kids: true), 2, "under Kids, of every title it can reach")
-        XCTAssertEqual(model.catalog.recentlyAdded.map(\.id).sorted(), [10, 20])
         XCTAssertEqual(model.catalog.genres(.movie).map(\.name), ["Science Fiction"])
-
-        // Watching one does not put it on Home either.
-        var catalog = model.catalog
-        catalog.record(Fixtures.decode(Fixtures.watch(501, position: 60_000), as: WatchState.self))
-        catalog.record(Fixtures.decode(Fixtures.watch(60, position: 60_000), as: WatchState.self))
-        XCTAssertEqual(catalog.continueWatching.map(\.id), [])
-        catalog.record(
-            Fixtures.decode(Fixtures.watch(501, watched: true, played: "2026-05-01T00:00:00Z"), as: WatchState.self))
-        XCTAssertEqual(catalog.nextUp.map(\.id), [])
     }
 
     private func profile(_ id: UID, hiding: Bool) -> Account {

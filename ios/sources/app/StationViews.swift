@@ -129,7 +129,7 @@ struct StationsList: View {
     }
 }
 
-/// Home's On now row: every station with something on, after Next up; absent when none is.
+/// Home's On now row: the stations the server says have something on.
 struct OnNowStrip: View {
     @Environment(Services.self) private var services
     @Environment(AppModel.self) private var app

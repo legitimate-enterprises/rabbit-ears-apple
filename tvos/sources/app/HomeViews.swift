@@ -4,46 +4,28 @@ import SwiftUI
 
 struct HomeView: View {
     @Environment(CatalogModel.self) private var model
-    @Environment(AppModel.self) private var app
     @Environment(Browser.self) private var browser
-    @State private var startedVideos: [YouTubeVideo] = []
-    @State private var channelVideos: [YouTubeVideo] = []
-    @State private var occasions = OccasionsModel()
+    @State private var home = HomeModel()
 
     var body: some View {
-        let catalog = model.catalog
-        let hero = HomeHero(catalog.continueWatching(with: startedVideos))
+        let hero = home.rows.first { $0.kind == .continueWatching }.flatMap { HomeHero($0.resumables) }
         ScrollView {
             VStack(alignment: .leading, spacing: 56) {
-                if catalog.items.isEmpty {
+                if home.loaded && home.rows.isEmpty {
                     Text("Nothing here yet.").font(.system(size: 34)).foregroundStyle(Theme.secondary)
                         .frame(maxWidth: .infinity).padding(.top, 200)
                 }
-                if let hero {
-                    HeroTile(entry: hero.hero)
-                    VideoShelf(title: "Also in progress", entries: hero.alsoInProgress)
-                }
-                Shelf(title: "Next up", items: catalog.nextUp, wide: true, plays: true)
-                OnNowShelf()
-                ForEach(occasions.shelves) { shelf in
-                    Shelf(
-                        title: shelf.title, items: shelf.items, wide: false,
-                        seeAll: (shelf.name, { browser.open(.occasion(shelf.occasion)) }))
-                }
-                ForEach(app.homeSlots(model.profileId).occasions(answered: occasions.answered)) {
-                    RowPlaceholder(slot: $0)
-                }
-                Shelf(title: "Recently added", items: catalog.recentlyAdded, wide: false)
-                VideoShelf(title: "New from your channels", entries: channelVideos.map(Resumable.video))
+                ForEach(home.rows, id: \.key) { row($0) }
             }
             .padding(.top, shellTop - 20)
             .padding(.bottom, 60)
         }
         .scrollClipDisabled()
-        .reloadingOccasions(occasions, with: model)
+        // Again when a player closes, so a video just finished leaves.
+        .reloadingHome(home, with: model, also: browser.returns)
         .background(alignment: .top) {
             if let hero {
-                HeroTile.art(hero.hero, catalog)
+                HeroTile.art(hero.hero, model.catalog)
                     .frame(height: 760)
                     .overlay(
                         LinearGradient(
@@ -55,10 +37,26 @@ struct HomeView: View {
                     .accessibilityHidden(true)
             }
         }
-        // Again when a player closes, so a video just finished leaves.
-        .task(id: browser.returns) {
-            startedVideos = (try? await app.youTubeModel?.inProgress()) ?? startedVideos
-            channelVideos = (try? await app.youTubeModel?.newFromChannels()) ?? channelVideos
+    }
+
+    @ViewBuilder
+    private func row(_ row: HomeRow) -> some View {
+        switch row.kind {
+        case .continueWatching:
+            if let hero = HomeHero(row.resumables) {
+                HeroTile(entry: hero.hero)
+                VideoShelf(title: "Also in progress", entries: hero.alsoInProgress)
+            }
+        case .nextUp: Shelf(title: "Next up", items: row.items, wide: true, plays: true)
+        case .onNow: OnNowShelf(list: row.stations)
+        case .occasion:
+            if let occasion = row.occasion {
+                Shelf(
+                    title: occasion.rowTitle, items: row.items, wide: false,
+                    seeAll: (occasion.name, { browser.open(.occasion(occasion)) }))
+            }
+        case .recentlyAdded: Shelf(title: "Recently added", items: row.items, wide: false)
+        case .newVideos: VideoShelf(title: "New from your channels", entries: row.videos.map(Resumable.video))
         }
     }
 }
@@ -123,40 +121,6 @@ extension EpisodeText {
         guard item.kind == .episode else { return catalog.caption(item) }
         let runtime = item.metadata?.runtimeMinutes.map { Format.runtime(minutes: $0) }
         return ([Format.episodeCode(item)] + [runtime].compactMap { $0 }).joined(separator: " · ")
-    }
-}
-
-/// A row's space, as the last Home showed it, until its own answer comes: flat tiles the size of its real ones.
-struct RowPlaceholder: View {
-    let slot: HomeSlot
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 24) {
-            Text(slot.title).font(.system(size: 34, weight: .bold)).padding(.horizontal, 80)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(alignment: .top, spacing: 40) {
-                    ForEach(Array(slot.wide.enumerated()), id: \.offset) { index, wide in
-                        VStack(alignment: .leading, spacing: 14) {
-                            Color(hex: ArtPalette.colors[index % ArtPalette.colors.count])
-                                .aspectRatio(wide ? 16 / 9 : slot.row == .onNow ? 1 : 2 / 3, contentMode: .fit)
-                                .clipShape(.rect(cornerRadius: 12))
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Title").font(.system(size: 28, weight: .semibold))
-                                Text("Caption").font(.system(size: 26))
-                            }
-                            .redacted(reason: .placeholder)
-                        }
-                        .frame(width: wide ? 380 : 220)
-                    }
-                }
-                .padding(.vertical, 20)
-            }
-            .contentMargins(.horizontal, 80, for: .scrollContent)
-            .scrollClipDisabled()
-            .scrollDisabled(true)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(slot.title), loading")
     }
 }
 

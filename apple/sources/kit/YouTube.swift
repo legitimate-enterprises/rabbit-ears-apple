@@ -75,18 +75,6 @@ public final class YouTubeModel {
         self.profileId = profileId
     }
 
-    /// Home's New from your channels.
-    public func newFromChannels(limit: Int = 20) async throws -> [YouTubeVideo] {
-        try await videos(unwatched: true, limit: limit).items
-    }
-
-    /// Home's Continue watching videos: those with a resume position, latest played first.
-    public func inProgress(limit: Int = 20) async throws -> [YouTubeVideo] {
-        try await read { db, me in
-            try YouTubeRows.videos(db, me, .init(inProgress: true, sort: "played", limit: limit)).0
-        }
-    }
-
     /// One page of the Videos view, with how many match in all; `query` is the toolbar search.
     public func videos(
         sort: YouTubeVideoSort = .newest, channelId: UID? = nil, unwatched: Bool = false, inProgress: Bool = false,
@@ -223,15 +211,6 @@ extension YouTubeVideo {
     /// Home's line under a video: `Workbench Weekly · 23m left`.
     public var resumeLine: String {
         "\(channelTitle) · \(Format.remaining(ms: max(0, (durationMs ?? 0) - positionMs)))"
-    }
-}
-
-extension Catalog {
-    /// Continue watching with `videos` merged in, latest played first.
-    public func continueWatching(with videos: [YouTubeVideo]) -> [Resumable] {
-        let items = continueWatching.map { (Resumable.item($0), watch[$0.id]?.lastPlayedAt) }
-        return (items + videos.map { (.video($0), $0.lastPlayedAt) })
-            .sorted { ($0.1 ?? .distantPast) > ($1.1 ?? .distantPast) }.map(\.0)
     }
 }
 

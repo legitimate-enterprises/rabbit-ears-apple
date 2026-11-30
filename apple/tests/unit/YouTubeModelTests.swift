@@ -79,17 +79,6 @@ final class YouTubeModelTests: XCTestCase {
 
     private func at(_ instant: String) -> Date { ISO8601DateFormatter().date(from: instant)! }
 
-    func testNewFromYourChannelsIsTheNewestUnwatched() async throws {
-        let videos = try await model(library()).newFromChannels()
-        XCTAssertEqual(videos.map(\.id), [70, 73, 74, 72], "the watched one left out, the unpublished last")
-        XCTAssertTrue(transport.sent.isEmpty, "read from the replica")
-    }
-
-    func testInProgressIsLatestPlayedFirst() async throws {
-        let videos = try await model(library()).inProgress()
-        XCTAssertEqual(videos.map(\.id), [73, 70])
-    }
-
     func testAVideoCarriesItsChannelFileAndTheProfilesWatchState() async throws {
         let video = try await model(library()).video(70).video
         XCTAssertEqual(

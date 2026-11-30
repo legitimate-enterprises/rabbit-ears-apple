@@ -55,7 +55,7 @@ final class OfflineBrowseTests: XCTestCase {
         XCTAssertEqual(Set(model.catalog.items.keys), [10, 11, 101, 103, 20, 30])
         XCTAssertEqual(model.catalog.episodes(under: 10).map(\.id), [101, 103])
         XCTAssertTrue(model.catalog.isWatched(20))
-        XCTAssertEqual(model.catalog.continueWatching.map(\.id), [101])
+        XCTAssertTrue(model.catalog.isInProgress(101))
         XCTAssertEqual(store.titles[20]?.state, .onDevice)
         XCTAssertNil(store.titles[30], "Heat shows though it is not on the device")
     }

@@ -239,6 +239,10 @@ extension AppModel {
     }
 
     static func keptMe(_ endpoint: ServerEndpoint) -> String { "me \(endpoint.baseURL.absoluteString)" }
+
+    static func keptHome(_ endpoint: ServerEndpoint, _ profile: UID) -> String {
+        "home \(profile) \(endpoint.baseURL.absoluteString)"
+    }
 }
 
 /// The engine the queue wakes after a flush, set once both exist.

@@ -50,6 +50,16 @@ class OccasionCase: XCTestCase {
 
     func at(_ instant: String) -> Date { ISO8601DateFormatter().date(from: instant)! }
 
+    /// The occasions in season on the day `now` is in `timeZone`, each with its row of titles.
+    func shelves(
+        _ replica: Replica, _ profile: UID, _ now: Date, _ timeZone: TimeZone
+    ) async throws -> [OccasionShelf] {
+        let day = OccasionsModel.day(now, in: timeZone)
+        return try await replica.read { db in
+            try OccasionsModel.shelves(of: OccasionsModel.active(on: day, profile, db), on: day, profile, db)
+        }
+    }
+
     /// The server seeds Christmas and Halloween under ids of their own, never small integers.
     nonisolated static let christmas = UID("00000000-0000-7000-9000-000000000001")!
     nonisolated static let halloween = UID("00000000-0000-7000-9000-000000000002")!
@@ -57,19 +67,17 @@ class OccasionCase: XCTestCase {
 
 final class OccasionsModelTests: OccasionCase {
     func testTheOccasionsInSeasonAreNearestTheirAnchorFirstEachWithARowOfItsTitles() async throws {
-        let model = OccasionsModel()
-        await model.load(replica: try seasons(), profileId: 1, now: at("2026-12-24T15:00:00Z"), timeZone: eastern)
-        XCTAssertTrue(model.answered)
-        XCTAssertEqual(model.shelves.map(\.name), ["Christmas", "New Year"], "1 day off, then 8")
-        let christmas = try XCTUnwrap(model.shelves.first)
-        XCTAssertEqual(christmas.items.count, Catalog.homeShelfLimit)
+        let shelves = try await shelves(try seasons(), 1, at("2026-12-24T15:00:00Z"), eastern)
+        XCTAssertEqual(shelves.map(\.name), ["Christmas", "New Year"], "1 day off, then 8")
+        let christmas = try XCTUnwrap(shelves.first)
+        XCTAssertEqual(christmas.items.count, OccasionsModel.shelfLimit)
         XCTAssertFalse(christmas.items.contains { $0.id == 126 }, "removed by hand")
-        XCTAssertEqual(christmas.title, "Ho, Ho, Ho!")
+        XCTAssertEqual(christmas.occasion.rowTitle, "Ho, Ho, Ho!")
         XCTAssertEqual(christmas.occasion.colors, ["#C8102E", "#00843D", "#FFD100"])
         XCTAssertEqual(
             [christmas.occasion.anchorDate, christmas.occasion.firstDate, christmas.occasion.lastDate],
             ["2026-12-25", "2026-11-25", "2026-12-30"])
-        let newYear = model.shelves[1].occasion
+        let newYear = shelves[1].occasion
         XCTAssertEqual(newYear.rowTitle, "New Year", "no phrase")
         XCTAssertNil(newYear.colors)
         XCTAssertEqual([newYear.anchorDate, newYear.firstDate], ["2027-01-01", "2026-12-22"])
@@ -78,34 +86,32 @@ final class OccasionsModelTests: OccasionCase {
     /// The sample's Snow is washed 300/30/20/140; its Sun keeps the server's defaults.
     func testEachOccasionCarriesItsWashFromTheReplica() async throws {
         let replica = try fixture.v1(sample: true)
-        let model = OccasionsModel()
-        func wash(_ instant: String) async throws -> Components.Schemas.OccasionWash {
-            await model.load(replica: replica, profileId: .n(101), now: at(instant), timeZone: utc)
-            return try XCTUnwrap(model.shelves.first).occasion.wash
+        func wash(_ instant: String) async throws -> (String, Components.Schemas.OccasionWash) {
+            let only = try await shelves(replica, .n(101), at(instant), utc)
+            XCTAssertEqual(only.count, 1)
+            return try (XCTUnwrap(only.first).name, XCTUnwrap(only.first).occasion.wash)
         }
-        let snow = try await wash("2026-01-02T12:00:00Z")
-        XCTAssertEqual(model.shelves.map(\.name), ["Snow"])
+        let (snowName, snow) = try await wash("2026-01-02T12:00:00Z")
+        XCTAssertEqual(snowName, "Snow")
         XCTAssertEqual(snow, .init(strength: 300, brightness: 30, sharpness: 20, reach: 140))
-        let sun = try await wash("2026-07-01T12:00:00Z")
-        XCTAssertEqual(model.shelves.map(\.name), ["Sun"])
+        let (sunName, sun) = try await wash("2026-07-01T12:00:00Z")
+        XCTAssertEqual(sunName, "Sun")
         XCTAssertEqual(sun, .init(strength: 200, brightness: 15, sharpness: 0, reach: 100))
     }
 
     func testARowHoldsItsOrderThroughADayAndTurnsOverWithTheNext() async throws {
         let replica = try seasons()
-        let model = OccasionsModel()
-        func row(_ instant: String) async -> [UID] {
-            await model.load(replica: replica, profileId: 1, now: at(instant), timeZone: eastern)
-            return model.shelves.first?.items.map(\.id) ?? []
+        func row(_ instant: String) async throws -> [UID] {
+            try await shelves(replica, 1, at(instant), eastern).first?.items.map(\.id) ?? []
         }
-        let morning = await row("2026-12-24T12:00:00Z")
-        let night = await row("2026-12-25T03:00:00Z")
-        let nextDay = await row("2026-12-25T12:00:00Z")
-        XCTAssertEqual(morning.count, Catalog.homeShelfLimit)
+        let morning = try await row("2026-12-24T12:00:00Z")
+        let night = try await row("2026-12-25T03:00:00Z")
+        let nextDay = try await row("2026-12-25T12:00:00Z")
+        XCTAssertEqual(morning.count, OccasionsModel.shelfLimit)
         XCTAssertEqual(night, morning, "still the 24th in New York")
         XCTAssertNotEqual(nextDay, morning)
         var seen = Set<UID>()
-        for day in 1...7 { seen.formUnion(await row("2026-12-0\(day)T12:00:00Z")) }
+        for day in 1...7 { seen.formUnion(try await row("2026-12-0\(day)T12:00:00Z")) }
         XCTAssertEqual(seen.count, 26, "each member has its days, the keyworded one too, not only the first by title")
     }
 
@@ -114,38 +120,26 @@ final class OccasionsModelTests: OccasionCase {
             try $0.occasion(
                 5, "Christmas Eve", month: 12, day: 24, before: 0, after: 0, members: (101...127).map(UID.n))
         }
-        let model = OccasionsModel()
-        await model.load(replica: replica, profileId: 1, now: at("2026-12-24T12:00:00Z"), timeZone: utc)
-        let rows = Dictionary(uniqueKeysWithValues: model.shelves.map { ($0.name, $0.items.map(\.id)) })
-        XCTAssertEqual(rows["Christmas Eve"]?.count, Catalog.homeShelfLimit)
+        let shelves = try await shelves(replica, 1, at("2026-12-24T12:00:00Z"), utc)
+        let rows = Dictionary(uniqueKeysWithValues: shelves.map { ($0.name, $0.items.map(\.id)) })
+        XCTAssertEqual(rows["Christmas Eve"]?.count, OccasionsModel.shelfLimit)
         XCTAssertNotEqual(rows["Christmas Eve"], rows["Christmas"])
     }
 
     func testTheDeviceDayDecidesWhatIsInSeason() async throws {
         let replica = try seasons()
-        let model = OccasionsModel()
         // 03:30 UTC on the 25th is still the 24th in New York, a day before Christmas's window.
-        await model.load(replica: replica, profileId: 1, now: at("2026-11-25T03:30:00Z"), timeZone: eastern)
-        XCTAssertEqual(model.shelves.map(\.name), [])
-        await model.load(replica: replica, profileId: 1, now: at("2026-11-25T03:30:00Z"), timeZone: utc)
-        XCTAssertEqual(model.shelves.map(\.name), ["Christmas"])
-        await model.load(replica: replica, profileId: 1, now: at("2026-10-20T12:00:00Z"), timeZone: utc)
-        XCTAssertEqual(model.shelves.map(\.name), ["Halloween  Nights"])
+        let eve = try await shelves(replica, 1, at("2026-11-25T03:30:00Z"), eastern)
+        XCTAssertEqual(eve.map(\.name), [])
+        let day = try await shelves(replica, 1, at("2026-11-25T03:30:00Z"), utc)
+        XCTAssertEqual(day.map(\.name), ["Christmas"])
+        let october = try await shelves(replica, 1, at("2026-10-20T12:00:00Z"), utc)
+        XCTAssertEqual(october.map(\.name), ["Halloween  Nights"])
     }
 
     func testAnOccasionWithNothingTheProfileBrowsesIsNotInSeason() async throws {
-        let model = OccasionsModel()
-        await model.load(replica: try seasons(), profileId: 3, now: at("2026-10-20T12:00:00Z"), timeZone: utc)
-        XCTAssertTrue(model.answered)
-        XCTAssertTrue(model.shelves.isEmpty, "Spooky is past Kit's ceiling")
-    }
-
-    func testAnUnreadReplicaKeepsWhatShows() async throws {
-        let model = OccasionsModel()
-        await model.load(replica: try seasons(), profileId: 1, now: at("2026-12-24T15:00:00Z"), timeZone: utc)
-        await model.load(replica: Replica(directory: Fixtures.replicas), profileId: 1)
-        XCTAssertTrue(model.answered)
-        XCTAssertEqual(model.shelves.map(\.name), ["Christmas", "New Year"])
+        let shelves = try await shelves(try seasons(), 3, at("2026-10-20T12:00:00Z"), utc)
+        XCTAssertTrue(shelves.isEmpty, "Spooky is past Kit's ceiling")
     }
 
     func testAWindowCanCrossTheYearAndLeapDayNeedsALeapYear() {

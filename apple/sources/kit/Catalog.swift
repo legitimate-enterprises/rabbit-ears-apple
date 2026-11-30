@@ -127,37 +127,6 @@ public struct Catalog: Sendable {
         return max(0, duration - position)
     }
 
-    public var continueWatching: [Item] {
-        watch.values.filter { isInProgress($0.itemId) && items[$0.itemId] != nil && !apart.contains($0.itemId) }
-            .sorted { ($0.lastPlayedAt ?? .distantPast) > ($1.lastPlayedAt ?? .distantPast) }
-            .compactMap { items[$0.itemId] }
-    }
-
-    /// For each show whose latest play finished an episode, the episode after it.
-    public var nextUp: [Item] {
-        items.values.filter { $0.kind == .show && !apart.contains($0.id) }
-            .compactMap { show -> (Item, Date)? in
-                let episodes = episodes(under: show.id).filter { $0.seasonNumber != 0 }
-                guard !episodes.contains(where: { isInProgress($0.id) }),
-                    let latest = latestPlayed(episodes), isWatched(latest.id),
-                    let index = episodes.firstIndex(where: { $0.id == latest.id }),
-                    let next = episodes[(index + 1)...].first(where: { !isWatched($0.id) })
-                else { return nil }
-                return (next, watch[latest.id]?.lastPlayedAt ?? .distantPast)
-            }
-            .sorted { $0.1 > $1.1 }
-            .map(\.0)
-    }
-
-    /// Tiles on each of Home's recently added and seasonal shelves.
-    public static let homeShelfLimit = 20
-
-    public var recentlyAdded: [Item] {
-        Array(
-            items.values.filter { ($0.kind == .movie || $0.kind == .show) && !apart.contains($0.id) }
-                .sorted { $0.addedAt > $1.addedAt }.prefix(Self.homeShelfLimit))
-    }
-
     /// The episode Play or Resume starts for a show or season.
     public func resumeTarget(for id: Item.ID) -> Item? {
         let all = episodes(under: id)

@@ -1,9 +1,7 @@
 import CryptoKit
 import Foundation
 import GRDB
-import Observation
 import RabbitEarsAPI
-import SwiftUI
 
 public typealias ActiveOccasion = Components.Schemas.ActiveOccasion
 
@@ -22,38 +20,19 @@ public struct OccasionShelf: Identifiable, Sendable {
     public var id: UID { occasion.id }
     /// What the occasion is called on its own screen and in labels.
     public var name: String { occasion.name }
-    /// What titles the row on Home.
-    public var title: String { occasion.rowTitle }
 }
 
-/// Home's seasonal shelves, as the server would list them: the occasions in
-/// season on the device's calendar day that hold a title the profile
-/// browses, nearest their anchor first.
-@MainActor
-@Observable
-public final class OccasionsModel {
-    public private(set) var shelves: [OccasionShelf] = []
-    /// A load has answered, with shelves or without, so Home holds their space no longer.
-    public private(set) var answered = false
-
-    public init() {}
-
-    /// A replica that cannot be read keeps what shows.
-    public func load(replica: Replica, profileId: UID, now: Date = Date(), timeZone: TimeZone = .current) async {
-        let day = Self.day(now, in: timeZone)
-        let loaded = try? await replica.read { db in
-            try Self.shelves(of: try Self.active(on: day, profileId, db), on: day, profileId, db)
-        }
-        guard !Task.isCancelled else { return }
-        if let loaded { shelves = loaded }
-        answered = true
-    }
+/// The occasions in season on the device's calendar day, as the server
+/// would list them, and their titles the profile browses.
+enum OccasionsModel {
+    /// Titles in each occasion's row on a details page.
+    static let shelfLimit = 20
 
     /// A row of each occasion's titles the profile browses, in the order
     /// given; one left with no title but `excluding` is left out. A row's
     /// titles, and which of them it holds, are shuffled by `day`, so they
     /// stay put through a day and turn over with the next.
-    nonisolated static func shelves(
+    static func shelves(
         of active: [ActiveOccasion], on day: String, _ profile: UID, _ db: Database, excluding itemId: UID? = nil
     ) throws -> [OccasionShelf] {
         try active.map { occasion in
@@ -66,13 +45,13 @@ public final class OccasionsModel {
                 .sorted { $0.0.lexicographicallyPrecedes($1.0) }.map(\.1)
             return OccasionShelf(
                 occasion: occasion,
-                items: try ReplicaRows.items(db, ids: Array(ids.prefix(Catalog.homeShelfLimit)), for: profile))
+                items: try ReplicaRows.items(db, ids: Array(ids.prefix(shelfLimit)), for: profile))
         }
         .filter { !$0.items.isEmpty }
     }
 
     /// An occasion's titles the profile browses, as listItems pages them by title.
-    nonisolated static func members(
+    static func members(
         _ occasion: UID, _ profile: UID, _ db: Database, limit: Int, offset: Int
     ) throws -> [Item] {
         try ReplicaRows.items(
@@ -85,7 +64,7 @@ public final class OccasionsModel {
     /// listActiveOccasions: the occasions in season on `day` holding a
     /// title the profile browses, `itemId` among them when given, nearest
     /// their anchor first, then by name, each titled by a random phrase.
-    nonisolated static func active(
+    static func active(
         on day: String, _ profile: UID, _ db: Database, holding itemId: UID? = nil
     ) throws -> [ActiveOccasion] {
         guard let date = calendarDay(day) else { return [] }
@@ -140,7 +119,7 @@ public final class OccasionsModel {
     /// occasion.On: the window of the occasion containing `date`, if any,
     /// with `anchor` giving its anchor in a year. A window may start or end
     /// in the year next to its anchor's.
-    nonisolated static func window(on date: Date, before: Int, after: Int, anchor: (Int) -> Date?) -> Window? {
+    static func window(on date: Date, before: Int, after: Int, anchor: (Int) -> Date?) -> Window? {
         let year = utc.component(.year, from: date)
         for candidate in year - 1...year + 1 {
             guard let anchor = anchor(candidate),
@@ -155,7 +134,7 @@ public final class OccasionsModel {
 
     /// A holiday's anchor in `year` is its date that year, as `holiday`
     /// lists them; else month and day, none in a year without that day.
-    nonisolated static func anchor(in year: Int, holiday: [Date]?, month: Int, day: Int) -> Date? {
+    static func anchor(in year: Int, holiday: [Date]?, month: Int, day: Int) -> Date? {
         if let holiday { return holiday.first { utc.component(.year, from: $0) == year } }
         guard let made = utc.date(from: DateComponents(year: year, month: month, day: day)),
             utc.component(.day, from: made) == day
@@ -164,22 +143,22 @@ public final class OccasionsModel {
     }
 
     /// Calendar days are worked at midnight UTC, as the server does.
-    private nonisolated static let utc: Calendar = {
+    private static let utc: Calendar = {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .gmt
         return calendar
     }()
 
-    private nonisolated static func calendarDay(_ text: String) -> Date? {
+    private static func calendarDay(_ text: String) -> Date? {
         let parts = text.split(separator: "-").compactMap { Int($0) }
         guard parts.count == 3 else { return nil }
         return utc.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
     }
 
-    private nonisolated static func text(_ date: Date) -> String { day(date, in: utc.timeZone) }
+    private static func text(_ date: Date) -> String { day(date, in: utc.timeZone) }
 
     /// `YYYY-MM-DD` on the device's calendar day, whatever its locale or calendar.
-    nonisolated static func day(_ date: Date, in timeZone: TimeZone) -> String {
+    static func day(_ date: Date, in timeZone: TimeZone) -> String {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
         let parts = calendar.dateComponents([.year, .month, .day], from: date)
@@ -210,32 +189,5 @@ extension CatalogModel {
                     of: try OccasionsModel.active(on: day, profileId, db, holding: itemId), on: day, profileId, db,
                     excluding: itemId)
             }) ?? []
-    }
-}
-
-/// Reloads Home's occasion shelves when Home appears, the catalog or profile
-/// changes, the app returns to the foreground and the local day turns over.
-private struct OccasionReload: ViewModifier {
-    let occasions: OccasionsModel
-    let catalog: CatalogModel
-    @Environment(\.scenePhase) private var scenePhase
-    @Environment(AppModel.self) private var app
-    @State private var days = 0
-
-    func body(content: Content) -> some View {
-        content
-            .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in days += 1 }
-            .task(id: "\(catalog.profileId)/\(catalog.revision)/\(scenePhase == .active)/\(days)") {
-                guard scenePhase == .active else { return }
-                await occasions.load(replica: catalog.replica, profileId: catalog.profileId)
-                guard occasions.answered, !Task.isCancelled else { return }
-                app.homeShowed(occasions: occasions.shelves, profileId: catalog.profileId)
-            }
-    }
-}
-
-extension View {
-    public func reloadingOccasions(_ occasions: OccasionsModel, with catalog: CatalogModel) -> some View {
-        modifier(OccasionReload(occasions: occasions, catalog: catalog))
     }
 }

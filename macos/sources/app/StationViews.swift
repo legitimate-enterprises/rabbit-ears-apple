@@ -162,35 +162,20 @@ struct StationsScreen: View {
 }
 
 struct OnNowStrip: View {
-    @Environment(StationsModel.self) private var stations
-    @Environment(Browser.self) private var browser
-    @Environment(AppModel.self) private var app
-    @State private var list: [Station] = []
-    @State private var answered = false
+    let list: [Station]
 
     var body: some View {
-        Group {
-            if list.isEmpty, let slot = app.homeSlots(stations.profileId).onNow(answered: answered) {
-                RowPlaceholder(slot: slot)
-            } else if !list.isEmpty {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("On now").font(.system(size: 15, weight: .bold))
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(alignment: .top, spacing: 14) {
-                            ForEach(list) {
-                                StationTile(station: $0, onNow: true).frame(width: $0.kind == .music ? 126 : 224)
-                            }
+        if !list.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("On now").font(.system(size: 15, weight: .bold))
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(alignment: .top, spacing: 14) {
+                        ForEach(list) {
+                            StationTile(station: $0, onNow: true).frame(width: $0.kind == .music ? 126 : 224)
                         }
                     }
                 }
             }
-        }
-        .task(id: browser.revision) {
-            let all = await stations.list()
-            guard !Task.isCancelled else { return }
-            list = StationsModel.onNow(all ?? [])
-            if all != nil { app.homeShowed(onNow: list, profileId: stations.profileId) }
-            answered = true
         }
     }
 }

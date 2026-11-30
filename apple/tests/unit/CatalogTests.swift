@@ -47,13 +47,12 @@ final class CatalogTests: XCTestCase {
         XCTAssertTrue(catalog.isWatched(101))
     }
 
-    func testContinueWatchingIsInProgressByLastPlayed() {
+    func testProgressAndTimeLeftFollowThePosition() {
         let catalog = sampleCatalog(watch: [
             Fixtures.watch(20, position: 60_000, played: "2026-05-01T00:00:00Z"),
             Fixtures.watch(102, position: 1_500_000, played: "2026-05-03T00:00:00Z"),
             Fixtures.watch(21, position: 0, watched: true, played: "2026-05-04T00:00:00Z"),
         ])
-        XCTAssertEqual(catalog.continueWatching.map(\.id), [102, 20])
         XCTAssertEqual(catalog.progress(102) ?? 0, 0.5, accuracy: 0.001)
         XCTAssertEqual(catalog.remainingMs(102), 1_500_000)
     }
@@ -61,28 +60,14 @@ final class CatalogTests: XCTestCase {
     func testAWatchedTitlePlayedAgainPartwayIsInProgress() {
         let catalog = sampleCatalog(watch: [Fixtures.watch(20, position: 60_000, watched: true)])
         XCTAssertTrue(catalog.isInProgress(20))
-        XCTAssertEqual(catalog.continueWatching.map(\.id), [20])
         XCTAssertEqual(catalog.remainingMs(20), 9_900_000)
     }
 
-    func testContinueWatchingMergesVideosByLastPlayed() {
-        let catalog = sampleCatalog(watch: [
-            Fixtures.watch(20, position: 60_000, played: "2026-05-01T00:00:00Z"),
-            Fixtures.watch(102, position: 60_000, played: "2026-05-03T00:00:00Z"),
-        ])
-        let video = Fixtures.decode(
-            Fixtures.video(70, "Dishwasher", position: 9, played: "2026-05-02T00:00:00Z"), as: YouTubeVideo.self)
-        XCTAssertEqual(
-            catalog.continueWatching(with: [video]).map(\.id),
-            ["item/\(UID.n(102))", "video/\(UID.n(70))", "item/\(UID.n(20))"])
-    }
-
-    func testNextUpFollowsTheLatestWatchedEpisodeAcrossSeasons() {
+    func testPlayFollowsTheLatestWatchedEpisodeAcrossSeasons() {
         let catalog = sampleCatalog(watch: [
             Fixtures.watch(101, watched: true, played: "2026-05-01T00:00:00Z"),
             Fixtures.watch(102, watched: true, played: "2026-05-02T00:00:00Z"),
         ])
-        XCTAssertEqual(catalog.nextUp.map(\.id), [201])
         XCTAssertEqual(catalog.resumeTarget(for: 10)?.id, 201)
         XCTAssertEqual(sampleCatalog().resumeTarget(for: 10)?.id, 101)
         XCTAssertEqual(sampleCatalog().resumeTarget(for: 12)?.id, 201)
@@ -94,7 +79,6 @@ final class CatalogTests: XCTestCase {
             Fixtures.watch(102, position: 5, played: "2026-05-02T00:00:00Z"),
         ])
         XCTAssertEqual(catalog.resumeTarget(for: 10)?.id, 102)
-        XCTAssertTrue(catalog.nextUp.isEmpty)
     }
 
     func testTheResumeBarIsWhatPlayResumes() {
@@ -150,10 +134,6 @@ final class CatalogTests: XCTestCase {
         XCTAssertEqual(video(position: 1_260_000).progress ?? 0, 0.5, accuracy: 0.001)
         XCTAssertNil(video(position: 0).progress)
         XCTAssertNil(video(position: 0, watched: true).progress)
-    }
-
-    func testRecentlyAddedIsMoviesAndShowsNewestFirst() {
-        XCTAssertEqual(sampleCatalog().recentlyAdded.map(\.id), [21, 10, 20, 22])
     }
 
     func testGridFiltersSortsAndSearches() {
