@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Rabbit Ears API
-  version: 0.30.0
+  version: 0.31.0
   description: |
     REST API of the Rabbit Ears media server. This document's version is the
     server's. A breaking change takes a new path; additive changes bump the
@@ -326,7 +326,7 @@ paths:
       summary: Moves the calling device to another household its signed-in adult is in.
       description: >-
         The device then shows that household: its Who's watching, its
-        household stations, custom collections and devices. It acts as its
+        household stations and devices. It acts as its
         signed-in adult again, unlocked, and its playback and Watch together
         end. That adult must be the active profile (403) and in the
         household (404); `SignInResult.households` lists theirs. In a
@@ -943,7 +943,7 @@ paths:
         made a kid. A kid may do none of it, and neither may a present
         adult: every operation that changes another profile, the
         household's adults and invites, its device links, its profile
-        offers or its custom collections answers them 403, while their own
+        offers answers them 403, while their own
         PIN, preferences, watch state and playlists stay theirs.
       responses:
         "200":
@@ -1137,12 +1137,12 @@ paths:
     put:
       operationId: setProfilePreferences
       tags: [profiles]
-      summary: Sets a profile's color, autoplay and skip amounts, and the active adult's own hideKidsContent.
+      summary: Sets a profile's color, autoplay, skip amounts and Home rows, and the active adult's own hideKidsContent.
       description: >-
-        The active adult sets their own color, autoplay, skip amounts and
-        hideKidsContent, and the color, autoplay and skip amounts of any
-        kid of the household. An active kid sets their own autoplay and
-        skip amounts only. Another adult's profile, a kid's
+        The active adult sets their own color, autoplay, skip amounts, Home
+        rows and hideKidsContent, and the color, autoplay, skip amounts and
+        Home rows of any kid of the household. An active kid sets their own
+        autoplay, skip amounts and Home rows only. Another adult's profile, a kid's
         hideKidsContent, and anything else while a kid is active answer
         403.
       x-replayable: true
@@ -2043,51 +2043,6 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
 
-  /items/{itemId}/artwork/{kind}:
-    parameters:
-      - $ref: "#/components/parameters/ItemId"
-      - name: kind
-        in: path
-        required: true
-        schema: { $ref: "#/components/schemas/ArtworkKind" }
-    get:
-      operationId: getItemArtwork
-      tags: [items]
-      security: [{ device: [] }, { deviceCookie: [] }]
-      summary: The item's image, or its nearest ancestor's when it has none.
-      deprecated: true
-      description: >-
-        The image Item.posterUrl or backdropUrl names, cached for a day and
-        revalidated; kept because released clients use it.
-      parameters:
-        - name: If-None-Match
-          in: header
-          schema: { type: string }
-      responses:
-        "200":
-          description: Image bytes, cached by the server from the metadata provider.
-          headers:
-            ETag:
-              required: true
-              schema: { type: string }
-            Cache-Control:
-              required: true
-              schema: { type: string }
-          content:
-            image/*:
-              schema: { type: string, format: binary }
-        "304":
-          description: The client's copy, named by If-None-Match, is current.
-          headers:
-            ETag:
-              required: true
-              schema: { type: string }
-            Cache-Control:
-              required: true
-              schema: { type: string }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "404": { $ref: "#/components/responses/NotFound" }
-
   /items/{itemId}/credits:
     parameters:
       - $ref: "#/components/parameters/ItemId"
@@ -2495,8 +2450,10 @@ paths:
       tags: [profiles]
       summary: The profile's Home rows, in the order Home shows them.
       description: |
-        Every row is one HomeRowKind, in this order, and a row with no
-        entries is left out:
+        Every row is one HomeRowKind. continue_watching is first; the rest
+        follow in the order of the profile's Account.homeRows, which
+        leaves out those it turns off, and is by default the order below.
+        A row with no entries is left out:
 
         - continue_watching: movies, episodes and YouTube videos with a
           resume position, watched or not, most recently played first;
@@ -2627,47 +2584,6 @@ paths:
         "204": { description: Deleted with their credits. }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/NotFound" }
-
-  /people/{personId}/artwork:
-    parameters:
-      - $ref: "#/components/parameters/PersonId"
-    get:
-      operationId: getPersonArtwork
-      tags: [people]
-      security: [{ device: [] }, { deviceCookie: [] }]
-      summary: The person's headshot.
-      deprecated: true
-      description: >-
-        The image Person.headshotUrl names, cached for a day and
-        revalidated; kept because released clients use it.
-      parameters:
-        - name: If-None-Match
-          in: header
-          schema: { type: string }
-      responses:
-        "200":
-          description: Image bytes, cached by the server from the metadata provider.
-          headers:
-            ETag:
-              required: true
-              schema: { type: string }
-            Cache-Control:
-              required: true
-              schema: { type: string }
-          content:
-            image/*:
-              schema: { type: string, format: binary }
-        "304":
-          description: The client's copy, named by If-None-Match, is current.
-          headers:
-            ETag:
-              required: true
-              schema: { type: string }
-            Cache-Control:
-              required: true
-              schema: { type: string }
-        "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
 
   /media-files:
@@ -4562,8 +4478,9 @@ paths:
         adult renames, changes or deletes them, and a deleted one never
         comes back. A kid owns only those and only reads them, so a kid's
         page holds them and the playlists shared with the kid or a
-        household of theirs. A playlist
-        a station owns is not listed. Another household's
+        household of theirs that play something the kid may see; one that
+        plays nothing the kid may see is not found for them on any route.
+        A playlist a station owns is not listed. Another household's
         profile is not found, and other profiles answer 403 while a kid is
         active.
       parameters:
@@ -5254,15 +5171,11 @@ paths:
       tags: [collections]
       summary: The movie collections the active profile may see, by name.
       description: |
-        A collection is a set of movies from the Movies libraries, either a
-        TMDB franchise collection or a custom one kept on the server. A TMDB
-        collection is server-wide, read-only, and listed once the library
-        holds two of its movies; it never names parts the library lacks. A
-        custom collection belongs to the device's household and is seen by
-        that household only, kids included; every collection operation
-        answers 404 for another household's. While a kid is active, a
-        collection is listed only when it holds a movie the kid may see,
-        and movieCount counts only those.
+        A collection is a TMDB franchise collection of movies from the
+        Movies libraries: server-wide, read-only, and listed once the
+        library holds two of its movies; it never names parts the library
+        lacks. While a kid is active, a collection is listed only when it
+        holds a movie the kid may see, and movieCount counts only those.
       parameters:
         - $ref: "#/components/parameters/Limit"
         - $ref: "#/components/parameters/Offset"
@@ -5275,28 +5188,6 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "501": { $ref: "#/components/responses/NotImplemented" }
-    post:
-      operationId: createCollection
-      tags: [collections]
-      summary: Makes an empty custom collection in the device's household. Answers 403 while a kid is active.
-      x-replayable: true
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: "#/components/schemas/CollectionInput" }
-      responses:
-        "201":
-          description: Created.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Collection" }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "409": { $ref: "#/components/responses/Conflict" }
-        "501": { $ref: "#/components/responses/NotImplemented" }
-
   /collections/{collectionId}:
     parameters:
       - $ref: "#/components/parameters/CollectionId"
@@ -5313,39 +5204,6 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
         "501": { $ref: "#/components/responses/NotImplemented" }
-    put:
-      operationId: replaceCollection
-      tags: [collections]
-      summary: Renames a custom collection. A TMDB collection answers 403, as does any while a kid is active.
-      x-replayable: true
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: "#/components/schemas/CollectionInput" }
-      responses:
-        "200":
-          description: Updated.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Collection" }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "501": { $ref: "#/components/responses/NotImplemented" }
-    delete:
-      operationId: deleteCollection
-      tags: [collections]
-      summary: Deletes a custom collection. A TMDB collection answers 403, as does any while a kid is active.
-      x-replayable: true
-      responses:
-        "204": { description: "Deleted, with every playlist entry that held it; later entries move up on the playlist's next write." }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "501": { $ref: "#/components/responses/NotImplemented" }
-
   /collections/{collectionId}/movies:
     parameters:
       - $ref: "#/components/parameters/CollectionId"
@@ -5354,9 +5212,8 @@ paths:
       tags: [collections]
       summary: The collection's movies the active profile may see.
       description: |
-        By position while customOrder, else by release date, a movie with
-        only a parsed year first in its year and an undated one last, then
-        by title. A playlist holding the collection plays them in this order.
+        By release date, a movie with only a parsed year first in its year
+        and an undated one last, then by title. A playlist holding the collection plays them in this order.
       parameters:
         - $ref: "#/components/parameters/Limit"
         - $ref: "#/components/parameters/Offset"
@@ -5367,184 +5224,6 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/ItemPage" }
         "400": { $ref: "#/components/responses/BadRequest" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "501": { $ref: "#/components/responses/NotImplemented" }
-
-  /collections/{collectionId}/movies/{itemId}:
-    parameters:
-      - $ref: "#/components/parameters/CollectionId"
-      - $ref: "#/components/parameters/ItemId"
-    put:
-      operationId: addCollectionMovie
-      tags: [collections]
-      summary: Adds a movie to a custom collection.
-      description: |
-        Anything but a movie answers 400; an item the profile may not see
-        answers 404; a TMDB collection, a smart one, or any while a kid is
-        active, answers 403.
-      x-replayable: true
-      responses:
-        "204": { description: Added; idempotent. }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "501": { $ref: "#/components/responses/NotImplemented" }
-    delete:
-      operationId: removeCollectionMovie
-      tags: [collections]
-      summary: Removes a movie from a custom collection; a movie not in it answers 404. Writes are refused as addCollectionMovie.
-      x-replayable: true
-      responses:
-        "204": { description: Removed. }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "501": { $ref: "#/components/responses/NotImplemented" }
-
-  /collections/{collectionId}/movies/{itemId}/position:
-    parameters:
-      - $ref: "#/components/parameters/CollectionId"
-      - $ref: "#/components/parameters/ItemId"
-    put:
-      operationId: replaceCollectionMoviePosition
-      tags: [collections]
-      summary: Reorder. Moves the movie to position, shifting the others; absent position or one past the end moves it last. Writes are refused as addCollectionMovie.
-      description: |
-        The first move of a collection in release order gives every movie a
-        position from that order, then moves this one; the collection is
-        then hand-ordered (customOrder) and listCollectionMovies, a playlist
-        holding it and a movie's related collections follow that order. A
-        movie added later goes last. A movie not in the collection answers
-        404.
-      x-replayable: true
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: "#/components/schemas/CollectionMoviePositionInput" }
-      responses:
-        "200":
-          description: The collection, hand-ordered.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Collection" }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "501": { $ref: "#/components/responses/NotImplemented" }
-
-  /collections/{collectionId}/order:
-    parameters:
-      - $ref: "#/components/parameters/CollectionId"
-    delete:
-      operationId: resetCollectionOrder
-      tags: [collections]
-      summary: Returns the collection to release order, clearing every position. Writes are refused as addCollectionMovie.
-      x-replayable: true
-      responses:
-        "200":
-          description: The collection, no longer hand-ordered; idempotent.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Collection" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "501": { $ref: "#/components/responses/NotImplemented" }
-
-  /collections/{collectionId}/rules:
-    parameters:
-      - $ref: "#/components/parameters/CollectionId"
-    get:
-      operationId: getCollectionRules
-      tags: [collections]
-      summary: A smart collection's rules, for a collection the active profile may see; one without rules answers 404.
-      responses:
-        "200":
-          description: The rules.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/SmartRules" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "501": { $ref: "#/components/responses/NotImplemented" }
-    put:
-      operationId: replaceCollectionRules
-      tags: [collections]
-      summary: Makes a custom collection smart or replaces its rules; its movies become those they match, at once. A TMDB collection, or any while a kid is active, answers 403.
-      description: |
-        Movie fields only: watched, playCount and favorite answer 400. The
-        movies keep release order. While it has rules, adding, removing and
-        reordering its movies answer 403. The server applies the rules again
-        whenever the library changes. Every profile sees only the movies it
-        may see.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: "#/components/schemas/SmartRules" }
-      responses:
-        "200":
-          description: Saved and applied.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/SmartRules" }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "501": { $ref: "#/components/responses/NotImplemented" }
-
-  /collections/{collectionId}/artwork/{kind}:
-    parameters:
-      - $ref: "#/components/parameters/CollectionId"
-      - name: kind
-        in: path
-        required: true
-        schema: { $ref: "#/components/schemas/ArtworkKind" }
-    get:
-      operationId: getCollectionArtwork
-      tags: [collections]
-      security: [{ device: [] }, { deviceCookie: [] }]
-      summary: The collection's image.
-      description: |
-        A TMDB collection's own poster or backdrop. A custom collection, or
-        a TMDB one without that image, shows its first movie's, in
-        listCollectionMovies order for the active profile. 404 when none
-        has one. The image Collection.posterUrl or backdropUrl names,
-        cached for a day and revalidated; kept because released clients
-        use it.
-      deprecated: true
-      parameters:
-        - name: If-None-Match
-          in: header
-          schema: { type: string }
-      responses:
-        "200":
-          description: Image bytes, cached by the server from the metadata provider.
-          headers:
-            ETag:
-              required: true
-              schema: { type: string }
-            Cache-Control:
-              required: true
-              schema: { type: string }
-          content:
-            image/*:
-              schema: { type: string, format: binary }
-        "304":
-          description: The client's copy, named by If-None-Match, is current.
-          headers:
-            ETag:
-              required: true
-              schema: { type: string }
-            Cache-Control:
-              required: true
-              schema: { type: string }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
         "501": { $ref: "#/components/responses/NotImplemented" }
@@ -6555,7 +6234,8 @@ paths:
         one SQLite database: the schema's tables holding every row the
         household may see, its views, among them those that apply each
         profile's kid filter such as profile_item and profile_station, and
-        its indexes. Every id column, `household_id` included, holds the
+        profile_home_row, every kind of each profile's Account.homeRows by
+        position, and its indexes. Every id column, `household_id` included, holds the
         id's 16 bytes as a BLOB; getSyncChanges sends the same ids as
         canonical UUID strings, which the client writes back as those bytes.
         Its one-row table replica_meta holds `schema`, `version`, the
@@ -7041,6 +6721,15 @@ components:
             a scheme and host, with a port unless it is the scheme's own,
             and no path. RABBIT_EARS_URL sets it at start-up; absent when
             that is unset.
+        timeZone:
+          type: string
+          example: America/New_York
+          description: >-
+            The IANA name of the time zone the server keeps local time in:
+            station schedules and days, and scan hours. A client draws
+            those, from the API or its replica, in this zone rather than
+            the device's. Absent when the server's zone has no name, as
+            when /etc/localtime is a copy rather than a link.
 
     Attribution:
       type: object
@@ -7100,8 +6789,7 @@ components:
         account always goes with everything of its own: its devices, watch
         state, playlists with their shares and the stations that play them,
         the shares it was given, its stations, its single sign-on links,
-        its device links and its Watch together. Custom collections belong
-        to the household and go only with it.
+        its device links and its Watch together.
       required: [outcome, kidNames]
       properties:
         outcome:
@@ -7307,6 +6995,16 @@ components:
           description: >-
             Always present. How far a player's skip back control jumps; 10
             for a new profile. Set with setProfilePreferences.
+        homeRows:
+          type: array
+          description: >-
+            On getMe, listProfiles and the profile operations: every kind
+            of Home row after continue_watching, each once, in the order
+            getHome shows them, with whether it does. A kind the profile
+            set nothing for, as one a later server adds, follows the rest,
+            on, in getHome's default order; a new profile has every one on
+            in that order. Set with setProfilePreferences.
+          items: { $ref: "#/components/schemas/HomeRowSetting" }
         revokedAt: { type: string, format: date-time }
         createdAt: { type: string, format: date-time }
         modifiedAt: { type: string, format: date-time }
@@ -7338,6 +7036,30 @@ components:
         skipBackSeconds:
           $ref: "#/components/schemas/SkipSeconds"
           description: The active profile's own, or an adult's for a kid of the household.
+        homeRows:
+          type: array
+          maxItems: 5
+          description: >-
+            Replaces the profile's Home rows, in this order; a kind left
+            out follows them, on, in getHome's default order, so an empty
+            list restores the defaults. A kind listed twice is a
+            bad_request. The active profile's own, or an adult's for a kid
+            of the household.
+          items: { $ref: "#/components/schemas/HomeRowSetting" }
+
+    HomeRowSetting:
+      type: object
+      description: One kind of Home row of a profile, and whether getHome shows it.
+      required: [kind, enabled]
+      properties:
+        kind:
+          type: string
+          description: >-
+            A HomeRowKind other than continue_watching, which is always
+            first and always shown. occasion stands for every occasion
+            row, which move and show together.
+          enum: [next_up, on_now, occasion, recently_added, new_videos]
+        enabled: { type: boolean }
 
     SkipSeconds:
       type: integer
@@ -10050,35 +9772,19 @@ components:
         nextOffset: { type: integer }
 
     # Collections.
-    CollectionSource:
-      type: string
-      description: tmdb is a TMDB franchise collection, server-wide and read-only; custom is kept by one household.
-      enum: [tmdb, custom]
-
     Collection:
       type: object
-      required: [id, source, name, movieCount, createdAt, modifiedAt]
+      required: [id, tmdbId, name, movieCount, createdAt, modifiedAt]
       properties:
         id: { $ref: "#/components/schemas/Id" }
-        source: { $ref: "#/components/schemas/CollectionSource" }
         name: { type: string }
-        overview: { type: string, description: "TMDB's overview; a custom collection has none." }
-        householdId: { $ref: "#/components/schemas/Id", description: The household of a custom collection; absent for TMDB. }
-        tmdbId: { type: integer, format: int64, description: The TMDB collection id; absent for custom. }
+        overview: { type: string, description: "TMDB's overview." }
+        tmdbId: { type: integer, format: int64, description: The TMDB collection id. }
         movieCount: { type: integer, minimum: 0, description: Its movies the active profile may see. }
-        customOrder: { type: boolean, description: "True while a custom collection's movies are in a hand order, set by replaceCollectionMoviePosition; false for release order, and always for TMDB. Always sent; optional so a copy a client stored before the field existed still reads." }
-        smart: { type: boolean, description: "True while rules choose its movies (getCollectionRules). Always sent; optional so a copy a client stored before the field existed still reads." }
         posterUrl: { type: string, description: "Server-relative URL of the collection's poster: its own TMDB image, else its first movie's in listCollectionMovies order for the active profile, served by getArtwork; it changes exactly when the image does. Absent when there is none." }
         backdropUrl: { type: string, description: "Server-relative URL of the collection's backdrop, as posterUrl, served by getArtwork; it changes exactly when the image does. Absent when there is none." }
         createdAt: { type: string, format: date-time }
         modifiedAt: { type: string, format: date-time }
-        createdBy: { $ref: "#/components/schemas/Id", description: "The profile that created it; absent when none did, as for what the server made, or when that profile is gone." }
-        modifiedBy: { $ref: "#/components/schemas/Id", description: "The profile that last changed it; absent when none did, as for what the server made, or when that profile is gone." }
-
-    CollectionMoviePositionInput:
-      type: object
-      properties:
-        position: { type: integer, minimum: 0, description: "Where the movie goes, from 0; past the end or absent puts it last." }
 
     SmartMatch:
       type: string
@@ -10088,7 +9794,7 @@ components:
     SmartRules:
       type: object
       description: >-
-        What a smart playlist or collection holds: the titles that match
+        What a smart playlist holds: the titles that match
         `match` of its groups, each group matching `match` of its
         conditions, as `order` orders and cuts them. At most 50 conditions
         in all. The server always sends `order`; rules replaced without one
@@ -10112,7 +9818,7 @@ components:
         without, the fixed order alone. With `limit`, only the first that
         many titles; without, all. With `playDays`, playCount counts only
         the plays of the last that many days, in the conditions and the
-        order alike (not for a collection); without, every play. The server
+        order alike; without, every play. The server
         dates plays from the release that added playDays on, so playDays
         counts none before it. An empty order is the fixed order of every
         title.
@@ -10146,8 +9852,7 @@ components:
         positive operator holds when any one matches, isNot and notContains
         when none does, so also for an empty list.
 
-        movies (and collections, without watched, playCount and favorite):
-        title, contentRating, genre, cast, director (text); year, runtime in
+        movies: title, contentRating, genre, cast, director (text); year, runtime in
         minutes, playCount (number); hdr, uhd (a 4K file), watched, favorite
         (boolean). tv, of each episode: title, show, contentRating, genre,
         cast (text, the last three the show's); season, episode, year,
@@ -10177,18 +9882,6 @@ components:
       type: string
       enum: [is, isNot, contains, notContains, startsWith, endsWith, lt, le, gt, ge, isTrue, isFalse]
 
-    CollectionInput:
-      type: object
-      required: [name]
-      properties:
-        id:
-          $ref: "#/components/schemas/Id"
-          description: >-
-            On createCollection: the new collection's id, a UUIDv7 the client chose; absent, the
-            server chooses one. An id already in use answers 409. On replaceCollection,
-            an id other than the path's answers 400.
-        name: { type: string, minLength: 1, maxLength: 100 }
-
     CollectionPage:
       type: object
       required: [items, total]
@@ -10201,24 +9894,17 @@ components:
 
     ItemRelated:
       type: object
-      required: [collections, similar]
+      required: [collections]
       properties:
         collections:
           type: array
           description: >-
-            A movie's collections, its TMDB collection first, then the
-            household's custom ones by name, each with its own other movies
-            in collection order, never the movie itself. A collection with
+            A movie's TMDB collection, with its own other movies in
+            collection order, never the movie itself. A collection with
             more than 10 lists the 10 nearest the movie, 5 before and 5
             after it, a side with fewer giving the rest to the other. A
             collection with none is left out.
           items: { $ref: "#/components/schemas/RelatedCollection" }
-        similar:
-          type: array
-          maxItems: 0
-          deprecated: true
-          description: Always empty; kept because released clients require it.
-          items: { $ref: "#/components/schemas/Item" }
         previous:
           $ref: "#/components/schemas/Item"
           description: >-
@@ -10359,7 +10045,7 @@ components:
     StationTimeRange:
       type: object
       description: >-
-        A range of the day in the server's local time, as 18:00 to 22:00.
+        A range of the day in the server's local time (Health.timeZone), as 18:00 to 22:00.
         A to at or before from runs past midnight, and belongs to the day
         it starts on.
       required: [from, to]
@@ -10382,7 +10068,8 @@ components:
         (any day when days is empty) within those times (all day when times
         is empty), and one still running when its window closes plays to
         its end. timing places each program after the one before ends.
-        Hours, half hours, days and times are the server's local time.
+        Hours, half hours, days and times are the server's local time,
+        in Health.timeZone.
 
         The identity image is imageUrl when present, else the client's
         own, drawn from the name. A

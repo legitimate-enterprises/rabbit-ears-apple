@@ -62,7 +62,7 @@ extension CatalogModel {
             uniquingKeysWith: { first, _ in first })
         return ItemRelated(
             collections: collections.map { .init(collection: $0.0, items: $0.1.compactMap { items[$0] }) },
-            similar: [], previous: around.previous.flatMap { items[$0] }, next: around.next.flatMap { items[$0] })
+            previous: around.previous.flatMap { items[$0] }, next: around.next.flatMap { items[$0] })
     }
 
     /// The collections holding the movie that the profile sees, by name,

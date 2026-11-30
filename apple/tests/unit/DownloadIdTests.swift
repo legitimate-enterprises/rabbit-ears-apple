@@ -113,10 +113,10 @@ extension DownloadStoreTests {
     func testACallReadsOnlyAUIDAsAnIdAndAnAddressOnlyAsGetArtworkServesIt() throws {
         let id = UID.n(12)
         XCTAssertEqual(
-            LocalCall(operation: "getItemArtwork", path: "/items/\(id)/artwork/poster", body: nil).id(after: "items"),
+            LocalCall(operation: "getItem", path: "/items/\(id)", body: nil).id(after: "items"),
             id)
-        for path in ["/items/12/artwork/poster", "/items/\(id.description.uppercased())/artwork/poster", "/items"] {
-            XCTAssertNil(LocalCall(operation: "getItemArtwork", path: path, body: nil).id(after: "items"), path)
+        for path in ["/items/12", "/items/\(id.description.uppercased())", "/items"] {
+            XCTAssertNil(LocalCall(operation: "getItem", path: path, body: nil).id(after: "items"), path)
         }
         let path = try XCTUnwrap(ArtworkStore.artworkPath("/api/v2/artwork/w1280/x_Y-9.webp"))
         XCTAssertEqual(OfflineShelf.file(path), "w1280-x_Y-9.webp")

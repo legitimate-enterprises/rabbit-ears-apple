@@ -39,6 +39,7 @@ enum ReplicaSchema {
         CREATE TABLE account_allow (account_id BLOB, item_id BLOB, PRIMARY KEY (account_id, item_id));
         CREATE TABLE watch_state (account_id BLOB, item_id BLOB, position_ms INTEGER, watched INTEGER, play_count INTEGER, last_played_at INTEGER, changed_at INTEGER, edition_id BLOB, PRIMARY KEY (account_id, item_id));
         CREATE TABLE favorite (account_id BLOB, item_id BLOB, created_at INTEGER, PRIMARY KEY (account_id, item_id));
+        CREATE TABLE home_row (account_id BLOB, kind TEXT, position INTEGER, enabled INTEGER, PRIMARY KEY (account_id, kind));
         CREATE TABLE playlist (id BLOB, account_id BLOB, name TEXT, kind TEXT, last_played_at INTEGER, created_at INTEGER, modified_at INTEGER, created_by BLOB, modified_by BLOB, station_owned INTEGER, PRIMARY KEY (id));
         CREATE TABLE playlist_entry (id BLOB, playlist_id BLOB, item_id BLOB, collection_id BLOB, rank TEXT, added_at INTEGER, edition_id BLOB, created_at INTEGER, modified_at INTEGER, created_by BLOB, modified_by BLOB, PRIMARY KEY (id));
         CREATE TABLE smart_list (id BLOB, playlist_id BLOB, created_at INTEGER, PRIMARY KEY (id));
@@ -120,6 +121,13 @@ enum ReplicaSchema {
           UNION ALL
           SELECT s.playlist_id, m.account_id, s.access FROM playlist_household_share s JOIN membership m ON m.household_id = s.household_id
         /* playlist_reach(playlist_id,account_id,access) */;
+        CREATE VIEW profile_home_row AS
+        SELECT a.id AS account_id, k.kind, COALESCE(r.position, 100 + k.rank) AS position, COALESCE(r.enabled, 1) AS enabled
+        FROM account a
+        CROSS JOIN (SELECT 'next_up' AS kind, 0 AS rank UNION ALL SELECT 'on_now', 1 UNION ALL SELECT 'occasion', 2
+          UNION ALL SELECT 'recently_added', 3 UNION ALL SELECT 'new_videos', 4) k
+        LEFT JOIN home_row r ON r.account_id = a.id AND r.kind = k.kind
+        /* profile_home_row(account_id,kind,position,enabled) */;
         CREATE VIEW profile_audience AS SELECT id AS account_id, kind = 'kid' AS mode,
         		CASE WHEN kind = 'kid' THEN 1 WHEN hide_kids_content THEN 2 ELSE 0 END AS browse_mode,
         		kind = 'kid' AND filter_mode = 'allow_list' AS allow_list,

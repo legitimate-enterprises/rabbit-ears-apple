@@ -83,7 +83,6 @@ final class PlaylistEntriesTests: XCTestCase {
         XCTAssertEqual(movies[0].kind, .collection)
         XCTAssertEqual(movies[0].collection?.name, "Comet saga")
         XCTAssertEqual(movies[0].collection?.movieCount, 1)
-        XCTAssertEqual(movies[0].collection?.customOrder, false)
         XCTAssertEqual(movies[1].item?.parsedTitle, "Dune")
         XCTAssertEqual(movies[1].editionId, 121)
         XCTAssertEqual(movies[1].editionName, "Extended")

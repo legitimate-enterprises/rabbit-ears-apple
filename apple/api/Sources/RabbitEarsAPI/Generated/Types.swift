@@ -77,7 +77,7 @@ public protocol APIProtocol: Sendable {
     func getMe(_ input: Operations.GetMe.Input) async throws -> Operations.GetMe.Output
     /// Moves the calling device to another household its signed-in adult is in.
     ///
-    /// The device then shows that household: its Who's watching, its household stations, custom collections and devices. It acts as its signed-in adult again, unlocked, and its playback and Watch together end. That adult must be the active profile (403) and in the household (404); `SignInResult.households` lists theirs. In a household not their own they are `present` and manage nothing of it.
+    /// The device then shows that household: its Who's watching, its household stations and devices. It acts as its signed-in adult again, unlocked, and its playback and Watch together end. That adult must be the active profile (403) and in the household (404); `SignInResult.households` lists theirs. In a household not their own they are `present` and manage nothing of it.
     ///
     /// - Remark: HTTP `PUT /me/household`.
     /// - Remark: Generated from `#/paths//me/household/put(moveDevice)`.
@@ -306,7 +306,7 @@ public protocol APIProtocol: Sendable {
     /// made a kid. A kid may do none of it, and neither may a present
     /// adult: every operation that changes another profile, the
     /// household's adults and invites, its device links, its profile
-    /// offers or its custom collections answers them 403, while their own
+    /// offers answers them 403, while their own
     /// PIN, preferences, watch state and playlists stay theirs.
     ///
     ///
@@ -366,9 +366,9 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `POST /profiles/{profileId}/make-adult`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/make-adult/post(makeProfileAdult)`.
     func makeProfileAdult(_ input: Operations.MakeProfileAdult.Input) async throws -> Operations.MakeProfileAdult.Output
-    /// Sets a profile's color, autoplay and skip amounts, and the active adult's own hideKidsContent.
+    /// Sets a profile's color, autoplay, skip amounts and Home rows, and the active adult's own hideKidsContent.
     ///
-    /// The active adult sets their own color, autoplay, skip amounts and hideKidsContent, and the color, autoplay and skip amounts of any kid of the household. An active kid sets their own autoplay and skip amounts only. Another adult's profile, a kid's hideKidsContent, and anything else while a kid is active answer 403.
+    /// The active adult sets their own color, autoplay, skip amounts, Home rows and hideKidsContent, and the color, autoplay, skip amounts and Home rows of any kid of the household. An active kid sets their own autoplay, skip amounts and Home rows only. Another adult's profile, a kid's hideKidsContent, and anything else while a kid is active answer 403.
     ///
     /// - Remark: HTTP `PUT /profiles/{profileId}/preferences`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/preferences/put(setProfilePreferences)`.
@@ -582,14 +582,6 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `GET /artwork/{store}/{name}`.
     /// - Remark: Generated from `#/paths//artwork/{store}/{name}/get(getArtwork)`.
     func getArtwork(_ input: Operations.GetArtwork.Input) async throws -> Operations.GetArtwork.Output
-    /// The item's image, or its nearest ancestor's when it has none.
-    ///
-    /// The image Item.posterUrl or backdropUrl names, cached for a day and revalidated; kept because released clients use it.
-    ///
-    /// - Remark: HTTP `GET /items/{itemId}/artwork/{kind}`.
-    /// - Remark: Generated from `#/paths//items/{itemId}/artwork/{kind}/get(getItemArtwork)`.
-    @available(*, deprecated)
-    func getItemArtwork(_ input: Operations.GetItemArtwork.Input) async throws -> Operations.GetItemArtwork.Output
     /// - Remark: HTTP `GET /items/{itemId}/credits`.
     /// - Remark: Generated from `#/paths//items/{itemId}/credits/get(getItemCredits)`.
     func getItemCredits(_ input: Operations.GetItemCredits.Input) async throws -> Operations.GetItemCredits.Output
@@ -694,8 +686,10 @@ public protocol APIProtocol: Sendable {
     func listActiveOccasions(_ input: Operations.ListActiveOccasions.Input) async throws -> Operations.ListActiveOccasions.Output
     /// The profile's Home rows, in the order Home shows them.
     ///
-    /// Every row is one HomeRowKind, in this order, and a row with no
-    /// entries is left out:
+    /// Every row is one HomeRowKind. continue_watching is first; the rest
+    /// follow in the order of the profile's Account.homeRows, which
+    /// leaves out those it turns off, and is by default the order below.
+    /// A row with no entries is left out:
     ///
     /// - continue_watching: movies, episodes and YouTube videos with a
     ///   resume position, watched or not, most recently played first;
@@ -746,14 +740,6 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `DELETE /people/{personId}`.
     /// - Remark: Generated from `#/paths//people/{personId}/delete(deletePerson)`.
     func deletePerson(_ input: Operations.DeletePerson.Input) async throws -> Operations.DeletePerson.Output
-    /// The person's headshot.
-    ///
-    /// The image Person.headshotUrl names, cached for a day and revalidated; kept because released clients use it.
-    ///
-    /// - Remark: HTTP `GET /people/{personId}/artwork`.
-    /// - Remark: Generated from `#/paths//people/{personId}/artwork/get(getPersonArtwork)`.
-    @available(*, deprecated)
-    func getPersonArtwork(_ input: Operations.GetPersonArtwork.Input) async throws -> Operations.GetPersonArtwork.Output
     /// Takes itemId or problem; neither is a 400. Listing by problem is for admins only.
     ///
     /// - Remark: HTTP `GET /media-files`.
@@ -1264,8 +1250,9 @@ public protocol APIProtocol: Sendable {
     /// adult renames, changes or deletes them, and a deleted one never
     /// comes back. A kid owns only those and only reads them, so a kid's
     /// page holds them and the playlists shared with the kid or a
-    /// household of theirs. A playlist
-    /// a station owns is not listed. Another household's
+    /// household of theirs that play something the kid may see; one that
+    /// plays nothing the kid may see is not found for them on any route.
+    /// A playlist a station owns is not listed. Another household's
     /// profile is not found, and other profiles answer 403 while a kid is
     /// active.
     ///
@@ -1521,114 +1508,30 @@ public protocol APIProtocol: Sendable {
     func listShareHouseholds(_ input: Operations.ListShareHouseholds.Input) async throws -> Operations.ListShareHouseholds.Output
     /// The movie collections the active profile may see, by name.
     ///
-    /// A collection is a set of movies from the Movies libraries, either a
-    /// TMDB franchise collection or a custom one kept on the server. A TMDB
-    /// collection is server-wide, read-only, and listed once the library
-    /// holds two of its movies; it never names parts the library lacks. A
-    /// custom collection belongs to the device's household and is seen by
-    /// that household only, kids included; every collection operation
-    /// answers 404 for another household's. While a kid is active, a
-    /// collection is listed only when it holds a movie the kid may see,
-    /// and movieCount counts only those.
+    /// A collection is a TMDB franchise collection of movies from the
+    /// Movies libraries: server-wide, read-only, and listed once the
+    /// library holds two of its movies; it never names parts the library
+    /// lacks. While a kid is active, a collection is listed only when it
+    /// holds a movie the kid may see, and movieCount counts only those.
     ///
     ///
     /// - Remark: HTTP `GET /collections`.
     /// - Remark: Generated from `#/paths//collections/get(listCollections)`.
     func listCollections(_ input: Operations.ListCollections.Input) async throws -> Operations.ListCollections.Output
-    /// Makes an empty custom collection in the device's household. Answers 403 while a kid is active.
-    ///
-    /// - Remark: HTTP `POST /collections`.
-    /// - Remark: Generated from `#/paths//collections/post(createCollection)`.
-    func createCollection(_ input: Operations.CreateCollection.Input) async throws -> Operations.CreateCollection.Output
     /// A collection listCollections would not list is not found.
     ///
     /// - Remark: HTTP `GET /collections/{collectionId}`.
     /// - Remark: Generated from `#/paths//collections/{collectionId}/get(getCollection)`.
     func getCollection(_ input: Operations.GetCollection.Input) async throws -> Operations.GetCollection.Output
-    /// Renames a custom collection. A TMDB collection answers 403, as does any while a kid is active.
-    ///
-    /// - Remark: HTTP `PUT /collections/{collectionId}`.
-    /// - Remark: Generated from `#/paths//collections/{collectionId}/put(replaceCollection)`.
-    func replaceCollection(_ input: Operations.ReplaceCollection.Input) async throws -> Operations.ReplaceCollection.Output
-    /// Deletes a custom collection. A TMDB collection answers 403, as does any while a kid is active.
-    ///
-    /// - Remark: HTTP `DELETE /collections/{collectionId}`.
-    /// - Remark: Generated from `#/paths//collections/{collectionId}/delete(deleteCollection)`.
-    func deleteCollection(_ input: Operations.DeleteCollection.Input) async throws -> Operations.DeleteCollection.Output
     /// The collection's movies the active profile may see.
     ///
-    /// By position while customOrder, else by release date, a movie with
-    /// only a parsed year first in its year and an undated one last, then
-    /// by title. A playlist holding the collection plays them in this order.
+    /// By release date, a movie with only a parsed year first in its year
+    /// and an undated one last, then by title. A playlist holding the collection plays them in this order.
     ///
     ///
     /// - Remark: HTTP `GET /collections/{collectionId}/movies`.
     /// - Remark: Generated from `#/paths//collections/{collectionId}/movies/get(listCollectionMovies)`.
     func listCollectionMovies(_ input: Operations.ListCollectionMovies.Input) async throws -> Operations.ListCollectionMovies.Output
-    /// Adds a movie to a custom collection.
-    ///
-    /// Anything but a movie answers 400; an item the profile may not see
-    /// answers 404; a TMDB collection, a smart one, or any while a kid is
-    /// active, answers 403.
-    ///
-    ///
-    /// - Remark: HTTP `PUT /collections/{collectionId}/movies/{itemId}`.
-    /// - Remark: Generated from `#/paths//collections/{collectionId}/movies/{itemId}/put(addCollectionMovie)`.
-    func addCollectionMovie(_ input: Operations.AddCollectionMovie.Input) async throws -> Operations.AddCollectionMovie.Output
-    /// Removes a movie from a custom collection; a movie not in it answers 404. Writes are refused as addCollectionMovie.
-    ///
-    /// - Remark: HTTP `DELETE /collections/{collectionId}/movies/{itemId}`.
-    /// - Remark: Generated from `#/paths//collections/{collectionId}/movies/{itemId}/delete(removeCollectionMovie)`.
-    func removeCollectionMovie(_ input: Operations.RemoveCollectionMovie.Input) async throws -> Operations.RemoveCollectionMovie.Output
-    /// Reorder. Moves the movie to position, shifting the others; absent position or one past the end moves it last. Writes are refused as addCollectionMovie.
-    ///
-    /// The first move of a collection in release order gives every movie a
-    /// position from that order, then moves this one; the collection is
-    /// then hand-ordered (customOrder) and listCollectionMovies, a playlist
-    /// holding it and a movie's related collections follow that order. A
-    /// movie added later goes last. A movie not in the collection answers
-    /// 404.
-    ///
-    ///
-    /// - Remark: HTTP `PUT /collections/{collectionId}/movies/{itemId}/position`.
-    /// - Remark: Generated from `#/paths//collections/{collectionId}/movies/{itemId}/position/put(replaceCollectionMoviePosition)`.
-    func replaceCollectionMoviePosition(_ input: Operations.ReplaceCollectionMoviePosition.Input) async throws -> Operations.ReplaceCollectionMoviePosition.Output
-    /// Returns the collection to release order, clearing every position. Writes are refused as addCollectionMovie.
-    ///
-    /// - Remark: HTTP `DELETE /collections/{collectionId}/order`.
-    /// - Remark: Generated from `#/paths//collections/{collectionId}/order/delete(resetCollectionOrder)`.
-    func resetCollectionOrder(_ input: Operations.ResetCollectionOrder.Input) async throws -> Operations.ResetCollectionOrder.Output
-    /// A smart collection's rules, for a collection the active profile may see; one without rules answers 404.
-    ///
-    /// - Remark: HTTP `GET /collections/{collectionId}/rules`.
-    /// - Remark: Generated from `#/paths//collections/{collectionId}/rules/get(getCollectionRules)`.
-    func getCollectionRules(_ input: Operations.GetCollectionRules.Input) async throws -> Operations.GetCollectionRules.Output
-    /// Makes a custom collection smart or replaces its rules; its movies become those they match, at once. A TMDB collection, or any while a kid is active, answers 403.
-    ///
-    /// Movie fields only: watched, playCount and favorite answer 400. The
-    /// movies keep release order. While it has rules, adding, removing and
-    /// reordering its movies answer 403. The server applies the rules again
-    /// whenever the library changes. Every profile sees only the movies it
-    /// may see.
-    ///
-    ///
-    /// - Remark: HTTP `PUT /collections/{collectionId}/rules`.
-    /// - Remark: Generated from `#/paths//collections/{collectionId}/rules/put(replaceCollectionRules)`.
-    func replaceCollectionRules(_ input: Operations.ReplaceCollectionRules.Input) async throws -> Operations.ReplaceCollectionRules.Output
-    /// The collection's image.
-    ///
-    /// A TMDB collection's own poster or backdrop. A custom collection, or
-    /// a TMDB one without that image, shows its first movie's, in
-    /// listCollectionMovies order for the active profile. 404 when none
-    /// has one. The image Collection.posterUrl or backdropUrl names,
-    /// cached for a day and revalidated; kept because released clients
-    /// use it.
-    ///
-    ///
-    /// - Remark: HTTP `GET /collections/{collectionId}/artwork/{kind}`.
-    /// - Remark: Generated from `#/paths//collections/{collectionId}/artwork/{kind}/get(getCollectionArtwork)`.
-    @available(*, deprecated)
-    func getCollectionArtwork(_ input: Operations.GetCollectionArtwork.Input) async throws -> Operations.GetCollectionArtwork.Output
     /// Open Watch togethers the active profile finds, newest first, for Join on a details screen.
     ///
     /// Those of the device household, and those opened by someone the
@@ -2109,7 +2012,8 @@ public protocol APIProtocol: Sendable {
     /// one SQLite database: the schema's tables holding every row the
     /// household may see, its views, among them those that apply each
     /// profile's kid filter such as profile_item and profile_station, and
-    /// its indexes. Every id column, `household_id` included, holds the
+    /// profile_home_row, every kind of each profile's Account.homeRows by
+    /// position, and its indexes. Every id column, `household_id` included, holds the
     /// id's 16 bytes as a BLOB; getSyncChanges sends the same ids as
     /// canonical UUID strings, which the client writes back as those bytes.
     /// Its one-row table replica_meta holds `schema`, `version`, the
@@ -2315,7 +2219,7 @@ extension APIProtocol {
     }
     /// Moves the calling device to another household its signed-in adult is in.
     ///
-    /// The device then shows that household: its Who's watching, its household stations, custom collections and devices. It acts as its signed-in adult again, unlocked, and its playback and Watch together end. That adult must be the active profile (403) and in the household (404); `SignInResult.households` lists theirs. In a household not their own they are `present` and manage nothing of it.
+    /// The device then shows that household: its Who's watching, its household stations and devices. It acts as its signed-in adult again, unlocked, and its playback and Watch together end. That adult must be the active profile (403) and in the household (404); `SignInResult.households` lists theirs. In a household not their own they are `present` and manage nothing of it.
     ///
     /// - Remark: HTTP `PUT /me/household`.
     /// - Remark: Generated from `#/paths//me/household/put(moveDevice)`.
@@ -2752,7 +2656,7 @@ extension APIProtocol {
     /// made a kid. A kid may do none of it, and neither may a present
     /// adult: every operation that changes another profile, the
     /// household's adults and invites, its device links, its profile
-    /// offers or its custom collections answers them 403, while their own
+    /// offers answers them 403, while their own
     /// PIN, preferences, watch state and playlists stay theirs.
     ///
     ///
@@ -2896,9 +2800,9 @@ extension APIProtocol {
             body: body
         ))
     }
-    /// Sets a profile's color, autoplay and skip amounts, and the active adult's own hideKidsContent.
+    /// Sets a profile's color, autoplay, skip amounts and Home rows, and the active adult's own hideKidsContent.
     ///
-    /// The active adult sets their own color, autoplay, skip amounts and hideKidsContent, and the color, autoplay and skip amounts of any kid of the household. An active kid sets their own autoplay and skip amounts only. Another adult's profile, a kid's hideKidsContent, and anything else while a kid is active answer 403.
+    /// The active adult sets their own color, autoplay, skip amounts, Home rows and hideKidsContent, and the color, autoplay, skip amounts and Home rows of any kid of the household. An active kid sets their own autoplay, skip amounts and Home rows only. Another adult's profile, a kid's hideKidsContent, and anything else while a kid is active answer 403.
     ///
     /// - Remark: HTTP `PUT /profiles/{profileId}/preferences`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/preferences/put(setProfilePreferences)`.
@@ -3460,22 +3364,6 @@ extension APIProtocol {
             headers: headers
         ))
     }
-    /// The item's image, or its nearest ancestor's when it has none.
-    ///
-    /// The image Item.posterUrl or backdropUrl names, cached for a day and revalidated; kept because released clients use it.
-    ///
-    /// - Remark: HTTP `GET /items/{itemId}/artwork/{kind}`.
-    /// - Remark: Generated from `#/paths//items/{itemId}/artwork/{kind}/get(getItemArtwork)`.
-    @available(*, deprecated)
-    public func getItemArtwork(
-        path: Operations.GetItemArtwork.Input.Path,
-        headers: Operations.GetItemArtwork.Input.Headers = .init()
-    ) async throws -> Operations.GetItemArtwork.Output {
-        try await getItemArtwork(Operations.GetItemArtwork.Input(
-            path: path,
-            headers: headers
-        ))
-    }
     /// - Remark: HTTP `GET /items/{itemId}/credits`.
     /// - Remark: Generated from `#/paths//items/{itemId}/credits/get(getItemCredits)`.
     public func getItemCredits(
@@ -3762,8 +3650,10 @@ extension APIProtocol {
     }
     /// The profile's Home rows, in the order Home shows them.
     ///
-    /// Every row is one HomeRowKind, in this order, and a row with no
-    /// entries is left out:
+    /// Every row is one HomeRowKind. continue_watching is first; the rest
+    /// follow in the order of the profile's Account.homeRows, which
+    /// leaves out those it turns off, and is by default the order below.
+    /// A row with no entries is left out:
     ///
     /// - continue_watching: movies, episodes and YouTube videos with a
     ///   resume position, watched or not, most recently played first;
@@ -3862,22 +3752,6 @@ extension APIProtocol {
         headers: Operations.DeletePerson.Input.Headers = .init()
     ) async throws -> Operations.DeletePerson.Output {
         try await deletePerson(Operations.DeletePerson.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// The person's headshot.
-    ///
-    /// The image Person.headshotUrl names, cached for a day and revalidated; kept because released clients use it.
-    ///
-    /// - Remark: HTTP `GET /people/{personId}/artwork`.
-    /// - Remark: Generated from `#/paths//people/{personId}/artwork/get(getPersonArtwork)`.
-    @available(*, deprecated)
-    public func getPersonArtwork(
-        path: Operations.GetPersonArtwork.Input.Path,
-        headers: Operations.GetPersonArtwork.Input.Headers = .init()
-    ) async throws -> Operations.GetPersonArtwork.Output {
-        try await getPersonArtwork(Operations.GetPersonArtwork.Input(
             path: path,
             headers: headers
         ))
@@ -5090,8 +4964,9 @@ extension APIProtocol {
     /// adult renames, changes or deletes them, and a deleted one never
     /// comes back. A kid owns only those and only reads them, so a kid's
     /// page holds them and the playlists shared with the kid or a
-    /// household of theirs. A playlist
-    /// a station owns is not listed. Another household's
+    /// household of theirs that play something the kid may see; one that
+    /// plays nothing the kid may see is not found for them on any route.
+    /// A playlist a station owns is not listed. Another household's
     /// profile is not found, and other profiles answer 403 while a kid is
     /// active.
     ///
@@ -5633,15 +5508,11 @@ extension APIProtocol {
     }
     /// The movie collections the active profile may see, by name.
     ///
-    /// A collection is a set of movies from the Movies libraries, either a
-    /// TMDB franchise collection or a custom one kept on the server. A TMDB
-    /// collection is server-wide, read-only, and listed once the library
-    /// holds two of its movies; it never names parts the library lacks. A
-    /// custom collection belongs to the device's household and is seen by
-    /// that household only, kids included; every collection operation
-    /// answers 404 for another household's. While a kid is active, a
-    /// collection is listed only when it holds a movie the kid may see,
-    /// and movieCount counts only those.
+    /// A collection is a TMDB franchise collection of movies from the
+    /// Movies libraries: server-wide, read-only, and listed once the
+    /// library holds two of its movies; it never names parts the library
+    /// lacks. While a kid is active, a collection is listed only when it
+    /// holds a movie the kid may see, and movieCount counts only those.
     ///
     ///
     /// - Remark: HTTP `GET /collections`.
@@ -5653,19 +5524,6 @@ extension APIProtocol {
         try await listCollections(Operations.ListCollections.Input(
             query: query,
             headers: headers
-        ))
-    }
-    /// Makes an empty custom collection in the device's household. Answers 403 while a kid is active.
-    ///
-    /// - Remark: HTTP `POST /collections`.
-    /// - Remark: Generated from `#/paths//collections/post(createCollection)`.
-    public func createCollection(
-        headers: Operations.CreateCollection.Input.Headers = .init(),
-        body: Operations.CreateCollection.Input.Body
-    ) async throws -> Operations.CreateCollection.Output {
-        try await createCollection(Operations.CreateCollection.Input(
-            headers: headers,
-            body: body
         ))
     }
     /// A collection listCollections would not list is not found.
@@ -5681,39 +5539,10 @@ extension APIProtocol {
             headers: headers
         ))
     }
-    /// Renames a custom collection. A TMDB collection answers 403, as does any while a kid is active.
-    ///
-    /// - Remark: HTTP `PUT /collections/{collectionId}`.
-    /// - Remark: Generated from `#/paths//collections/{collectionId}/put(replaceCollection)`.
-    public func replaceCollection(
-        path: Operations.ReplaceCollection.Input.Path,
-        headers: Operations.ReplaceCollection.Input.Headers = .init(),
-        body: Operations.ReplaceCollection.Input.Body
-    ) async throws -> Operations.ReplaceCollection.Output {
-        try await replaceCollection(Operations.ReplaceCollection.Input(
-            path: path,
-            headers: headers,
-            body: body
-        ))
-    }
-    /// Deletes a custom collection. A TMDB collection answers 403, as does any while a kid is active.
-    ///
-    /// - Remark: HTTP `DELETE /collections/{collectionId}`.
-    /// - Remark: Generated from `#/paths//collections/{collectionId}/delete(deleteCollection)`.
-    public func deleteCollection(
-        path: Operations.DeleteCollection.Input.Path,
-        headers: Operations.DeleteCollection.Input.Headers = .init()
-    ) async throws -> Operations.DeleteCollection.Output {
-        try await deleteCollection(Operations.DeleteCollection.Input(
-            path: path,
-            headers: headers
-        ))
-    }
     /// The collection's movies the active profile may see.
     ///
-    /// By position while customOrder, else by release date, a movie with
-    /// only a parsed year first in its year and an undated one last, then
-    /// by title. A playlist holding the collection plays them in this order.
+    /// By release date, a movie with only a parsed year first in its year
+    /// and an undated one last, then by title. A playlist holding the collection plays them in this order.
     ///
     ///
     /// - Remark: HTTP `GET /collections/{collectionId}/movies`.
@@ -5726,130 +5555,6 @@ extension APIProtocol {
         try await listCollectionMovies(Operations.ListCollectionMovies.Input(
             path: path,
             query: query,
-            headers: headers
-        ))
-    }
-    /// Adds a movie to a custom collection.
-    ///
-    /// Anything but a movie answers 400; an item the profile may not see
-    /// answers 404; a TMDB collection, a smart one, or any while a kid is
-    /// active, answers 403.
-    ///
-    ///
-    /// - Remark: HTTP `PUT /collections/{collectionId}/movies/{itemId}`.
-    /// - Remark: Generated from `#/paths//collections/{collectionId}/movies/{itemId}/put(addCollectionMovie)`.
-    public func addCollectionMovie(
-        path: Operations.AddCollectionMovie.Input.Path,
-        headers: Operations.AddCollectionMovie.Input.Headers = .init()
-    ) async throws -> Operations.AddCollectionMovie.Output {
-        try await addCollectionMovie(Operations.AddCollectionMovie.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// Removes a movie from a custom collection; a movie not in it answers 404. Writes are refused as addCollectionMovie.
-    ///
-    /// - Remark: HTTP `DELETE /collections/{collectionId}/movies/{itemId}`.
-    /// - Remark: Generated from `#/paths//collections/{collectionId}/movies/{itemId}/delete(removeCollectionMovie)`.
-    public func removeCollectionMovie(
-        path: Operations.RemoveCollectionMovie.Input.Path,
-        headers: Operations.RemoveCollectionMovie.Input.Headers = .init()
-    ) async throws -> Operations.RemoveCollectionMovie.Output {
-        try await removeCollectionMovie(Operations.RemoveCollectionMovie.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// Reorder. Moves the movie to position, shifting the others; absent position or one past the end moves it last. Writes are refused as addCollectionMovie.
-    ///
-    /// The first move of a collection in release order gives every movie a
-    /// position from that order, then moves this one; the collection is
-    /// then hand-ordered (customOrder) and listCollectionMovies, a playlist
-    /// holding it and a movie's related collections follow that order. A
-    /// movie added later goes last. A movie not in the collection answers
-    /// 404.
-    ///
-    ///
-    /// - Remark: HTTP `PUT /collections/{collectionId}/movies/{itemId}/position`.
-    /// - Remark: Generated from `#/paths//collections/{collectionId}/movies/{itemId}/position/put(replaceCollectionMoviePosition)`.
-    public func replaceCollectionMoviePosition(
-        path: Operations.ReplaceCollectionMoviePosition.Input.Path,
-        headers: Operations.ReplaceCollectionMoviePosition.Input.Headers = .init(),
-        body: Operations.ReplaceCollectionMoviePosition.Input.Body
-    ) async throws -> Operations.ReplaceCollectionMoviePosition.Output {
-        try await replaceCollectionMoviePosition(Operations.ReplaceCollectionMoviePosition.Input(
-            path: path,
-            headers: headers,
-            body: body
-        ))
-    }
-    /// Returns the collection to release order, clearing every position. Writes are refused as addCollectionMovie.
-    ///
-    /// - Remark: HTTP `DELETE /collections/{collectionId}/order`.
-    /// - Remark: Generated from `#/paths//collections/{collectionId}/order/delete(resetCollectionOrder)`.
-    public func resetCollectionOrder(
-        path: Operations.ResetCollectionOrder.Input.Path,
-        headers: Operations.ResetCollectionOrder.Input.Headers = .init()
-    ) async throws -> Operations.ResetCollectionOrder.Output {
-        try await resetCollectionOrder(Operations.ResetCollectionOrder.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// A smart collection's rules, for a collection the active profile may see; one without rules answers 404.
-    ///
-    /// - Remark: HTTP `GET /collections/{collectionId}/rules`.
-    /// - Remark: Generated from `#/paths//collections/{collectionId}/rules/get(getCollectionRules)`.
-    public func getCollectionRules(
-        path: Operations.GetCollectionRules.Input.Path,
-        headers: Operations.GetCollectionRules.Input.Headers = .init()
-    ) async throws -> Operations.GetCollectionRules.Output {
-        try await getCollectionRules(Operations.GetCollectionRules.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// Makes a custom collection smart or replaces its rules; its movies become those they match, at once. A TMDB collection, or any while a kid is active, answers 403.
-    ///
-    /// Movie fields only: watched, playCount and favorite answer 400. The
-    /// movies keep release order. While it has rules, adding, removing and
-    /// reordering its movies answer 403. The server applies the rules again
-    /// whenever the library changes. Every profile sees only the movies it
-    /// may see.
-    ///
-    ///
-    /// - Remark: HTTP `PUT /collections/{collectionId}/rules`.
-    /// - Remark: Generated from `#/paths//collections/{collectionId}/rules/put(replaceCollectionRules)`.
-    public func replaceCollectionRules(
-        path: Operations.ReplaceCollectionRules.Input.Path,
-        headers: Operations.ReplaceCollectionRules.Input.Headers = .init(),
-        body: Operations.ReplaceCollectionRules.Input.Body
-    ) async throws -> Operations.ReplaceCollectionRules.Output {
-        try await replaceCollectionRules(Operations.ReplaceCollectionRules.Input(
-            path: path,
-            headers: headers,
-            body: body
-        ))
-    }
-    /// The collection's image.
-    ///
-    /// A TMDB collection's own poster or backdrop. A custom collection, or
-    /// a TMDB one without that image, shows its first movie's, in
-    /// listCollectionMovies order for the active profile. 404 when none
-    /// has one. The image Collection.posterUrl or backdropUrl names,
-    /// cached for a day and revalidated; kept because released clients
-    /// use it.
-    ///
-    ///
-    /// - Remark: HTTP `GET /collections/{collectionId}/artwork/{kind}`.
-    /// - Remark: Generated from `#/paths//collections/{collectionId}/artwork/{kind}/get(getCollectionArtwork)`.
-    @available(*, deprecated)
-    public func getCollectionArtwork(
-        path: Operations.GetCollectionArtwork.Input.Path,
-        headers: Operations.GetCollectionArtwork.Input.Headers = .init()
-    ) async throws -> Operations.GetCollectionArtwork.Output {
-        try await getCollectionArtwork(Operations.GetCollectionArtwork.Input(
-            path: path,
             headers: headers
         ))
     }
@@ -6633,7 +6338,8 @@ extension APIProtocol {
     /// one SQLite database: the schema's tables holding every row the
     /// household may see, its views, among them those that apply each
     /// profile's kid filter such as profile_item and profile_station, and
-    /// its indexes. Every id column, `household_id` included, holds the
+    /// profile_home_row, every kind of each profile's Account.homeRows by
+    /// position, and its indexes. Every id column, `household_id` included, holds the
     /// id's 16 bytes as a BLOB; getSyncChanges sends the same ids as
     /// canonical UUID strings, which the client writes back as those bytes.
     /// Its one-row table replica_meta holds `schema`, `version`, the

@@ -125,7 +125,6 @@ enum PlaylistRows {
                 // One the replica lacks is gone, and the server's cascade takes its entries.
                 guard var collection = collections[collectionId] else { return nil }
                 collection.movieCount = total.count
-                collection.customOrder = false
                 (entry.kind, entry.collectionId, entry.collection) = (.collection, collectionId, collection)
                 return entry
             }

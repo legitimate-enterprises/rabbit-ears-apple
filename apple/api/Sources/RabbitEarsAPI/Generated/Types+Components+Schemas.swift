@@ -114,6 +114,10 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/Health/publicUrl`.
             public var publicUrl: Swift.String?
+            /// The IANA name of the time zone the server keeps local time in: station schedules and days, and scan hours. A client draws those, from the API or its replica, in this zone rather than the device's. Absent when the server's zone has no name, as when /etc/localtime is a copy rather than a link.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Health/timeZone`.
+            public var timeZone: Swift.String?
             /// Creates a new `Health`.
             ///
             /// - Parameters:
@@ -122,18 +126,21 @@ extension Components {
             ///   - setupRequired: True until first run has created the admin.
             ///   - serverName: Set at first run.
             ///   - publicUrl: The address the server is reached at from outside its network: a scheme and host, with a port unless it is the scheme's own, and no path. RABBIT_EARS_URL sets it at start-up; absent when that is unset.
+            ///   - timeZone: The IANA name of the time zone the server keeps local time in: station schedules and days, and scan hours. A client draws those, from the API or its replica, in this zone rather than the device's. Absent when the server's zone has no name, as when /etc/localtime is a copy rather than a link.
             public init(
                 status: Components.Schemas.Health.StatusPayload,
                 version: Swift.String,
                 setupRequired: Swift.Bool,
                 serverName: Swift.String? = nil,
-                publicUrl: Swift.String? = nil
+                publicUrl: Swift.String? = nil,
+                timeZone: Swift.String? = nil
             ) {
                 self.status = status
                 self.version = version
                 self.setupRequired = setupRequired
                 self.serverName = serverName
                 self.publicUrl = publicUrl
+                self.timeZone = timeZone
             }
             public enum CodingKeys: String, CodingKey {
                 case status
@@ -141,6 +148,7 @@ extension Components {
                 case setupRequired
                 case serverName
                 case publicUrl
+                case timeZone
             }
         }
         /// - Remark: Generated from `#/components/schemas/Attribution`.
@@ -324,8 +332,7 @@ extension Components {
         /// account always goes with everything of its own: its devices, watch
         /// state, playlists with their shares and the stations that play them,
         /// the shares it was given, its stations, its single sign-on links,
-        /// its device links and its Watch together. Custom collections belong
-        /// to the household and go only with it.
+        /// its device links and its Watch together.
         ///
         ///
         /// - Remark: Generated from `#/components/schemas/AccountDeletion`.
@@ -752,6 +759,10 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/Account/skipBackSeconds`.
             public var skipBackSeconds: Components.Schemas.SkipSeconds?
+            /// On getMe, listProfiles and the profile operations: every kind of Home row after continue_watching, each once, in the order getHome shows them, with whether it does. A kind the profile set nothing for, as one a later server adds, follows the rest, on, in getHome's default order; a new profile has every one on in that order. Set with setProfilePreferences.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Account/homeRows`.
+            public var homeRows: [Components.Schemas.HomeRowSetting]?
             /// - Remark: Generated from `#/components/schemas/Account/revokedAt`.
             public var revokedAt: Foundation.Date?
             /// - Remark: Generated from `#/components/schemas/Account/createdAt`.
@@ -792,6 +803,7 @@ extension Components {
             ///   - autoplay: Always present. Whether Up next plays the next item when a movie, episode or video ends, after a 10-second countdown; on for a new profile. Set with setProfilePreferences.
             ///   - skipForwardSeconds: Always present. How far a player's skip forward control jumps; 10 for a new profile. Set with setProfilePreferences.
             ///   - skipBackSeconds: Always present. How far a player's skip back control jumps; 10 for a new profile. Set with setProfilePreferences.
+            ///   - homeRows: On getMe, listProfiles and the profile operations: every kind of Home row after continue_watching, each once, in the order getHome shows them, with whether it does. A kind the profile set nothing for, as one a later server adds, follows the rest, on, in getHome's default order; a new profile has every one on in that order. Set with setProfilePreferences.
             ///   - revokedAt:
             ///   - createdAt:
             ///   - modifiedAt:
@@ -821,6 +833,7 @@ extension Components {
                 autoplay: Swift.Bool? = nil,
                 skipForwardSeconds: Components.Schemas.SkipSeconds? = nil,
                 skipBackSeconds: Components.Schemas.SkipSeconds? = nil,
+                homeRows: [Components.Schemas.HomeRowSetting]? = nil,
                 revokedAt: Foundation.Date? = nil,
                 createdAt: Foundation.Date,
                 modifiedAt: Foundation.Date,
@@ -850,6 +863,7 @@ extension Components {
                 self.autoplay = autoplay
                 self.skipForwardSeconds = skipForwardSeconds
                 self.skipBackSeconds = skipBackSeconds
+                self.homeRows = homeRows
                 self.revokedAt = revokedAt
                 self.createdAt = createdAt
                 self.modifiedAt = modifiedAt
@@ -880,6 +894,7 @@ extension Components {
                 case autoplay
                 case skipForwardSeconds
                 case skipBackSeconds
+                case homeRows
                 case revokedAt
                 case createdAt
                 case modifiedAt
@@ -913,6 +928,10 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/ProfilePreferences/skipBackSeconds`.
             public var skipBackSeconds: Components.Schemas.SkipSeconds?
+            /// Replaces the profile's Home rows, in this order; a kind left out follows them, on, in getHome's default order, so an empty list restores the defaults. A kind listed twice is a bad_request. The active profile's own, or an adult's for a kid of the household.
+            ///
+            /// - Remark: Generated from `#/components/schemas/ProfilePreferences/homeRows`.
+            public var homeRows: [Components.Schemas.HomeRowSetting]?
             /// Creates a new `ProfilePreferences`.
             ///
             /// - Parameters:
@@ -921,18 +940,21 @@ extension Components {
             ///   - autoplay: The active profile's own, or an adult's for a kid of the household.
             ///   - skipForwardSeconds: The active profile's own, or an adult's for a kid of the household.
             ///   - skipBackSeconds: The active profile's own, or an adult's for a kid of the household.
+            ///   - homeRows: Replaces the profile's Home rows, in this order; a kind left out follows them, on, in getHome's default order, so an empty list restores the defaults. A kind listed twice is a bad_request. The active profile's own, or an adult's for a kid of the household.
             public init(
                 color: Components.Schemas.ProfileColor? = nil,
                 hideKidsContent: Swift.Bool? = nil,
                 autoplay: Swift.Bool? = nil,
                 skipForwardSeconds: Components.Schemas.SkipSeconds? = nil,
-                skipBackSeconds: Components.Schemas.SkipSeconds? = nil
+                skipBackSeconds: Components.Schemas.SkipSeconds? = nil,
+                homeRows: [Components.Schemas.HomeRowSetting]? = nil
             ) {
                 self.color = color
                 self.hideKidsContent = hideKidsContent
                 self.autoplay = autoplay
                 self.skipForwardSeconds = skipForwardSeconds
                 self.skipBackSeconds = skipBackSeconds
+                self.homeRows = homeRows
             }
             public enum CodingKeys: String, CodingKey {
                 case color
@@ -940,6 +962,44 @@ extension Components {
                 case autoplay
                 case skipForwardSeconds
                 case skipBackSeconds
+                case homeRows
+            }
+        }
+        /// One kind of Home row of a profile, and whether getHome shows it.
+        ///
+        /// - Remark: Generated from `#/components/schemas/HomeRowSetting`.
+        public struct HomeRowSetting: Codable, Hashable, Sendable {
+            /// A HomeRowKind other than continue_watching, which is always first and always shown. occasion stands for every occasion row, which move and show together.
+            ///
+            /// - Remark: Generated from `#/components/schemas/HomeRowSetting/kind`.
+            @frozen public enum KindPayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case nextUp = "next_up"
+                case onNow = "on_now"
+                case occasion = "occasion"
+                case recentlyAdded = "recently_added"
+                case newVideos = "new_videos"
+            }
+            /// A HomeRowKind other than continue_watching, which is always first and always shown. occasion stands for every occasion row, which move and show together.
+            ///
+            /// - Remark: Generated from `#/components/schemas/HomeRowSetting/kind`.
+            public var kind: Components.Schemas.HomeRowSetting.KindPayload
+            /// - Remark: Generated from `#/components/schemas/HomeRowSetting/enabled`.
+            public var enabled: Swift.Bool
+            /// Creates a new `HomeRowSetting`.
+            ///
+            /// - Parameters:
+            ///   - kind: A HomeRowKind other than continue_watching, which is always first and always shown. occasion stands for every occasion row, which move and show together.
+            ///   - enabled:
+            public init(
+                kind: Components.Schemas.HomeRowSetting.KindPayload,
+                enabled: Swift.Bool
+            ) {
+                self.kind = kind
+                self.enabled = enabled
+            }
+            public enum CodingKeys: String, CodingKey {
+                case kind
+                case enabled
             }
         }
         /// The seconds one press of a skip control jumps. Any other value is a bad_request.
@@ -9496,45 +9556,24 @@ extension Components {
                 case nextOffset
             }
         }
-        /// tmdb is a TMDB franchise collection, server-wide and read-only; custom is kept by one household.
-        ///
-        /// - Remark: Generated from `#/components/schemas/CollectionSource`.
-        @frozen public enum CollectionSource: String, Codable, Hashable, Sendable, CaseIterable {
-            case tmdb = "tmdb"
-            case custom = "custom"
-        }
         /// - Remark: Generated from `#/components/schemas/Collection`.
         public struct Collection: Codable, Hashable, Sendable {
             /// - Remark: Generated from `#/components/schemas/Collection/id`.
             public var id: Components.Schemas.Id
-            /// - Remark: Generated from `#/components/schemas/Collection/source`.
-            public var source: Components.Schemas.CollectionSource
             /// - Remark: Generated from `#/components/schemas/Collection/name`.
             public var name: Swift.String
-            /// TMDB's overview; a custom collection has none.
+            /// TMDB's overview.
             ///
             /// - Remark: Generated from `#/components/schemas/Collection/overview`.
             public var overview: Swift.String?
-            /// The household of a custom collection; absent for TMDB.
-            ///
-            /// - Remark: Generated from `#/components/schemas/Collection/householdId`.
-            public var householdId: Components.Schemas.Id?
-            /// The TMDB collection id; absent for custom.
+            /// The TMDB collection id.
             ///
             /// - Remark: Generated from `#/components/schemas/Collection/tmdbId`.
-            public var tmdbId: Swift.Int64?
+            public var tmdbId: Swift.Int64
             /// Its movies the active profile may see.
             ///
             /// - Remark: Generated from `#/components/schemas/Collection/movieCount`.
             public var movieCount: Swift.Int
-            /// True while a custom collection's movies are in a hand order, set by replaceCollectionMoviePosition; false for release order, and always for TMDB. Always sent; optional so a copy a client stored before the field existed still reads.
-            ///
-            /// - Remark: Generated from `#/components/schemas/Collection/customOrder`.
-            public var customOrder: Swift.Bool?
-            /// True while rules choose its movies (getCollectionRules). Always sent; optional so a copy a client stored before the field existed still reads.
-            ///
-            /// - Remark: Generated from `#/components/schemas/Collection/smart`.
-            public var smart: Swift.Bool?
             /// Server-relative URL of the collection's poster: its own TMDB image, else its first movie's in listCollectionMovies order for the active profile, served by getArtwork; it changes exactly when the image does. Absent when there is none.
             ///
             /// - Remark: Generated from `#/components/schemas/Collection/posterUrl`.
@@ -9547,98 +9586,49 @@ extension Components {
             public var createdAt: Foundation.Date
             /// - Remark: Generated from `#/components/schemas/Collection/modifiedAt`.
             public var modifiedAt: Foundation.Date
-            /// The profile that created it; absent when none did, as for what the server made, or when that profile is gone.
-            ///
-            /// - Remark: Generated from `#/components/schemas/Collection/createdBy`.
-            public var createdBy: Components.Schemas.Id?
-            /// The profile that last changed it; absent when none did, as for what the server made, or when that profile is gone.
-            ///
-            /// - Remark: Generated from `#/components/schemas/Collection/modifiedBy`.
-            public var modifiedBy: Components.Schemas.Id?
             /// Creates a new `Collection`.
             ///
             /// - Parameters:
             ///   - id:
-            ///   - source:
             ///   - name:
-            ///   - overview: TMDB's overview; a custom collection has none.
-            ///   - householdId: The household of a custom collection; absent for TMDB.
-            ///   - tmdbId: The TMDB collection id; absent for custom.
+            ///   - overview: TMDB's overview.
+            ///   - tmdbId: The TMDB collection id.
             ///   - movieCount: Its movies the active profile may see.
-            ///   - customOrder: True while a custom collection's movies are in a hand order, set by replaceCollectionMoviePosition; false for release order, and always for TMDB. Always sent; optional so a copy a client stored before the field existed still reads.
-            ///   - smart: True while rules choose its movies (getCollectionRules). Always sent; optional so a copy a client stored before the field existed still reads.
             ///   - posterUrl: Server-relative URL of the collection's poster: its own TMDB image, else its first movie's in listCollectionMovies order for the active profile, served by getArtwork; it changes exactly when the image does. Absent when there is none.
             ///   - backdropUrl: Server-relative URL of the collection's backdrop, as posterUrl, served by getArtwork; it changes exactly when the image does. Absent when there is none.
             ///   - createdAt:
             ///   - modifiedAt:
-            ///   - createdBy: The profile that created it; absent when none did, as for what the server made, or when that profile is gone.
-            ///   - modifiedBy: The profile that last changed it; absent when none did, as for what the server made, or when that profile is gone.
             public init(
                 id: Components.Schemas.Id,
-                source: Components.Schemas.CollectionSource,
                 name: Swift.String,
                 overview: Swift.String? = nil,
-                householdId: Components.Schemas.Id? = nil,
-                tmdbId: Swift.Int64? = nil,
+                tmdbId: Swift.Int64,
                 movieCount: Swift.Int,
-                customOrder: Swift.Bool? = nil,
-                smart: Swift.Bool? = nil,
                 posterUrl: Swift.String? = nil,
                 backdropUrl: Swift.String? = nil,
                 createdAt: Foundation.Date,
-                modifiedAt: Foundation.Date,
-                createdBy: Components.Schemas.Id? = nil,
-                modifiedBy: Components.Schemas.Id? = nil
+                modifiedAt: Foundation.Date
             ) {
                 self.id = id
-                self.source = source
                 self.name = name
                 self.overview = overview
-                self.householdId = householdId
                 self.tmdbId = tmdbId
                 self.movieCount = movieCount
-                self.customOrder = customOrder
-                self.smart = smart
                 self.posterUrl = posterUrl
                 self.backdropUrl = backdropUrl
                 self.createdAt = createdAt
                 self.modifiedAt = modifiedAt
-                self.createdBy = createdBy
-                self.modifiedBy = modifiedBy
             }
             public enum CodingKeys: String, CodingKey {
                 case id
-                case source
                 case name
                 case overview
-                case householdId
                 case tmdbId
                 case movieCount
-                case customOrder
-                case smart
                 case posterUrl
                 case backdropUrl
                 case createdAt
                 case modifiedAt
-                case createdBy
-                case modifiedBy
-            }
-        }
-        /// - Remark: Generated from `#/components/schemas/CollectionMoviePositionInput`.
-        public struct CollectionMoviePositionInput: Codable, Hashable, Sendable {
-            /// Where the movie goes, from 0; past the end or absent puts it last.
-            ///
-            /// - Remark: Generated from `#/components/schemas/CollectionMoviePositionInput/position`.
-            public var position: Swift.Int?
-            /// Creates a new `CollectionMoviePositionInput`.
-            ///
-            /// - Parameters:
-            ///   - position: Where the movie goes, from 0; past the end or absent puts it last.
-            public init(position: Swift.Int? = nil) {
-                self.position = position
-            }
-            public enum CodingKeys: String, CodingKey {
-                case position
             }
         }
         /// all: every one of the parts must match; any: one is enough.
@@ -9648,7 +9638,7 @@ extension Components {
             case all = "all"
             case any = "any"
         }
-        /// What a smart playlist or collection holds: the titles that match `match` of its groups, each group matching `match` of its conditions, as `order` orders and cuts them. At most 50 conditions in all. The server always sends `order`; rules replaced without one keep the list's.
+        /// What a smart playlist holds: the titles that match `match` of its groups, each group matching `match` of its conditions, as `order` orders and cuts them. At most 50 conditions in all. The server always sends `order`; rules replaced without one keep the list's.
         ///
         /// - Remark: Generated from `#/components/schemas/SmartRules`.
         public struct SmartRules: Codable, Hashable, Sendable {
@@ -9679,7 +9669,7 @@ extension Components {
                 case order
             }
         }
-        /// How a smart list orders and cuts the titles its conditions match. With `field`, a number field of the list's kind, by it ascending, or descending, a missing value last and ties in the kind's fixed order; without, the fixed order alone. With `limit`, only the first that many titles; without, all. With `playDays`, playCount counts only the plays of the last that many days, in the conditions and the order alike (not for a collection); without, every play. The server dates plays from the release that added playDays on, so playDays counts none before it. An empty order is the fixed order of every title.
+        /// How a smart list orders and cuts the titles its conditions match. With `field`, a number field of the list's kind, by it ascending, or descending, a missing value last and ties in the kind's fixed order; without, the fixed order alone. With `limit`, only the first that many titles; without, all. With `playDays`, playCount counts only the plays of the last that many days, in the conditions and the order alike; without, every play. The server dates plays from the release that added playDays on, so playDays counts none before it. An empty order is the fixed order of every title.
         ///
         /// - Remark: Generated from `#/components/schemas/SmartOrder`.
         public struct SmartOrder: Codable, Hashable, Sendable {
@@ -9749,8 +9739,7 @@ extension Components {
         /// positive operator holds when any one matches, isNot and notContains
         /// when none does, so also for an empty list.
         ///
-        /// movies (and collections, without watched, playCount and favorite):
-        /// title, contentRating, genre, cast, director (text); year, runtime in
+        /// movies: title, contentRating, genre, cast, director (text); year, runtime in
         /// minutes, playCount (number); hdr, uhd (a 4K file), watched, favorite
         /// (boolean). tv, of each episode: title, show, contentRating, genre,
         /// cast (text, the last three the show's); season, episode, year,
@@ -9843,31 +9832,6 @@ extension Components {
             case isTrue = "isTrue"
             case isFalse = "isFalse"
         }
-        /// - Remark: Generated from `#/components/schemas/CollectionInput`.
-        public struct CollectionInput: Codable, Hashable, Sendable {
-            /// On createCollection: the new collection's id, a UUIDv7 the client chose; absent, the server chooses one. An id already in use answers 409. On replaceCollection, an id other than the path's answers 400.
-            ///
-            /// - Remark: Generated from `#/components/schemas/CollectionInput/id`.
-            public var id: Components.Schemas.Id?
-            /// - Remark: Generated from `#/components/schemas/CollectionInput/name`.
-            public var name: Swift.String
-            /// Creates a new `CollectionInput`.
-            ///
-            /// - Parameters:
-            ///   - id: On createCollection: the new collection's id, a UUIDv7 the client chose; absent, the server chooses one. An id already in use answers 409. On replaceCollection, an id other than the path's answers 400.
-            ///   - name:
-            public init(
-                id: Components.Schemas.Id? = nil,
-                name: Swift.String
-            ) {
-                self.id = id
-                self.name = name
-            }
-            public enum CodingKeys: String, CodingKey {
-                case id
-                case name
-            }
-        }
         /// - Remark: Generated from `#/components/schemas/CollectionPage`.
         public struct CollectionPage: Codable, Hashable, Sendable {
             /// - Remark: Generated from `#/components/schemas/CollectionPage/items`.
@@ -9901,15 +9865,10 @@ extension Components {
         }
         /// - Remark: Generated from `#/components/schemas/ItemRelated`.
         public struct ItemRelated: Codable, Hashable, Sendable {
-            /// A movie's collections, its TMDB collection first, then the household's custom ones by name, each with its own other movies in collection order, never the movie itself. A collection with more than 10 lists the 10 nearest the movie, 5 before and 5 after it, a side with fewer giving the rest to the other. A collection with none is left out.
+            /// A movie's TMDB collection, with its own other movies in collection order, never the movie itself. A collection with more than 10 lists the 10 nearest the movie, 5 before and 5 after it, a side with fewer giving the rest to the other. A collection with none is left out.
             ///
             /// - Remark: Generated from `#/components/schemas/ItemRelated/collections`.
             public var collections: [Components.Schemas.RelatedCollection]
-            /// Always empty; kept because released clients require it.
-            ///
-            /// - Remark: Generated from `#/components/schemas/ItemRelated/similar`.
-            @available(*, deprecated)
-            public var similar: [Components.Schemas.Item]
             /// A movie's previous film in its TMDB collection, or an episode's previous episode of its show in play order (seasons by number, specials last, then episodes by number); absent when none.
             ///
             /// - Remark: Generated from `#/components/schemas/ItemRelated/previous`.
@@ -9921,24 +9880,20 @@ extension Components {
             /// Creates a new `ItemRelated`.
             ///
             /// - Parameters:
-            ///   - collections: A movie's collections, its TMDB collection first, then the household's custom ones by name, each with its own other movies in collection order, never the movie itself. A collection with more than 10 lists the 10 nearest the movie, 5 before and 5 after it, a side with fewer giving the rest to the other. A collection with none is left out.
-            ///   - similar: Always empty; kept because released clients require it.
+            ///   - collections: A movie's TMDB collection, with its own other movies in collection order, never the movie itself. A collection with more than 10 lists the 10 nearest the movie, 5 before and 5 after it, a side with fewer giving the rest to the other. A collection with none is left out.
             ///   - previous: A movie's previous film in its TMDB collection, or an episode's previous episode of its show in play order (seasons by number, specials last, then episodes by number); absent when none.
             ///   - next: The film or episode after it, as previous; absent when none.
             public init(
                 collections: [Components.Schemas.RelatedCollection],
-                similar: [Components.Schemas.Item],
                 previous: Components.Schemas.Item? = nil,
                 next: Components.Schemas.Item? = nil
             ) {
                 self.collections = collections
-                self.similar = similar
                 self.previous = previous
                 self.next = next
             }
             public enum CodingKeys: String, CodingKey {
                 case collections
-                case similar
                 case previous
                 case next
             }
@@ -10288,7 +10243,7 @@ extension Components {
             case saturday = "saturday"
             case sunday = "sunday"
         }
-        /// A range of the day in the server's local time, as 18:00 to 22:00. A to at or before from runs past midnight, and belongs to the day it starts on.
+        /// A range of the day in the server's local time (Health.timeZone), as 18:00 to 22:00. A to at or before from runs past midnight, and belongs to the day it starts on.
         ///
         /// - Remark: Generated from `#/components/schemas/StationTimeRange`.
         public struct StationTimeRange: Codable, Hashable, Sendable {
@@ -10326,7 +10281,8 @@ extension Components {
         /// (any day when days is empty) within those times (all day when times
         /// is empty), and one still running when its window closes plays to
         /// its end. timing places each program after the one before ends.
-        /// Hours, half hours, days and times are the server's local time.
+        /// Hours, half hours, days and times are the server's local time,
+        /// in Health.timeZone.
         ///
         /// The identity image is imageUrl when present, else the client's
         /// own, drawn from the name. A

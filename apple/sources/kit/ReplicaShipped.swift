@@ -27,6 +27,7 @@ extension Replica {
         holiday key name
         holiday_color key position color
         holiday_date key day
+        home_row account_id kind position enabled
         household id name adult_id created_at modified_at created_by modified_by
         household_member household_id account_id
         item id library_id parent_id kind parsed_title parsed_year season_number episode_number disc_number track_number artist_id sort_title added_at kids_content explicit
@@ -61,6 +62,7 @@ extension Replica {
         profile_art account_id item_id poster_url backdrop_url
         profile_audience account_id mode browse_mode allow_list movie tv
         profile_collection_art account_id collection_id poster_url backdrop_url
+        profile_home_row account_id kind position enabled
         profile_item account_id item_id
         profile_item_open account_id item_id
         profile_offer id profile_id household_id from_id to_id created_at modified_at created_by modified_by

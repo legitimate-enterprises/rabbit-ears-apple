@@ -6,7 +6,7 @@ import XCTest
 
 extension Fixtures {
     static func collection(_ id: UID, _ name: String, count: Int = 0) -> String {
-        #"{"id":"\#(id)","source":"tmdb","name":"\#(name)","movieCount":\#(count),"tmdbId":600,"#
+        #"{"id":"\#(id)","name":"\#(name)","movieCount":\#(count),"tmdbId":600,"#
             + #""overview":"Three of them.","createdAt":"2026-01-01T00:00:00Z","modifiedAt":"2026-01-01T00:00:00Z"}"#
     }
 }

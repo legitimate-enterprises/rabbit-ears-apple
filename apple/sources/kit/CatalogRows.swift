@@ -110,7 +110,7 @@ extension ReplicaRows {
         let overview: String? = row["overview"]
         let (created, modified): (Int64, Int64) = (row["created_at"], row["modified_at"])
         return .init(
-            id: row["id"], source: .tmdb, name: row["name"], overview: overview?.isEmpty == false ? overview : nil,
+            id: row["id"], name: row["name"], overview: overview?.isEmpty == false ? overview : nil,
             tmdbId: row["tmdb_id"], movieCount: row["movie_count"], posterUrl: row["poster_url"],
             backdropUrl: row["backdrop_url"], createdAt: instant(created), modifiedAt: instant(modified))
     }

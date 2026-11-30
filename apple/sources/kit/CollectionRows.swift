@@ -79,7 +79,7 @@ enum CollectionRows {
     private static func collection(_ row: Row, count: Int) -> MovieCollection {
         let overview: String? = row["overview"]
         return MovieCollection(
-            id: row["id"], source: .tmdb, name: row["name"], overview: overview?.isEmpty == false ? overview : nil,
+            id: row["id"], name: row["name"], overview: overview?.isEmpty == false ? overview : nil,
             tmdbId: row["tmdb_id"], movieCount: count, posterUrl: row["poster_url"], backdropUrl: row["backdrop_url"],
             createdAt: ReplicaRows.instant(row["created_at"]), modifiedAt: ReplicaRows.instant(row["modified_at"]))
     }

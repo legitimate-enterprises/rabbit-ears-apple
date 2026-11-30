@@ -47,7 +47,6 @@ final class RelatedTests: XCTestCase {
         XCTAssertEqual(related.collections.map(\.collection.name), ["Long ones", "The Lord of the Rings"])
         XCTAssertEqual(related.collections.map { $0.items.map(\.id) }, [[40, 32], [30, 32, 33]])
         XCTAssertEqual(related.collections.map(\.collection.movieCount), [3, 4])
-        XCTAssertTrue(related.similar.isEmpty)
         XCTAssertEqual(
             related.neighbors.map(\.title), ["Previous: The Fellowship of the Ring", "Next: The Return of the King"])
         XCTAssertEqual(
