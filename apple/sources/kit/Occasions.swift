@@ -1,4 +1,3 @@
-import CryptoKit
 import Foundation
 import GRDB
 import RabbitEarsAPI
@@ -28,24 +27,14 @@ enum OccasionsModel {
     /// Titles in each occasion's row on a details page.
     static let shelfLimit = 20
 
-    /// A row of each occasion's titles the profile browses, in the order
-    /// given; one left with no title but `excluding` is left out. A row's
-    /// titles, and which of them it holds, are shuffled by `day`, so they
-    /// stay put through a day and turn over with the next.
+    /// A row of each occasion's first titles the profile browses but
+    /// `excluding`, by title; one left with none is left out.
     static func shelves(
-        of active: [ActiveOccasion], on day: String, _ profile: UID, _ db: Database, excluding itemId: UID? = nil
+        of active: [ActiveOccasion], _ profile: UID, _ db: Database, excluding itemId: UID? = nil
     ) throws -> [OccasionShelf] {
         try active.map { occasion in
-            let browsed = try UID.fetchAll(
-                db,
-                sql: "SELECT item_id FROM occasion_member WHERE occasion_id = ? AND item_id \(ReplicaRows.browsedBy)",
-                arguments: [occasion.id, profile])
-            let ids = browsed.filter { $0 != itemId }
-                .map { (Array(SHA256.hash(data: Data("\(day) \(occasion.id) \($0)".utf8))), $0) }
-                .sorted { $0.0.lexicographicallyPrecedes($1.0) }.map(\.1)
-            return OccasionShelf(
-                occasion: occasion,
-                items: try ReplicaRows.items(db, ids: Array(ids.prefix(shelfLimit)), for: profile))
+            let items = try members(occasion.id, profile, db, limit: shelfLimit + 1, offset: 0)
+            return OccasionShelf(occasion: occasion, items: Array(items.filter { $0.id != itemId }.prefix(shelfLimit)))
         }
         .filter { !$0.items.isEmpty }
     }
@@ -186,7 +175,7 @@ extension CatalogModel {
         return
             (try? await replica.read { [profileId] db in
                 try OccasionsModel.shelves(
-                    of: try OccasionsModel.active(on: day, profileId, db, holding: itemId), on: day, profileId, db,
+                    of: try OccasionsModel.active(on: day, profileId, db, holding: itemId), profileId, db,
                     excluding: itemId)
             }) ?? []
     }

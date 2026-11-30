@@ -56,7 +56,7 @@ class OccasionCase: XCTestCase {
     ) async throws -> [OccasionShelf] {
         let day = OccasionsModel.day(now, in: timeZone)
         return try await replica.read { db in
-            try OccasionsModel.shelves(of: OccasionsModel.active(on: day, profile, db), on: day, profile, db)
+            try OccasionsModel.shelves(of: OccasionsModel.active(on: day, profile, db), profile, db)
         }
     }
 
@@ -97,33 +97,6 @@ final class OccasionsModelTests: OccasionCase {
         let (sunName, sun) = try await wash("2026-07-01T12:00:00Z")
         XCTAssertEqual(sunName, "Sun")
         XCTAssertEqual(sun, .init(strength: 200, brightness: 15, sharpness: 0, reach: 100))
-    }
-
-    func testARowHoldsItsOrderThroughADayAndTurnsOverWithTheNext() async throws {
-        let replica = try seasons()
-        func row(_ instant: String) async throws -> [UID] {
-            try await shelves(replica, 1, at(instant), eastern).first?.items.map(\.id) ?? []
-        }
-        let morning = try await row("2026-12-24T12:00:00Z")
-        let night = try await row("2026-12-25T03:00:00Z")
-        let nextDay = try await row("2026-12-25T12:00:00Z")
-        XCTAssertEqual(morning.count, OccasionsModel.shelfLimit)
-        XCTAssertEqual(night, morning, "still the 24th in New York")
-        XCTAssertNotEqual(nextDay, morning)
-        var seen = Set<UID>()
-        for day in 1...7 { seen.formUnion(try await row("2026-12-0\(day)T12:00:00Z")) }
-        XCTAssertEqual(seen.count, 26, "each member has its days, the keyworded one too, not only the first by title")
-    }
-
-    func testTwoOccasionsOnADayOrderTheSameTitlesTheirOwnWays() async throws {
-        let replica = try seasons {
-            try $0.occasion(
-                5, "Christmas Eve", month: 12, day: 24, before: 0, after: 0, members: (101...127).map(UID.n))
-        }
-        let shelves = try await shelves(replica, 1, at("2026-12-24T12:00:00Z"), utc)
-        let rows = Dictionary(uniqueKeysWithValues: shelves.map { ($0.name, $0.items.map(\.id)) })
-        XCTAssertEqual(rows["Christmas Eve"]?.count, OccasionsModel.shelfLimit)
-        XCTAssertNotEqual(rows["Christmas Eve"], rows["Christmas"])
     }
 
     func testTheDeviceDayDecidesWhatIsInSeason() async throws {
@@ -210,6 +183,11 @@ final class OccasionMembersTests: OccasionCase {
             containing: 300, now: at("2026-12-24T12:00:00Z"), timeZone: utc)
         XCTAssertEqual(rows.map(\.name), ["New Year"])
         XCTAssertEqual(rows.first?.items.map(\.id), [125])
+        let christmas = await model(replica).occasionRows(
+            containing: 101, now: at("2026-12-24T12:00:00Z"), timeZone: utc)
+        XCTAssertEqual(
+            christmas.first?.items.map(\.id), [127] + (107...125).reversed().map(UID.n),
+            "the first by title, as listItems pages them, without the title itself")
         let none = await model(replica).occasionRows(containing: 200, now: at("2026-12-24T12:00:00Z"), timeZone: utc)
         XCTAssertTrue(none.isEmpty, "Halloween is out of season")
     }
