@@ -131,5 +131,8 @@ CarPlay (iPhone): the app uses the CarPlay audio entitlement to browse and play 
 | Mac | 2880 × 1800 | up to 10 |
 | Apple TV | 3840 × 2160 | up to 10 |
 
-Shots, in order: Home; a movie's details; the player with its controls; an
-album playing; Who's watching with a kid's profile; a station.
+Shots, in order: Home; Home with music playing; the video player paused
+with its controls; Movies; a movie's details; TV; a show; a season; an
+episode; Music; an artist; an album; Now playing with artwork; Now playing
+with its file details. Apple TV shows music playing on the Music tab, since
+its Home has no miniplayer. Each store takes up to 10 of them.
