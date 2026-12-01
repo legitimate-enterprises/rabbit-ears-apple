@@ -3,8 +3,8 @@ import RabbitEarsKit
 import SwiftUI
 
 extension View {
-    /// A library screen's selection: Select in the toolbar, the bar along the foot while
-    /// selecting, and the selection in the environment for its tiles.
+    /// A library screen's selection: the bar along the foot while selecting, and the selection
+    /// and its kind in the environment for its tiles and its title line's Select.
     func selecting(_ selection: Selection, _ kind: SelectKind?) -> some View {
         modifier(Selecting(selection: selection, kind: kind))
     }
@@ -71,24 +71,37 @@ private struct Selectable: ViewModifier {
     }
 }
 
-private struct Selecting: ViewModifier {
+extension EnvironmentValues {
+    /// What the library screen showing selects; nil where it selects nothing.
+    @Entry var selectKind: SelectKind?
+}
+
+/// Select at the end of a library screen's title line, gone while selecting: the bar's Done ends it.
+struct TitleSelectButton: View {
     @Environment(AppModel.self) private var app
+    @Environment(Selection.self) private var selection: Selection?
+    @Environment(\.selectKind) private var kind
+
+    var body: some View {
+        if let selection, selection.offersSelect(kind, adult: app.activeProfile?.kind == .adult) {
+            Button {
+                selection.begin()
+            } label: {
+                Text("Select").frame(minWidth: 44, minHeight: 44, alignment: .bottomTrailing).contentShape(.rect)
+            }
+            .buttonStyle(LinkButtonStyle())
+        }
+    }
+}
+
+private struct Selecting: ViewModifier {
     let selection: Selection
     let kind: SelectKind?
 
     func body(content: Content) -> some View {
-        let offered = kind.map { $0.watches || app.activeProfile?.kind == .adult } ?? false
         content
             .environment(selection)
-            .toolbar {
-                if offered {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button(selection.active ? "Done" : "Select") {
-                            if selection.active { selection.end() } else { selection.begin() }
-                        }
-                    }
-                }
-            }
+            .environment(\.selectKind, kind)
             .safeAreaInset(edge: .bottom) {
                 if let kind, selection.active { SelectionBar(selection: selection, kind: kind).padding(12) }
             }

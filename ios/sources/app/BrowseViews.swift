@@ -307,7 +307,8 @@ struct BrowseToolbar: ToolbarContent {
 
 extension View {
     /// A library page's large title with its count beside it, small and
-    /// secondary; the collapsed bar shows the bare title.
+    /// secondary, and Select at its end where the page offers it; the
+    /// collapsed bar shows the bare title. Apply `selecting` outside it.
     func countedTitle(_ title: String, count: String) -> some View {
         navigationTitle(title).toolbar {
             ToolbarItem(placement: .largeTitle) {
@@ -320,6 +321,10 @@ extension View {
                 .padding(.top, 11)
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isHeader)
+                // Over the line rather than in it, so its touch target leaves the line's height alone.
+                .overlay(alignment: Alignment(horizontal: .trailing, vertical: .firstTextBaseline)) {
+                    TitleSelectButton()
+                }
             }
         }
     }

@@ -3,25 +3,42 @@ import RabbitEarsAPI
 import RabbitEarsKit
 import SwiftUI
 
-/// Nothing when the profile has no action for the kind.
+/// Select at the end of a library screen's view tabs; gone while selecting, as the bar's Done or Esc ends it.
 struct SelectButton: View {
     @Environment(AppModel.self) private var app
     let selection: Selection
-    let kind: SelectKind
+    let kind: SelectKind?
 
     var body: some View {
-        if kind.watches || app.isAdult {
-            Button(selection.active ? "Done" : "Select") {
-                if selection.active { selection.end() } else { selection.begin() }
-            }
-            .buttonStyle(SecondaryButtonStyle())
-            .accessibilityAddTraits(selection.active ? .isSelected : [])
+        if selection.offersSelect(kind, adult: app.isAdult) {
+            Button("Select") { selection.begin() }.buttonStyle(LinkButtonStyle()).fixedSize()
         }
     }
 }
 
+/// Heads a selectable tile's right-click menu; nothing on any other tile.
+struct SelectMenuItem: View {
+    @Environment(\.selectTile) private var select
+    var divided = true
+
+    var body: some View {
+        if let select {
+            Button("Select", action: select)
+            if divided { Divider() }
+        }
+    }
+}
+
+extension EnvironmentValues {
+    /// What the library screen showing selects.
+    @Entry var selectKind: SelectKind?
+    /// Starts selecting with the tile picked; nil on a tile not offering Select.
+    @Entry var selectTile: (@MainActor @Sendable () -> Void)?
+}
+
 extension View {
-    /// In selection mode a click toggles the tile and a Shift-click takes the range from the last click.
+    /// In selection mode a click or ⌘-click toggles the tile and a Shift-click takes the range from the
+    /// last; otherwise a ⌘- or Shift-click, or Select in its right-click menu, starts selecting with it.
     func selectable(_ selection: Selection, _ id: UID, in order: [UID]) -> some View {
         modifier(Selectable(selection: selection, id: id, order: order))
     }
@@ -35,10 +52,13 @@ extension View {
         }
         .onAppear { selection.source = source ?? .init(ids: { order }) }
         .onChange(of: order) { selection.source = source ?? .init(ids: { order }) }
+        .environment(\.selectKind, kind)
     }
 }
 
 private struct Selectable: ViewModifier {
+    @Environment(AppModel.self) private var app
+    @Environment(\.selectKind) private var kind
     let selection: Selection
     let id: UID
     let order: [UID]
@@ -66,6 +86,17 @@ private struct Selectable: ViewModifier {
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(picked ? [.isButton, .isSelected] : .isButton)
                 .accessibilityAction { selection.toggle(id) }
+        } else if selection.offersSelect(kind, adult: app.isAdult) {
+            let start = { @MainActor @Sendable [selection, id] in
+                selection.begin()
+                selection.toggle(id)
+            }
+            content
+                .environment(\.selectTile, start)
+                // Only a ⌘- or Shift-click; a plain click still reaches the tile's own button.
+                .highPriorityGesture(
+                    TapGesture().modifiers(.command).exclusively(before: TapGesture().modifiers(.shift))
+                        .onEnded { _ in start() })
         } else {
             content
         }

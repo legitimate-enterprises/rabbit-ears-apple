@@ -47,17 +47,17 @@ struct GridView: View {
         }
         .environment(reloader)
         .pulling { await reload() }
-        .selecting(selection, view == .titles ? (kind == .movie ? .movie : .show) : nil)
-        .onAppear {
-            // Every title matching the filters, not only those scrolled in.
-            selection.source = .init { titles(app.filters(list)).map(\.id) }
-        }
         .countedTitle(
             (kind == .movie ? LibraryTab.movies : .tv).rawValue,
             count: view == .titles
                 ? list.count(items.count, of: total, filtered: !filters.isEmpty, noun: false) : listCount
         )
         .toolbar { BrowseToolbar() }
+        .selecting(selection, view == .titles ? (kind == .movie ? .movie : .show) : nil)
+        .onAppear {
+            // Every title matching the filters, not only those scrolled in.
+            selection.source = .init { titles(app.filters(list)).map(\.id) }
+        }
     }
 
     private func titles(_ filters: ListFilters) -> [Item] {

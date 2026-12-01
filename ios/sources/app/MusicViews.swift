@@ -85,9 +85,9 @@ struct MusicView: View {
         .pulling {
             if tab == .playlists { await services.playlists.load() } else { await reloader.action?() }
         }
-        .selecting(selection, selectKind)
         .countedTitle(LibraryTab.music.rawValue, count: caption(list, filters))
         .toolbar { BrowseToolbar() }
+        .selecting(selection, selectKind)
     }
 
     private func caption(_ list: LibraryList?, _ filters: ListFilters) -> String {

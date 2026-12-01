@@ -42,11 +42,50 @@ final class SelectionTests: XCTestCase {
         XCTAssertFalse(SelectKind.video.kidsContent)
     }
 
+    func testSelectIsOfferedWhereTheProfileHasAnActionAndNeverWhileSelecting() {
+        let selection = Selection()
+        XCTAssertTrue(selection.offersSelect(.video, adult: false))
+        XCTAssertFalse(selection.offersSelect(.album, adult: false))
+        XCTAssertTrue(selection.offersSelect(.album, adult: true))
+        XCTAssertFalse(selection.offersSelect(nil, adult: true))
+        selection.begin()
+        XCTAssertFalse(selection.offersSelect(.movie, adult: true))
+        selection.end()
+        XCTAssertTrue(selection.offersSelect(.movie, adult: false))
+    }
+
     func testAShiftClickWithNoAnchorIsAClick() {
         let selection = Selection()
         selection.begin()
         selection.extend(to: 2, in: [1, 2, 3])
         XCTAssertEqual(selection.ordered([1, 2, 3]), [2])
+    }
+
+    func testAShiftClickTakesTheRangeEitherWayFromTheAnchorAndLeavesTheAnchor() {
+        let selection = Selection()
+        let order: [UID] = [1, 2, 3, 4, 5, 6]
+        selection.toggle(3)
+        selection.extend(to: 5, in: order)
+        XCTAssertEqual(selection.ordered(order), [3, 4, 5])
+        // 5 is no longer shown, so only an anchor still at 3 makes this a range.
+        selection.extend(to: 1, in: [1, 2, 3])
+        XCTAssertEqual(selection.ordered(order), [1, 2, 3, 4, 5])
+    }
+
+    func testACommandClickMovesTheAnchorAndARangeJoinsADisjointSelection() {
+        let selection = Selection()
+        let order: [UID] = [1, 2, 3, 4, 5, 6]
+        selection.toggle(1)
+        selection.toggle(4)
+        selection.extend(to: 6, in: order)
+        XCTAssertEqual(selection.ordered(order), [1, 4, 5, 6])
+    }
+
+    func testAShiftClickWhoseAnchorIsNoLongerShownIsAClick() {
+        let selection = Selection()
+        selection.toggle(3)
+        selection.extend(to: 5, in: [4, 5, 6])
+        XCTAssertEqual(selection.ordered([3, 4, 5, 6]), [3, 5])
     }
 }
 

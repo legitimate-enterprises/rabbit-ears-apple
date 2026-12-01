@@ -20,12 +20,14 @@ struct YouTubeScreen: View {
         let listed = shown == .channels ? channels.matching(filters) : []
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                ViewTabs(
-                    options: YouTubeTab.tabs, label: \.rawValue,
-                    selection: Binding(get: { tab.tab }, set: { if $0 != tab.tab { tab = $0 } }))
-                ListBar(list: list, choices: channels.map(ListChoice.init)) {
+                HStack {
+                    ViewTabs(
+                        options: YouTubeTab.tabs, label: \.rawValue,
+                        selection: Binding(get: { tab.tab }, set: { if $0 != tab.tab { tab = $0 } }))
+                    Spacer()
                     SelectButton(selection: selection, kind: shown == .channels ? .channel : .video)
                 }
+                ListBar(list: list, choices: channels.map(ListChoice.init))
                 switch shown {
                 case .videos, .unwatched: videoGrid
                 case .channels: channelGrid(listed)
@@ -79,7 +81,10 @@ struct YouTubeScreen: View {
     private func channelGrid(_ listed: [YouTubeChannel]) -> some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 130), spacing: 16, alignment: .top)], spacing: 18) {
             let order = listed.map(\.id)
-            ForEach(listed, id: \.id) { ChannelTile(channel: $0).selectable(selection, $0.id, in: order) }
+            ForEach(listed, id: \.id) {
+                ChannelTile(channel: $0).contextMenu { SelectMenuItem(divided: false) }
+                    .selectable(selection, $0.id, in: order)
+            }
         }
     }
 

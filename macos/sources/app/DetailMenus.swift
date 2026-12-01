@@ -66,6 +66,7 @@ struct ItemContextMenu: View {
     var details: (() -> Void)?
 
     var body: some View {
+        SelectMenuItem()
         if let play { Button("Play", action: play).needsServer(.play, item.id) }
         if let details { Button("Go to details", action: details) }
         if let goToShow { Button("Go to show", action: goToShow) }
@@ -80,6 +81,7 @@ struct VideoContextMenu: View {
     let video: YouTubeVideo
 
     var body: some View {
+        SelectMenuItem()
         Button("Play") { browser.play(video) }.needsServer(.play, video.id)
         Button(video.watched ? "Mark as unwatched" : "Mark as watched") {
             Task {

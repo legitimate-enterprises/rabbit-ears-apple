@@ -52,6 +52,13 @@ public final class Selection {
 
     public func begin() { active = true }
 
+    /// Whether a screen selecting `kind` offers Select: never while selecting, and a kind whose
+    /// actions are all an adult's to an adult profile only.
+    public func offersSelect(_ kind: SelectKind?, adult: Bool) -> Bool {
+        guard !active, let kind else { return false }
+        return kind.watches || adult
+    }
+
     public func end() {
         gather?.cancel()
         gather = nil

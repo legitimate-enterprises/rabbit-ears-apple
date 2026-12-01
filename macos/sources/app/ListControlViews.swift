@@ -2,14 +2,13 @@ import RabbitEarsAPI
 import RabbitEarsKit
 import SwiftUI
 
-/// W-A's second line: check tags, the Genre or Channel tag, Clear while anything is on, then Sort and
-/// `trailing` (Select) at the end. As the window narrows, Sort drops its label, then In progress, Favorites
+/// W-A's second line: check tags, the Genre or Channel tag, Clear while anything is on, then Sort at the end.
+/// As the window narrows, Sort drops its label, then In progress, Favorites
 /// and Kids fold into a Filter menu and Sort becomes an icon, then every filter folds into Filter.
-struct ListBar<Trailing: View>: View {
+struct ListBar: View {
     @Environment(AppModel.self) private var app
     let list: LibraryList
     var choices: [ListChoice] = []
-    @ViewBuilder var trailing: Trailing
 
     private static var folding: Set<ListFilter> { [.inProgress, .favorites, .kids] }
 
@@ -35,7 +34,6 @@ struct ListBar<Trailing: View>: View {
             if !filters.wrappedValue.isEmpty { Button("Clear") { filters.wrappedValue = .init() }.fixedSize() }
             Spacer(minLength: 12)
             SortMenu(list: list, look: sort)
-            trailing
         }
     }
 }

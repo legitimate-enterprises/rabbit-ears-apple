@@ -22,13 +22,15 @@ struct MusicScreen: View {
         let filters = tab.list.map(app.filters) ?? .init()
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                ViewTabs(
-                    options: tabs, label: \.rawValue,
-                    selection: Binding(get: { tab }, set: { stored = $0 }))
-                if let list = tab.list, let selectKind {
-                    ListBar(list: list, choices: genres.map(ListChoice.init)) {
-                        SelectButton(selection: selection, kind: selectKind)
-                    }
+                HStack {
+                    ViewTabs(
+                        options: tabs, label: \.rawValue,
+                        selection: Binding(get: { tab }, set: { stored = $0 }))
+                    Spacer()
+                    SelectButton(selection: selection, kind: selectKind)
+                }
+                if let list = tab.list {
+                    ListBar(list: list, choices: genres.map(ListChoice.init))
                 }
                 if downloadedOnly && order.isEmpty && done {
                     Text("Nothing downloaded here yet.").foregroundStyle(Theme.secondary)
@@ -164,6 +166,7 @@ struct AlbumTile: View {
         .buttonStyle(.plain)
         .dimmedOffline(album.id)
         .contextMenu {
+            SelectMenuItem()
             Button("Play") { play(shuffled: false) }.needsServer(.play, album.id)
             Button("Shuffle") { play(shuffled: true) }.needsServer(.play, album.id)
             Button("Go to artist") { browser.open(.artist(album.artistId)) }
@@ -197,7 +200,10 @@ struct ArtistTile: View {
         }
         .buttonStyle(.plain)
         .dimmedOffline(artist.id)
-        .contextMenu { FavoriteMenuItem(id: artist.id) }
+        .contextMenu {
+            SelectMenuItem()
+            FavoriteMenuItem(id: artist.id)
+        }
     }
 }
 
@@ -247,6 +253,7 @@ struct SongRow: View {
         .buttonStyle(.plain)
         .dimmedOffline(song.id)
         .contextMenu {
+            SelectMenuItem()
             FavoriteMenuItem(id: song.id)
             PlaylistMenu(itemId: song.id, kind: .music)
             DownloadMenu(.song(song))

@@ -59,16 +59,18 @@ struct GridView: View {
             onDevice: app.downloadedFilter)
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                ViewTabs(
-                    options: GridTab.tabs(
-                        kind, playlists: playlists?.offersView(PlaylistKind(holding: kind)) == true),
-                    label: { $0.title(kind) },
-                    selection: $view)
+                HStack {
+                    ViewTabs(
+                        options: GridTab.tabs(
+                            kind, playlists: playlists?.offersView(PlaylistKind(holding: kind)) == true),
+                        label: { $0.title(kind) },
+                        selection: $view)
+                    Spacer()
+                    SelectButton(selection: selection, kind: view == .titles ? selectKind : nil)
+                }
                 switch view {
                 case .titles:
-                    ListBar(list: list, choices: model.catalog.genres(kind).map(ListChoice.init)) {
-                        SelectButton(selection: selection, kind: selectKind)
-                    }
+                    ListBar(list: list, choices: model.catalog.genres(kind).map(ListChoice.init))
                     grid(items)
                 case .playlists: PlaylistGrid(kind: PlaylistKind(holding: kind))
                 case .collections: CollectionGrid()
