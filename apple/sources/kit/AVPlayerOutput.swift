@@ -14,7 +14,7 @@ extension VideoOutput {
 /// access-log throughput back to the model.
 @MainActor
 public final class AVPlayerOutput: VideoOutput {
-    public let player = AVPlayer()
+    public let player: AVPlayer
     public var onFailure: ((String) -> Void)?
     public var onStall: (() -> Void)?
     public var onEnd: (() -> Void)?
@@ -28,8 +28,10 @@ public final class AVPlayerOutput: VideoOutput {
     /// before it, or zero for an item not yet ready, and a report of that
     /// would restart or resume the stream there.
     private var seekingToMs: Int64?
+    /// What this output loaded; a player shared with the next output is left to that one.
+    private weak var item: AVPlayerItem?
 
-    public init() {}
+    public init(player: AVPlayer = AVPlayer()) { self.player = player }
 
     public func load(_ url: URL, startingAt seconds: Double, bufferGoal: TimeInterval = 0) {
         let item = AVPlayerItem(url: url)
@@ -56,6 +58,7 @@ public final class AVPlayerOutput: VideoOutput {
             MainActor.assumeIsolated { self?.onEnd?() }
         }
         seekingToMs = nil
+        self.item = item
         player.replaceCurrentItem(with: item)
         if seconds > 0 { seek(toMs: Int64((seconds * 1000).rounded())) }
     }
@@ -101,9 +104,11 @@ public final class AVPlayerOutput: VideoOutput {
 
     public func stop() {
         pending?.cancel()
-        player.automaticallyWaitsToMinimizeStalling = true
-        player.pause()
-        player.replaceCurrentItem(with: nil)
+        if player.currentItem == nil || player.currentItem === item {
+            player.automaticallyWaitsToMinimizeStalling = true
+            player.pause()
+            player.replaceCurrentItem(with: nil)
+        }
         seekingToMs = nil
         statusObservation = nil
         if let stallObserver { NotificationCenter.default.removeObserver(stallObserver) }

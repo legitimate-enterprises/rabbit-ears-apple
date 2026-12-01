@@ -28,6 +28,7 @@ struct StationPlayerScreen: View {
     let endpoint: ServerEndpoint
     let profileId: UID
     let capabilities: SystemCapabilities
+    let pip: PictureInPicture
     let close: () -> Void
     @State private var model: PlayerModel?
     @State private var output: AVPlayerOutput?
@@ -37,12 +38,12 @@ struct StationPlayerScreen: View {
         ZStack {
             Color.black
             if let model, let output, let tuner {
-                StationSurface(model: model, output: output, tuner: tuner, close: close)
+                StationSurface(model: model, output: output, tuner: tuner, pip: pip, close: close)
             }
         }
         .ignoresSafeArea()
         .task {
-            let output = AVPlayerOutput()
+            let output = AVPlayerOutput(player: pip.player)
             let model = PlayerModel(
                 client: client, endpoint: endpoint, profileId: profileId, item: nil, output: output,
                 capabilities: capabilities)
@@ -68,7 +69,9 @@ struct StationSurface: View {
     let model: PlayerModel
     let output: AVPlayerOutput
     let tuner: StationTuner
+    let pip: PictureInPicture
     let close: () -> Void
+    @Environment(Browser.self) private var browser
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showControls = true
     @State private var controlsGone = false
@@ -76,14 +79,13 @@ struct StationSurface: View {
     @State private var muted = false
     @AppStorage(Volume.key) private var volume = Volume.initial
     @FocusState private var focused: Bool
-    @State private var pip: AVPictureInPictureController?
 
     var body: some View {
         let station = tuner.station
         ZStack {
             Color.black
             // Kept while off the air, so picture in picture survives the gap between programs.
-            VideoSurface(player: output.player, pip: $pip)
+            VideoSurface(pip: pip, close: leave)
             if tuner.offAir {
                 Theme.ground
                 VStack(spacing: 18) {
@@ -125,11 +127,13 @@ struct StationSurface: View {
         .foregroundStyle(Color(hex: 0xF2F2F7))
         .ignoresSafeArea()
         .onContinuousHover { _ in poke() }
-        .focusable()
+        // Set aside, the player leaves the keys to the window it was over.
+        .focusable(!browser.pictureInPicture)
         .focusEffectDisabled()
         .focused($focused)
         .onKeyPress(action: key)
         .onAppear { focused = true }
+        .onChange(of: browser.pictureInPicture) { focused = !browser.pictureInPicture }
         .task(id: lastActivity) {
             guard await ControlsFade.idle(output.player, for: ControlsFade.delay) else { return }
             if !reduceMotion { withAnimation(ControlsFade.animation) { showControls = false } }
@@ -164,8 +168,8 @@ struct StationSurface: View {
                 }
             }
             Spacer()
-            if pip != nil {
-                PlayerButton(icon: "pip.enter", label: "Picture in picture") { pip?.startPictureInPicture() }
+            if pip.controller != nil {
+                PlayerButton(icon: "pip.enter", label: "Picture in picture") { pip.start() }
             }
             RoutePicker(player: output.player).frame(width: 44, height: 44).accessibilityLabel("AirPlay")
         }

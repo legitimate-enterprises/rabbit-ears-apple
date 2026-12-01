@@ -27,6 +27,7 @@ struct StationPlayerScreen: View {
     let replica: Replica?
     let endpoint: ServerEndpoint
     let profileId: UID
+    let pip: PictureInPicture
     let close: () -> Void
     @State private var model: PlayerModel?
     @State private var output: AVPlayerOutput?
@@ -38,14 +39,15 @@ struct StationPlayerScreen: View {
         ZStack {
             Color.black.ignoresSafeArea()
             if let model, let output, let capabilities, let tuner {
-                StationSurface(model: model, output: output, capabilities: capabilities, tuner: tuner, close: close)
+                StationSurface(
+                    model: model, output: output, capabilities: capabilities, tuner: tuner, pip: pip, close: close)
             }
         }
         .task {
             guard let replica else { return }
             // Plays with the ringer off and keeps playing in picture in picture and over AirPlay.
             try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
-            let output = AVPlayerOutput()
+            let output = AVPlayerOutput(player: pip.player)
             let capabilities = AppContext.shared.capabilities
             let model = PlayerModel(
                 client: client, endpoint: endpoint, profileId: profileId, item: nil, output: output,
@@ -69,19 +71,20 @@ struct StationSurface: View {
     let output: AVPlayerOutput
     let capabilities: SystemCapabilities
     let tuner: StationTuner
+    let pip: PictureInPicture
     let close: () -> Void
+    @Environment(Browser.self) private var browser
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showControls = true
     @State private var controlsGone = false
     @State private var lastActivity = Date()
     @State private var popup: Popup?
-    @State private var pip: AVPictureInPictureController?
 
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
             // Kept while off the air, so picture in picture survives the gap between programs.
-            VideoSurface(player: output.player, pip: $pip).ignoresSafeArea()
+            VideoSurface(pip: pip, close: leave).ignoresSafeArea()
             if tuner.offAir { identity }
             Color.clear.contentShape(.rect).ignoresSafeArea()
                 .onTapGesture { showControls ? hide() : poke() }
@@ -109,8 +112,8 @@ struct StationSurface: View {
             }
         }
         .foregroundStyle(Theme.primary)
-        .statusBarHidden()
-        .persistentSystemOverlays(.hidden)
+        .statusBarHidden(!browser.pictureInPicture)
+        .persistentSystemOverlays(browser.pictureInPicture ? .automatic : .hidden)
         // A menu holds the fade, so closing one, however it closes, is activity.
         .onChange(of: popup) { poke() }
         .task(id: lastActivity) {
@@ -175,8 +178,8 @@ struct StationSurface: View {
                 }
             }
             Spacer(minLength: 0)
-            if pip != nil {
-                PlayerButton(icon: "pip.enter", label: "Picture in picture") { pip?.startPictureInPicture() }
+            if pip.controller != nil {
+                PlayerButton(icon: "pip.enter", label: "Picture in picture") { pip.start() }
             }
             RoutePicker().frame(width: 44, height: 44).accessibilityLabel("AirPlay")
         }

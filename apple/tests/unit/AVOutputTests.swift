@@ -165,6 +165,24 @@ final class AVPlayerOutputTests: XCTestCase {
         XCTAssertEqual((output.player.currentItem?.asset as? AVURLAsset)?.url, fallback)
         await model.stop()
     }
+
+    /// The players of one request share an AVPlayer, so picture in picture
+    /// carries on into the next title: the one replaced stops only its own.
+    func testAnOutputStoppedAfterTheNextHasLoadedLeavesTheNextPlaying() throws {
+        let player = AVPlayer()
+        let ended = AVPlayerOutput(player: player)
+        ended.load(try AVAudioOutputTests.audioFile(seconds: 5), startingAt: 0)
+        let next = AVPlayerOutput(player: player)
+        next.load(try AVAudioOutputTests.audioFile(seconds: 3), startingAt: 0)
+        next.play()
+        let item = player.currentItem
+        ended.stop()
+        XCTAssertNotNil(item)
+        XCTAssertTrue(player.currentItem === item)
+        XCTAssertNotEqual(player.rate, 0)
+        next.stop()
+        XCTAssertNil(player.currentItem)
+    }
 }
 
 @MainActor

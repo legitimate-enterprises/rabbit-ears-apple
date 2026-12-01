@@ -10,6 +10,7 @@ struct PlayerScreen: View {
     let client: Client
     let endpoint: ServerEndpoint
     let profileId: UID
+    let pip: PictureInPicture
     let close: () -> Void
     @State private var model: PlayerModel?
     @State private var output: AVPlayerOutput?
@@ -20,13 +21,13 @@ struct PlayerScreen: View {
             Color.black.ignoresSafeArea()
             if let model, let output, let capabilities {
                 PlayerSurface(
-                    request: request, close: close, model: model, output: output, capabilities: capabilities)
+                    request: request, close: close, model: model, output: output, capabilities: capabilities, pip: pip)
             }
         }
         .task {
             // Plays with the ringer off and keeps playing in picture in picture and over AirPlay.
             try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
-            let output = AVPlayerOutput()
+            let output = AVPlayerOutput(player: pip.player)
             let capabilities = AppContext.shared.capabilities
             let model = PlayerModel(
                 client: client, endpoint: endpoint, profileId: profileId, item: request.item, output: output,
@@ -52,13 +53,13 @@ struct PlayerSurface: View {
     let model: PlayerModel
     let output: AVPlayerOutput
     let capabilities: SystemCapabilities
+    let pip: PictureInPicture
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showControls = true
     @State private var controlsGone = false
     @State private var lastActivity = Date()
     @State private var scrubbing: Double?
     @State private var popup: Popup?
-    @State private var pip: AVPictureInPictureController?
     @State private var upNext: UpNextModel?
 
     var body: some View {
@@ -66,7 +67,7 @@ struct PlayerSurface: View {
         let next = request.queue?.isShuffle == true ? nil : catalog.catalog.nextEpisode(after: request.item)
         ZStack {
             Color.black.ignoresSafeArea()
-            VideoSurface(player: output.player, pip: $pip).ignoresSafeArea()
+            VideoSurface(pip: pip, close: leave).ignoresSafeArea()
                 .contentShape(.rect)
                 .onTapGesture { showControls ? hide() : poke() }
             TimelineView(.periodic(from: .now, by: 0.25)) { _ in
@@ -102,8 +103,8 @@ struct PlayerSurface: View {
             }
         }
         .foregroundStyle(Theme.primary)
-        .statusBarHidden()
-        .persistentSystemOverlays(.hidden)
+        .statusBarHidden(!browser.pictureInPicture)
+        .persistentSystemOverlays(browser.pictureInPicture ? .automatic : .hidden)
         .task(id: lastActivity) {
             guard await ControlsFade.idle(output.player, for: ControlsFade.delay), popup == nil, scrubbing == nil
             else { return }
@@ -158,8 +159,8 @@ struct PlayerSurface: View {
             if let together = request.together, together.inSync, let partner = together.partnerName {
                 SyncChip(partner: partner) { Task { await together.leave() } }.scaleEffect(0.85)
             }
-            if pip != nil {
-                PlayerButton(icon: "pip.enter", label: "Picture in picture") { pip?.startPictureInPicture() }
+            if pip.controller != nil {
+                PlayerButton(icon: "pip.enter", label: "Picture in picture") { pip.start() }
             }
             RoutePicker().frame(width: 44, height: 44).accessibilityLabel("AirPlay")
         }

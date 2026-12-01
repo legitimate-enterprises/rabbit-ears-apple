@@ -59,10 +59,17 @@ enum Route: Hashable {
 final class Browser: VideoBrowser {
     var section = LibraryTab.home
     var paths: [LibraryTab: [Route]] = [:]
-    var playing: PlayRequest?
+    /// One video player at a time, so what starts replaces one set aside in picture in picture.
+    var playing: PlayRequest? {
+        didSet { if playing != nil, tuning != nil { tuning = nil } }
+    }
     var showingNowPlaying = false
     /// The movies or tv station playing in its own player, in place of `playing`.
-    var tuning: Station?
+    var tuning: Station? {
+        didSet { if tuning != nil, playing != nil { playing = nil } }
+    }
+    /// The player is set aside, still playing, while picture in picture shows it.
+    var pictureInPicture = false
     var editingStation: StationEditRequest?
     var smartRules: SmartRulesRequest?
     /// The rule editor a new list's Create with Smart on leads to, shown once its sheet is gone.
@@ -201,31 +208,7 @@ struct MainView: View {
         .fullScreenCover(isPresented: $browser.showingNowPlaying) {
             NowPlayingView(player: services.player).environment(browser).environment(services)
         }
-        .fullScreenCover(item: $browser.playing) { request in
-            if let client = model.client, let endpoint = model.endpoint, let profile = model.activeProfile {
-                HandoffGate(request: request, client: client, profileId: profile.id, browser: browser) {
-                    browser.playing = nil
-                } player: {
-                    PlayerScreen(
-                        request: request, client: client, endpoint: endpoint, profileId: profile.id,
-                        close: { browser.playing = nil }
-                    )
-                    .environment(catalog)
-                }
-                .environment(browser)
-                .environment(model)
-                // Rebuilt too for the answer to the handoff prompt, which plays the same title another way.
-                .id(HandoffGate<PlayerScreen>.identity(request))
-            }
-        }
-        .fullScreenCover(item: $browser.tuning) { station in
-            if let client = model.client, let endpoint = model.endpoint, let profile = model.activeProfile {
-                StationPlayerScreen(
-                    station: station, client: client, replica: model.sync?.replica, endpoint: endpoint,
-                    profileId: profile.id,
-                    close: { browser.tuning = nil })
-            }
-        }
+        .overlay { PlayerOverlay(browser: browser, catalog: catalog, music: services.player) }
         .sheet(item: $browser.editingStation) { request in
             StationEditor(request: request).environment(browser).environment(services)
         }

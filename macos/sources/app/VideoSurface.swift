@@ -1,34 +1,32 @@
 import AVKit
+import RabbitEarsKit
 import SwiftUI
 
-/// AVPlayerLayer in a view, with picture in picture for the player's own
-/// button: AVPlayerView starts it only from its own controls. Picture in
-/// picture ends with the view, so its window never outlives the player.
+/// The layer of a request's picture in picture, shown by whichever of its
+/// players is up. AVPlayerView starts picture in picture only from its own
+/// controls, so the player's button starts it here.
 struct VideoSurface: NSViewRepresentable {
-    let player: AVPlayer
-    @Binding var pip: AVPictureInPictureController?
+    let pip: PictureInPicture
+    /// The player's Back, which closing the window it set aside does.
+    let close: () -> Void
 
     func makeNSView(context: Context) -> PlayerLayerView {
         let view = PlayerLayerView()
-        view.playerLayer.player = player
-        view.playerLayer.videoGravity = .resizeAspect
-        if AVPictureInPictureController.isPictureInPictureSupported(),
-            let controller = AVPictureInPictureController(playerLayer: view.playerLayer)
-        {
-            view.pip = controller
-            DispatchQueue.main.async { pip = controller }
-        }
+        view.show(pip.layer)
+        pip.close = close
         return view
     }
 
-    func updateNSView(_ view: PlayerLayerView, context: Context) { view.playerLayer.player = player }
+    func updateNSView(_ view: PlayerLayerView, context: Context) {
+        view.show(pip.layer)
+        pip.close = close
+    }
 
-    static func dismantleNSView(_ view: PlayerLayerView, coordinator: ()) { view.pip?.stopPictureInPicture() }
+    static func dismantleNSView(_ view: PlayerLayerView, coordinator: ()) { view.release() }
 }
 
 final class PlayerLayerView: NSView {
-    let playerLayer = AVPlayerLayer()
-    var pip: AVPictureInPictureController?
+    private var playerLayer: AVPlayerLayer?
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -37,5 +35,23 @@ final class PlayerLayerView: NSView {
 
     required init?(coder: NSCoder) { nil }
 
-    override func makeBackingLayer() -> CALayer { playerLayer }
+    func show(_ layer: AVPlayerLayer) {
+        playerLayer = layer
+        guard let host = self.layer, layer.superlayer !== host else { return }
+        host.addSublayer(layer)
+        needsLayout = true
+    }
+
+    /// The next title's player may have taken the layer already.
+    func release() {
+        if let host = layer, playerLayer?.superlayer === host { playerLayer?.removeFromSuperlayer() }
+    }
+
+    override func layout() {
+        super.layout()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        playerLayer?.frame = bounds
+        CATransaction.commit()
+    }
 }

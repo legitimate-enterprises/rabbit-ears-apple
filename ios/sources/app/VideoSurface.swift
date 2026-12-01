@@ -1,41 +1,47 @@
 import AVKit
+import RabbitEarsKit
 import SwiftUI
 
-/// AVPlayerLayer in a view, with picture in picture starting on its own
-/// when the app leaves the foreground mid-playback.
+/// The layer of a request's picture in picture, shown by whichever of its
+/// players is up.
 struct VideoSurface: UIViewRepresentable {
-    let player: AVPlayer
-    @Binding var pip: AVPictureInPictureController?
+    let pip: PictureInPicture
+    /// The player's Back, which closing the window it set aside does.
+    let close: () -> Void
 
     func makeUIView(context: Context) -> PlayerLayerView {
         let view = PlayerLayerView()
-        view.playerLayer.player = player
-        view.playerLayer.videoGravity = .resizeAspect
-        if AVPictureInPictureController.isPictureInPictureSupported(),
-            let controller = AVPictureInPictureController(playerLayer: view.playerLayer)
-        {
-            controller.canStartPictureInPictureAutomaticallyFromInline = true
-            DispatchQueue.main.async { pip = controller }
-        }
+        view.show(pip.layer)
+        pip.close = close
         return view
     }
 
-    func updateUIView(_ view: PlayerLayerView, context: Context) { view.playerLayer.player = player }
+    func updateUIView(_ view: PlayerLayerView, context: Context) {
+        view.show(pip.layer)
+        pip.close = close
+    }
+
+    static func dismantleUIView(_ view: PlayerLayerView, coordinator: ()) { view.release() }
 }
 
 final class PlayerLayerView: UIView {
-    let playerLayer = AVPlayerLayer()
+    private var playerLayer: AVPlayerLayer?
 
-    override init(frame: CGRect) {
-        super.init(frame: frame)
-        layer.addSublayer(playerLayer)
+    func show(_ layer: AVPlayerLayer) {
+        playerLayer = layer
+        guard layer.superlayer !== self.layer else { return }
+        self.layer.addSublayer(layer)
+        setNeedsLayout()
     }
 
-    required init?(coder: NSCoder) { nil }
+    /// The next title's player may have taken the layer already.
+    func release() {
+        if playerLayer?.superlayer === layer { playerLayer?.removeFromSuperlayer() }
+    }
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        playerLayer.frame = bounds
+        playerLayer?.frame = bounds
     }
 }
 

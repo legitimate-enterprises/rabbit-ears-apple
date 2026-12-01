@@ -72,30 +72,8 @@ struct MainView: View {
             }
             .searchable(text: $search, placement: .toolbar, prompt: "Search")
             .searchFocused($searchFocused)
-            .toolbar(browser.playing == nil && browser.tuning == nil ? .automatic : .hidden, for: .windowToolbar)
-            if let request = browser.playing, let catalog, let client = model.client, let endpoint = model.endpoint,
-                let profile = model.activeProfile
-            {
-                HandoffGate(request: request, client: client, profileId: profile.id, browser: browser) {
-                    browser.playing = nil
-                } player: {
-                    PlayerScreen(
-                        request: request, client: client, endpoint: endpoint, profileId: profile.id,
-                        capabilities: capabilities, close: { browser.playing = nil }
-                    )
-                    .environment(catalog)
-                }
-                .id(HandoffGate<PlayerScreen>.identity(request))
-            }
-            if let station = browser.tuning, let client = model.client, let replica = model.sync?.replica,
-                let endpoint = model.endpoint, let profile = model.activeProfile
-            {
-                StationPlayerScreen(
-                    station: station, client: client, replica: replica, endpoint: endpoint, profileId: profile.id,
-                    capabilities: capabilities, close: { browser.tuning = nil }
-                )
-                .id(station.id)
-            }
+            .toolbar(browser.playerShown ? .hidden : .automatic, for: .windowToolbar)
+            players
         }
         .environment(browser)
         .downloadPrompt(prompt, store: model.downloads)
@@ -190,6 +168,45 @@ struct MainView: View {
             app.showingPreferences = false
             Task { await app.endMusic() }
         }
+    }
+
+    /// Kept in the window while picture in picture sets one aside, still
+    /// playing, so the window can be browsed.
+    private var players: some View {
+        ZStack {
+            if let request = browser.playing, let catalog, let client = model.client, let endpoint = model.endpoint,
+                let profile = model.activeProfile
+            {
+                PictureInPictureHost(aside: $browser.pictureInPicture, musicPlaying: music?.playing == true) { pip in
+                    HandoffGate(request: request, client: client, profileId: profile.id, browser: browser) {
+                        browser.playing = nil
+                    } player: {
+                        PlayerScreen(
+                            request: request, client: client, endpoint: endpoint, profileId: profile.id,
+                            capabilities: capabilities, pip: pip, close: { browser.playing = nil }
+                        )
+                        .environment(catalog)
+                    }
+                    .id(HandoffGate<PlayerScreen>.identity(request))
+                }
+                // A new request is a new player, even of the title set aside.
+                .id(request.id)
+            }
+            if let station = browser.tuning, let client = model.client, let replica = model.sync?.replica,
+                let endpoint = model.endpoint, let profile = model.activeProfile
+            {
+                PictureInPictureHost(aside: $browser.pictureInPicture, musicPlaying: music?.playing == true) { pip in
+                    StationPlayerScreen(
+                        station: station, client: client, replica: replica, endpoint: endpoint, profileId: profile.id,
+                        capabilities: capabilities, pip: pip, close: { browser.tuning = nil }
+                    )
+                }
+                .id(station.id)
+            }
+        }
+        .opacity(browser.pictureInPicture ? 0 : 1)
+        .allowsHitTesting(!browser.pictureInPicture)
+        .accessibilityHidden(browser.pictureInPicture)
     }
 
     private func shows(_ section: SidebarSection) -> Bool {

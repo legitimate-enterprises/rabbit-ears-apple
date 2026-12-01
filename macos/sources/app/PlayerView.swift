@@ -11,6 +11,7 @@ struct PlayerScreen: View {
     let endpoint: ServerEndpoint
     let profileId: UID
     let capabilities: SystemCapabilities
+    let pip: PictureInPicture
     let close: () -> Void
     @State private var model: PlayerModel?
     @State private var output: AVPlayerOutput?
@@ -18,11 +19,13 @@ struct PlayerScreen: View {
     var body: some View {
         ZStack {
             Color.black
-            if let model, let output { PlayerSurface(request: request, close: close, model: model, output: output) }
+            if let model, let output {
+                PlayerSurface(request: request, close: close, model: model, output: output, pip: pip)
+            }
         }
         .ignoresSafeArea()
         .task {
-            let output = AVPlayerOutput()
+            let output = AVPlayerOutput(player: pip.player)
             let model = PlayerModel(
                 client: client, endpoint: endpoint, profileId: profileId, item: request.item, output: output,
                 capabilities: capabilities, playlistId: request.queue?.playlistId)
@@ -43,6 +46,7 @@ struct PlayerSurface: View {
     let close: () -> Void
     let model: PlayerModel
     let output: AVPlayerOutput
+    let pip: PictureInPicture
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showControls = true
     @State private var controlsGone = false
@@ -52,12 +56,11 @@ struct PlayerSurface: View {
     @AppStorage(Volume.key) private var volume = Volume.initial
     @FocusState private var focused: Bool
     @State private var upNext: UpNextModel?
-    @State private var pip: AVPictureInPictureController?
 
     var body: some View {
         ZStack {
             Color.black
-            VideoSurface(player: output.player, pip: $pip)
+            VideoSurface(pip: pip, close: leave)
             TimelineView(.periodic(from: .now, by: 0.25)) { _ in
                 let now = output.player.currentTime().seconds
                 ZStack {
@@ -85,7 +88,8 @@ struct PlayerSurface: View {
         .foregroundStyle(Color(hex: 0xF2F2F7))
         .ignoresSafeArea()
         .onContinuousHover { _ in poke() }
-        .focusable()
+        // Set aside, the player leaves the keys to the window it was over.
+        .focusable(!browser.pictureInPicture)
         .focusEffectDisabled()
         .focused($focused)
         .onKeyPress(action: key)
@@ -93,6 +97,7 @@ struct PlayerSurface: View {
             focused = true
             output.onEnd = ended
         }
+        .onChange(of: browser.pictureInPicture) { focused = !browser.pictureInPicture }
         // The replaced player's disappearance ends its session, so there is nothing for `finish` to do.
         .modifier(PlayerLive(request: request, model: model, browser: browser, leave: leave, finish: {}))
         .task(id: lastActivity) {
@@ -135,8 +140,8 @@ struct PlayerSurface: View {
             }
             Spacer()
             if let together = request.together { TogetherPlayerChip(together: together) }
-            if pip != nil {
-                PlayerButton(icon: "pip.enter", label: "Picture in picture") { pip?.startPictureInPicture() }
+            if pip.controller != nil {
+                PlayerButton(icon: "pip.enter", label: "Picture in picture") { pip.start() }
             }
             RoutePicker(player: output.player).frame(width: 44, height: 44).accessibilityLabel("AirPlay")
         }
@@ -263,6 +268,11 @@ struct PlayerSurface: View {
     /// The leave has a task of its own, so the player stops without waiting
     /// on the server's answer to it.
     private func endPlayback() {
+        finishPlayback()
+        close()
+    }
+
+    private func finishPlayback() {
         let id = request.item.id
         let together = request.together
         if together?.inSync == true { Task { await together?.leave() } }
@@ -272,7 +282,6 @@ struct PlayerSurface: View {
             await catalog.refreshWatchState(id)
             browser.revision += 1
         }
-        close()
     }
 
     private func leave() { endPlayback() }
@@ -282,12 +291,10 @@ struct PlayerSurface: View {
         DispatchQueue.main.async { NotificationCenter.default.post(name: .playNext, object: next.id) }
     }
 
-    /// What Up next plays, in a player of its own.
+    /// What Up next plays, in this player's place, so picture in picture carries on into it.
     private func playNext(_ next: PlayRequest) {
-        endPlayback()
-        var fresh = next
-        fresh.id = UUID()
-        DispatchQueue.main.async { browser.playing = fresh }
+        finishPlayback()
+        browser.playing = next
     }
 
     private func ended() {
