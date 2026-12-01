@@ -139,6 +139,52 @@ final class MusicModelTests: XCTestCase {
         XCTAssertEqual(beatles.artist.genres.map(\.name), ["Alternative"])
     }
 
+    /// Nude played twice by Avery and three times by Kit, Weird Fishes four times by Avery.
+    private func played() throws -> Replica {
+        try library { db in
+            for (item, profile, plays) in [(3, 1, 2), (3, 3, 3), (2, 1, 4)] {
+                try db.execute(
+                    sql: "INSERT INTO watch_state VALUES (?, ?, 0, 0, ?, NULL, 0, NULL)",
+                    arguments: [UID.n(profile), UID.n(item), plays])
+            }
+        }
+    }
+
+    func testAReachableServerRanksPopularByItsPlaysAcrossEveryProfile() async throws {
+        transport.routes["GET /music/songs"] = (.ok, Fixtures.page([Fixtures.song(7, "Undated Song")]))
+        let detail = try await model(played()).artist(40)
+        XCTAssertEqual(detail.popular.map(\.id), [7], "the server's ranking over the plays held here")
+        XCTAssertEqual(transport.queries(.get, "/music/songs"), ["artistId=\(UID.n(40))&sort=popular&limit=5"])
+        XCTAssertEqual(detail.albums.map(\.id), [50, 51, 54])
+    }
+
+    func testAServerSlowerThanTheWaitLeavesPopularToThePlaysHeldHere() async throws {
+        transport.routes["GET /music/songs"] = (.ok, Fixtures.page([Fixtures.song(7, "Undated Song")]))
+        transport.hold = { _ in try await Task.sleep(for: .seconds(2)) }
+        let music = model(try played())
+        music.popularWait = .milliseconds(100)
+        let started = ContinuousClock.now
+        let detail = try await music.artist(40)
+        XCTAssertLessThan(ContinuousClock.now - started, .milliseconds(1500))
+        XCTAssertEqual(detail.popular.map(\.id), [3, 2, 1, 4, 7])
+    }
+
+    func testAServerErrorLeavesPopularToThePlaysHeldHere() async throws {
+        transport.routes["GET /music/songs"] = (.internalServerError, Fixtures.error("internal"))
+        let detail = try await model(played()).artist(40)
+        XCTAssertEqual(detail.popular.map(\.id), [3, 2, 1, 4, 7])
+    }
+
+    func testAnArtistWithNoSongsHasNoPopularWhereverItIsRanked() async throws {
+        let replica = try library { db in try db.artist(43, "Silent") }
+        transport.routes["GET /music/songs"] = (.ok, Fixtures.page([]))
+        let served = try await model(replica).artist(43)
+        XCTAssertEqual(served.popular, [])
+        transport.failure = URLError(.notConnectedToInternet)
+        let held = try await model(replica).artist(43)
+        XCTAssertEqual(held.popular, [])
+    }
+
     func testAlbumsSortPageAndFilterAsTheServerDoes() async throws {
         let music = model(try library())
         let byTitle = try await music.albums(sort: .title)

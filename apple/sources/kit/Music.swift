@@ -50,6 +50,8 @@ public final class MusicModel {
     public let client: Client
     public let replica: Replica
     public let profileId: UID
+    /// How long an artist page waits on the server's Popular before ranking by plays held here.
+    var popularWait = Duration.seconds(2)
 
     public init(client: Client, replica: Replica, profileId: UID) {
         self.client = client
@@ -127,12 +129,37 @@ public final class MusicModel {
         }
     }
 
+    /// Popular is the server's most played across every profile. A server
+    /// that has not answered within `popularWait` leaves it to the plays the
+    /// replica holds, ranked the same way, so the page opens offline and
+    /// never reorders once shown.
     public func artist(_ id: UID) async throws -> ArtistDetail {
-        try await read { db, me in
+        let held = try await read { db, me in
             ArtistDetail(
                 artist: try found(MusicRows.artists(db, me, .init(id: id)).0),
-                popular: try MusicRows.songs(db, me, .init(artistId: id, sort: "popular", limit: 5)).0,
+                popular: try MusicRows.songs(db, me, .init(artistId: id, sort: "popular", limit: Self.popular)).0,
                 albums: try MusicRows.albums(db, me, .init(artistId: id, sort: "year", limit: MusicRows.Filter.all)).0)
+        }
+        guard let served = await served(popularOf: id) else { return held }
+        return ArtistDetail(artist: held.artist, popular: served, albums: held.albums)
+    }
+
+    nonisolated static let popular = 5
+
+    /// The server's Popular, or nil once `popularWait` passes or the call fails.
+    private func served(popularOf id: UID) async -> [MusicSong]? {
+        let (client, wait) = (client, popularWait)
+        return await withTaskGroup(of: [MusicSong]?.self) { group in
+            defer { group.cancelAll() }
+            group.addTask {
+                try? await client.listMusicSongs(query: .init(artistId: id, sort: .popular, limit: Self.popular))
+                    .ok.body.json.items
+            }
+            group.addTask {
+                try? await Task.sleep(for: wait)
+                return nil
+            }
+            return await group.next() ?? nil
         }
     }
 
