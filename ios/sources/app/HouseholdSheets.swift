@@ -37,8 +37,9 @@ struct SheetPage<Content: View>: View {
     }
 }
 
-/// The active adult's own PIN.
-struct PinSheet: View {
+/// The active adult's own PIN, pushed from Preferences' Account page; a
+/// save or removal goes back to it.
+struct PinPage: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     let member: Account
@@ -47,20 +48,26 @@ struct PinSheet: View {
     @State private var error: String?
 
     var body: some View {
-        SheetPage(
-            title: member.hasPin ? "Change \(member.name)'s PIN" : "Set a PIN for \(member.name)",
-            action: SheetAction(title: "Save", disabled: !valid) { save(pin) }
-        ) {
-            Text("Four digits, asked for when switching to \(member.name) on any device.")
-                .font(.system(size: 13)).foregroundStyle(Theme.secondary)
-            LabeledField(label: "PIN") {
-                SecureField("", text: $pin).keyboardType(.numberPad).accessibilityLabel("PIN")
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                Text("Four digits, asked for when switching to \(member.name) on any device.")
+                    .font(.system(size: 13)).foregroundStyle(Theme.secondary)
+                LabeledField(label: "PIN") {
+                    SecureField("", text: $pin).keyboardType(.numberPad).accessibilityLabel("PIN")
+                }
+                LabeledField(label: "Confirm PIN", error: mismatch ? "PINs don't match." : nil) {
+                    SecureField("", text: $confirmation).keyboardType(.numberPad).accessibilityLabel("Confirm PIN")
+                }
+                if let error { Text(error).font(.system(size: 13)).foregroundStyle(Theme.error) }
+                if member.hasPin { Button("Remove PIN") { save(nil) }.buttonStyle(LinkButtonStyle()) }
             }
-            LabeledField(label: "Confirm PIN", error: mismatch ? "PINs don't match." : nil) {
-                SecureField("", text: $confirmation).keyboardType(.numberPad).accessibilityLabel("Confirm PIN")
-            }
-            if let error { Text(error).font(.system(size: 13)).foregroundStyle(Theme.error) }
-            if member.hasPin { Button("Remove PIN") { save(nil) }.buttonStyle(LinkButtonStyle()) }
+            .padding(16)
+        }
+        .background(Theme.ground)
+        .navigationTitle(member.hasPin ? "Change \(member.name)'s PIN" : "Set a PIN for \(member.name)")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) { Button("Save") { save(pin) }.disabled(!valid) }
         }
     }
 

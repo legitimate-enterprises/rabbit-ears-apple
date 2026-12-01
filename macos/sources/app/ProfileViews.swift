@@ -4,12 +4,12 @@ import SwiftUI
 
 struct ProfileMenu: View {
     @Environment(AppModel.self) private var model
-    @Environment(MainWindowState.self) private var app
+    @Environment(Browser.self) private var browser
 
     var body: some View {
         Menu {
             Button("Switch profile") { Task { await model.switchProfile() } }
-            if model.offersPreferences { Button("Preferences…") { app.showingPreferences = true } }
+            if model.offersPreferences { Button("Preferences…") { browser.openPreferences() } }
             Divider()
             Button("Sign out") { Task { await model.signOut() } }
         } label: {
@@ -22,72 +22,62 @@ struct ProfileMenu: View {
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
-        .sheet(isPresented: Bindable(app).showingPreferences) { PreferencesSheet() }
         .accessibilityLabel("Profile: \(model.activeProfile?.name ?? "")")
     }
 }
 
-/// The active adult's preferences, saved as each is changed, with what
-/// they manage of their own account, and their friends.
-struct PreferencesSheet: View {
+/// Preferences' sections, listed beside the pane in this order.
+enum PreferencesPane: Hashable, CaseIterable {
+    case browsing, playback, downloads, thisMac, friends, account
+
+    var title: String {
+        switch self {
+        case .browsing: "Browsing"
+        case .playback: "Playback"
+        case .downloads: "Downloads"
+        case .thisMac: "This Mac"
+        case .friends: "Friends"
+        case .account: "Account"
+        }
+    }
+
+    /// Downloads only where this Mac downloads, Friends only once the server offers them.
+    static func shown(downloads: Bool, friends: Bool) -> [PreferencesPane] {
+        allCases.filter { ($0 != .downloads || downloads) && ($0 != .friends || friends) }
+    }
+}
+
+/// The active adult's preferences, a page of the main window: each saved as
+/// it is changed, with what they manage of their own account, and their friends.
+struct PreferencesView: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
+    @State var pane = PreferencesPane.browsing
     @State private var error: String?
     @State private var settingPin = false
     @State private var leaving = false
     @State private var changingPassword = false
     @State private var deleting = false
     @State private var friends: FriendsModel?
-    @State private var showingFriends = false
 
     var body: some View {
-        VStack(spacing: 0) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    Text("Preferences").font(.system(size: 20, weight: .bold))
-                    if let profile = model.activeProfile {
-                        preferences(profile)
-                        if let store = model.downloads {
-                            Divider()
-                            heading("Downloads")
-                            DownloadsSection(store: store, profile: profile.id)
-                        }
-                        Divider()
-                        heading("Account")
-                        HStack {
-                            Button("Password…") { changingPassword = true }
-                            if model.setsOwnPin { Button("PIN…") { settingPin = true } }
-                            if profile.isAdmin, let endpoint = model.endpoint {
-                                Button("Admin") { openURL(endpoint.resolve("/admin/")) }
-                            }
-                        }
-                        .buttonStyle(SecondaryButtonStyle())
-                        HStack {
-                            if model.visiting {
-                                Button("Leave this household…", role: .destructive) { leaving = true }
-                            }
-                            Button("Delete account…", role: .destructive) { deleting = true }
-                        }
-                        .buttonStyle(SecondaryButtonStyle())
-                        if let friends, friends.offered { friendsGroup(friends) }
-                    }
+        HStack(spacing: 0) {
+            if let profile = model.activeProfile {
+                sections(profile).frame(width: 210)
+                Divider()
+                VStack(alignment: .leading, spacing: 14) {
+                    detail(profile)
+                    if let error { Text(error).font(.system(size: 12)).foregroundStyle(Theme.red) }
                 }
-                .padding(24)
+                .padding(EdgeInsets(top: 24, leading: 28, bottom: 24, trailing: 28))
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
-            HStack {
-                Spacer()
-                Button("Done") { dismiss() }.buttonStyle(PrimaryButtonStyle()).keyboardShortcut(.defaultAction)
-            }
-            .padding(EdgeInsets(top: 12, leading: 24, bottom: 20, trailing: 24))
         }
-        // The main window is at least 600 points tall, so the sheet fits inside it and scrolls the rest.
-        .frame(width: 460, height: 560)
-        .background(Theme.card)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .pageTitle("Preferences")
         .sheet(isPresented: $settingPin) { if let profile = model.activeProfile { PinSheet(member: profile) } }
         .sheet(isPresented: $changingPassword) { ChangePasswordView() }
         .sheet(isPresented: $deleting) { DeleteAccountView() }
-        .sheet(isPresented: $showingFriends) { if let friends { FriendsView(model: friends) } }
         .confirmationDialog("Leave this household?", isPresented: $leaving) {
             Button("Leave", role: .destructive) { leave() }
         } message: {
@@ -101,107 +91,161 @@ struct PreferencesSheet: View {
         }
     }
 
-    @ViewBuilder
-    private func friendsGroup(_ friends: FriendsModel) -> some View {
-        let (count, received) = (friends.friends.count, friends.received.count)
-        Divider()
-        heading("Friends")
-        HStack(spacing: 10) {
-            Button("Friends…") { showingFriends = true }.buttonStyle(SecondaryButtonStyle()).needsServer(.friends)
-            Text("\(count) friend\(count == 1 ? "" : "s")").font(.system(size: 12)).foregroundStyle(Theme.secondary)
-            if received > 0 {
-                Text("\(received) request\(received == 1 ? "" : "s")").font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.white).padding(.horizontal, 7).padding(.vertical, 2)
-                    .background(Theme.red, in: .capsule)
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func preferences(_ profile: Account) -> some View {
-        @Bindable var model = model
-        VStack(alignment: .leading, spacing: 6) {
-            Text("Color").font(.system(size: 13)).foregroundStyle(Theme.secondary)
-            ColorSwatches(
-                selection: Binding(get: { profile.color }, set: { save(profile, color: $0) }))
-        }
-        Toggle(
-            isOn: Binding(get: { profile.hideKidsContent == true }, set: { save(profile, hideKidsContent: $0) })
-        ) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Hide kids' content").font(.system(size: 13, weight: .semibold))
-                Text("Leave movies, shows and channels for kids out of your browsing.")
-                    .font(.system(size: 12)).foregroundStyle(Theme.secondary)
-            }
-        }
-        .toggleStyle(.switch)
-        Toggle(isOn: Binding(get: { profile.autoplay ?? true }, set: { save(profile, autoplay: $0) })) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Autoplay").font(.system(size: 13, weight: .semibold))
-                Text("Play what's up next 10 seconds after a title ends.")
-                    .font(.system(size: 12)).foregroundStyle(Theme.secondary)
-            }
-        }
-        .toggleStyle(.switch)
-        skipPicker("Skip forward", profile.skipForward) { save(profile, skipForward: $0) }
-        skipPicker("Skip back", profile.skipBack) { save(profile, skipBack: $0) }
-        homeRows(profile)
-        Toggle(isOn: $model.profileMemory.remember) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Remember profile").font(.system(size: 13, weight: .semibold))
-                Text("Open as the last profile used on this Mac, without Who's watching.")
-                    .font(.system(size: 12)).foregroundStyle(Theme.secondary)
-            }
-        }
-        .toggleStyle(.switch)
-        if model.profileMemory.remember {
-            Toggle(isOn: $model.profileMemory.skipPin) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Skip PIN").font(.system(size: 13, weight: .semibold))
-                    Text("Don't ask for that profile's PIN when Rabbit Ears opens.")
-                        .font(.system(size: 12)).foregroundStyle(Theme.secondary)
+    /// The profile, its color, and the sections to pick from.
+    private func sections(_ profile: Account) -> some View {
+        let received = friends?.received.count ?? 0
+        let panes = PreferencesPane.shown(downloads: model.downloads != nil, friends: friends?.offered == true)
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 10) {
+                Avatar(account: profile, size: 36)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(profile.name).font(.system(size: 14, weight: .semibold)).lineLimit(1)
+                    Text("Color, on every device").font(.system(size: 11)).foregroundStyle(Theme.secondary)
                 }
             }
-            .toggleStyle(.switch)
-            .padding(.leading, 20)
+            .accessibilityElement(children: .combine)
+            ColorSwatches(selection: Binding(get: { profile.color }, set: { save(profile, color: $0) }))
+            List(selection: $pane) {
+                ForEach(panes, id: \.self) { pane in
+                    HStack {
+                        Text(pane.title)
+                        Spacer()
+                        if pane == .friends, received > 0 {
+                            Text("\(received)").font(.system(size: 11, weight: .semibold)).foregroundStyle(.white)
+                                .padding(.horizontal, 6).padding(.vertical, 1).background(Theme.red, in: .capsule)
+                        }
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(
+                        pane == .friends && received > 0
+                            ? "Friends, \(received) request\(received == 1 ? "" : "s")" : pane.title
+                    )
+                    .tag(pane)
+                }
+            }
+            .listStyle(.sidebar)
+            .scrollContentBackground(.hidden)
+            .accessibilityLabel("Preferences sections")
         }
-        if let error { Text(error).font(.system(size: 12)).foregroundStyle(Theme.red) }
+        .padding(EdgeInsets(top: 20, leading: 10, bottom: 12, trailing: 10))
     }
 
-    /// Home's rows after Continue watching, each with its switch, dragged into order.
+    /// The pane picked. Home's rows and the friends list fill its height; the rest scroll.
     @ViewBuilder
-    private func homeRows(_ profile: Account) -> some View {
-        heading("Home")
-        List {
-            ForEach(profile.homeRowSettings, id: \.kind) { row in
+    private func detail(_ profile: Account) -> some View {
+        switch pane {
+        case .browsing: browsing(profile)
+        case .friends:
+            if let friends, friends.offered { FriendsView(model: friends).needsServer(.friends) }
+        default:
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    title
+                    scrolling(profile)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func scrolling(_ profile: Account) -> some View {
+        @Bindable var model = model
+        switch pane {
+        case .playback:
+            SettingRow(title: "Autoplay", detail: "Play what's up next 10 seconds after a title ends.") {
                 Toggle(
-                    row.kind.label,
-                    isOn: Binding(
-                        get: { row.enabled },
-                        set: { on in
-                            saveHomeRows(profile) {
-                                $0 = $0.map { $0.kind == row.kind ? .init(kind: $0.kind, enabled: on) : $0 }
-                            }
-                        })
+                    "Autoplay", isOn: Binding(get: { profile.autoplay ?? true }, set: { save(profile, autoplay: $0) })
                 )
                 .toggleStyle(.switch)
             }
-            .onMove { from, to in saveHomeRows(profile) { $0.move(fromOffsets: from, toOffset: to) } }
+            skipPicker("Skip forward", profile.skipForward) { save(profile, skipForward: $0) }
+            skipPicker("Skip back", profile.skipBack) { save(profile, skipBack: $0) }
+        case .downloads:
+            if let store = model.downloads { DownloadsSection(store: store, profile: profile) }
+        case .thisMac:
+            SettingRow(
+                title: "Remember profile", detail: "Open as the last profile used on this Mac, without Who's watching."
+            ) { Toggle("Remember profile", isOn: $model.profileMemory.remember).toggleStyle(.switch) }
+            if model.profileMemory.remember {
+                SettingRow(title: "Skip PIN", detail: "Don't ask for that profile's PIN when Rabbit Ears opens.") {
+                    Toggle("Skip PIN", isOn: $model.profileMemory.skipPin).toggleStyle(.switch)
+                }
+                .padding(.leading, 20)
+            }
+        case .account: account(profile)
+        default: EmptyView()
         }
-        .frame(height: 150)
-        Text("Drag a row to move it. Continue watching is always first.")
-            .font(.system(size: 12)).foregroundStyle(Theme.secondary)
+    }
+
+    private var title: some View { Text(pane.title).font(.system(size: 20, weight: .bold)) }
+
+    /// Hide kids' content, then Home's rows after Continue watching, each with its switch, dragged into order.
+    private func browsing(_ profile: Account) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            title
+            SettingRow(
+                title: "Hide kids' content", detail: "Leave movies, shows and channels for kids out of your browsing."
+            ) {
+                Toggle(
+                    "Hide kids' content",
+                    isOn: Binding(get: { profile.hideKidsContent == true }, set: { save(profile, hideKidsContent: $0) })
+                )
+                .toggleStyle(.switch)
+            }
+            heading("Home")
+            List {
+                ForEach(profile.homeRowSettings, id: \.kind) { row in
+                    Toggle(
+                        row.kind.label,
+                        isOn: Binding(
+                            get: { row.enabled },
+                            set: { on in
+                                saveHomeRows(profile) {
+                                    $0 = $0.map { $0.kind == row.kind ? .init(kind: $0.kind, enabled: on) : $0 }
+                                }
+                            })
+                    )
+                    .toggleStyle(.switch)
+                }
+                .onMove { from, to in saveHomeRows(profile) { $0.move(fromOffsets: from, toOffset: to) } }
+            }
+            .accessibilityLabel("Home rows")
+            Text("Drag a row to move it. Continue watching is always first.")
+                .font(.system(size: 12)).foregroundStyle(Theme.secondary)
+        }
+    }
+
+    /// Today's buttons, one per row; Admin only for an admin, Leave only for a visitor.
+    @ViewBuilder
+    private func account(_ profile: Account) -> some View {
+        Group {
+            SettingRow(title: "Password") { Button("Password…") { changingPassword = true } }
+            if model.setsOwnPin { SettingRow(title: "PIN") { Button("PIN…") { settingPin = true } } }
+            if profile.isAdmin, let endpoint = model.endpoint {
+                SettingRow(title: "Admin") { Button("Admin") { openURL(endpoint.resolve("/admin/")) } }
+            }
+            Divider()
+            if model.visiting {
+                SettingRow(title: "Leave this household") {
+                    Button("Leave this household…", role: .destructive) { leaving = true }
+                }
+            }
+            SettingRow(title: "Delete account") {
+                Button("Delete account…", role: .destructive) { deleting = true }
+            }
+        }
+        .buttonStyle(SecondaryButtonStyle())
     }
 
     private func skipPicker(
         _ title: String, _ amount: SkipSeconds, set: @escaping (SkipSeconds) -> Void
     ) -> some View {
-        Picker(selection: Binding(get: { amount }, set: set)) {
-            ForEach(SkipSeconds.allCases, id: \.self) { Text($0.label).tag($0) }
-        } label: {
-            Text(title).font(.system(size: 13, weight: .semibold))
+        SettingRow(title: title) {
+            Picker(title, selection: Binding(get: { amount }, set: set)) {
+                ForEach(SkipSeconds.allCases, id: \.self) { Text($0.label).tag($0) }
+            }
         }
-        .fixedSize()
     }
 
     private func heading(_ title: String) -> some View {
@@ -250,7 +294,10 @@ struct ColorSwatches: View {
     @Binding var selection: String?
 
     var body: some View {
-        HStack(spacing: 8) {
+        // Four to a row, to fit the section list's width.
+        LazyVGrid(
+            columns: Array(repeating: GridItem(.fixed(26), spacing: 12), count: 4), alignment: .leading, spacing: 12
+        ) {
             ForEach(ProfilePalette.colors, id: \.self) { hex in
                 let picked = selection?.uppercased() == hex
                 Button {
@@ -264,6 +311,8 @@ struct ColorSwatches: View {
                 .accessibilityAddTraits(picked ? .isSelected : [])
             }
         }
-        .padding(.vertical, 3)
+        .padding(3)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Color")
     }
 }

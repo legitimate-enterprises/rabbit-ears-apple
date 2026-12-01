@@ -62,6 +62,7 @@ enum Route: Hashable {
     case channel(UID)
     case video(UID)
     case station(UID)
+    case preferences
 }
 
 /// Navigation shared by every browsing view: the detail stack and what is playing.
@@ -110,6 +111,12 @@ final class Browser: VideoBrowser {
     func replace(with item: Item) { path.replaceTop(with: .item(item.id)) }
     func open(person id: Person.ID) { path.append(.person(id)) }
     func open(_ route: Route) { path.append(route) }
+
+    /// Preferences, pushed like any page, unless it is already the page or a player covers the window.
+    func openPreferences() {
+        guard !playerShown, path.last != .preferences else { return }
+        path.append(.preferences)
+    }
 
     func play(_ video: YouTubeVideo, from positionMs: Int64? = nil, together: WatchTogetherModel? = nil) {
         guard together == nil || !watchesTogether(video.id) else { return }

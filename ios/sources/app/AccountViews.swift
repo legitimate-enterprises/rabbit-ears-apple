@@ -309,6 +309,7 @@ struct WhosWatchingView: View {
     }
 }
 
+/// Pushed from Preferences' Account page; a change saved goes back to it.
 struct ChangePasswordView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -319,34 +320,31 @@ struct ChangePasswordView: View {
     @State private var busy = false
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    LabeledField(label: "Current password") {
-                        SecureField("", text: $current).textContentType(.password)
-                            .accessibilityLabel("Current password")
-                    }
-                    LabeledField(label: "New password", error: checked.passwordError) {
-                        SecureField("", text: $new).textContentType(.newPassword).accessibilityLabel("New password")
-                    }
-                    LabeledField(label: "Confirm new password", error: checked.confirmationError) {
-                        SecureField("", text: $confirmation).textContentType(.newPassword)
-                            .accessibilityLabel("Confirm new password").onSubmit(save)
-                    }
-                    if let error {
-                        Text(error.localizedDescription).font(.system(size: 13)).foregroundStyle(Theme.secondary)
-                    }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                LabeledField(label: "Current password") {
+                    SecureField("", text: $current).textContentType(.password)
+                        .accessibilityLabel("Current password")
                 }
-                .padding(16)
+                LabeledField(label: "New password", error: checked.passwordError) {
+                    SecureField("", text: $new).textContentType(.newPassword).accessibilityLabel("New password")
+                }
+                LabeledField(label: "Confirm new password", error: checked.confirmationError) {
+                    SecureField("", text: $confirmation).textContentType(.newPassword)
+                        .accessibilityLabel("Confirm new password").onSubmit(save)
+                }
+                if let error {
+                    Text(error.localizedDescription).font(.system(size: 13)).foregroundStyle(Theme.secondary)
+                }
             }
-            .background(Theme.ground)
-            .navigationTitle("Change password")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save", action: save).disabled(!canSave)
-                }
+            .padding(16)
+        }
+        .background(Theme.ground)
+        .navigationTitle("Change password")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Save", action: save).disabled(!canSave)
             }
         }
     }

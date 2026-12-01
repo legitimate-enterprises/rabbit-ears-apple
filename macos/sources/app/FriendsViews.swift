@@ -1,17 +1,20 @@
 import RabbitEarsKit
 import SwiftUI
 
-/// The active adult's requests received, friends and requests sent, in one list.
+/// Preferences' Friends pane: the active adult's requests received, friends and requests sent, in one list.
 struct FriendsView: View {
-    @Environment(\.dismiss) private var dismiss
     let model: FriendsModel
     @State private var adding = false
     @State private var removing: FriendCard?
     @State private var showingSent = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("Friends").font(.system(size: 20, weight: .bold))
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Text("Friends").font(.system(size: 20, weight: .bold))
+                Spacer()
+                Button("Add Friend…") { adding = true }.buttonStyle(SecondaryButtonStyle())
+            }
             if let notice = model.notice {
                 Text(notice).font(.system(size: 13)).foregroundStyle(Theme.secondary)
             }
@@ -73,20 +76,10 @@ struct FriendsView: View {
             }
             .listStyle(.inset)
             .scrollContentBackground(.hidden)
-            .frame(minHeight: 300)
             if let error = model.error {
                 Text(error).font(.system(size: 13)).foregroundStyle(Color(hex: 0xFF6B6B))
             }
-            HStack {
-                Button("Add Friend…") { adding = true }.buttonStyle(SecondaryButtonStyle(height: 34))
-                Spacer()
-                Button("Done") { dismiss() }.buttonStyle(PrimaryButtonStyle(height: 34))
-                    .keyboardShortcut(.defaultAction)
-            }
         }
-        .padding(28)
-        .frame(width: 560)
-        .background(Theme.card)
         .sheet(isPresented: $adding) { AddFriendView(model: model) }
         .confirmationDialog(
             removing.map { FriendsText.removeTitle($0.name) } ?? "",

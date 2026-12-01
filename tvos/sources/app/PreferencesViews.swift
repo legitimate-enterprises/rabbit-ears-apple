@@ -1,0 +1,232 @@
+import RabbitEarsAPI
+import RabbitEarsKit
+import SwiftUI
+
+/// Preferences' top level: a row for each section, with what it is set to, opening its page.
+struct PreferencesView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(Browser.self) private var browser
+    @FocusState private var focus: PreferencesSection?
+    /// The section last opened, which takes focus again on return from its page.
+    @State private var opened = PreferencesSection.browsing
+
+    var body: some View {
+        SettingsPage {
+            if let profile = model.activeProfile {
+                Avatar(account: profile, size: 300)
+            }
+            Text("Preferences").font(.system(size: 72, weight: .bold))
+            if let profile = model.activeProfile {
+                Text("\(profile.name), on every device").font(.system(size: 28)).foregroundStyle(Theme.secondary)
+            }
+        } rows: {
+            ForEach(PreferencesSection.allCases, id: \.self) { section in
+                Button {
+                    opened = section
+                    browser.open(.preferencesSection(section))
+                } label: {
+                    HStack(spacing: 16) {
+                        Text(section.title)
+                        Spacer()
+                        if let summary = section.summary(of: model.activeProfile, memory: model.profileMemory) {
+                            Text(summary).fontWeight(.regular).foregroundStyle(Theme.secondary)
+                        }
+                        Image(systemName: "chevron.right").foregroundStyle(Theme.secondary)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(TVButtonStyle())
+                .focused($focus, equals: section)
+            }
+        }
+        .defaultFocus($focus, opened)
+    }
+}
+
+/// One section of Preferences, with the settings it holds.
+struct PreferencesSectionView: View {
+    @Environment(AppModel.self) private var model
+    let section: PreferencesSection
+    @State private var error: String?
+
+    var body: some View {
+        SettingsPage {
+            Text(section.title).font(.system(size: 72, weight: .bold))
+            Text(section.detail).font(.system(size: 28)).foregroundStyle(Theme.secondary)
+        } rows: {
+            switch section {
+            case .browsing: browsing
+            case .playback: playback
+            case .thisAppleTV: thisAppleTV
+            }
+            if let error { Text(error).font(.system(size: 28)).foregroundStyle(Theme.amber) }
+        }
+    }
+
+    // The profile's own, on every device it signs in on.
+    @ViewBuilder private var browsing: some View {
+        if let profile = model.activeProfile {
+            if profile.kind == .adult {
+                setting(
+                    "Hide kids\u{2019} content",
+                    "Movies, shows and YouTube channels for kids stay out of your browsing.",
+                    Binding(get: { profile.hideKidsContent == true }, set: { save(profile, hideKidsContent: $0) }))
+            }
+            homeRows(profile)
+        }
+    }
+
+    @ViewBuilder private var playback: some View {
+        if let profile = model.activeProfile {
+            amount("Skip forward", "How far a click right on the remote jumps.", profile.skipForward) {
+                save(profile, skipForward: $0)
+            }
+            amount("Skip back", "How far a click left on the remote jumps.", profile.skipBack) {
+                save(profile, skipBack: $0)
+            }
+        }
+    }
+
+    @ViewBuilder private var thisAppleTV: some View {
+        @Bindable var model = model
+        setting(
+            "Remember profile",
+            "Open as the last profile used on this Apple TV, without Who\u{2019}s watching.",
+            $model.profileMemory.remember)
+        if model.profileMemory.remember {
+            setting(
+                "Skip PIN", "Don\u{2019}t ask for that profile\u{2019}s PIN when Rabbit Ears opens.",
+                $model.profileMemory.skipPin)
+        }
+    }
+
+    private func save(
+        _ profile: Account, hideKidsContent: Bool? = nil, skipForward: SkipSeconds? = nil,
+        skipBack: SkipSeconds? = nil
+    ) {
+        Task {
+            do {
+                try await model.savePreferences(
+                    for: profile, color: nil, hideKidsContent: hideKidsContent, skipForward: skipForward,
+                    skipBack: skipBack)
+                error = nil
+            } catch {
+                self.error = error.localizedDescription
+            }
+        }
+    }
+
+    /// Each of Home's rows: a click turns it on or off, and the arrows beside it move it.
+    private func homeRows(_ profile: Account) -> some View {
+        let rows = profile.homeRowSettings
+        return VStack(alignment: .leading, spacing: 14) {
+            Text("Home").font(.system(size: 40, weight: .bold))
+            ForEach(Array(rows.enumerated()), id: \.element.kind) { index, row in
+                HStack(spacing: 20) {
+                    Button {
+                        saveHomeRows(profile) { $0[index].enabled.toggle() }
+                    } label: {
+                        HStack {
+                            Text(row.kind.label)
+                            Spacer()
+                            Text(row.enabled ? "On" : "Off").foregroundStyle(Theme.secondary)
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(TVButtonStyle())
+                    .accessibilityValue(row.enabled ? "On" : "Off")
+                    Button {
+                        saveHomeRows(profile) { $0.swapAt(index, index - 1) }
+                    } label: {
+                        Image(systemName: "chevron.up")
+                    }
+                    .buttonStyle(TVButtonStyle())
+                    .disabled(index == 0)
+                    .accessibilityLabel("Move \(row.kind.label) up")
+                    Button {
+                        saveHomeRows(profile) { $0.swapAt(index, index + 1) }
+                    } label: {
+                        Image(systemName: "chevron.down")
+                    }
+                    .buttonStyle(TVButtonStyle())
+                    .disabled(index == rows.count - 1)
+                    .accessibilityLabel("Move \(row.kind.label) down")
+                }
+            }
+            Text("Continue watching is always first.").font(.system(size: 26)).foregroundStyle(Theme.secondary)
+        }
+    }
+
+    private func saveHomeRows(_ profile: Account, _ change: @escaping (inout [HomeRowSetting]) -> Void) {
+        Task {
+            do {
+                try await model.saveHomeRows(of: profile, change)
+                error = nil
+            } catch {
+                self.error = error.localizedDescription
+            }
+        }
+    }
+
+    /// Each press moves to the next amount, after the last back to the first.
+    private func amount(
+        _ title: String, _ detail: String, _ amount: SkipSeconds, set: @escaping (SkipSeconds) -> Void
+    ) -> some View {
+        let all = SkipSeconds.allCases
+        return VStack(alignment: .leading, spacing: 14) {
+            Button {
+                set(all[((all.firstIndex(of: amount) ?? 0) + 1) % all.count])
+            } label: {
+                HStack {
+                    Text(title)
+                    Spacer()
+                    Text(amount.label).foregroundStyle(Theme.secondary)
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(TVButtonStyle())
+            .accessibilityValue(amount.label)
+            Text(detail).font(.system(size: 26)).foregroundStyle(Theme.secondary)
+        }
+    }
+
+    private func setting(_ title: String, _ detail: String, _ isOn: Binding<Bool>) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Button {
+                isOn.wrappedValue.toggle()
+            } label: {
+                HStack {
+                    Text(title)
+                    Spacer()
+                    Text(isOn.wrappedValue ? "On" : "Off").foregroundStyle(Theme.secondary)
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(TVButtonStyle())
+            .accessibilityValue(isOn.wrappedValue ? "On" : "Off")
+            Text(detail).font(.system(size: 26)).foregroundStyle(Theme.secondary)
+        }
+    }
+}
+
+/// As the Settings app lays out its pages: what the page is on the left, its rows on the right.
+private struct SettingsPage<Side: View, Rows: View>: View {
+    @ViewBuilder var side: Side
+    @ViewBuilder var rows: Rows
+
+    var body: some View {
+        HStack(spacing: 80) {
+            VStack(spacing: 32) { side }
+                .multilineTextAlignment(.center)
+                .frame(width: 680)
+            VStack(alignment: .leading, spacing: 20) { rows }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .focusSection()
+        }
+        .padding(Theme.safeArea)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Theme.ground)
+        .ignoresSafeArea()
+        .toolbar(.hidden, for: .navigationBar)
+    }
+}

@@ -14,6 +14,8 @@ enum Route: Hashable {
     case nowPlaying
     case channel(UID)
     case video(UID)
+    case preferences
+    case preferencesSection(PreferencesSection)
 }
 
 /// Navigation shared by every browsing view: the tab, the pages over it, what is playing.
@@ -101,6 +103,8 @@ struct MainView: View {
                             case .nowPlaying: NowPlayingView()
                             case .channel(let id): ChannelView(id: id)
                             case .video(let id): VideoDetailView(id: id, capabilities: capabilities)
+                            case .preferences: PreferencesView()
+                            case .preferencesSection(let section): PreferencesSectionView(section: section)
                             }
                         }
                 }
@@ -197,7 +201,6 @@ struct ShellView: View {
     @FocusState private var focus: ShellTab?
     @FocusState private var searchField: Bool
     @State private var profileMenu = false
-    @State private var preferences = false
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -246,10 +249,9 @@ struct ShellView: View {
         .onChange(of: model.librarySections) { if !shows(browser.tab) { browser.tab = .home } }
         .confirmationDialog(model.activeProfile?.name ?? "", isPresented: $profileMenu) {
             Button("Switch profile") { Task { await model.switchProfile() } }
-            if model.activeProfile?.kind == .adult { Button("Preferences") { preferences = true } }
+            if model.activeProfile?.kind == .adult { Button("Preferences") { browser.open(.preferences) } }
             Button("Sign out", role: .destructive) { Task { await model.signOut() } }
         }
-        .fullScreenCover(isPresented: $preferences) { PreferencesView() }
         .toolbar(.hidden, for: .navigationBar)
     }
 

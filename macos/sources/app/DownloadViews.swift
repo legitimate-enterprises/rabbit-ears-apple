@@ -16,13 +16,14 @@ struct DownloadButton: View {
 /// effect as it is made.
 struct DownloadsSection: View {
     let store: DownloadStore
-    let profile: UID
+    let profile: Account
 
     static let allowances: [Int64] = [5, 10, 20, 50, 100, 200, 500].map { $0 << 30 }
 
     var body: some View {
         @Bindable var store = store
         VStack(alignment: .leading, spacing: 14) {
+            heading("For \(profile.name)")
             SettingRow(
                 title: "Prefer downloads",
                 detail: "Play what's on this Mac from here, even with the server in reach."
@@ -30,41 +31,53 @@ struct DownloadsSection: View {
             SettingRow(title: "Ask before big downloads", detail: "Over 50 titles or a fifth of the space.") {
                 Toggle("Ask before big downloads", isOn: preferences.confirmBig).toggleStyle(.switch)
             }
-            SettingRow(
-                title: "Wi-Fi only",
-                detail: "Wait for a network that isn't a hotspot to download. Low Data Mode always waits."
-            ) { Toggle("Wi-Fi only", isOn: $store.wifiOnly).toggleStyle(.switch) }
             SettingRow(title: "Quality") {
                 Picker("Quality", selection: preferences.quality) {
                     ForEach(DownloadQuality.choices(music: false), id: \.self) { Text($0.label).tag($0) }
                 }
             }
-            SettingRow(title: "Space") {
+            ForEach(store.libraries.filter { $0.kind != .music }, id: \.id) { library in
+                SettingRow(title: "Keep watched: \(library.name)") {
+                    Toggle(
+                        "Keep watched: \(library.name)",
+                        isOn: Binding(
+                            get: { store.settings(profile.id).keeps(library) },
+                            set: { preferences.wrappedValue.keep[library.id] = $0 })
+                    )
+                    .toggleStyle(.switch)
+                }
+            }
+            Divider()
+            heading("On this Mac, for every profile")
+            SettingRow(
+                title: "Wi-Fi only",
+                detail: "Wait for a network that isn't a hotspot to download. Low Data Mode always waits."
+            ) { Toggle("Wi-Fi only", isOn: $store.wifiOnly).toggleStyle(.switch) }
+            SettingRow(
+                title: "Space",
+                detail: "\(Format.bytes(store.usedBytes)) used. Beyond the space, downloads wait."
+                    + " Music is Original or AAC 256."
+            ) {
                 Picker("Space", selection: $store.allowanceBytes) {
                     ForEach(Self.allowances, id: \.self) { Text(Format.bytes($0)).tag($0) }
                 }
             }
-            Text(
-                "\(Format.bytes(store.usedBytes)) used. Beyond the space, downloads wait. Music is Original or AAC 256."
-            )
-            .lineLimit(2).font(.system(size: 12)).foregroundStyle(Theme.secondary)
-            ForEach(store.libraries.filter { $0.kind != .music }, id: \.id) { library in
-                Toggle(
-                    "Keep watched: \(library.name)",
-                    isOn: Binding(
-                        get: { store.settings(profile).keeps(library) },
-                        set: { preferences.wrappedValue.keep[library.id] = $0 }))
-            }
+            Divider()
+            heading("Downloaded")
             list
         }
     }
 
+    private func heading(_ title: String) -> some View {
+        Text(title).font(.system(size: 13)).foregroundStyle(Theme.secondary)
+    }
+
     private var preferences: Binding<DownloadSettings> {
-        Binding(get: { store.settings(profile) }, set: { store.setSettings($0, for: profile) })
+        Binding(get: { store.settings(profile.id) }, set: { store.setSettings($0, for: profile.id) })
     }
 
     @ViewBuilder private var list: some View {
-        let requests = store.requests(for: profile)
+        let requests = store.requests(for: profile.id)
         if requests.isEmpty {
             Text("Nothing downloaded. Download is beside a title's Play or in its More menu.")
                 .font(.system(size: 12)).foregroundStyle(Theme.secondary)
@@ -89,7 +102,7 @@ struct DownloadsSection: View {
             if store.failed(request) {
                 Button("Retry") { store.retry(request) }.buttonStyle(SecondaryButtonStyle())
             }
-            Button("Remove") { store.remove(request.target, profile: profile) }.buttonStyle(SecondaryButtonStyle())
+            Button("Remove") { store.remove(request.target, profile: profile.id) }.buttonStyle(SecondaryButtonStyle())
                 .accessibilityLabel("Remove \(request.target.name)")
         }
         .padding(.vertical, 6)
@@ -97,7 +110,7 @@ struct DownloadsSection: View {
 }
 
 /// The label and caption wrap in the leading column; every control sits in the trailing one.
-private struct SettingRow<Control: View>: View {
+struct SettingRow<Control: View>: View {
     let title: String
     var detail: String?
     @ViewBuilder let control: Control

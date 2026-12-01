@@ -154,6 +154,12 @@ struct MainView: View {
             }
         }
         .task(id: model.activeProfile?.id) { await enter() }
+        // Cmd-, opens the window first when it is closed, so the request may come before the window.
+        .onChange(of: app.preferencesRequested, initial: true) { _, requested in
+            guard requested else { return }
+            app.preferencesRequested = false
+            browser.openPreferences()
+        }
         // Hide kids' content, changed here or on another device, changes what the server lists.
         .onChange(of: model.activeProfile?.hideKidsContent == true) {
             Task {
@@ -165,7 +171,7 @@ struct MainView: View {
         // Still browsing, the window has closed, and its music plays on.
         .onDisappear {
             guard model.phase != .browsing else { return }
-            app.showingPreferences = false
+            app.preferencesRequested = false
             Task { await app.endMusic() }
         }
     }
@@ -347,6 +353,7 @@ private struct RouteDestination: View {
         case .playlist(let id): PlaylistScreen(id: id)
         case .collection(let id): CollectionScreen(id: id)
         case .occasion(let occasion): OccasionScreen(occasion: occasion)
+        case .preferences: PreferencesView()
         default: EmptyView()
         }
     }

@@ -51,6 +51,7 @@ enum Route: Hashable {
     case channel(UID)
     case video(UID)
     case station(UID)
+    case preferences
 }
 
 /// Navigation shared by every browsing view: each tab's stack and what is playing.
@@ -285,6 +286,7 @@ struct MainView: View {
         case .channel(let id): ChannelView(id: id)
         case .video(let id): VideoView(id: id)
         case .station(let id): StationView(id: id)
+        case .preferences: PreferencesView()
         default: EmptyView()
         }
     }
@@ -332,7 +334,7 @@ extension View {
 
 struct ProfileMenu: View {
     @Environment(AppModel.self) private var model
-    @State private var preferring = false
+    @Environment(Browser.self) private var browser
     @Environment(\.displayScale) private var scale
     @State private var picture: UIImage?
 
@@ -341,7 +343,7 @@ struct ProfileMenu: View {
         Menu {
             Button("Switch profile", systemImage: "person.2") { Task { await model.switchProfile() } }
             if profile?.kind == .adult {
-                Button("Preferences", systemImage: "paintpalette") { preferring = true }
+                Button("Preferences", systemImage: "paintpalette") { browser.open(.preferences) }
             }
             Button("Sign out", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
                 Task { await model.signOut() }
@@ -365,6 +367,5 @@ struct ProfileMenu: View {
             picture = bitmap.map { UIImage.barPicture($0, size: 32) }
         }
         .accessibilityLabel("Profile: \(profile?.name ?? "")")
-        .sheet(isPresented: $preferring) { PreferencesView() }
     }
 }

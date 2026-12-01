@@ -47,26 +47,41 @@ final class ProfileViewsTests: XCTestCase {
         XCTAssertFalse(text.contains { $0.contains("Add") }, "\(text)")
     }
 
-    func testPreferencesHoldDownloadsAndAccountWithOneDone() async throws {
+    func testPreferencesListTheirSectionsBesideBrowsing() async throws {
         try await model.choose(model.profiles[0])
-        try await show(PreferencesSheet(), height: 900)
-        let text = try await everything()
+        try await show(PreferencesView(), height: 900)
+        let text = try await shown().map(\.text)
         for expected in [
-            "Autoplay", "Skip forward", "Skip back", "10 seconds", "Home", "Next up", "Recently added",
-            "Downloads", "Prefer downloads", "Wi-Fi only", "Account", "Password…", "PIN…", "Admin", "Delete account…",
-            "Done",
+            "Avery", "Color, on every device", "Browsing", "Playback", "Downloads", "This Mac", "Account", "Home",
+            "Next up", "Recently added",
         ] {
             XCTAssertTrue(text.contains(expected), "\(expected) in \(text)")
         }
-        for gone in [
-            "Save", "Cancel", "Downloads…", "Household", "Add a kid…", "Add an adult…", "Manage household…",
-            "Leave this household…", "Continue watching",
-        ] {
+        for gone in ["Done", "Save", "Cancel", "Continue watching", "Autoplay", "Prefer downloads", "Password…"] {
             XCTAssertFalse(text.contains(gone), "\(gone) in \(text)")
         }
     }
 
-    func testAnAdultsPreferencesEndWithFriendsCountedFromTheReplica() async throws {
+    func testEachPaneHoldsItsOwnSettings() async throws {
+        try await model.choose(model.profiles[0])
+        let panes: [(PreferencesPane, [String])] = [
+            (.playback, ["Autoplay", "Skip forward", "Skip back", "10 seconds"]),
+            (.downloads, ["For Avery", "Prefer downloads", "Quality", "On this Mac, for every profile", "Wi-Fi only"]),
+            (.thisMac, ["Remember profile"]),
+            (.account, ["Password…", "PIN…", "Admin", "Delete account…"]),
+        ]
+        for (pane, expected) in panes {
+            try await show(PreferencesView(pane: pane), height: 900)
+            let text = try await everything()
+            for line in expected { XCTAssertTrue(text.contains(line), "\(line) in \(pane): \(text)") }
+            for gone in ["Next up", "Household", "Add a kid…", "Leave this household…"] {
+                XCTAssertFalse(text.contains(gone), "\(gone) in \(pane): \(text)")
+            }
+            window?.close()
+        }
+    }
+
+    func testFriendsIsAPaneListingRequestsThenFriends() async throws {
         try await model.choose(model.profiles[0])
         let fixture = ReplicaFixture()
         self.fixture = fixture
@@ -78,19 +93,33 @@ final class ProfileViewsTests: XCTestCase {
                 try db.friendship(1, 10)
                 try db.requestIn(40, from: 11, to: 1, created: "2026-03-01T00:00:00Z")
             })
-        try await show(PreferencesSheet(), height: 900)
-        let text = try await everything()
-        for expected in ["Friends", "Friends…", "1 friend", "1 request"] {
+        try await show(PreferencesView(pane: .friends), height: 900)
+        let lines = try await shown()
+        let text = lines.map(\.text)
+        for expected in ["Friends", "Add Friend…", "Requests", "Cal", "Accept", "Bea"] {
             XCTAssertTrue(text.contains(expected), "\(expected) in \(text)")
         }
-        let account = try XCTUnwrap(text.firstIndex(of: "Account"))
-        XCTAssertGreaterThan(try XCTUnwrap(text.firstIndex(of: "Friends")), account, "after Account")
+        XCTAssertFalse(text.contains("Done"), "a pane, not a sheet: \(text)")
+        func top(_ line: String) throws -> CGFloat { try XCTUnwrap(lines.first { $0.text == line }).center.y }
+        // In the section list, Friends sits between This Mac and Account.
+        XCTAssertGreaterThan(try top("Account"), try top("This Mac"))
+        XCTAssertGreaterThan(try top("Cal"), try top("Requests"), "requests first")
+        XCTAssertGreaterThan(try top("Bea"), try top("Cal"), "then friends")
+    }
+
+    func testOnlyWhatAProfileHasIsListed() {
+        XCTAssertEqual(
+            PreferencesPane.shown(downloads: true, friends: true),
+            [.browsing, .playback, .downloads, .thisMac, .friends, .account])
+        XCTAssertEqual(
+            PreferencesPane.shown(downloads: false, friends: false), [.browsing, .playback, .thisMac, .account])
+        XCTAssertEqual(PreferencesPane.thisMac.title, "This Mac")
     }
 
     func testAKidsPreferencesHaveNoFriends() async throws {
         try await model.choose(model.profiles[1], pin: "1234")
-        try await show(PreferencesSheet(), height: 900)
-        let text = try await everything()
+        try await show(PreferencesView(pane: .playback), height: 900)
+        let text = try await shown().map(\.text)
         XCTAssertTrue(text.contains("Autoplay"), "\(text)")
         XCTAssertFalse(text.contains { $0.contains("Friend") || $0.contains("request") }, "\(text)")
     }
@@ -103,8 +132,8 @@ final class ProfileViewsTests: XCTestCase {
         await model.reload()
         try await model.choose(model.profiles[0])
         XCTAssertTrue(model.visiting)
-        try await show(PreferencesSheet(), height: 900)
-        let text = try await everything()
+        try await show(PreferencesView(pane: .account), height: 900)
+        let text = try await shown().map(\.text)
         XCTAssertTrue(text.contains("Leave this household…"), "\(text)")
         XCTAssertFalse(text.contains("PIN…"), "\(text)")
         XCTAssertFalse(text.contains("Admin"), "\(text)")
@@ -115,7 +144,7 @@ final class ProfileViewsTests: XCTestCase {
         let fixture = ReplicaFixture()
         self.fixture = fixture
         try XCTUnwrap(model.sync).replica.adopt(fixture.v1File { db in try db.account(1, "Avery") })
-        try await show(PreferencesSheet(), height: 900)
+        try await show(PreferencesView(pane: .playback), height: 900)
         XCTAssertNotEqual(model.activeProfile?.autoplay, false)
         let lines = try await shown()
         let autoplay = try XCTUnwrap(lines.first { $0.text == "Autoplay" }, "\(lines.map(\.text))")
@@ -131,13 +160,16 @@ final class ProfileViewsTests: XCTestCase {
         XCTAssertEqual(model.activeProfile?.autoplay, false, "saved with no Save to press")
     }
 
-    func testThePreferencesSheetFitsTheSmallestWindowAndScrollsTheRest() async throws {
+    func testHomeRowsTakeThePaneHeightAndOtherPanesScroll() async throws {
         try await model.choose(model.profiles[0])
-        try await show(PreferencesSheet(), height: 900)
-        let size = try XCTUnwrap(window?.contentView?.fittingSize)
         // The main window's content is at least 600 points tall.
-        XCTAssertLessThanOrEqual(size.height, 600)
-        let scroll = try XCTUnwrap(scrollView())
+        try await show(PreferencesView(), height: 600)
+        let rows = try XCTUnwrap(paneScrollView())
+        XCTAssertGreaterThan(rows.frame.height, 300, "Home rows, not squeezed to 150 points")
+        window?.close()
+        // Shorter than the pane's content, which scrolls rather than squeezing.
+        try await show(PreferencesView(pane: .downloads), height: 360)
+        let scroll = try XCTUnwrap(paneScrollView())
         XCTAssertGreaterThan(scroll.documentView?.frame.height ?? 0, scroll.contentView.bounds.height)
     }
 
@@ -152,19 +184,44 @@ final class ProfileViewsTests: XCTestCase {
         XCTAssertFalse(model.offersPreferences, "signed out")
     }
 
-    func testTheAppMenusPreferencesOpenTheProfileMenusSheet() async throws {
+    func testPreferencesIsAPageOfTheWindowsHistory() {
+        let browser = Browser()
+        browser.open(.album(.n(5)))
+        browser.openPreferences()
+        browser.openPreferences()
+        XCTAssertEqual(browser.path, [.album(.n(5)), .preferences], "pushed once")
+        browser.history.back()
+        XCTAssertEqual(browser.path, [.album(.n(5))])
+        browser.history.forward()
+        XCTAssertEqual(browser.path.last, .preferences)
+    }
+
+    func testAPlayerOverTheWindowKeepsPreferencesClosedUntilItIsSetAside() {
+        let browser = Browser()
+        browser.playing = PlayRequest(item: Fixtures.decode(Fixtures.item(20, "movie", "Dune"), as: Item.self))
+        browser.openPreferences()
+        XCTAssertEqual(browser.path, [])
+        browser.pictureInPicture = true
+        browser.openPreferences()
+        XCTAssertEqual(browser.path, [.preferences])
+    }
+
+    func testTheAppMenusPreferencesOpenInTheMainWindow() async throws {
         try await model.choose(model.profiles[0])
         let app = MainWindowState()
-        try await show(ProfileMenu().environment(app), height: 600)
-        let before = Set(NSApp.windows.map(ObjectIdentifier.init))
-        // As the app menu's Preferences… does.
-        app.showingPreferences = true
+        // Asked for with the window closed, as Cmd-, does before it opens the window.
+        app.preferencesRequested = true
+        try await show(
+            MainView(nowPlaying: SystemNowPlayingCenter { _ in nil }).environment(app), height: 760, width: 1200)
         try await settle()
-        // Offscreen, the sheet has its own window, not yet attached to the one it is presented on.
-        let sheet = try XCTUnwrap(NSApp.windows.first { !before.contains(ObjectIdentifier($0)) })
-        defer { sheet.close() }
-        let text = try await shown(in: sheet).map(\.text)
-        XCTAssertTrue(text.contains("Autoplay"), "\(text)")
+        var text = try await shown().map(\.text)
+        XCTAssertTrue(text.contains("This Mac"), "\(text)")
+        XCTAssertFalse(app.preferencesRequested, "taken")
+
+        app.preferencesRequested = true
+        try await settle()
+        text = try await shown().map(\.text)
+        XCTAssertTrue(text.contains("This Mac"), "asked again, still there: \(text)")
     }
 
     // MARK: Drawing and reading back
@@ -175,15 +232,15 @@ final class ProfileViewsTests: XCTestCase {
         let center: CGPoint
     }
 
-    private func show(_ view: some View, height: CGFloat) async throws {
+    private func show(_ view: some View, height: CGFloat, width: CGFloat = 900) async throws {
         let controller = NSHostingController(rootView: AnyView(view.environment(model)))
         controller.sizingOptions = []
         let window = NSWindow(
-            contentRect: .init(x: 0, y: 0, width: 900, height: height),
+            contentRect: .init(x: 0, y: 0, width: width, height: height),
             styleMask: [.titled, .resizable, .closable], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.contentViewController = controller
-        window.setContentSize(.init(width: 900, height: height))
+        window.setContentSize(.init(width: width, height: height))
         self.window = window
         try await settle()
     }
@@ -191,7 +248,7 @@ final class ProfileViewsTests: XCTestCase {
     /// The text of every part of a scrolling view, scrolled through from the top.
     private func everything() async throws -> [String] {
         var text = try await shown().map(\.text)
-        if let scroll = scrollView(), let document = scroll.documentView {
+        if let scroll = paneScrollView(), let document = scroll.documentView {
             var top: CGFloat = 0
             while top + scroll.contentView.bounds.height < document.frame.height {
                 top += scroll.contentView.bounds.height / 2
@@ -223,11 +280,15 @@ final class ProfileViewsTests: XCTestCase {
         }
     }
 
-    private func scrollView() -> NSScrollView? {
-        func find(_ view: NSView) -> NSScrollView? {
-            (view as? NSScrollView) ?? view.subviews.lazy.compactMap(find).first
+    /// The pane's own, right of the section list's.
+    private func paneScrollView() -> NSScrollView? {
+        guard let content = window?.contentView else { return nil }
+        func all(_ view: NSView) -> [NSScrollView] {
+            ((view as? NSScrollView).map { [$0] } ?? []) + view.subviews.flatMap(all)
         }
-        return window?.contentView.flatMap(find)
+        return all(content).max {
+            content.convert($0.bounds, from: $0).minX < content.convert($1.bounds, from: $1).minX
+        }
     }
 
     private func switches(in view: NSView) -> [NSSwitch] {
