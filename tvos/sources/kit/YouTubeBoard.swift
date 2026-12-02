@@ -15,8 +15,8 @@ public final class YouTubeBoard {
     public init(youTube: YouTubeModel) { self.youTube = youTube }
 
     /// The count and the Channel filter need every channel, whichever tab is chosen.
-    public func loadChannels(sort: YouTubeChannelSort = .title) async {
-        channels = (try? await youTube.channels(sort: sort)) ?? []
+    public func loadChannels(sort: YouTubeChannelSort = .title, reversed: Bool = false) async {
+        channels = (try? await youTube.channels(sort: sort, reversed: reversed)) ?? []
     }
 
     /// `38 of 412 videos` while a filter is on, else `412 videos`; Channels counts the channels.
@@ -30,13 +30,14 @@ public final class YouTubeBoard {
     }
 
     /// Videos page in as the grid scrolls (`loadMore`), since a library of channels holds thousands.
-    public func load(_ tab: YouTubeTab, sort: LibrarySort, filters: ListFilters) async {
-        if tab == .channels { return await loadChannels(sort: YouTubeChannelSort(sort)) }
+    public func load(_ tab: YouTubeTab, sort: LibrarySort, reversed: Bool = false, filters: ListFilters) async {
+        if tab == .channels { return await loadChannels(sort: YouTubeChannelSort(sort), reversed: reversed) }
         let youTube = youTube
         let on = filters.on
         let pager = Pager(counted: { offset in
             try await youTube.videos(
-                sort: YouTubeVideoSort(sort), channelId: filters.pick, unwatched: on.contains(.unwatched),
+                sort: YouTubeVideoSort(sort), reversed: reversed, channelId: filters.pick,
+                unwatched: on.contains(.unwatched),
                 inProgress: on.contains(.inProgress), favorites: on.contains(.favorites), offset: offset)
         })
         if videoTotal == nil { videoTotal = try? await youTube.videoTotal() }
@@ -46,8 +47,8 @@ public final class YouTubeBoard {
 
     /// Re-reads what is already listed without resetting it, so a watch-state
     /// change or a return from the player keeps the scroll position and focus.
-    public func refresh(_ tab: YouTubeTab, sort: LibrarySort) async {
-        if tab == .channels { return await loadChannels(sort: YouTubeChannelSort(sort)) }
+    public func refresh(_ tab: YouTubeTab, sort: LibrarySort, reversed: Bool = false) async {
+        if tab == .channels { return await loadChannels(sort: YouTubeChannelSort(sort), reversed: reversed) }
         videoTotal = (try? await youTube.videoTotal()) ?? videoTotal
         await videos?.refresh()
     }

@@ -15,6 +15,7 @@ enum MusicRows {
         var letter: String?
         var query: String?
         var sort: String?
+        var reversed = false
         var limit = 100
         var offset = 0
         /// Only the profile's favorites; the server's listings take no such filter.
@@ -227,7 +228,9 @@ enum MusicRows {
 
     /// A query's prefix matches first unless a sort was asked for.
     private static func order(_ filter: Filter, _ alias: String, _ by: String) -> String {
-        filter.query != nil && filter.sort == nil ? "instr(lower(\(alias).parsed_title), lower(:q)) != 1, \(by)" : by
+        let by = filter.reversed ? ReplicaRows.reversed(by) : by
+        return filter.query != nil && filter.sort == nil
+            ? "instr(lower(\(alias).parsed_title), lower(:q)) != 1, \(by)" : by
     }
 
     /// One page, and where the next starts when there is more.

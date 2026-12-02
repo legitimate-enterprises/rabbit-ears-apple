@@ -17,7 +17,7 @@ struct YouTubeScreen: View {
 
     var body: some View {
         let filters = app.filters(list)
-        let sort = app.sort(list)
+        let (sort, reversed) = (app.sort(list), app.reversed(list))
         ScrollView {
             VStack(alignment: .leading, spacing: 44) {
                 ViewTabs(options: YouTubeTab.tabs, label: \.rawValue, selection: $stored) {
@@ -30,18 +30,21 @@ struct YouTubeScreen: View {
             .padding(EdgeInsets(top: shellTop + 8, leading: 80, bottom: 60, trailing: 80))
         }
         .scrollClipDisabled()
-        .task(id: "\(tab.rawValue)/\(sort.rawValue)/\(filters.hashValue)") {
+        .task(id: "\(tab.rawValue)/\(sort.rawValue)/\(reversed)/\(filters.hashValue)") {
             if stored != tab { stored = tab }
             guard let model = app.youTubeModel else { return }
             let board = board ?? YouTubeBoard(youTube: model)
             if self.board == nil {
                 self.board = board
-                Task { await board.loadChannels(sort: YouTubeChannelSort(app.sort(.channels))) }
+                Task {
+                    await board.loadChannels(
+                        sort: YouTubeChannelSort(app.sort(.channels)), reversed: app.reversed(.channels))
+                }
             }
-            await board.load(tab, sort: sort, filters: filters)
+            await board.load(tab, sort: sort, reversed: reversed, filters: filters)
         }
         // Returning from the player refreshes the rows in place; the focused tile stays.
-        .task(id: browser.returns) { await board?.refresh(tab, sort: sort) }
+        .task(id: browser.returns) { await board?.refresh(tab, sort: sort, reversed: reversed) }
     }
 
     @ViewBuilder

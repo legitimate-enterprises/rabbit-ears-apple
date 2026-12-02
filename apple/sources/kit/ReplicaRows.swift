@@ -110,6 +110,27 @@ enum ReplicaRows {
         "[" + ids.map { "\"\($0)\"" }.joined(separator: ",") + "]"
     }
 
+    /// An ORDER BY list run backwards: every term flips but an `… IS NULL` one, so the rows lacking that value
+    /// stay last. Each list ends on an id, so the reversal is whole and pages as the forward order does.
+    static func reversed(_ order: String) -> String {
+        var (terms, term, depth) = ([String](), "", 0)
+        for character in order {
+            if character == "," && depth == 0 {
+                terms.append(term)
+                term = ""
+                continue
+            }
+            if character == "(" { depth += 1 } else if character == ")" { depth -= 1 }
+            term.append(character)
+        }
+        return (terms + [term]).map { term in
+            let term = term.trimmingCharacters(in: .whitespacesAndNewlines)
+            if term.hasSuffix(" IS NULL") { return term }
+            return term.hasSuffix(" DESC") ? String(term.dropLast(5)) : term + " DESC"
+        }
+        .joined(separator: ", ")
+    }
+
     /// An empty text is absent, as the server leaves it out.
     private static func text(_ value: String?) -> String? { value?.isEmpty == false ? value : nil }
 

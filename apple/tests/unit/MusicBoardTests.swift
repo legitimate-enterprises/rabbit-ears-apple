@@ -40,6 +40,8 @@ final class MusicBoardTests: XCTestCase {
         XCTAssertEqual(board.caption(.albums, playlists: 0), "201 albums")
         await board.load(.albums, sort: .year, genre: 5)
         XCTAssertEqual(board.albums?.items.map(\.id), [101, 100])
+        await board.load(.albums, sort: .year, reversed: true, genre: 5)
+        XCTAssertEqual(board.albums?.items.map(\.id), [100, 101])
     }
 
     func testSongsReadOnePageAndCountThemAllFromIt() async {

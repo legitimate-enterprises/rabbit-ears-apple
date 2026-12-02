@@ -12,16 +12,17 @@ enum YouTubeRows {
     }
 
     /// Channels with videos, by title, `latest` (newest video first) or `best` (a title starting with the query
-    /// first); with an id, that one, with videos or none.
+    /// first), any of them `reversed`; with an id, that one, with videos or none.
     static func channels(
-        _ db: Database, _ profile: UID, sort: String? = nil, id: UID? = nil, query: String? = nil,
-        audience: Audience = .browse
+        _ db: Database, _ profile: UID, sort: String? = nil, reversed: Bool = false, id: UID? = nil,
+        query: String? = nil, audience: Audience = .browse
     ) throws -> [YouTubeChannel] {
         let title = "c.parsed_title COLLATE NOCASE, c.id"
-        let by = [
-            "latest": "last IS NULL, last DESC, \(title)",
-            "best": "instr(lower(c.parsed_title), lower(:q)) != 1, \(title)",
-        ]
+        let by =
+            [
+                "latest": "last IS NULL, last DESC, \(title)",
+                "best": "instr(lower(c.parsed_title), lower(:q)) != 1, \(title)",
+            ][sort ?? ""] ?? title
         return try Row.fetchAll(
             db,
             sql: """
@@ -38,7 +39,7 @@ enum YouTubeRows {
                 WHERE c.kind = 'channel' AND c.id IN (SELECT item_id FROM \(audience.rawValue) WHERE account_id = :me)
                     AND (:id IS NULL AND EXISTS (SELECT 1 FROM item v WHERE v.parent_id = c.id) OR c.id = :id)
                     AND (:q IS NULL OR instr(lower(c.parsed_title), lower(:q)) > 0)
-                ORDER BY \(by[sort ?? ""] ?? title)
+                ORDER BY \(reversed ? ReplicaRows.reversed(by) : by)
                 """, arguments: ["me": profile, "id": id, "q": query]
         ).map { row in
             let external = text(row["external_id"])
@@ -63,6 +64,7 @@ enum YouTubeRows {
         var onDevice: Set<UID>?
         var query: String?
         var sort: String?
+        var reversed = false
         var limit = 100
         var offset = 0
         var audience = Audience.browse
@@ -70,7 +72,7 @@ enum YouTubeRows {
 
     /// One page of videos with the profile's watch state, and where the next starts.
     static func videos(_ db: Database, _ profile: UID, _ filter: VideoFilter) throws -> ([YouTubeVideo], Int?) {
-        let newest = "COALESCE(m.published_at, 0) DESC, v.added_at DESC, v.id DESC"
+        let newest = "m.published_at IS NULL, m.published_at DESC, v.added_at DESC, v.id DESC"
         let by =
             [
                 "oldest": "m.published_at IS NULL, m.published_at, v.added_at, v.id",
@@ -96,7 +98,8 @@ enum YouTubeRows {
                     COALESCE(w.watched, 0) AS watched, COALESCE(w.position_ms, 0) AS position_ms, w.last_played_at,
                     (SELECT COUNT(*) > 0 AND COUNT(*) = COUNT(uf.missing_at) FROM item_file ux
                         JOIN media_file uf ON uf.id = ux.media_file_id WHERE ux.item_id = v.id) AS unavailable
-                \(videosFrom(filter)) ORDER BY \(by) LIMIT :limit OFFSET :offset
+                \(videosFrom(filter)) ORDER BY \(filter.reversed ? ReplicaRows.reversed(by) : by)
+                LIMIT :limit OFFSET :offset
                 """,
             arguments: arguments(profile, filter)
         ).map { row in

@@ -205,6 +205,32 @@ final class CatalogTests: XCTestCase {
         XCTAssertEqual(catalog.grid(.show, sort: .lastWatched).map(\.id), [10])
     }
 
+    /// Beta (30) and Alpha (31) share a year, the two Alphas a title and a day added; Alpha (32) has no
+    /// year and neither Alpha a play.
+    func testEverySortReversesWholeWithTitlesLackingItsValueLast() {
+        let catalog = Catalog(
+            items: [
+                Fixtures.item(30, "movie", "Beta", added: "2026-03-01T00:00:00Z", year: 2020),
+                Fixtures.item(31, "movie", "Alpha", added: "2026-01-01T00:00:00Z", year: 2020),
+                Fixtures.item(32, "movie", "Alpha", added: "2026-01-01T00:00:00Z"),
+                Fixtures.item(33, "movie", "Gamma", added: "2026-02-01T00:00:00Z", year: 2010),
+            ].map { Fixtures.decode($0, as: Item.self) },
+            watch: [
+                Fixtures.watch(33, watched: true, played: "2026-05-01T00:00:00Z"),
+                Fixtures.watch(30, watched: true, played: "2026-05-02T00:00:00Z"),
+            ].map { Fixtures.decode($0, as: Components.Schemas.WatchState.self) })
+        let orders: KeyValuePairs<LibrarySort, ([UID], [UID])> = [
+            .title: ([31, 32, 30, 33], [33, 30, 32, 31]),
+            .recentlyAdded: ([30, 33, 32, 31], [31, 32, 33, 30]),
+            .released: ([30, 31, 33, 32], [33, 31, 30, 32]),
+            .lastWatched: ([30, 33, 32, 31], [33, 30, 31, 32]),
+        ]
+        for (sort, (forward, backward)) in orders {
+            XCTAssertEqual(catalog.grid(.movie, sort: sort).map(\.id), forward, "\(sort)")
+            XCTAssertEqual(catalog.grid(.movie, sort: sort, reversed: true).map(\.id), backward, "\(sort) reversed")
+        }
+    }
+
     func testTheFavoritesChipKeepsTheStarredTitlesOfTheKind() {
         let catalog = sampleCatalog()
         let starred = catalog.grid(.movie, filters: [.favorites], sort: .title, favorites: [22, 20, 10])

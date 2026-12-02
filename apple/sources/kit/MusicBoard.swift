@@ -21,9 +21,10 @@ public final class MusicBoard {
 
     /// Albums and Artists read on to the end so their count is whole; Songs
     /// can run to thousands and read on as the list scrolls (`loadMore`).
-    /// Playlists belong to PlaylistsModel, and Stations to StationsModel.
+    /// Playlists belong to PlaylistsModel, and Stations to StationsModel. `reversed` runs the tab's sort backwards.
     public func load(
-        _ tab: MusicTab, sort: MusicAlbumSort, songSort: MusicSongSort = .title, genre: Genre.ID?,
+        _ tab: MusicTab, sort: MusicAlbumSort, songSort: MusicSongSort = .title, reversed: Bool = false,
+        genre: Genre.ID?,
         favorites: Bool = false, onDevice: Set<UID>? = nil
     ) async {
         let music = music
@@ -32,7 +33,8 @@ public final class MusicBoard {
         case .albums:
             let pager = Pager(counted: { offset in
                 try await music.albums(
-                    sort: sort, genreId: genre, favorites: favorites, onDevice: onDevice, offset: offset, limit: 200)
+                    sort: sort, reversed: reversed, genreId: genre, favorites: favorites, onDevice: onDevice,
+                    offset: offset, limit: 200)
             })
             await pager.loadMore()
             albums = pager
@@ -48,8 +50,8 @@ public final class MusicBoard {
         case .songs:
             let pager = Pager(counted: { offset in
                 try await music.songs(
-                    sort: songSort, genreId: genre, favorites: favorites, onDevice: onDevice, offset: offset,
-                    limit: 200)
+                    sort: songSort, reversed: reversed, genreId: genre, favorites: favorites, onDevice: onDevice,
+                    offset: offset, limit: 200)
             })
             await pager.loadMore()
             songs = pager

@@ -218,21 +218,29 @@ private struct SortSheet: View {
     let list: LibraryList
 
     var body: some View {
-        let sort = app.sortBinding(list)
+        let (sort, reversed) = (app.sort(list), app.reversed(list))
         NavigationStack {
             List(list.sorts, id: \.self) { option in
+                let selected = sort == option
+                let ascending = option.ascending != (selected && reversed)
                 Button {
-                    sort.wrappedValue = option
+                    app.chooseSort(option, for: list)
                     dismiss()
                 } label: {
                     HStack {
                         Text(option.title).foregroundStyle(Theme.primary)
                         Spacer()
-                        if sort.wrappedValue == option { Image(systemName: "checkmark").foregroundStyle(Theme.amber) }
+                        if selected {
+                            Image(systemName: ascending ? "arrow.up" : "arrow.down").foregroundStyle(Theme.amber)
+                        }
                     }
                     .contentShape(.rect)
                 }
-                .accessibilityAddTraits(sort.wrappedValue == option ? .isSelected : [])
+                .accessibilityLabel(
+                    selected ? "\(option.title), \(ascending ? "ascending" : "descending")" : option.title
+                )
+                .accessibilityHint(selected ? "Reverses the order" : "")
+                .accessibilityAddTraits(selected ? .isSelected : [])
             }
             .navigationTitle("Sort by")
             .navigationBarTitleDisplayMode(.inline)
@@ -297,6 +305,7 @@ private struct InlineFilters: View {
                     ForEach(spec.list.sorts, id: \.self) { Text($0.title) }
                 }
                 .pickerStyle(.inline)
+                Toggle("Reverse order", isOn: app.reversedBinding(spec.list))
             } label: {
                 if label {
                     Label("Sort: \(sort.wrappedValue.title)", systemImage: "arrow.up.arrow.down").fixedSize()

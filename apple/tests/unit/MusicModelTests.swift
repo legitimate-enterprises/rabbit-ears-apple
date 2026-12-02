@@ -327,3 +327,49 @@ final class MusicModelTests: XCTestCase {
         XCTAssertEqual(YouTubeVideoSort.played.title, "Recently played")
     }
 }
+
+extension MusicModelTests {
+    /// A second In Rainbows (55), by The Beatles, shares 50's year and day added.
+    func testEveryAlbumSortReversesWholePageByPageWithUndatedLastByYear() async throws {
+        let music = model(
+            try library { db in
+                try db.album(55, "In Rainbows", artist: 41, year: 2007, added: "2026-02-01T00:00:00Z")
+            })
+        let orders: KeyValuePairs<MusicAlbumSort, ([UID], [UID])> = [
+            .title: ([52, 50, 55, 51, 53, 54], [54, 53, 51, 55, 50, 52]),
+            .artist: ([52, 53, 55, 54, 51, 50], [50, 51, 54, 55, 53, 52]),
+            .year: ([50, 55, 53, 51, 52, 54], [52, 51, 53, 55, 50, 54]),
+            .added: ([53, 51, 55, 50, 54, 52], [52, 54, 50, 55, 51, 53]),
+        ]
+        for (sort, (forward, backward)) in orders {
+            let all = try await music.albums(sort: sort)
+            XCTAssertEqual(all.items.map(\.id), forward, sort.rawValue)
+            let paged = try await pagedIDs { offset in
+                let page = try await music.albums(sort: sort, reversed: true, offset: offset, limit: 2)
+                return (page.items.map(\.id), page.nextOffset)
+            }
+            XCTAssertEqual(paged, backward, "\(sort.rawValue) reversed")
+        }
+    }
+
+    /// A second Nude (8), on Rude and added first, shares 3's title.
+    func testEverySongSortReversesWholePageByPage() async throws {
+        let music = model(
+            try library { db in try db.song(8, "Nude", album: 53, track: 2, added: "2025-12-01T00:00:00Z") })
+        let orders: KeyValuePairs<MusicSongSort, ([UID], [UID])> = [
+            .title: ([1, 4, 5, 3, 8, 6, 7, 2], [2, 7, 6, 8, 3, 5, 4, 1]),
+            .artist: ([5, 6, 8, 2, 1, 3, 4, 7], [7, 4, 3, 1, 2, 8, 6, 5]),
+            .album: ([5, 1, 3, 2, 4, 6, 8, 7], [7, 8, 6, 4, 2, 3, 1, 5]),
+            .added: ([7, 6, 5, 4, 3, 2, 1, 8], [8, 1, 2, 3, 4, 5, 6, 7]),
+        ]
+        for (sort, (forward, backward)) in orders {
+            let all = try await music.songs(sort: sort)
+            XCTAssertEqual(all.items.map(\.id), forward, sort.rawValue)
+            let paged = try await pagedIDs { offset in
+                let page = try await music.songs(sort: sort, reversed: true, offset: offset, limit: 3)
+                return (page.items.map(\.id), page.nextOffset)
+            }
+            XCTAssertEqual(paged, backward, "\(sort.rawValue) reversed")
+        }
+    }
+}

@@ -42,11 +42,16 @@ struct YouTubeScreen: View {
         )
         .onChange(of: shown) { selection.end() }
         .navigationSubtitle(subtitle(filters, listed))
-        .task(id: "\(app.sort(.channels).rawValue)/\(browser.revision)") {
-            channels = (try? await app.youtubeModel?.channels(sort: YouTubeChannelSort(app.sort(.channels)))) ?? []
+        .task(id: "\(app.sort(.channels).rawValue)/\(app.reversed(.channels))/\(browser.revision)") {
+            channels =
+                (try? await app.youtubeModel?.channels(
+                    sort: YouTubeChannelSort(app.sort(.channels)), reversed: app.reversed(.channels))) ?? []
             videoTotal = (try? await app.youtubeModel?.videoTotal()) ?? videoTotal
         }
-        .task(id: "\(shown.rawValue)/\(app.sort(.videos).rawValue)/\(app.filters(.videos).hashValue)/\(search)") {
+        .task(
+            id: "\(shown.rawValue)/\(app.sort(.videos).rawValue)/\(app.reversed(.videos))/"
+                + "\(app.filters(.videos).hashValue)/\(search)"
+        ) {
             await load()
         }
         // A watch-state change refreshes the rows in place; the scroll position stays.
@@ -95,10 +100,11 @@ struct YouTubeScreen: View {
             guard !Task.isCancelled else { return }
         }
         let filters = app.filters(.videos)
-        let (sort, search, onDevice) = (YouTubeVideoSort(app.sort(.videos)), search, app.downloadedFilter)
+        let (sort, reversed) = (YouTubeVideoSort(app.sort(.videos)), app.reversed(.videos))
+        let (search, onDevice) = (search, app.downloadedFilter)
         let pager = Pager(counted: { offset in
             try await youtube.videos(
-                sort: sort, channelId: filters.pick, unwatched: filters.on.contains(.unwatched),
+                sort: sort, reversed: reversed, channelId: filters.pick, unwatched: filters.on.contains(.unwatched),
                 inProgress: filters.on.contains(.inProgress), favorites: filters.on.contains(.favorites),
                 onDevice: onDevice, query: search.isEmpty ? nil : search, offset: offset, limit: 100)
         })

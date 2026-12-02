@@ -77,13 +77,15 @@ public final class YouTubeModel {
 
     /// One page of the Videos view, with how many match in all; `query` is the toolbar search.
     public func videos(
-        sort: YouTubeVideoSort = .newest, channelId: UID? = nil, unwatched: Bool = false, inProgress: Bool = false,
+        sort: YouTubeVideoSort = .newest, reversed: Bool = false, channelId: UID? = nil, unwatched: Bool = false,
+        inProgress: Bool = false,
         favorites: Bool = false, onDevice: Set<UID>? = nil, query: String? = nil, offset: Int? = nil,
         limit: Int = 100
     ) async throws -> VideoPage {
         let filter = YouTubeRows.VideoFilter(
             channelId: channelId, unwatched: unwatched, inProgress: inProgress, favorites: favorites,
-            onDevice: onDevice, query: query.map { String($0.prefix(200)) }, sort: sort.rawValue, limit: limit,
+            onDevice: onDevice, query: query.map { String($0.prefix(200)) }, sort: sort.rawValue, reversed: reversed,
+            limit: limit,
             offset: offset ?? 0)
         return try await read { db, me in
             let (items, next) = try YouTubeRows.videos(db, me, filter)
@@ -96,8 +98,8 @@ public final class YouTubeModel {
         try await read { db, me in try YouTubeRows.countVideos(db, me, .init()) }
     }
 
-    public func channels(sort: YouTubeChannelSort = .title) async throws -> [YouTubeChannel] {
-        try await read { db, me in try YouTubeRows.channels(db, me, sort: sort.rawValue) }
+    public func channels(sort: YouTubeChannelSort = .title, reversed: Bool = false) async throws -> [YouTubeChannel] {
+        try await read { db, me in try YouTubeRows.channels(db, me, sort: sort.rawValue, reversed: reversed) }
     }
 
     public func channel(_ id: UID, sort: YouTubeVideoSort = .newest) async throws -> ChannelDetail {

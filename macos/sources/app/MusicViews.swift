@@ -57,6 +57,7 @@ struct MusicScreen: View {
             }
             await board.load(
                 tab, sort: MusicAlbumSort(app.sort(.albums)), songSort: MusicSongSort(app.sort(.songs)),
+                reversed: tab.list.map(app.reversed) ?? false,
                 genre: filters.pick, favorites: filters.on.contains(.favorites), onDevice: app.downloadedFilter)
         }
         // A change the server tells of refreshes the rows in place; the scroll position stays.
@@ -64,7 +65,7 @@ struct MusicScreen: View {
     }
 
     /// The sort of the tab in view, so a new one reloads it.
-    private var sortKey: String { tab.list.map { app.sort($0).rawValue } ?? "" }
+    private var sortKey: String { tab.list.map { "\(app.sort($0).rawValue)/\(app.reversed($0))" } ?? "" }
 
     private func subtitle(filtered: Bool) -> String {
         switch tab {

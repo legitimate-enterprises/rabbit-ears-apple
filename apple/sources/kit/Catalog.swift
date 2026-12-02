@@ -145,7 +145,8 @@ public struct Catalog: Sendable {
     /// The titles of a kind matching every filter in `filters`. `onDevice`, while
     /// Downloaded is on, is what `DownloadStore.playable` names; Kids alone reaches the titles held apart.
     public func grid(
-        _ kind: ItemKind, filters: Set<ListFilter> = [], sort: LibrarySort = .recentlyAdded, genre: Genre.ID? = nil,
+        _ kind: ItemKind, filters: Set<ListFilter> = [], sort: LibrarySort = .recentlyAdded, reversed: Bool = false,
+        genre: Genre.ID? = nil,
         favorites: Set<Item.ID> = [], onDevice: Set<Item.ID>? = nil
     ) -> [Item] {
         items.values
@@ -164,14 +165,33 @@ public struct Catalog: Sendable {
                 }
             }
             .sorted { lhs, rhs in
-                switch sort {
-                case .title: Self.sortTitle(lhs).localizedStandardCompare(Self.sortTitle(rhs)) == .orderedAscending
-                case .released: (Self.year(lhs) ?? 0) > (Self.year(rhs) ?? 0)
-                case .lastWatched:
-                    (lastWatched(lhs) ?? .distantPast, lhs.addedAt) > (lastWatched(rhs) ?? .distantPast, rhs.addedAt)
-                default: lhs.addedAt > rhs.addedAt
-                }
+                let (left, right) = (lacks(lhs, sort), lacks(rhs, sort))
+                if left != right { return right }
+                return reversed ? precedes(rhs, lhs, sort) : precedes(lhs, rhs, sort)
             }
+    }
+
+    /// `sort`'s forward order, whole: ties fall to when the title was added, then its id.
+    private func precedes(_ lhs: Item, _ rhs: Item, _ sort: LibrarySort) -> Bool {
+        switch sort {
+        case .title:
+            let order = Self.sortTitle(lhs).localizedStandardCompare(Self.sortTitle(rhs))
+            return order == .orderedSame ? lhs.id < rhs.id : order == .orderedAscending
+        case .released: return (Self.year(lhs) ?? 0, lhs.addedAt, lhs.id) > (Self.year(rhs) ?? 0, rhs.addedAt, rhs.id)
+        case .lastWatched:
+            return (lastWatched(lhs) ?? .distantPast, lhs.addedAt, lhs.id)
+                > (lastWatched(rhs) ?? .distantPast, rhs.addedAt, rhs.id)
+        default: return (lhs.addedAt, lhs.id) > (rhs.addedAt, rhs.id)
+        }
+    }
+
+    /// A title without `sort`'s value, which goes last in either direction.
+    private func lacks(_ item: Item, _ sort: LibrarySort) -> Bool {
+        switch sort {
+        case .released: Self.year(item) == nil
+        case .lastWatched: lastWatched(item) == nil
+        default: false
+        }
     }
 
     /// Every title of the kind before any filter, as the count beside a grid says it; under `kids`, with the

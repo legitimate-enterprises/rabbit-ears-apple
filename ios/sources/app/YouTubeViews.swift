@@ -29,7 +29,8 @@ struct YouTubeView: View {
                 case .channels: ChannelsGrid(channels: shownChannels)
                 default:
                     VideosGrid(
-                        sort: YouTubeVideoSort(app.sort(.videos)), channel: filters.pick,
+                        sort: YouTubeVideoSort(app.sort(.videos)), reversed: app.reversed(.videos),
+                        channel: filters.pick,
                         unwatched: filters.on.contains(.unwatched), inProgress: filters.on.contains(.inProgress),
                         favorites: filters.on.contains(.favorites), onDevice: app.downloadedFilter,
                         shown: $shownVideos)
@@ -46,7 +47,7 @@ struct YouTubeView: View {
             await reading
         }
         .selecting(selection, tab == .channels ? .channel : .video)
-        .task(id: browser.revision) {
+        .task(id: "\(browser.revision)/\(app.sort(.channels).rawValue)/\(app.reversed(.channels))") {
             await loadChannels()
             totalVideos = (try? await services.youtube.videoTotal()) ?? totalVideos
         }
@@ -63,8 +64,8 @@ struct YouTubeView: View {
 
     /// Channels the server could not answer stay as shown.
     private func loadChannels() async {
-        let sort = YouTubeChannelSort(app.sort(.channels))
-        channels = (try? await services.youtube.channels(sort: sort)) ?? channels
+        let (sort, reversed) = (YouTubeChannelSort(app.sort(.channels)), app.reversed(.channels))
+        channels = (try? await services.youtube.channels(sort: sort, reversed: reversed)) ?? channels
     }
 }
 
@@ -72,6 +73,7 @@ struct VideosGrid: View {
     @Environment(Services.self) private var services
     @Environment(Browser.self) private var browser
     let sort: YouTubeVideoSort
+    var reversed = false
     var channel: UID?
     var unwatched = false
     var inProgress = false
@@ -85,8 +87,8 @@ struct VideosGrid: View {
     static let columns = Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: 2)
 
     private var key: String {
-        "\(sort.rawValue)/\(channel?.description ?? "")/\(unwatched)/\(inProgress)/\(favorites)/\(query ?? "")"
-            + "/\(onDevice?.count ?? -1)"
+        "\(sort.rawValue)/\(reversed)/\(channel?.description ?? "")/\(unwatched)/\(inProgress)/\(favorites)"
+            + "/\(query ?? "")/\(onDevice?.count ?? -1)"
     }
 
     var body: some View {
@@ -109,15 +111,15 @@ struct VideosGrid: View {
         }
         .task(id: key) {
             let youtube = services.youtube
-            let (sort, channel, unwatched, inProgress, favorites, onDevice, query) = (
-                sort, channel, unwatched, inProgress, favorites, onDevice, query
+            let (sort, reversed, channel, unwatched, inProgress, favorites, onDevice, query) = (
+                sort, reversed, channel, unwatched, inProgress, favorites, onDevice, query
             )
             // Typing in a search waits for a pause.
             if query != nil { try? await Task.sleep(for: .milliseconds(250)) }
             guard !Task.isCancelled else { return }
             let next = Pager<YouTubeVideo>(counted: { offset in
                 try await youtube.videos(
-                    sort: sort, channelId: channel, unwatched: unwatched, inProgress: inProgress,
+                    sort: sort, reversed: reversed, channelId: channel, unwatched: unwatched, inProgress: inProgress,
                     favorites: favorites, onDevice: onDevice, query: query, offset: offset)
             })
             list = next

@@ -23,9 +23,57 @@ final class ListControlsTests: XCTestCase {
         XCTAssertEqual(LibraryList.artists.sorts, [])
         XCTAssertEqual(LibraryList.songs.sorts.map(\.title), ["Title", "Artist", "Album", "Recently added"])
         XCTAssertEqual(
-            LibraryList.videos.sorts.map(\.title),
-            ["Newest", "Oldest", "Title", "Channel", "Length", "Recently played"])
+            LibraryList.videos.sorts.map(\.title), ["Newest", "Title", "Channel", "Length", "Recently played"])
         XCTAssertEqual(LibraryList.channels.sorts.map(\.title), ["Title", "Latest video"])
+    }
+
+    func testOnlyTheNamedSortsRunAToZByDefault() {
+        let ascending = LibrarySort.allCases.filter(\.ascending)
+        XCTAssertEqual(ascending, [.title, .artist, .album, .channel])
+    }
+
+    func testTheDirectionIsRememberedPerProfileAndListAcrossLaunches() {
+        let controls = ListControls(defaults: defaults)
+        XCTAssertFalse(controls.reversed(.movies, profile: 1))
+        controls.choose(.recentlyAdded, .movies, profile: 1)
+        XCTAssertEqual(controls.sort(.movies, profile: 1), .recentlyAdded)
+        XCTAssertTrue(controls.reversed(.movies, profile: 1), "choosing the current sort flips it")
+        XCTAssertFalse(controls.reversed(.shows, profile: 1), "another list keeps its own")
+        XCTAssertFalse(controls.reversed(.movies, profile: 2), "another profile keeps its own")
+        let relaunched = ListControls(defaults: defaults)
+        XCTAssertEqual(relaunched.sort(.movies, profile: 1), .recentlyAdded)
+        XCTAssertTrue(relaunched.reversed(.movies, profile: 1))
+        relaunched.choose(.title, .movies, profile: 1)
+        XCTAssertEqual(relaunched.sort(.movies, profile: 1), .title)
+        XCTAssertFalse(relaunched.reversed(.movies, profile: 1), "another sort starts in its own direction")
+        relaunched.choose(.title, .movies, profile: 1)
+        relaunched.choose(.title, .movies, profile: 1)
+        XCTAssertFalse(relaunched.reversed(.movies, profile: 1), "flipped twice")
+        relaunched.choose(.title, .movies, profile: 1)
+        relaunched.setSort(.title, .movies, profile: 1)
+        XCTAssertFalse(ListControls(defaults: defaults).reversed(.movies, profile: 1), "setting a sort resets it")
+    }
+
+    func testAStoredOldestReadsAsNewestReversed() {
+        defaults.set("oldest", forKey: ListControls.key(.videos, 1))
+        defaults.set("oldest", forKey: ListControls.key(.albums, 1))
+        let controls = ListControls(defaults: defaults)
+        XCTAssertEqual(controls.sort(.videos, profile: 1), .newest)
+        XCTAssertTrue(controls.reversed(.videos, profile: 1))
+        XCTAssertEqual(controls.sort(.albums, profile: 1), .recentlyAdded, "no list but Videos offered it")
+        XCTAssertFalse(controls.reversed(.albums, profile: 1))
+        controls.choose(.newest, .videos, profile: 1)
+        XCTAssertFalse(ListControls(defaults: defaults).reversed(.videos, profile: 1), "flipped back, and kept")
+    }
+
+    func testASortTheListDoesNotOfferReadsInItsDefaultDirection() {
+        let controls = ListControls(defaults: defaults)
+        controls.choose(.title, .songs, profile: 1)
+        XCTAssertTrue(controls.reversed(.songs, profile: 1), "Title is Songs' default, so the tap flips it")
+        defaults.set("gone", forKey: ListControls.key(.songs, 1))
+        let relaunched = ListControls(defaults: defaults)
+        XCTAssertEqual(relaunched.sort(.songs, profile: 1), .title)
+        XCTAssertFalse(relaunched.reversed(.songs, profile: 1))
     }
 
     func testEachSortIsTheListingsOwnKey() {
@@ -141,6 +189,27 @@ final class ListControlsTests: XCTestCase {
         XCTAssertEqual(model.filters(.movies).on, [.favorites])
         XCTAssertEqual(
             LibraryList.movies.filters(adult: false, downloads: false), [.unwatched, .inProgress, .favorites])
+    }
+
+    func testThePickersKeepTheDirectionOfTheSortAlreadyChosen() async throws {
+        let model = try await signedIn(downloads: nil)
+        // AppModel keeps its sorts in the standard defaults, which outlive the test.
+        let key = ListControls.key(.movies, try XCTUnwrap(model.activeProfile?.id))
+        addTeardownBlock { [key] in
+            UserDefaults.standard.removeObject(forKey: key)
+            UserDefaults.standard.removeObject(forKey: "\(key).reversed")
+        }
+        model.setSort(.recentlyAdded, for: .movies)
+        model.reversedBinding(.movies).wrappedValue = true
+        XCTAssertEqual(model.sort(.movies), .recentlyAdded)
+        XCTAssertTrue(model.reversed(.movies))
+        model.sortBinding(.movies).wrappedValue = .recentlyAdded
+        XCTAssertTrue(model.reversed(.movies), "picking the current sort again keeps its direction")
+        model.sortBinding(.movies).wrappedValue = .title
+        XCTAssertFalse(model.reversed(.movies), "another sort starts in its default direction")
+        model.reversedBinding(.movies).wrappedValue = true
+        XCTAssertEqual(model.sort(.movies), .title)
+        XCTAssertTrue(model.reversedBinding(.movies).wrappedValue)
     }
 
     private func signedIn(downloads: DownloadStore?) async throws -> AppModel {

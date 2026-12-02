@@ -64,14 +64,14 @@ struct MusicView: View {
                 switch tab {
                 case .albums:
                     AlbumsGrid(
-                        sort: MusicAlbumSort(app.sort(.albums)), genre: genre, favorites: favorites,
-                        onDevice: onDevice, shown: $shown)
+                        sort: MusicAlbumSort(app.sort(.albums)), reversed: app.reversed(.albums), genre: genre,
+                        favorites: favorites, onDevice: onDevice, shown: $shown)
                 case .artists: ArtistsList(genre: genre, favorites: favorites, onDevice: onDevice, shown: $shown)
                 case .playlists: PlaylistsList(kind: .music, count: $count)
                 case .songs:
                     SongsList(
-                        sort: MusicSongSort(app.sort(.songs)), genre: genre, favorites: favorites, onDevice: onDevice,
-                        shown: $shown)
+                        sort: MusicSongSort(app.sort(.songs)), reversed: app.reversed(.songs), genre: genre,
+                        favorites: favorites, onDevice: onDevice, shown: $shown)
                 case .stations: StationsList(kind: .music, count: $count)
                 }
             }
@@ -111,6 +111,7 @@ struct AlbumsGrid: View {
     @Environment(Services.self) private var services
     @Environment(Browser.self) private var browser
     let sort: MusicAlbumSort
+    var reversed = false
     let genre: Genre.ID?
     var favorites = false
     var onDevice: Set<UID>?
@@ -135,18 +136,21 @@ struct AlbumsGrid: View {
                 ProgressView().padding(40)
             }
         }
-        .task(id: "\(sort.rawValue)/\(genre?.description ?? "")/\(favorites)/\(onDevice?.count ?? -1)") {
-            let (music, genre, favorites, onDevice) = (services.music, genre, favorites, onDevice)
+        .task(id: "\(sort.rawValue)/\(reversed)/\(genre?.description ?? "")/\(favorites)/\(onDevice?.count ?? -1)") {
+            let (music, reversed, genre, favorites, onDevice) = (services.music, reversed, genre, favorites, onDevice)
             let next = Pager<MusicAlbum>(counted: { offset in
                 try await music.albums(
-                    sort: sort, genreId: genre, favorites: favorites, onDevice: onDevice, offset: offset)
+                    sort: sort, reversed: reversed, genreId: genre, favorites: favorites, onDevice: onDevice,
+                    offset: offset)
             })
             list = next
             await next.loadMore()
         }
         .task(id: browser.revision) { await list?.refresh() }
         .reloads { await list?.refresh(reporting: true) }
-        .selectingAll(.init({ list }, id: \.id), token: "\(sort.rawValue)/\(genre?.description ?? "")/\(favorites)")
+        .selectingAll(
+            .init({ list }, id: \.id), token: "\(sort.rawValue)/\(reversed)/\(genre?.description ?? "")/\(favorites)"
+        )
         .onChange(of: list?.total) { shown = list?.total }
         .onAppear { shown = list?.total }
     }
@@ -258,6 +262,7 @@ struct SongsList: View {
     @Environment(Services.self) private var services
     @Environment(Browser.self) private var browser
     let sort: MusicSongSort
+    var reversed = false
     let genre: Genre.ID?
     var favorites = false
     var onDevice: Set<UID>?
@@ -284,11 +289,12 @@ struct SongsList: View {
             }
         }
         .addToPlaylist($target)
-        .task(id: "\(sort.rawValue)/\(genre?.description ?? "")/\(favorites)/\(onDevice?.count ?? -1)") {
-            let (music, genre, favorites, onDevice) = (services.music, genre, favorites, onDevice)
+        .task(id: "\(sort.rawValue)/\(reversed)/\(genre?.description ?? "")/\(favorites)/\(onDevice?.count ?? -1)") {
+            let (music, reversed, genre, favorites, onDevice) = (services.music, reversed, genre, favorites, onDevice)
             let next = Pager<MusicSong>(counted: { offset in
                 try await music.songs(
-                    sort: sort, genreId: genre, favorites: favorites, onDevice: onDevice, offset: offset)
+                    sort: sort, reversed: reversed, genreId: genre, favorites: favorites, onDevice: onDevice,
+                    offset: offset)
             })
             list = next
             await next.loadMore()
@@ -296,7 +302,9 @@ struct SongsList: View {
         }
         .task(id: browser.revision) { await list?.refresh() }
         .reloads { await list?.refresh(reporting: true) }
-        .selectingAll(.init({ list }, id: \.id), token: "\(sort.rawValue)/\(genre?.description ?? "")/\(favorites)")
+        .selectingAll(
+            .init({ list }, id: \.id), token: "\(sort.rawValue)/\(reversed)/\(genre?.description ?? "")/\(favorites)"
+        )
         .onChange(of: list?.total) { shown = list?.total }
     }
 }

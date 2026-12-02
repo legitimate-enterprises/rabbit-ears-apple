@@ -59,6 +59,9 @@ final class YouTubeBoardTests: XCTestCase {
     func testChannelsTakeTheirSortAndUnwatchedKeepsThoseWithSomethingNew() async {
         await board.load(.channels, sort: .title, filters: .init())
         XCTAssertEqual(board.channels.map(\.id), [61, 60])
+        await board.load(.channels, sort: .title, reversed: true, filters: .init())
+        XCTAssertEqual(board.channels.map(\.id), [60, 61])
+        await board.load(.channels, sort: .title, filters: .init())
         XCTAssertEqual(board.caption(.channels, filters: .init()), "2 channels")
         XCTAssertEqual(board.caption(.channels, filters: .init(on: [.unwatched])), "1 of 2 channels")
     }

@@ -63,8 +63,8 @@ struct GridView: View {
 
     private func titles(_ filters: ListFilters) -> [Item] {
         model.catalog.grid(
-            kind, filters: filters.on, sort: app.sort(list), genre: filters.pick, favorites: app.favorites.ids,
-            onDevice: app.downloadedFilter)
+            kind, filters: filters.on, sort: app.sort(list), reversed: app.reversed(list), genre: filters.pick,
+            favorites: app.favorites.ids, onDevice: app.downloadedFilter)
     }
 
     private func reload() async {

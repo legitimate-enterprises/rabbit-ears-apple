@@ -14,7 +14,7 @@ public enum LibraryList: String, CaseIterable, Sendable {
         case .albums: [.recentlyAdded, .title, .artist, .year]
         case .artists: []
         case .songs: [.title, .artist, .album, .recentlyAdded]
-        case .videos: [.newest, .oldest, .title, .channel, .length, .recentlyPlayed]
+        case .videos: [.newest, .title, .channel, .length, .recentlyPlayed]
         case .channels: [.title, .latestVideo]
         }
     }
@@ -60,9 +60,9 @@ public enum LibraryList: String, CaseIterable, Sendable {
     }
 }
 
-/// One order a list can take, each in one fixed direction.
+/// One order a list can take, run in its default direction or reversed.
 public enum LibrarySort: String, CaseIterable, Sendable {
-    case recentlyAdded, title, released, lastWatched, artist, year, album, newest, oldest, channel, length
+    case recentlyAdded, title, released, lastWatched, artist, year, album, newest, channel, length
     case recentlyPlayed, latestVideo
 
     public var title: String {
@@ -75,11 +75,18 @@ public enum LibrarySort: String, CaseIterable, Sendable {
         case .year: "Year"
         case .album: "Album"
         case .newest: "Newest"
-        case .oldest: "Oldest"
         case .channel: "Channel"
         case .length: "Length"
         case .recentlyPlayed: "Recently played"
         case .latestVideo: "Latest video"
+        }
+    }
+
+    /// Whether its default direction runs A to Z, as the names do; every other sort runs most first.
+    public var ascending: Bool {
+        switch self {
+        case .title, .artist, .album, .channel: true
+        default: false
         }
     }
 
@@ -157,28 +164,46 @@ public struct ListFilters: Hashable, Sendable {
     }
 }
 
-/// Each list's sort, remembered per profile on this device, and its
+/// Each list's sort and its direction, remembered per profile on this device, and its
 /// filters, which last until the app quits.
 @MainActor
 @Observable
 public final class ListControls {
     @ObservationIgnored private let defaults: UserDefaults
-    private var sorts: [String: LibrarySort] = [:]
+    private var sorts: [String: (sort: LibrarySort, reversed: Bool)] = [:]
     private var filters: [String: ListFilters] = [:]
 
     public init(defaults: UserDefaults = .standard) { self.defaults = defaults }
 
-    /// A stored sort the list no longer offers reads as its default.
-    public func sort(_ list: LibraryList, profile: UID) -> LibrarySort {
-        let key = Self.key(list, profile)
-        let chosen = sorts[key] ?? defaults.string(forKey: key).flatMap(LibrarySort.init(rawValue:))
-        return chosen.flatMap { list.sorts.contains($0) ? $0 : nil } ?? list.sorts.first ?? .title
+    public func sort(_ list: LibraryList, profile: UID) -> LibrarySort { chosen(list, profile).sort }
+
+    public func reversed(_ list: LibraryList, profile: UID) -> Bool { chosen(list, profile).reversed }
+
+    /// The current sort flips its direction; another starts in its default one.
+    public func choose(_ sort: LibrarySort, _ list: LibraryList, profile: UID) {
+        let current = chosen(list, profile)
+        setSort(sort, list, profile: profile, reversed: current.sort == sort && !current.reversed)
     }
 
-    public func setSort(_ sort: LibrarySort, _ list: LibraryList, profile: UID) {
+    public func setSort(_ sort: LibrarySort, _ list: LibraryList, profile: UID, reversed: Bool = false) {
         let key = Self.key(list, profile)
-        sorts[key] = sort
+        sorts[key] = (sort, reversed)
         defaults.set(sort.rawValue, forKey: key)
+        defaults.set(reversed, forKey: "\(key).reversed")
+    }
+
+    /// A stored sort the list no longer offers reads as its default, in its default direction; a stored
+    /// `oldest` is Videos' Newest reversed.
+    private func chosen(_ list: LibraryList, _ profile: UID) -> (sort: LibrarySort, reversed: Bool) {
+        let key = Self.key(list, profile)
+        let stored = defaults.string(forKey: key)
+        let chosen =
+            sorts[key]
+            ?? (stored == "oldest"
+                ? (.newest, true)
+                : stored.flatMap(LibrarySort.init(rawValue:)).map { ($0, defaults.bool(forKey: "\(key).reversed")) })
+        guard let chosen, list.sorts.contains(chosen.sort) else { return (list.sorts.first ?? .title, false) }
+        return chosen
     }
 
     public func filters(_ list: LibraryList, profile: UID) -> ListFilters {
@@ -203,9 +228,27 @@ extension AppModel {
         return lists.sort(list, profile: profile)
     }
 
+    /// In its default direction.
     public func setSort(_ sort: LibrarySort, for list: LibraryList) {
         guard let profile = activeProfile?.id else { return }
         lists.setSort(sort, list, profile: profile)
+    }
+
+    public func reversed(_ list: LibraryList) -> Bool {
+        guard let profile = activeProfile?.id else { return false }
+        return lists.reversed(list, profile: profile)
+    }
+
+    /// Keeps the current sort.
+    public func setReversed(_ reversed: Bool, for list: LibraryList) {
+        guard let profile = activeProfile?.id else { return }
+        lists.setSort(lists.sort(list, profile: profile), list, profile: profile, reversed: reversed)
+    }
+
+    /// The current sort flips its direction; another starts in its default one.
+    public func chooseSort(_ sort: LibrarySort, for list: LibraryList) {
+        guard let profile = activeProfile?.id else { return }
+        lists.choose(sort, list, profile: profile)
     }
 
     /// `list`'s filters for the active profile, with Downloaded as every list shares it.

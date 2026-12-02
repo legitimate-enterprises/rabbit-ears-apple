@@ -318,3 +318,51 @@ final class YouTubeModelTests: XCTestCase {
         XCTAssertEqual(Format.video(video, now: now, calendar: calendar), "42m · yesterday")
     }
 }
+
+extension YouTubeModelTests {
+    /// A second Gears (75), on Workbench Weekly, shares 73's day published, day added and length.
+    func testEveryVideoSortReversesWholePageByPageWithThoseLackingItsValueLast() async throws {
+        let youTube = model(
+            try library { db in
+                try db.video(75, "Gears", channel: 60, published: "2026-11-12T00:00:00Z", durationMs: 900_000)
+            })
+        let orders: KeyValuePairs<LibrarySort, ([UID], [UID])> = [
+            .newest: ([70, 75, 73, 71, 74, 72], [74, 71, 73, 75, 70, 72]),
+            .title: ([73, 75, 71, 74, 70, 72], [72, 70, 74, 71, 75, 73]),
+            .channel: ([73, 74, 70, 75, 71, 72], [71, 75, 70, 72, 74, 73]),
+            .length: ([70, 73, 75, 71, 72, 74], [71, 75, 73, 70, 74, 72]),
+            .recentlyPlayed: ([73, 70, 71, 72, 74, 75], [70, 73, 75, 74, 72, 71]),
+        ]
+        for (sort, (forward, backward)) in orders {
+            let all = try await youTube.videos(sort: YouTubeVideoSort(sort))
+            XCTAssertEqual(all.items.map(\.id), forward, "\(sort)")
+            let paged = try await pagedIDs { offset in
+                let page = try await youTube.videos(
+                    sort: YouTubeVideoSort(sort), reversed: true, offset: offset, limit: 4)
+                return (page.items.map(\.id), page.nextOffset)
+            }
+            XCTAssertEqual(paged, backward, "\(sort) reversed")
+        }
+        let oldest = try await youTube.videos(sort: .oldest)
+        XCTAssertEqual(oldest.items.map(\.id), [74, 71, 73, 75, 70, 72], "Newest reversed is the listing's Oldest")
+    }
+
+    /// A second Mixtapes (64) shares 63's latest video day.
+    func testEveryChannelSortReverses() async throws {
+        let youTube = model(
+            try library { db in
+                try db.channel(64, "Mixtapes")
+                try db.video(76, "Side B", channel: 64, published: "2026-11-01T00:00:00Z")
+            })
+        let orders: KeyValuePairs<LibrarySort, ([UID], [UID])> = [
+            .title: ([61, 63, 64, 60], [60, 64, 63, 61]),
+            .latestVideo: ([60, 61, 63, 64], [64, 63, 61, 60]),
+        ]
+        for (sort, (forward, backward)) in orders {
+            let all = try await youTube.channels(sort: YouTubeChannelSort(sort))
+            XCTAssertEqual(all.map(\.id), forward, "\(sort)")
+            let reversed = try await youTube.channels(sort: YouTubeChannelSort(sort), reversed: true)
+            XCTAssertEqual(reversed.map(\.id), backward, "\(sort) reversed")
+        }
+    }
+}

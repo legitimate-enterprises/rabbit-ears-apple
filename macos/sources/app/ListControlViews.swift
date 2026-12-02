@@ -128,6 +128,8 @@ private struct SortMenu: View {
             case .icon:
                 Menu {
                     picker.pickerStyle(.inline).labelsHidden()
+                    Divider()
+                    Toggle("Reverse Order", isOn: app.reversedBinding(list))
                 } label: {
                     Image(systemName: "arrow.up.arrow.down")
                 }
@@ -145,7 +147,7 @@ extension FocusedValues {
 }
 
 /// View > Sort By: the list in view's sorts, the current one checked, each on Control-Option-Command and
-/// its place in the menu.
+/// its place in the menu, then Reverse Order.
 struct SortCommands: Commands {
     let model: AppModel
     @FocusedValue(\.sortList) private var list
@@ -163,6 +165,8 @@ struct SortCommands: Commands {
                         .keyboardShortcut(
                             KeyEquivalent(Character("\(index + 1)")), modifiers: [.command, .option, .control])
                     }
+                    Divider()
+                    Toggle("Reverse Order", isOn: model.reversedBinding(list))
                 }
             }
             .disabled(list?.sorts.isEmpty ?? true)

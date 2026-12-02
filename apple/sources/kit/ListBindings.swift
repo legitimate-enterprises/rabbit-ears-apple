@@ -2,9 +2,15 @@ import RabbitEarsAPI
 import SwiftUI
 
 extension AppModel {
-    /// The active profile's sort of `list`, for a picker; setting it remembers it.
+    /// The active profile's sort of `list`, for a picker; setting another remembers it in its default
+    /// direction, and setting the current one keeps its direction.
     public func sortBinding(_ list: LibraryList) -> Binding<LibrarySort> {
-        Binding(get: { self.sort(list) }, set: { self.setSort($0, for: list) })
+        Binding(get: { self.sort(list) }, set: { if $0 != self.sort(list) { self.setSort($0, for: list) } })
+    }
+
+    /// Whether the active profile's sort of `list` runs backwards, for a Reverse order toggle.
+    public func reversedBinding(_ list: LibraryList) -> Binding<Bool> {
+        Binding(get: { self.reversed(list) }, set: { self.setReversed($0, for: list) })
     }
 
     /// The active profile's filters of `list`, for the controls that change them.

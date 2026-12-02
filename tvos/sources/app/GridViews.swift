@@ -41,7 +41,7 @@ extension ViewTabs where Trailing == EmptyView {
 }
 
 /// The count, then T-B's two dropdowns: Filter, its label saying what is on, with each toggle, the genre or
-/// channel a level down and Clear all; and Sort, one choice. `list` nil leaves the count alone.
+/// channel a level down and Clear all; and Sort, one choice and Reverse order. `list` nil leaves the count alone.
 struct ListMenus: View {
     @Environment(AppModel.self) private var app
     let caption: String
@@ -76,6 +76,7 @@ struct ListMenus: View {
                     Picker("Sort", selection: sort) {
                         ForEach(list.sorts, id: \.self) { Text($0.title) }
                     }
+                    Toggle("Reverse order", isOn: app.reversedBinding(list))
                 } label: {
                     MenuLabel(key: "Sort", value: sort.wrappedValue.title)
                 }
@@ -101,7 +102,8 @@ struct GridView: View {
         let catalog = model.catalog
         let filters = app.filters(list)
         let items = catalog.grid(
-            kind, filters: filters.on, sort: app.sort(list), genre: filters.pick, favorites: app.favorites.ids)
+            kind, filters: filters.on, sort: app.sort(list), reversed: app.reversed(list), genre: filters.pick,
+            favorites: app.favorites.ids)
         ScrollView {
             VStack(alignment: .leading, spacing: 44) {
                 ViewTabs(

@@ -53,13 +53,14 @@ struct MusicScreen: View {
             }
             await board.load(
                 tab, sort: MusicAlbumSort(app.sort(.albums)), songSort: MusicSongSort(app.sort(.songs)),
+                reversed: tab.list.map(app.reversed) ?? false,
                 genre: filters.pick, favorites: filters.on.contains(.favorites))
         }
         .task(id: browser.returns) { await board?.refresh(tab) }
     }
 
     /// The sort of the tab in view, so a new one reloads it.
-    private var sortKey: String { tab.list.map { app.sort($0).rawValue } ?? "" }
+    private var sortKey: String { tab.list.map { "\(app.sort($0).rawValue)/\(app.reversed($0))" } ?? "" }
 
     @ViewBuilder
     private var content: some View {

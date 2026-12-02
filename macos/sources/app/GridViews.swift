@@ -55,8 +55,8 @@ struct GridView: View {
     var body: some View {
         let filters = app.filters(list)
         let items = model.catalog.grid(
-            kind, filters: filters.on, sort: app.sort(list), genre: filters.pick, favorites: app.favorites.ids,
-            onDevice: app.downloadedFilter)
+            kind, filters: filters.on, sort: app.sort(list), reversed: app.reversed(list), genre: filters.pick,
+            favorites: app.favorites.ids, onDevice: app.downloadedFilter)
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 HStack {

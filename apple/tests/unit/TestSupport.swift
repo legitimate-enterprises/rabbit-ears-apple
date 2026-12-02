@@ -22,6 +22,18 @@ extension UID: @retroactive ExpressibleByIntegerLiteral {
 /// UID.n(n) as an SQL BLOB literal, for SQL text that names an id.
 func sqlID(_ number: Int) -> String { String(format: "x'00000000000070008000%012llx'", number) }
 
+/// Every id a paged listing gives, reading each page from where the last said the next starts.
+@MainActor
+func pagedIDs(_ read: (Int) async throws -> ([UID], Int?)) async rethrows -> [UID] {
+    var (ids, offset): ([UID], Int?) = ([], 0)
+    while let at = offset {
+        let (page, next) = try await read(at)
+        ids += page
+        offset = next
+    }
+    return ids
+}
+
 final class MemoryCredentialStore: CredentialStore {
     var server: URL?
     var insecureServers: Set<URL> = []

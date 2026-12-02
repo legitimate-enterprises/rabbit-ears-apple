@@ -79,11 +79,13 @@ public final class MusicModel {
 
     /// `favorites` keeps the albums starred themselves, not those holding a starred song.
     public func albums(
-        sort: MusicAlbumSort = .title, genreId: UID? = nil, letter: String? = nil, favorites: Bool = false,
+        sort: MusicAlbumSort = .title, reversed: Bool = false, genreId: UID? = nil, letter: String? = nil,
+        favorites: Bool = false,
         onDevice: Set<UID>? = nil, offset: Int? = nil, limit: Int = 100
     ) async throws -> Components.Schemas.MusicAlbumPage {
         let filter = MusicRows.Filter(
-            genreId: genreId, letter: letter, sort: sort.rawValue, limit: limit, offset: offset ?? 0,
+            genreId: genreId, letter: letter, sort: sort.rawValue, reversed: reversed, limit: limit,
+            offset: offset ?? 0,
             favorites: favorites, onDevice: onDevice)
         return try await read { db, me in
             let (items, next) = try MusicRows.albums(db, me, filter)
@@ -105,11 +107,13 @@ public final class MusicModel {
     }
 
     public func songs(
-        sort: MusicSongSort = .title, genreId: UID? = nil, favorites: Bool = false, onDevice: Set<UID>? = nil,
+        sort: MusicSongSort = .title, reversed: Bool = false, genreId: UID? = nil, favorites: Bool = false,
+        onDevice: Set<UID>? = nil,
         offset: Int? = nil, limit: Int = 100
     ) async throws -> Components.Schemas.MusicSongPage {
         let filter = MusicRows.Filter(
-            genreId: genreId, sort: sort.rawValue, limit: limit, offset: offset ?? 0, favorites: favorites,
+            genreId: genreId, sort: sort.rawValue, reversed: reversed, limit: limit, offset: offset ?? 0,
+            favorites: favorites,
             onDevice: onDevice)
         return try await read { db, me in
             let (items, next) = try MusicRows.songs(db, me, filter)
