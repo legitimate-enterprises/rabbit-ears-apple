@@ -231,7 +231,7 @@ extension Item {
 }
 
 extension Format {
-    /// When a video came out, as the boards say it: `today`, `3 days ago`, `last month`.
+    /// When a video came out: `today`, `3 days ago`, `last month`.
     /// `day` is the API's calendar date; a future or unreadable one reads today or nothing.
     public static func published(_ day: String, now: Date = .now, calendar: Calendar = .current) -> String {
         let parts = day.split(separator: "-").compactMap { Int($0) }

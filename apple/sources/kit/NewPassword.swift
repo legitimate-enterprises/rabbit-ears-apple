@@ -1,5 +1,5 @@
 /// A password being chosen with its confirmation, as the join and change
-/// password boards check it before the server does.
+/// password screens check it before the server does.
 public struct NewPassword {
     public static let minimumLength = 12
 

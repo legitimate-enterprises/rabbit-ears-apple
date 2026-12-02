@@ -2,7 +2,7 @@ import Foundation
 import OpenAPIRuntime
 import os
 
-/// What went wrong, in the words the account boards use.
+/// What went wrong, in the words shown on screen.
 public enum AppError: Error, Equatable, LocalizedError {
     case badServer
     case unreachable

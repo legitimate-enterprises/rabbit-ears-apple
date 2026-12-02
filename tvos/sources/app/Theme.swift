@@ -3,7 +3,7 @@ import RabbitEarsKit
 import SwiftUI
 
 /// The canvas palette and the ten-foot metrics; sizes are points on a
-/// 1920 by 1080 screen, as drawn on the boards.
+/// 1920 by 1080 screen.
 enum Theme {
     static let ground = Color(hex: 0x1C1C1E)
     static let light = Color(hex: 0xF2F2F7)

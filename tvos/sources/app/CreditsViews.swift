@@ -6,7 +6,7 @@ import SwiftUI
 struct CrewLines {
     let credits: Credits
 
-    /// An episode names its directors and writers as the board does, and its guest stars.
+    /// An episode names its directors "Directed by" and its writers "Written by", and adds its guest stars.
     func lines(episode: Bool) -> [(String, String)] {
         guard episode else { return credits.crewLines }
         let renamed = ["Director": "Directed by", "Writer": "Written by"]

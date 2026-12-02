@@ -147,7 +147,7 @@ public final class StationsModel {
     }
 
     /// What is on changes when a program starts or ends, which commits nothing; the soonest such
-    /// moment among `stations` moves the stations count once, so every board showing them reads them again.
+    /// moment among `stations` moves the stations count once, so every screen showing them reads them again.
     private func wake(after stations: [Station]) {
         let at = now()
         let moments = stations.flatMap { [$0.onAir.now, $0.onAir.next].compactMap { $0 } }
@@ -197,7 +197,7 @@ public final class StationsModel {
     }
 }
 
-/// The words the boards put on a station's tile, page and player. Times
+/// The words on a station's tile, page and player. Times
 /// are this device's, in its locale; the server's clock decided them.
 public enum StationText {
     /// A movie by its title, an episode by its show and code, a song by its artist.

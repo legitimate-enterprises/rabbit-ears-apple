@@ -252,7 +252,7 @@ final class StationsModelWriteTests: XCTestCase {
     }
 
     /// Nothing is written when a program starts or ends, so a load wakes
-    /// the boards once at the soonest such moment among what it read.
+    /// the screens once at the soonest such moment among what it read.
     func testALoadWakesTheBoardsOnceAtTheNextProgramBoundary() async throws {
         let app = try SyncedApp { db in
             try db.account(1, "Avery")

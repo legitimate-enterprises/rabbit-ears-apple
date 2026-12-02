@@ -1,7 +1,7 @@
 import Foundation
 import RabbitEarsAPI
 
-/// The short strings the boards use for times, rates and qualities.
+/// The short strings shown for times, rates and qualities.
 public enum Format {
     public static func runtime(minutes: Int) -> String {
         let (hours, rest) = (minutes / 60, minutes % 60)
