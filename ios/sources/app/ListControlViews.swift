@@ -34,7 +34,7 @@ struct ControlledTabs<Option: Hashable>: View {
     }
 }
 
-/// P-B: the Sort and Filter icons, Filter badged with how many filters are on.
+/// The Sort and Filter icons, Filter badged with how many filters are on.
 private struct PhoneControls: View {
     @Environment(AppModel.self) private var app
     let spec: ListSpec
@@ -85,7 +85,7 @@ struct CountBadge: View {
     }
 }
 
-/// S-2: a low-radius tag with a checkbox glyph, amber-checked while on.
+/// A low-radius tag with a checkbox glyph, amber-checked while on.
 struct CheckTagStyle: ToggleStyle {
     func makeBody(configuration: Configuration) -> some View {
         Button {
@@ -250,7 +250,7 @@ private struct SortSheet: View {
     }
 }
 
-/// W-A at regular width: the check tags, the Genre or Channel tag, Clear, and Sort at the end. Too narrow
+/// At regular width: the check tags, the Genre or Channel tag, Clear, and Sort at the end. Too narrow
 /// for that, every filter folds into a Filter menu beside a Sort icon.
 private struct InlineFilters: View {
     @Environment(AppModel.self) private var app

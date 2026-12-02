@@ -211,7 +211,6 @@ def main(command):
                 try:
                     code = child.wait()
                     if code:
-                        # What the server did is the first question when the command fails.
                         log.seek(0)
                         print(log.read()[-10000:], file=sys.stderr)
                     return code

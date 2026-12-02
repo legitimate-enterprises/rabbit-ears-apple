@@ -37,7 +37,7 @@ class ActionQueueCase: XCTestCase {
     let gate = Latch()
     let notices = Log<String>()
     let kicks = Log<Void>()
-    /// 1800000000.123 s, a time with milliseconds.
+    /// A time with milliseconds.
     static let now = Date(timeIntervalSince1970: 1_800_000_000.123)
 
     override func setUp() {

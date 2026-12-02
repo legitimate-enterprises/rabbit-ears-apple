@@ -43,7 +43,6 @@ targets:
   RabbitEars:
     type: application
     platform: tvOS
-    # The brand assets hold the app icon and the static Top Shelf image.
     sources:
       - path: sources/app
       - path: resources/Assets.xcassets
@@ -86,7 +85,6 @@ targets:
         Release:
           PROVISIONING_PROFILE_SPECIFIER: $(APP_STORE_PROFILE)
 
-  # The kit's own suite runs here too.
   RabbitEarsTests:
     type: bundle.unit-test
     platform: tvOS

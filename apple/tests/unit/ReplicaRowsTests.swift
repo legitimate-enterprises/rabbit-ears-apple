@@ -271,5 +271,4 @@ final class ReplicaRowsTests: XCTestCase {
     }
 }
 
-/// Test id `number` as a JSON string.
 private func jsonID(_ number: Int) -> String { "\"\(UID.n(number))\"" }

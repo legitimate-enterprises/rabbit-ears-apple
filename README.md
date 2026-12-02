@@ -5,8 +5,8 @@ Rabbit Ears server or is invited to one.
 
 ------------------------------------------------------------------------
 ## How It Works
-- Three Swift apps over one shared kit. Each app compiles the kit and the
-  API package into its own framework and adds its platform's views.
+- Three Swift apps over one shared kit. Each app compiles the kit into its
+  own framework, linked with the API package, and adds its platform's views.
 - The apps talk only to a Rabbit Ears server, through that server's REST
   API. `openapi.yaml` is the server's spec at the release the apps are built
   against. `make spec VERSION=<server version>` replaces it with another
@@ -70,9 +70,10 @@ validates its complete set before replacing its directory under
 set. Logs and XCTest result bundles stay under that client's `build/ui-tests/`.
 
 `make screenshots SCREENSHOT_CLIENTS="ios"` selects a subset; the root target
-only runs each selected client's own `screenshots` target. macOS has none. To
-add a platform, implement that target, with its store's export validation, in
-the platform's directory, then add it to `SCREENSHOT_CLIENTS`.
+runs each selected client's own `screenshots` target. macOS has none. A new
+client needs that target, its platform and image size in
+`apple/scripts/run-simulator-ui-tests.sh` and
+`apple/scripts/export-screenshots.swift`, and a place in `SCREENSHOT_CLIENTS`.
 
 ------------------------------------------------------------------------
 *End of README*

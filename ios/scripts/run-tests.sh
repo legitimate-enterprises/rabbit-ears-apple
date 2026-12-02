@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the unit suite on the first available iPhone simulator, booted
-# headless; Simulator.app is never opened. The bundle is compiled
-# first, so a machine without a usable runtime still checks that it builds.
+# headless. The bundle is compiled first, so a machine without a usable
+# runtime still checks that it builds.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

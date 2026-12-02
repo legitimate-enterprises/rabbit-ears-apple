@@ -237,7 +237,6 @@ final class FakeDownloadServer: @unchecked Sendable {
         var resolves: [String: [String]] = [:]
         var removing: Set<UID> = []
         var objects: [String: String] = [:]
-        /// By item: the error a batch claim answers for it.
         var refusing: [UID: String] = [:]
 
         /// The file is the size resolving it predicted.

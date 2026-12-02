@@ -39,7 +39,6 @@ public final class LiveFeed {
         }
     }
 
-    /// The replica committed a change to `group`.
     func changed(_ group: Replica.Group) {
         switch group {
         case .library: library += 1

@@ -48,7 +48,6 @@ public final class AppModel {
     /// What has changed, for what is on screen to load again.
     public let live: LiveFeed
     public let lists = ListControls()
-    /// The signed-in server's replica, its action queue and its sync engine.
     public internal(set) var sync: SyncSession?
     /// The last session's end, a sign-out's flush and wipe among them, which the next one waits on.
     @ObservationIgnored var ending: Task<Void, Never>?

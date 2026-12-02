@@ -84,7 +84,6 @@ clean: ## Remove build products, generated projects and the server's source
 deploy: ## Tag origin/main for release and push the tag (make deploy YES=1)
 	scripts/cut-release.sh $(if $(YES),--yes)
 
-# Each client owns its capture harness and store-specific validation.
 SCREENSHOT_CLIENTS ?= ios tvos
 .PHONY: screenshots
 screenshots: ## Reproduce store images (SCREENSHOT_CLIENTS="ios tvos" selects clients)
