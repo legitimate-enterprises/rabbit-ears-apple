@@ -197,11 +197,13 @@ struct Tile: View {
                 ArtBlock(item: item, aspect: wide ? 16 / 9 : 2 / 3)
                     .overlay(alignment: .topTrailing) { marker(unwatched) }
                     .overlay { if plays { PlayBadge() } }
+                    .overlay(alignment: .bottomLeading) {
+                        if let progress = catalog.resumeProgress(item.id) { ProgressBar(value: progress) }
+                    }
                 VStack(alignment: .leading, spacing: 1) {
                     Text(Catalog.title(show ?? item)).font(.system(size: 13, weight: .semibold)).lineLimit(1)
                     Text(item.kind == .episode ? EpisodeText.line(item, catalog) : catalog.caption(item))
                         .font(.system(size: 12)).foregroundStyle(Theme.secondary).lineLimit(1)
-                    if let progress = catalog.resumeProgress(item.id) { ProgressBar(value: progress).padding(.top, 5) }
                 }
             }
             .contentShape(.rect)
