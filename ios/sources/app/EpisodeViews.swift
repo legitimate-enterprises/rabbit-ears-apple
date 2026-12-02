@@ -48,19 +48,28 @@ struct SeasonTile: View {
     }
 }
 
+/// Its art plays the episode at once; the rest of the row opens its details.
 struct EpisodeRow: View {
+    @Environment(AppModel.self) private var app
     @Environment(CatalogModel.self) private var model
     @Environment(Browser.self) private var browser
     let item: Item
     var current = false
 
+    /// The art's size and place, which the play button laid over it matches.
+    private static let artWidth: CGFloat = 120
+    private static let artAspect: CGFloat = 16 / 9
+    private static let inset: CGFloat = 12
+
     var body: some View {
         let catalog = model.catalog
+        // Offline, an episode not on this device has no play button; the whole row opens its details.
+        let plays = !app.needsServer(.play, item.id)
         Button {
             browser.open(item)
         } label: {
             HStack(alignment: .top, spacing: 12) {
-                ArtBlock(item: item, aspect: 16 / 9, radius: 6).frame(width: 120)
+                ArtBlock(item: item, aspect: Self.artAspect, radius: 6).frame(width: Self.artWidth)
                     .overlay(alignment: .bottomLeading) {
                         if let progress = catalog.progress(item.id) { ProgressBar(value: progress) }
                     }
@@ -91,13 +100,27 @@ struct EpisodeRow: View {
                 }
                 Spacer(minLength: 0)
             }
-            .padding(.vertical, 12)
+            .padding(.vertical, Self.inset)
             .overlay(alignment: .top) { Rectangle().fill(Theme.hairline).frame(height: 1) }
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(current ? .isSelected : [])
+        .overlay(alignment: .topLeading) {
+            if plays {
+                Button {
+                    browser.play(item, in: catalog)
+                } label: {
+                    Color.clear.aspectRatio(Self.artAspect, contentMode: .fit).frame(width: Self.artWidth)
+                        .overlay { PlayBadge() }
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(EpisodeText.playLabel(item, catalog))
+                .padding(.top, Self.inset)
+            }
+        }
         .dimmedOffline(item.id)
         .contextMenu { ItemContextMenu(item: item, play: { browser.play(item, in: catalog) }) }
-        .accessibilityAddTraits(current ? .isSelected : [])
     }
 }

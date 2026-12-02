@@ -268,10 +268,13 @@ struct PlaylistView: View {
 }
 
 /// A playlist's entries as list rows; a station's contents are these rows
-/// of its playlist.
+/// of its playlist. A movie's or episode's art plays from it and the rest of its row opens its details;
+/// any other row plays from it.
 struct PlaylistEntryRows: View {
     @Environment(Services.self) private var services
     @Environment(CatalogModel.self) private var catalog
+    @Environment(AppModel.self) private var app
+    @Environment(Browser.self) private var browser
     let playlistId: UID
     let entries: [PlaylistEntry]
     var editable = true
@@ -289,7 +292,9 @@ struct PlaylistEntryRows: View {
         }
         return ForEach(entries, id: \.id) { entry in
             Group {
-                if let play {
+                if let play, let item = entry.item, item.kind == .movie || item.kind == .episode {
+                    split(entry, item) { play(entry) }
+                } else if let play {
                     Button {
                         play(entry)
                     } label: {
@@ -317,17 +322,53 @@ struct PlaylistEntryRows: View {
     }
 
     private func row(_ entry: PlaylistEntry) -> some View {
-        let music = entry.song != nil || entry.album != nil || entry.artist != nil
-        return HStack(spacing: 12) {
-            ArtSquare(
-                id: entry.artId, aspect: music ? 1 : 2 / 3, radius: 6, collection: entry.kind == .collection,
-                placeholder: entry.kind == .collection ? .collection : .playlist,
-                badges: entry.song.map { StatusBadges(id: $0.id) }
-            )
-            .frame(width: 44)
-            .overlay(alignment: .bottom) {
-                if play != nil, let progress = catalog.catalog.resumeProgress(entry) { ProgressBar(value: progress) }
+        HStack(spacing: 12) {
+            art(entry)
+            text(entry)
+        }
+        .contentShape(.rect)
+    }
+
+    /// Offline, a title not on this device has no play button; the whole row opens its details.
+    @ViewBuilder
+    private func split(_ entry: PlaylistEntry, _ item: Item, play: @escaping () -> Void) -> some View {
+        if app.needsServer(.play, item.id) {
+            Button {
+                browser.open(item)
+            } label: {
+                row(entry)
+            }.buttonStyle(.plain)
+        } else {
+            HStack(spacing: 0) {
+                Button(action: play) {
+                    art(entry).overlay { PlayBadge(size: 26) }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(EpisodeText.playLabel(item, catalog.catalog))
+                Button {
+                    browser.open(item)
+                } label: {
+                    text(entry).padding(.leading, 12).contentShape(.rect)
+                }.buttonStyle(.plain)
             }
+        }
+    }
+
+    private func art(_ entry: PlaylistEntry) -> some View {
+        let music = entry.song != nil || entry.album != nil || entry.artist != nil
+        return ArtSquare(
+            id: entry.artId, aspect: music ? 1 : 2 / 3, radius: 6, collection: entry.kind == .collection,
+            placeholder: entry.kind == .collection ? .collection : .playlist,
+            badges: entry.song.map { StatusBadges(id: $0.id) }
+        )
+        .frame(width: 44)
+        .overlay(alignment: .bottom) {
+            if play != nil, let progress = catalog.catalog.resumeProgress(entry) { ProgressBar(value: progress) }
+        }
+    }
+
+    private func text(_ entry: PlaylistEntry) -> some View {
+        HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 1) {
                 Text(PlaylistText.title(entry)).font(.system(size: 15, weight: .semibold)).lineLimit(1)
                 Text(PlaylistText.detail(entry)).font(.system(size: 12)).foregroundStyle(Theme.secondary)
@@ -335,7 +376,6 @@ struct PlaylistEntryRows: View {
             }
             Spacer(minLength: 0)
         }
-        .contentShape(.rect)
     }
 
     /// A drop below the old place counts the entry itself, which has left its old place by then.
