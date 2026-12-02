@@ -353,7 +353,8 @@ struct HistoryGestures: ViewModifier {
     }
 }
 
-/// The sidebar's Playlists, for an adult or once one is shared, and an adult's own Stations.
+/// The sidebar's Playlists, for an adult or once one is shared, and an adult's own Stations once
+/// there is one.
 struct ListsSidebarSections: View {
     let playlists: PlaylistsModel?
     let stations: StationsModel?
@@ -376,7 +377,7 @@ struct ListsSidebarSections: View {
                 Text("Playlists")
             }
         }
-        if let stations, adult {
+        if let stations, adult, !stations.mine.isEmpty {
             Section {
                 ForEach(stations.mine) { station in
                     HStack(spacing: 5) {
