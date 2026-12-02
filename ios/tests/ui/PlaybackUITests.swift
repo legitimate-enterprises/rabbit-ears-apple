@@ -50,6 +50,7 @@ final class PlaybackUITests: XCTestCase {
         XCTAssertTrue(title.waitForExistence(timeout: 15))
         captureStoreImage("02-home", app: app)
         tap(movies)
+        assertSelecting(in: app, tap: tap)
         tap(title)
         let play = app.buttons.matching(NSPredicate(format: "label IN {'Play', 'Resume'}")).firstMatch
         XCTAssertTrue(play.waitForExistence(timeout: 15))
@@ -74,8 +75,20 @@ final class PlaybackUITests: XCTestCase {
         video.tap()
         XCTAssertFalse(menu.exists)
         XCTAssertTrue(quality.waitForNonExistence(timeout: 10), "the controls fade once a closed menu leaves them idle")
+        assertChapters(in: app, video: video)
+    }
+
+    private func assertChapters(in app: XCUIApplication, video: XCUICoordinate) {
         assertChapterGap(in: app, video: video)
         assertChapterSteps(in: app)
+    }
+
+    private func assertSelecting(in app: XCUIApplication, tap: (XCUIElement) -> Void) {
+        tap(app.buttons["Select"])
+        let done = app.buttons["Done"]
+        XCTAssertTrue(done.waitForExistence(timeout: 5), "Select starts selecting")
+        done.tap()
+        XCTAssertTrue(app.buttons["Select"].waitForExistence(timeout: 5), "Done ends it")
     }
 
     /// Aurora's last chapter starts at 1:00 of its 1:30, two thirds along the bar. Paused before

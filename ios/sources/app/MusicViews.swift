@@ -54,6 +54,7 @@ struct MusicView: View {
         let filters = list.map(app.filters) ?? .init()
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                TitleLine(title: LibraryTab.music.rawValue, count: caption(list, filters))
                 ControlledTabs(
                     options: MusicTab.allCases.filter { $0 != .playlists || services.playlists.offersView(.music) },
                     title: \.rawValue, selection: $tab,
@@ -85,7 +86,7 @@ struct MusicView: View {
         .pulling {
             if tab == .playlists { await services.playlists.load() } else { await reloader.action?() }
         }
-        .countedTitle(LibraryTab.music.rawValue, count: caption(list, filters))
+        .collapsedTitle(LibraryTab.music.rawValue)
         .toolbar { BrowseToolbar() }
         .selecting(selection, selectKind)
     }

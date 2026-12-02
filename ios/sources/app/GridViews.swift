@@ -20,8 +20,13 @@ struct GridView: View {
         let filters = app.filters(list)
         let items = titles(filters)
         let total = model.catalog.total(kind, kids: filters.on.contains(.kids))
+        let title = (kind == .movie ? LibraryTab.movies : .tv).rawValue
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                TitleLine(
+                    title: title,
+                    count: view == .titles
+                        ? list.count(items.count, of: total, filtered: !filters.isEmpty, noun: false) : listCount)
                 ControlledTabs(
                     options: GridTab.tabs(kind, playlists: services.playlists.offersView(PlaylistKind(holding: kind))),
                     title: { $0.title(kind) },
@@ -47,11 +52,7 @@ struct GridView: View {
         }
         .environment(reloader)
         .pulling { await reload() }
-        .countedTitle(
-            (kind == .movie ? LibraryTab.movies : .tv).rawValue,
-            count: view == .titles
-                ? list.count(items.count, of: total, filtered: !filters.isEmpty, noun: false) : listCount
-        )
+        .collapsedTitle(title)
         .toolbar { BrowseToolbar() }
         .selecting(selection, view == .titles ? (kind == .movie ? .movie : .show) : nil)
         .onAppear {

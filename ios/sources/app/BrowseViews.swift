@@ -308,27 +308,50 @@ struct BrowseToolbar: ToolbarContent {
 }
 
 extension View {
-    /// A library page's large title with its count beside it, small and
-    /// secondary, and Select at its end where the page offers it; the
-    /// collapsed bar shows the bare title. Apply `selecting` outside it.
-    func countedTitle(_ title: String, count: String) -> some View {
-        navigationTitle(title).toolbar {
-            ToolbarItem(placement: .largeTitle) {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(title).font(.largeTitle.bold())
-                    if !count.isEmpty { Text("(\(count))").font(.system(size: 14)).foregroundStyle(Theme.secondary) }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                // As tall as the system's large title area, so the page below starts where it would.
-                .padding(.top, 11)
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isHeader)
-                // Over the line rather than in it, so its touch target leaves the line's height alone.
-                .overlay(alignment: Alignment(horizontal: .trailing, vertical: .firstTextBaseline)) {
-                    TitleSelectButton()
+    /// A library page's bar: the bare title once its `TitleLine` has scrolled under it.
+    func collapsedTitle(_ title: String) -> some View { modifier(CollapsedTitle(title: title)) }
+}
+
+private struct CollapsedTitle: ViewModifier {
+    let title: String
+    @State private var collapsed = false
+
+    func body(content: Content) -> some View {
+        content
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .onScrollGeometryChange(for: Bool.self) {
+                $0.contentOffset.y + $0.contentInsets.top > 44
+            } action: {
+                collapsed = $1
+            }
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Text(title).font(.headline).opacity(collapsed ? 1 : 0).accessibilityHidden(!collapsed)
                 }
             }
+    }
+}
+
+/// A library page's title with its count beside it, small and secondary, and Select at its end
+/// where the page offers it. The page's first row rather than the bar's large title, whose area
+/// takes no touches.
+struct TitleLine: View {
+    let title: String
+    let count: String
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(title).font(.largeTitle.bold())
+                if !count.isEmpty { Text("(\(count))").font(.system(size: 14)).foregroundStyle(Theme.secondary) }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 0)
+            TitleSelectButton()
         }
+        .frame(height: 41)
     }
 }
 

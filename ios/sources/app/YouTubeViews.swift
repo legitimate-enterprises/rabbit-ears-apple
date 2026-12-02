@@ -19,6 +19,7 @@ struct YouTubeView: View {
         let shownChannels = channels?.matching(filters)
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                TitleLine(title: LibraryTab.youtube.rawValue, count: caption(list, filters, shownChannels))
                 ControlledTabs(
                     options: YouTubeTab.tabs, title: \.rawValue, selection: $tab,
                     spec: ListSpec(
@@ -36,7 +37,7 @@ struct YouTubeView: View {
             }
             .padding(EdgeInsets(top: 0, leading: 20, bottom: 20, trailing: 20))
         }
-        .countedTitle(LibraryTab.youtube.rawValue, count: caption(list, filters, shownChannels))
+        .collapsedTitle(LibraryTab.youtube.rawValue)
         .toolbar { BrowseToolbar() }
         .environment(reloader)
         .pulling {
