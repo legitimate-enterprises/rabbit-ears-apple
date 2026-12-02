@@ -1,9 +1,5 @@
 #!/usr/bin/env bash
-# Fails, naming each one, when any variable named is unset or empty. A
-# release job runs it over the variables it maps its secrets to, before it
-# imports or builds anything, so a missing secret fails in seconds and says
-# which. An app's own profile secret reaches every app's job as
-# PROVISIONING_PROFILE.
+# Fails, naming each one, when any variable named is unset or empty.
 #
 #   apple/scripts/require-env.sh NAME...
 set -euo pipefail

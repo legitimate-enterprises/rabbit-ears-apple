@@ -216,7 +216,7 @@ struct PreferencesView: View {
         }
     }
 
-    /// Today's buttons, one per row; Admin only for an admin, Leave only for a visitor.
+    /// The account's buttons, one per row; Admin only for an admin, Leave only for a visitor.
     @ViewBuilder
     private func account(_ profile: Account) -> some View {
         Group {

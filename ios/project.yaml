@@ -52,7 +52,6 @@ targets:
     # Plain http only to local addresses (IPs, .local and dotless names), where
     # a household server usually is; anything else needs https.
     # Audio in the background keeps music playing with the screen locked, and picture in picture and AirPlay going.
-    # The Bonjour service lets the app find a server on the network.
     # The CarPlay scene is declared here; SwiftUI makes the phone's own window scene.
     info:
       path: resources/info.plist
@@ -86,10 +85,6 @@ targets:
       - package: GRDB
         product: GRDB-dynamic
         embed: true
-    # iPhone only, set on the target because XcodeGen's iOS preset sets both
-    # families there.
-    # The release names its App Store profile here and not on the command
-    # line, where the frameworks, which take no profile, would get it too.
     settings:
       base:
         # One bundle ID for the iOS, Apple TV and macOS apps: App Store
@@ -103,12 +98,14 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: Rabbit Ears
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_KEY_UIStatusBarStyle: UIStatusBarStyleLightContent
+        # iPhone only; on the target, where XcodeGen's iOS preset sets both families.
         TARGETED_DEVICE_FAMILY: "1"
+      # The release names the App Store profile here, not on the command
+      # line, where the frameworks would get it too and refuse it.
       configs:
         Release:
           PROVISIONING_PROFILE_SPECIFIER: $(APP_STORE_PROFILE)
 
-  # The kit's own suite runs here too.
   RabbitEarsTests:
     type: bundle.unit-test
     platform: iOS

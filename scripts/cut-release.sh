@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Tags origin/main v<M.m.N>, the version ci gave all three apps it uploaded
-# from that commit, once ci is green there: M.m as apple/version.yaml states
-# it, N the commit's ordinal on main, the build number.
+# Tags origin/main v<M.m.N>, the version ci uploaded all three apps as,
+# once ci is green there.
 #
 # Usage: cut-release.sh                  the version and whether it can be tagged
 #        cut-release.sh --yes            tag and push it
@@ -77,8 +76,7 @@ esac
 tag="${state##* }"
 [ -n "$confirmed" ] || { echo "to tag $tag, run: make deploy YES=1"; exit 0; }
 
-# A tag is a promise that its commit passed ci, so the check comes before
-# the tag exists.
+# A tag vouches that its commit passed ci, so the check comes first.
 sha="$(git rev-parse origin/main)"
 echo "tagging origin/main at ${sha:0:8}: $(git log -1 --format=%s "$sha")"
 command -v gh >/dev/null 2>&1 || die "gh is required to verify ci before tagging (brew install gh)"

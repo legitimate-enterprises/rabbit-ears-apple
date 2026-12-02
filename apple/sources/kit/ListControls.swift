@@ -245,7 +245,7 @@ extension AppModel {
         lists.setSort(lists.sort(list, profile: profile), list, profile: profile, reversed: reversed)
     }
 
-    /// The current sort flips its direction; another starts in its default one.
+    /// As `ListControls.choose`.
     public func chooseSort(_ sort: LibrarySort, for list: LibraryList) {
         guard let profile = activeProfile?.id else { return }
         lists.choose(sort, list, profile: profile)

@@ -56,7 +56,6 @@ extension Fixtures {
     }
 }
 
-/// The path of playback session `number`.
 private func session(_ number: Int) -> String { "/playback/sessions/\(UID.n(number))" }
 
 @MainActor

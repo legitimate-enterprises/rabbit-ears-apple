@@ -58,7 +58,8 @@ public struct ShareProfile: Identifiable, Hashable, Sendable {
 }
 
 /// The owner's view of whom one playlist is shared with, households and
-/// profiles, and everyone else it can go to. Each change applies at once.
+/// profiles, and everyone else it can go to. Each change is queued and
+/// shows here at once.
 @MainActor
 @Observable
 public final class PlaylistSharesModel {
@@ -131,7 +132,6 @@ public final class PlaylistSharesModel {
     }
 
     /// Creates, replaces or deletes the household's share; nil is Not shared.
-    /// It is queued, so what shows is the change made here until the next load.
     public func set(_ household: ShareHousehold, to access: PlaylistShareAccess?) async {
         await write {
             try await queue.share(
@@ -147,7 +147,6 @@ public final class PlaylistSharesModel {
     }
 
     /// Creates, replaces or deletes the profile's share; nil is Not shared.
-    /// It is queued, so what shows is the change made here until the next load.
     public func set(_ profile: ShareProfile, to access: PlaylistShareAccess?) async {
         await write {
             let old = shares.first { $0.profileId == profile.id }

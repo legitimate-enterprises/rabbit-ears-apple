@@ -1,16 +1,12 @@
 name: ci
 
-# Every push runs every stack's chain of gates, each stack on its own: a
-# stack's lint starts when that stack's style is green, whatever the other
-# stacks are doing. stack.yaml is the chain; a red run names the stack and
-# the gate in its title. A run on main whose gates are all green then
-# uploads all three apps to App Store Connect, where they land in
-# TestFlight.
+# Each stack runs its own gate chain (stack.yaml), whatever the other
+# stacks are doing; green on main then uploads all three apps to TestFlight.
 #
 # `branches` is spelled out: a bare `push:` also matches tags.
 #
 # One run at a time for a branch, so a burst of pushes does not queue macOS
-# jobs behind each other. A push that arrives while another waits takes its
+# jobs behind each other; a push that arrives while another waits takes its
 # place.
 on:
   push:
@@ -49,8 +45,7 @@ jobs:
       stack: tvos
       tests: '["test-unit", "test-ui"]'
 
-  # Starts only when every stack's gates are green; a failed upload turns
-  # the run red. The only job that sees the release secrets.
+  # The only job that sees the release secrets.
   testflight:
     name: testflight ${{ matrix.app }}
     needs: [apple, macos, ios, tvos]
@@ -66,7 +61,7 @@ jobs:
           - { app: ios, platform: iOS }
           - { app: tvos, platform: tvOS }
     env:
-      # The runner image's default Xcode trails the one the apps are built with.
+      # As in stack.yaml.
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
       APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
@@ -89,8 +84,7 @@ jobs:
       # The scripts keep keys and profiles only in the temporary folder,
       # which here is the job's own and is emptied with it.
       - run: echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
-      # Before anything is imported or built, so a missing secret fails in
-      # seconds and by name.
+      # First, so a missing secret fails in seconds and by name.
       - name: Release secrets must be set
         run: >-
           apple/scripts/require-env.sh APPLE_TEAM_ID APPLE_API_KEY APPLE_API_KEY_ID

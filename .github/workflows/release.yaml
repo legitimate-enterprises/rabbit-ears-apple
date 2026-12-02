@@ -1,11 +1,8 @@
 name: release
 
-# A tag `v<M.m.N>` names the version of all three apps built from a commit
-# of main: M.m as apple/version.yaml states it, N the commit's ordinal on
-# main, their build number. `make deploy` pushes it once ci is green there.
-# Every green run on main has already put its builds in TestFlight, and
-# promotion to the App Store is done by hand in App Store Connect, so this
-# run only checks the tag and submits nothing.
+# `make deploy` pushes a `v<M.m.N>` tag once ci is green on its commit,
+# which ci has already uploaded to TestFlight. Promotion to the App Store is
+# by hand, so this run only checks the tag.
 on:
   push:
     tags: ['v[0-9]+.[0-9]+.[0-9]+']

@@ -7,7 +7,7 @@ let videoColumns = Array(repeating: GridItem(.fixed(410), spacing: 40, alignment
 struct YouTubeScreen: View {
     @Environment(AppModel.self) private var app
     @Environment(Browser.self) private var browser
-    /// A stored Unwatched, once a tab of its own, reads as Videos.
+    /// A stored Unwatched reads as Videos.
     @AppStorage("youtube.chip") private var stored = YouTubeTab.videos
     @State private var board: YouTubeBoard?
 

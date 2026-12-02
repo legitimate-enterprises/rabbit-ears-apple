@@ -253,7 +253,7 @@ final class YouTubeModelTests: XCTestCase {
 
     private let channelWatchState = "/profiles/\(UID.n(1))/youtube/channels/\(UID.n(60))/watch-state"
 
-    /// More videos than an action may name go to the server at once, as before.
+    /// A channel of more videos than an action may name, so marking it goes to the server at once.
     private func bigChannel() throws -> Replica {
         try library { db in
             for number in 1000..<(1000 + ActionQueue.touchedLimit) {

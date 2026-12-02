@@ -117,7 +117,6 @@ public final class Selection {
         for id in ids where picked.insert(id).inserted { inPickOrder.append(id) }
     }
 
-    /// The picked ids in the order shown.
     public func ordered(_ order: [UID]) -> [UID] { order.filter(picked.contains) }
 }
 

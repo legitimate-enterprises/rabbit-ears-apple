@@ -2,9 +2,9 @@ import RabbitEarsAPI
 import RabbitEarsKit
 import SwiftUI
 
-/// W-A's second line: check tags, the Genre or Channel tag, Clear while anything is on, then Sort at the end.
-/// As the window narrows, Sort drops its label, then In progress, Favorites
-/// and Kids fold into a Filter menu and Sort becomes an icon, then every filter folds into Filter.
+/// The line under the view tabs: check tags, the Genre or Channel tag, Clear while anything is on, then
+/// Sort at the end. As the window narrows, Sort drops its label, then In progress, Favorites and Kids fold
+/// into a Filter menu and Sort becomes an icon, then every filter folds into Filter.
 struct ListBar: View {
     @Environment(AppModel.self) private var app
     let list: LibraryList
@@ -38,7 +38,7 @@ struct ListBar: View {
     }
 }
 
-/// S-2: a toggle button with a checkbox glyph.
+/// A toggle button with a checkbox glyph.
 struct CheckTag: View {
     let title: String
     @Binding var isOn: Bool

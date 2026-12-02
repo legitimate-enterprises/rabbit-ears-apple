@@ -1,17 +1,12 @@
 #!/usr/bin/env bash
 # Archives an iOS, Apple TV or macOS app signed for App Store distribution,
-# exports it, and uploads it to App Store Connect, where it reaches
-# TestFlight once processed.
+# exports it, and uploads it to App Store Connect (TestFlight).
 #
 #   ../apple/scripts/app-store-release.sh <project> <scheme> <iOS|tvOS|macOS>
 #
-# Run from the app's directory by its `make release`, in ci's TestFlight job
-# on main, after signing-keychain.sh. The build number N is the commit
-# count, which rises with every commit on a linear main, as each upload to
-# App Store Connect needs; the version is M.m.N, M.m as apple/version.yaml
-# states it. The app target's Release configuration names its profile as
-# PROVISIONING_PROFILE_SPECIFIER = $(APP_STORE_PROFILE): a profile set on
-# the command line would reach the frameworks too, which refuse one.
+# Run from the app's directory by its `make release`, after
+# signing-keychain.sh. APP_STORE_PROFILE reaches only the app target; see
+# its project.yaml.
 set -euo pipefail
 
 usage="usage: app-store-release.sh <project> <scheme> <iOS|tvOS|macOS>"
@@ -37,8 +32,8 @@ if [ "$shallow" != false ]; then
     exit 1
 fi
 
-# Under TMPDIR, the job's own folder, and not where mktemp puts a bare
-# request: the system's per-user folder, which outlives the job.
+# Under TMPDIR, the job's own folder: a bare mktemp uses the per-user
+# folder, which outlives the job.
 work="$(mktemp -d "${TMPDIR:-/tmp}/release.XXXXXX")"
 trap '"$here/provisioning-profile.sh" remove; rm -rf "$work"' EXIT
 profile="$("$here/provisioning-profile.sh" install)"

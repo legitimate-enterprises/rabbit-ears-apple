@@ -40,7 +40,7 @@ extension ViewTabs where Trailing == EmptyView {
     }
 }
 
-/// The count, then T-B's two dropdowns: Filter, its label saying what is on, with each toggle, the genre or
+/// The count, then two dropdowns: Filter, its label saying what is on, with each toggle, the genre or
 /// channel a level down and Clear all; and Sort, one choice and Reverse order. `list` nil leaves the count alone.
 struct ListMenus: View {
     @Environment(AppModel.self) private var app
