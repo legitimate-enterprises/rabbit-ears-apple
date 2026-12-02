@@ -1,7 +1,7 @@
 import RabbitEarsKit
 import SwiftUI
 
-/// The board's seek bar. While a finger drags it, a card above shows the
+/// The player's seek bar. While a finger drags it, a card above shows the
 /// stream's preview frame for that position and the chapter there; with
 /// neither, no card.
 struct ScrubBar: View {

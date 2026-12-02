@@ -28,7 +28,7 @@ struct ViewTabs<Option: Hashable>: View {
             }
             .contentMargins(.horizontal, 20, for: .scrollContent)
             .padding(.horizontal, -20)
-            // The 44pt targets overlap the rows around by 6pt, as the canvas draws them.
+            // The 44pt targets overlap the rows around by 6pt.
             .padding(.vertical, -6)
             .accessibilityElement(children: .contain)
             .accessibilityLabel("View")

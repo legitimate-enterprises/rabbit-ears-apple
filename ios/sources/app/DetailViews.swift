@@ -59,7 +59,7 @@ struct MetaLine: View {
     }
 }
 
-/// A detail as the iPhone boards stack it: the key small above its value.
+/// A detail, stacked: the key small above its value.
 struct KeyValue<Value: View>: View {
     let key: String
     @ViewBuilder var value: Value

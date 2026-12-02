@@ -27,7 +27,7 @@ struct DetailView: View {
     }
 }
 
-/// `2h 46m  2024  R  [4K] [HDR]  23m left`, spaced as the boards space it.
+/// `2h 46m  2024  R  [4K] [HDR]  23m left`.
 struct MetaLine: View {
     let parts: [String]
     var tags: [String] = []
