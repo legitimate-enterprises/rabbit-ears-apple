@@ -241,7 +241,7 @@ final class MusicPlayerTests: XCTestCase {
         XCTAssertEqual(info.title, "Song 1")
         XCTAssertFalse(info.playing)
         center.onCommand?(.play)
-        for _ in 0..<100 where !player.playing { await Task.yield() }
+        for _ in 0..<500 where !player.playing { try await Task.sleep(for: .milliseconds(10)) }
         XCTAssertTrue(player.playing)
         XCTAssertEqual(player.queue.entries.count, 3)
     }

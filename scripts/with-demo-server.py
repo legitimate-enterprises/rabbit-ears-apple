@@ -97,7 +97,7 @@ class API:
                                          data=None if data is None else json.dumps(data).encode(),
                                          headers=headers, method=method)
         try:
-            with urllib.request.urlopen(request, timeout=15) as response:
+            with urllib.request.urlopen(request, timeout=60) as response:
                 body = response.read()
                 return json.loads(body) if body else None
         except urllib.error.HTTPError as error:
@@ -197,7 +197,7 @@ def main(command):
                     try:
                         api.call("/health")
                         break
-                    except urllib.error.URLError:
+                    except (urllib.error.URLError, TimeoutError):
                         time.sleep(0.1)
                 else:
                     raise RuntimeError("Demo server did not become ready")
