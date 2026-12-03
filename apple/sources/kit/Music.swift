@@ -6,10 +6,26 @@ public typealias MusicArtist = Components.Schemas.MusicArtist
 public typealias MusicAlbum = Components.Schemas.MusicAlbum
 public typealias MusicSong = Components.Schemas.MusicSong
 public typealias MusicRecent = Components.Schemas.MusicRecent
-public typealias MusicLetterCount = Components.Schemas.MusicLetterCount
-public typealias MusicSearchResult = Components.Schemas.MusicSearchResult
 public typealias MusicAlbumSort = Components.Schemas.MusicAlbumSort
 public typealias MusicSongSort = Components.Schemas.MusicSongSort
+
+/// What a letter index counts.
+public enum MusicLetterGroup: Sendable {
+    case albums, artists
+}
+
+/// How many albums or artists file under one letter.
+public struct MusicLetterCount: Hashable, Sendable {
+    public let letter: String
+    public let count: Int
+}
+
+/// Artists, albums and songs matching a search, best first.
+public struct MusicSearchResult: Hashable, Sendable {
+    public let artists: [MusicArtist]
+    public let albums: [MusicAlbum]
+    public let songs: [MusicSong]
+}
 
 /// The Music screen's tabs, in tab order.
 public enum MusicTab: String, CaseIterable, Sendable {
@@ -43,8 +59,7 @@ public struct MusicHome: Equatable, Sendable {
 }
 
 /// Reads the music catalog for the active profile from the replica, as
-/// the server's views let it hear; what reads the profile's plays asks the
-/// server.
+/// the server's views let it hear.
 @MainActor
 public final class MusicModel {
     public let client: Client
@@ -60,21 +75,17 @@ public final class MusicModel {
     }
 
     public func home(limit: Int = 20) async throws -> MusicHome {
-        async let played = recentlyPlayed(limit: limit)
-        let added = try await albums(sort: .added, limit: limit).items
-        return MusicHome(recentlyPlayed: try await played, recentlyAdded: added)
+        MusicHome(
+            recentlyPlayed: try await recentlyPlayed(limit: limit),
+            recentlyAdded: try await albums(sort: .added, limit: limit).items)
     }
 
     /// Without a kind, albums and music playlists mixed; with one, CarPlay's
-    /// 12 most recent for a limited list. Online only: plays are not in the replica.
+    /// 12 most recent for a limited list.
     public func recentlyPlayed(
         kind: Components.Schemas.MusicRecentKind? = nil, limit: Int = 20
     ) async throws -> [MusicRecent] {
-        try await call {
-            try await client.listRecentlyPlayedMusic(
-                path: .init(profileId: profileId), query: .init(kind: kind, limit: limit)
-            ).ok.body.json.items
-        }
+        try await read { db, me in try MusicRows.recent(db, me, kind: kind, limit: limit) }
     }
 
     /// `favorites` keeps the albums starred themselves, not those holding a starred song.
@@ -184,7 +195,7 @@ public final class MusicModel {
     }
 
     /// Letters A to Z then #, each with how many albums or artists it files.
-    public func letters(of group: Components.Schemas.MusicLetterGroup) async throws -> [MusicLetterCount] {
+    public func letters(of group: MusicLetterGroup) async throws -> [MusicLetterCount] {
         try await read { db, me in try MusicRows.letters(db, me, kind: group == .artists ? "artist" : "album") }
     }
 

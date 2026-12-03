@@ -37,7 +37,8 @@ public final class PlaylistsModel {
     }
 
     public func shares(of playlist: UID) -> PlaylistSharesModel {
-        PlaylistSharesModel(client: client, queue: queue, profileId: profileId, playlistId: playlist)
+        PlaylistSharesModel(
+            client: client, replica: replica, queue: queue, profileId: profileId, playlistId: playlist)
     }
 
     /// Whether the profile gets a Playlists view of kind: an adult always, a

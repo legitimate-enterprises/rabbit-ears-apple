@@ -45,7 +45,7 @@ struct StationPlayerScreen: View {
         .task {
             let output = AVPlayerOutput(player: pip.player)
             let model = PlayerModel(
-                client: client, endpoint: endpoint, profileId: profileId, item: nil, output: output,
+                client: client, replica: replica, endpoint: endpoint, profileId: profileId, item: nil, output: output,
                 capabilities: capabilities)
             let tuner = StationTuner(client: client, replica: replica, profileId: profileId, station: station)
             // The stream ending is the program ending: ask for what is on next.

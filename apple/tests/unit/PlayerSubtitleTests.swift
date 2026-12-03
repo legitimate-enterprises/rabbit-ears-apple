@@ -1,12 +1,25 @@
 import Foundation
+import GRDB
 import RabbitEarsAPI
 import XCTest
 
 @testable import RabbitEarsKit
 
 extension PlayerModelTests {
-    func testNextSubtitlesStepsThroughTheMenuInOrder() async {
-        serveSubtitles()
+    func testSubtitlesComeFromTheSidecarAndCanBeTurnedOff() async throws {
+        try serveSubtitles()
+        await model.start()
+        XCTAssertEqual(model.cue(at: 2), "4.vtt")
+        await model.selectSubtitles(.off)
+        XCTAssertNil(model.cue(at: 2))
+        XCTAssertEqual(
+            transport.json(.put, "/playback/sessions/\(UID.n(7))/tracks")?.keys.contains("subtitleTrackId"), false)
+        await model.selectSubtitles(.forcedOnly)
+        XCTAssertEqual(model.cue(at: 2), "4.vtt")
+    }
+
+    func testNextSubtitlesStepsThroughTheMenuInOrder() async throws {
+        try serveSubtitles()
         await model.start()
         var seen: [PlayerModel.SubtitleChoice] = []
         for _ in 0..<5 {
@@ -19,10 +32,10 @@ extension PlayerModelTests {
     }
 
     func testTheForcedTracksLateTextNeverReplacesATrackPickedMeanwhile() async throws {
-        serveSubtitles()
+        try serveSubtitles()
         let gate = Gate()
         let model = PlayerModel(
-            client: server.client(token: "t", transport: transport), endpoint: server, profileId: 2,
+            client: server.client(token: "t", transport: transport), replica: replica, endpoint: server, profileId: 2,
             item: Fixtures.decode(Fixtures.item(20, "movie", "Dune"), as: Item.self), output: output,
             capabilities: capabilities,
             fetchText: { url in
@@ -41,32 +54,32 @@ extension PlayerModelTests {
 
 extension OfflineBrowseTests {
     /// A file on the device shows only the sidecars downloaded with it,
-    /// whatever else the server's file holds, online or not.
+    /// whatever else the file holds, online or not.
     func testAFileOnTheDeviceListsOnlyItsDownloadedSidecars() async throws {
         store.ledger.titles[20]?.subtitles = [
             StoredSubtitle(trackId: 5, language: "eng", title: "SDH", isForced: false, file: "20-5.vtt")
         ]
-        let tracks = [5, 6].map { number in
-            #"{"id":"\#(UID.n(number))","streamIndex":\#(number),"kind":"subtitle","codec":"subrip","#
-                + #""language":"eng","isDefault":false,"isForced":false,"subtitleIsText":true}"#
+        let stream = UID.n(1)
+        try await harness.replica.write { db in
+            try db.execute(sql: "INSERT OR IGNORE INTO media_file(id, size_bytes) VALUES (?, 1)", arguments: [stream])
+            for number in [5, 6] {
+                try db.execute(
+                    sql: """
+                        INSERT INTO track(id, media_file_id, stream_index, kind, codec, language, is_default,
+                            is_forced, subtitle_is_text) VALUES (?, ?, ?, 'subtitle', 'subrip', 'eng', 0, 0, 1)
+                        """, arguments: [UID.n(200 + number), stream, number])
+            }
         }
-        harness.transport.routes["GET /media-files/\(UID.n(1))"] = (
-            .ok,
-            #"{"id":"\#(UID.n(1))","itemId":"\#(UID.n(20))","path":"/m/Dune.mkv","sizeBytes":1,"#
-                + #""fileModifiedAt":"2026-01-01T00:00:00Z","createdAt":"2026-01-01T00:00:00Z","#
-                + #""modifiedAt":"2026-01-01T00:00:00Z","chapters":[],"tracks":[\#(tracks.joined(separator: ","))]}"#
-        )
         let item = Fixtures.decode(Fixtures.item(20, "movie", "Dune"), as: Item.self)
         for online in [true, false] {
             if !online { harness.goOffline() }
             let player = PlayerModel(
-                client: harness.client, endpoint: harness.endpoint, profileId: 1, item: item, output: FakeOutput(),
-                capabilities: FakeCapabilities(), fetchText: { _ in "" })
+                client: harness.client, replica: harness.replica, endpoint: harness.endpoint, profileId: 1,
+                item: item, output: FakeOutput(), capabilities: FakeCapabilities(), fetchText: { _ in "" })
             await player.start(positionMs: 0)
             XCTAssertEqual(player.stream.map { URL(string: $0.streamUrl)?.isFileURL }, true)
             XCTAssertEqual(player.subtitleTracks.map(\.id), [5], online ? "online" : "offline")
             XCTAssertEqual(player.subtitleTracks.first?.title, "SDH")
         }
-        XCTAssertFalse(harness.transport.paths(.get).contains("/media-files/\(UID.n(1))"), "the server is not asked")
     }
 }

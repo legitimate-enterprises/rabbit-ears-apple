@@ -7,13 +7,13 @@ struct YouTubeScreen: View {
     @Environment(Browser.self) private var browser
     let search: String
     @AppStorage("youtube.tab") private var tab = YouTubeTab.videos
-    @State private var channels: [YouTubeChannel] = []
-    @State private var videoTotal: Int?
-    @State private var videos: Pager<YouTubeVideo>?
+    @State private var board: YouTubeBoard?
     @State private var selection = Selection()
 
     private var shown: YouTubeTab { search.isEmpty ? tab.tab : .videos }
     private var list: LibraryList { shown == .channels ? .channels : .videos }
+    private var channels: [YouTubeChannel] { board?.channels ?? [] }
+    private var videos: Pager<YouTubeVideo>? { board?.videos }
 
     var body: some View {
         let filters = app.filters(list)
@@ -41,12 +41,10 @@ struct YouTubeScreen: View {
             source: shown == .channels ? nil : .init({ videos }, id: \.id)
         )
         .onChange(of: shown) { selection.end() }
-        .navigationSubtitle(subtitle(filters, listed))
+        .navigationSubtitle(board?.caption(shown, filters: filters, searching: !search.isEmpty) ?? "")
         .task(id: "\(app.sort(.channels).rawValue)/\(app.reversed(.channels))/\(browser.revision)") {
-            channels =
-                (try? await app.youtubeModel?.channels(
-                    sort: YouTubeChannelSort(app.sort(.channels)), reversed: app.reversed(.channels))) ?? []
-            videoTotal = (try? await app.youtubeModel?.videoTotal()) ?? videoTotal
+            await loaded()?.loadChannels(
+                sort: YouTubeChannelSort(app.sort(.channels)), reversed: app.reversed(.channels))
         }
         .task(
             id: "\(shown.rawValue)/\(app.sort(.videos).rawValue)/\(app.reversed(.videos))/"
@@ -55,13 +53,9 @@ struct YouTubeScreen: View {
             await load()
         }
         // A watch-state change refreshes the rows in place; the scroll position stays.
-        .task(id: browser.revision) { await videos?.refresh() }
-    }
-
-    private func subtitle(_ filters: ListFilters, _ listed: [YouTubeChannel]) -> String {
-        if shown == .channels { return list.count(listed.count, of: channels.count, filtered: !filters.isEmpty) }
-        guard let videos else { return "" }
-        return list.count(videos.count, of: videoTotal ?? videos.count, filtered: !filters.isEmpty || !search.isEmpty)
+        .task(id: browser.revision) {
+            await board?.refresh(.videos, sort: app.sort(.videos), reversed: app.reversed(.videos))
+        }
     }
 
     private var downloadedOnly: Bool { app.downloads?.downloadedOnly == true }
@@ -94,22 +88,20 @@ struct YouTubeScreen: View {
     }
 
     private func load() async {
-        guard let youtube = app.youtubeModel, shown != .channels else { return }
+        guard shown != .channels, let board = loaded() else { return }
         if !search.isEmpty {
             try? await Task.sleep(for: .milliseconds(250))
             guard !Task.isCancelled else { return }
         }
-        let filters = app.filters(.videos)
-        let (sort, reversed) = (YouTubeVideoSort(app.sort(.videos)), app.reversed(.videos))
-        let (search, onDevice) = (search, app.downloadedFilter)
-        let pager = Pager(counted: { offset in
-            try await youtube.videos(
-                sort: sort, reversed: reversed, channelId: filters.pick, unwatched: filters.on.contains(.unwatched),
-                inProgress: filters.on.contains(.inProgress), favorites: filters.on.contains(.favorites),
-                onDevice: onDevice, query: search.isEmpty ? nil : search, offset: offset, limit: 100)
-        })
-        await pager.loadMore()
-        videos = pager
+        await board.load(
+            .videos, sort: app.sort(.videos), reversed: app.reversed(.videos), filters: app.filters(.videos),
+            onDevice: app.downloadedFilter, query: search.isEmpty ? nil : search)
+    }
+
+    /// The board, made on first use once a profile is active.
+    private func loaded() -> YouTubeBoard? {
+        if board == nil, let model = app.youtubeModel { board = YouTubeBoard(youTube: model) }
+        return board
     }
 }
 

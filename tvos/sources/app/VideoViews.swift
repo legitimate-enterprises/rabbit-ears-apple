@@ -40,8 +40,7 @@ struct VideoDetailView: View {
         .task(id: "\(id)/\(browser.returns)") {
             detail = try? await app.youTubeModel?.video(id)
             loaded = true
-            let page = try? await catalog.client.listMediaFiles(query: .init(itemId: id)).ok.body.json
-            media = page?.items.first.map(MediaSummary.init)
+            media = await catalog.media(of: id)
             if let endpoint = app.endpoint {
                 verdict = await catalog.playability(id, facts: capabilities.facts(), server: endpoint)?.verdict
             }
@@ -90,8 +89,8 @@ struct VideoDetailView: View {
                         .top, 30)
                 }
                 VStack(alignment: .leading, spacing: 12) {
-                    if let media, !media.file.chapters.isEmpty {
-                        KeyValue(key: "Chapters", value: "\(media.file.chapters.count)")
+                    if let media, !media.chapters.isEmpty {
+                        KeyValue(key: "Chapters", value: "\(media.chapters.count)")
                     }
                     if let media, !media.subtitles.isEmpty {
                         KeyValue(key: "Subtitles", value: media.subtitleLine)

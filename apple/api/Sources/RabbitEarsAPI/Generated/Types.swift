@@ -19,6 +19,8 @@ public protocol APIProtocol: Sendable {
     func getAttribution(_ input: Operations.GetAttribution.Input) async throws -> Operations.GetAttribution.Output
     /// First run. Creates the only admin, names the server, signs this device in.
     ///
+    /// Only from the server's own network, as Health.setupFromHere tells; from elsewhere 403.
+    ///
     /// - Remark: HTTP `POST /setup`.
     /// - Remark: Generated from `#/paths//setup/post(setup)`.
     func setup(_ input: Operations.Setup.Input) async throws -> Operations.Setup.Output
@@ -39,7 +41,7 @@ public protocol APIProtocol: Sendable {
     func listSsoOptions(_ input: Operations.ListSsoOptions.Input) async throws -> Operations.ListSsoOptions.Output
     /// Sends the browser to the provider to sign in with the authorization code flow and PKCE.
     ///
-    /// The redirect URI sent to the provider is this server's `/api/v2/auth/sso/callback` at the host the request names, over https when the connection is TLS or a reverse proxy on this host sent `X-Forwarded-Proto: https`. A request naming the host of the server's `publicUrl` has that address's scheme instead. The cookie binds the sign-in to this browser for 10 minutes. A provider that is unknown, disabled or does not answer sends the browser back to the sign-in page with `#sso_error=provider_error`. When too many sign-ins are in flight, the one closest to expiring is dropped.
+    /// The redirect URI sent to the provider is this server's `/api/v2/auth/sso/callback` at the host the request names, over https when the connection is TLS or a reverse proxy on this host sent `X-Forwarded-Proto: https`. A request naming the host of the server's `publicUrl` has that address's scheme instead. The cookie binds the sign-in to this browser for 10 minutes. A provider that is unknown, disabled or does not answer sends the browser back to the sign-in page with `#sso_error=provider_error`. While 10 sign-ins from the source address (an IPv6 source counts by its /64), or too many from all, are in flight, it answers 429 and drops none.
     ///
     /// - Remark: HTTP `GET /auth/sso/{providerId}/start`.
     /// - Remark: Generated from `#/paths//auth/sso/{providerId}/start/get(startSso)`.
@@ -403,6 +405,11 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `GET /profiles/{profileId}/favorites`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/favorites/get(listFavorites)`.
     func listFavorites(_ input: Operations.ListFavorites.Input) async throws -> Operations.ListFavorites.Output
+    /// One of the profile's favorites; not found when the item is no favorite or is one listFavorites leaves out.
+    ///
+    /// - Remark: HTTP `GET /profiles/{profileId}/favorites/{itemId}`.
+    /// - Remark: Generated from `#/paths//profiles/{profileId}/favorites/{itemId}/get(getFavorite)`.
+    func getFavorite(_ input: Operations.GetFavorite.Input) async throws -> Operations.GetFavorite.Output
     /// Favorite an item of a FavoriteKind the profile may see.
     ///
     /// - Remark: HTTP `PUT /profiles/{profileId}/favorites/{itemId}`.
@@ -679,7 +686,7 @@ public protocol APIProtocol: Sendable {
     func removeOccasionMember(_ input: Operations.RemoveOccasionMember.Input) async throws -> Operations.RemoveOccasionMember.Output
     /// The active occasions in season on a day, nearest its anchor first.
     ///
-    /// An active occasion is listed when the day falls in its window for some year's anchor and at least one of its members is one the profile lists with listItems and occasionId. Ties in distance go by name. Each response picks each occasion's headline afresh, at random from its phrases.
+    /// An active occasion is listed when the day falls in its window for some year's anchor and at least one of its members is one the profile lists with listItems and occasionId. Ties in distance go by name. Each occasion's headline is one of its phrases, the same for the profile throughout each six-hour UTC window from midnight, and picked again for the next.
     ///
     /// - Remark: HTTP `GET /profiles/{profileId}/occasions`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/occasions/get(listActiveOccasions)`.
@@ -1154,24 +1161,6 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `GET /music/songs/{songId}`.
     /// - Remark: Generated from `#/paths//music/songs/{songId}/get(getMusicSong)`.
     func getMusicSong(_ input: Operations.GetMusicSong.Input) async throws -> Operations.GetMusicSong.Output
-    /// How many albums or artists file under each letter, for CarPlay's index letters and letter rows.
-    ///
-    /// Letters are A to Z by the first letter of the sort name (a leading
-    /// "The " ignored), then `#` for anything else; letters with nothing
-    /// under them are absent. The counts' sum is the whole list's length,
-    /// as the active profile sees it.
-    ///
-    ///
-    /// - Remark: HTTP `GET /music/letters`.
-    /// - Remark: Generated from `#/paths//music/letters/get(listMusicLetters)`.
-    func listMusicLetters(_ input: Operations.ListMusicLetters.Input) async throws -> Operations.ListMusicLetters.Output
-    /// Artists, albums and songs matching a query, for search results and Siri.
-    ///
-    /// Each list holds at most `limit` matches, best first, as the music lists filter them for the active profile.
-    ///
-    /// - Remark: HTTP `GET /music/search`.
-    /// - Remark: Generated from `#/paths//music/search/get(searchMusic)`.
-    func searchMusic(_ input: Operations.SearchMusic.Input) async throws -> Operations.SearchMusic.Output
     /// What the profile played last, newest first, for Home's Recently played and CarPlay's Recent tab.
     ///
     /// A song's play counts for its album and artist; a song started with
@@ -2095,6 +2084,8 @@ extension APIProtocol {
     }
     /// First run. Creates the only admin, names the server, signs this device in.
     ///
+    /// Only from the server's own network, as Health.setupFromHere tells; from elsewhere 403.
+    ///
     /// - Remark: HTTP `POST /setup`.
     /// - Remark: Generated from `#/paths//setup/post(setup)`.
     public func setup(
@@ -2135,7 +2126,7 @@ extension APIProtocol {
     }
     /// Sends the browser to the provider to sign in with the authorization code flow and PKCE.
     ///
-    /// The redirect URI sent to the provider is this server's `/api/v2/auth/sso/callback` at the host the request names, over https when the connection is TLS or a reverse proxy on this host sent `X-Forwarded-Proto: https`. A request naming the host of the server's `publicUrl` has that address's scheme instead. The cookie binds the sign-in to this browser for 10 minutes. A provider that is unknown, disabled or does not answer sends the browser back to the sign-in page with `#sso_error=provider_error`. When too many sign-ins are in flight, the one closest to expiring is dropped.
+    /// The redirect URI sent to the provider is this server's `/api/v2/auth/sso/callback` at the host the request names, over https when the connection is TLS or a reverse proxy on this host sent `X-Forwarded-Proto: https`. A request naming the host of the server's `publicUrl` has that address's scheme instead. The cookie binds the sign-in to this browser for 10 minutes. A provider that is unknown, disabled or does not answer sends the browser back to the sign-in page with `#sso_error=provider_error`. While 10 sign-ins from the source address (an IPv6 source counts by its /64), or too many from all, are in flight, it answers 429 and drops none.
     ///
     /// - Remark: HTTP `GET /auth/sso/{providerId}/start`.
     /// - Remark: Generated from `#/paths//auth/sso/{providerId}/start/get(startSso)`.
@@ -2897,6 +2888,19 @@ extension APIProtocol {
             headers: headers
         ))
     }
+    /// One of the profile's favorites; not found when the item is no favorite or is one listFavorites leaves out.
+    ///
+    /// - Remark: HTTP `GET /profiles/{profileId}/favorites/{itemId}`.
+    /// - Remark: Generated from `#/paths//profiles/{profileId}/favorites/{itemId}/get(getFavorite)`.
+    public func getFavorite(
+        path: Operations.GetFavorite.Input.Path,
+        headers: Operations.GetFavorite.Input.Headers = .init()
+    ) async throws -> Operations.GetFavorite.Output {
+        try await getFavorite(Operations.GetFavorite.Input(
+            path: path,
+            headers: headers
+        ))
+    }
     /// Favorite an item of a FavoriteKind the profile may see.
     ///
     /// - Remark: HTTP `PUT /profiles/{profileId}/favorites/{itemId}`.
@@ -3633,7 +3637,7 @@ extension APIProtocol {
     }
     /// The active occasions in season on a day, nearest its anchor first.
     ///
-    /// An active occasion is listed when the day falls in its window for some year's anchor and at least one of its members is one the profile lists with listItems and occasionId. Ties in distance go by name. Each response picks each occasion's headline afresh, at random from its phrases.
+    /// An active occasion is listed when the day falls in its window for some year's anchor and at least one of its members is one the profile lists with listItems and occasionId. Ties in distance go by name. Each occasion's headline is one of its phrases, the same for the profile throughout each six-hour UTC window from midnight, and picked again for the next.
     ///
     /// - Remark: HTTP `GET /profiles/{profileId}/occasions`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/occasions/get(listActiveOccasions)`.
@@ -4787,40 +4791,6 @@ extension APIProtocol {
     ) async throws -> Operations.GetMusicSong.Output {
         try await getMusicSong(Operations.GetMusicSong.Input(
             path: path,
-            headers: headers
-        ))
-    }
-    /// How many albums or artists file under each letter, for CarPlay's index letters and letter rows.
-    ///
-    /// Letters are A to Z by the first letter of the sort name (a leading
-    /// "The " ignored), then `#` for anything else; letters with nothing
-    /// under them are absent. The counts' sum is the whole list's length,
-    /// as the active profile sees it.
-    ///
-    ///
-    /// - Remark: HTTP `GET /music/letters`.
-    /// - Remark: Generated from `#/paths//music/letters/get(listMusicLetters)`.
-    public func listMusicLetters(
-        query: Operations.ListMusicLetters.Input.Query,
-        headers: Operations.ListMusicLetters.Input.Headers = .init()
-    ) async throws -> Operations.ListMusicLetters.Output {
-        try await listMusicLetters(Operations.ListMusicLetters.Input(
-            query: query,
-            headers: headers
-        ))
-    }
-    /// Artists, albums and songs matching a query, for search results and Siri.
-    ///
-    /// Each list holds at most `limit` matches, best first, as the music lists filter them for the active profile.
-    ///
-    /// - Remark: HTTP `GET /music/search`.
-    /// - Remark: Generated from `#/paths//music/search/get(searchMusic)`.
-    public func searchMusic(
-        query: Operations.SearchMusic.Input.Query,
-        headers: Operations.SearchMusic.Input.Headers = .init()
-    ) async throws -> Operations.SearchMusic.Output {
-        try await searchMusic(Operations.SearchMusic.Input(
-            query: query,
             headers: headers
         ))
     }

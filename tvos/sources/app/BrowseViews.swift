@@ -34,8 +34,15 @@ final class Browser: VideoBrowser {
     /// Counts the players' closings and the server's live changes, so a
     /// screen showing watch state or what is on reads it again.
     private(set) var returns = 0
+    /// How many of `returns` were for a change of the replica's watch states alone, which Home follows itself.
+    private(set) var watchedReturns = 0
 
     func changed() { returns += 1 }
+
+    func watchedChanged() {
+        returns += 1
+        watchedReturns += 1
+    }
 
     func open(_ item: Item) { path.append(.item(item.id)) }
     func replace(with item: Item) { path.replaceTop(with: .item(item.id)) }
@@ -57,7 +64,7 @@ struct LiveUpdates: ViewModifier {
             .task(id: "\(catalog.map { ObjectIdentifier($0).hashValue } ?? 0)/\(scenePhase == .background)") {
                 await model.followLive(catalog, inView: scenePhase != .background)
             }
-            .onChange(of: model.live.watched) { browser.changed() }
+            .onChange(of: model.live.watched) { browser.watchedChanged() }
             .onChange(of: model.live.stations) { browser.changed() }
             .onChange(of: model.live.playlists) {
                 browser.changed()

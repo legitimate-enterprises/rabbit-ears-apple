@@ -179,6 +179,60 @@ enum MusicRows {
         ["flac", "alac", "wavpack"].contains(codec) || codec.hasPrefix("pcm_")
     }
 
+    /// listRecentlyPlayedMusic: the server ranks by playback sessions, which
+    /// the replica lacks, so a song's last play in watch_state stands in; a
+    /// station's play writes neither. A song counts for its album and its
+    /// artists, a music playlist of the profile's own for itself, and a kid
+    /// gets albums only, of what it may hear.
+    static func recent(
+        _ db: Database, _ profile: UID, kind: Components.Schemas.MusicRecentKind?, limit: Int
+    ) throws -> [MusicRecent] {
+        let kid = try String.fetchOne(db, sql: "SELECT kind FROM account WHERE id = ?", arguments: [profile]) == "kid"
+        let kind = kind ?? (kid ? .album : nil)
+        if kid && kind == .playlist { return [] }
+        let songs = "FROM watch_state w JOIN item s ON s.id = w.item_id"
+        let played = "w.account_id = :me AND s.kind = 'song' AND w.last_played_at IS NOT NULL"
+        let heard = "IN (SELECT item_id FROM profile_item WHERE account_id = :me)"
+        let album = """
+            SELECT 'album' AS kind, s.parent_id AS id, MAX(w.last_played_at) AS at \(songs)
+            WHERE \(played) AND s.parent_id \(heard) GROUP BY s.parent_id
+            """
+        let artist = """
+            SELECT 'artist' AS kind, a AS id, MAX(at) AS at FROM (
+                SELECT al.parent_id AS a, w.last_played_at AS at \(songs) JOIN item al ON al.id = s.parent_id
+                WHERE \(played)
+                UNION ALL SELECT s.artist_id, w.last_played_at \(songs) WHERE \(played) AND s.artist_id IS NOT NULL)
+            WHERE a \(heard) GROUP BY a
+            """
+        let playlist = """
+            SELECT 'playlist' AS kind, id, last_played_at AS at FROM playlist
+            WHERE account_id = :me AND kind = 'music' AND NOT station_owned AND last_played_at IS NOT NULL
+            """
+        let parts: [Components.Schemas.MusicRecentKind: String] = [.album: album, .artist: artist, .playlist: playlist]
+        let union = kind.flatMap { parts[$0] } ?? "\(album) UNION ALL \(playlist)"
+        let rows = try Row.fetchAll(
+            db, sql: "SELECT * FROM (\(union)) ORDER BY at DESC, id LIMIT :limit",
+            arguments: ["me": profile, "limit": limit])
+        func only(_ kind: String) -> Filter {
+            Filter(
+                limit: Filter.all, onDevice: Set(rows.filter { ($0["kind"] as String) == kind }.map { $0["id"] as UID })
+            )
+        }
+        let albums = Dictionary(uniqueKeysWithValues: try albums(db, profile, only("album")).0.map { ($0.id, $0) })
+        let artists = Dictionary(uniqueKeysWithValues: try artists(db, profile, only("artist")).0.map { ($0.id, $0) })
+        return try rows.compactMap { row in
+            let (id, at): (UID, Date) = (row["id"], ReplicaRows.instant(row["at"]))
+            switch row["kind"] as String {
+            case "album": return albums[id].map { MusicRecent(kind: .album, playedAt: at, album: $0) }
+            case "artist": return artists[id].map { MusicRecent(kind: .artist, playedAt: at, artist: $0) }
+            default:
+                return try PlaylistRows.playlist(db, profile: profile, id: id).map {
+                    MusicRecent(kind: .playlist, playedAt: at, playlist: $0)
+                }
+            }
+        }
+    }
+
     private static func artistsFrom(_ filter: Filter) -> String {
         """
         FROM item a JOIN music_artist m ON m.item_id = a.id JOIN profile_audience k ON k.account_id = :me

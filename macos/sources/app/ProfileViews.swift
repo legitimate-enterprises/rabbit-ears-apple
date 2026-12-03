@@ -58,6 +58,7 @@ struct PreferencesView: View {
     @State private var leaving = false
     @State private var changingPassword = false
     @State private var deleting = false
+    @State private var linkingTV = false
     @State private var friends: FriendsModel?
 
     var body: some View {
@@ -78,6 +79,7 @@ struct PreferencesView: View {
         .sheet(isPresented: $settingPin) { if let profile = model.activeProfile { PinSheet(member: profile) } }
         .sheet(isPresented: $changingPassword) { ChangePasswordView() }
         .sheet(isPresented: $deleting) { DeleteAccountView() }
+        .sheet(isPresented: $linkingTV) { LinkTVSheet() }
         .confirmationDialog("Leave this household?", isPresented: $leaving) {
             Button("Leave", role: .destructive) { leave() }
         } message: {
@@ -173,6 +175,9 @@ struct PreferencesView: View {
                 }
                 .padding(.leading, 20)
             }
+            SettingRow(title: "Link a TV", detail: "Sign in a TV with the code it shows.") {
+                Button("Link a TV…") { linkingTV = true }.buttonStyle(SecondaryButtonStyle())
+            }
         case .account: account(profile)
         default: EmptyView()
         }
@@ -216,26 +221,33 @@ struct PreferencesView: View {
         }
     }
 
-    /// The account's buttons, one per row; Admin only for an admin, Leave only for a visitor.
+    /// The account's buttons, one per row, the destructive ones below a divider.
     @ViewBuilder
     private func account(_ profile: Account) -> some View {
+        let admin = profile.isAdmin ? model.endpoint?.resolve("/admin/") : nil
+        let rows = PreferencesLayout.account(ownPin: model.setsOwnPin, admin: admin != nil, visiting: model.visiting)
+            .flatMap { $0 }
         Group {
-            SettingRow(title: "Password") { Button("Password…") { changingPassword = true } }
-            if model.setsOwnPin { SettingRow(title: "PIN") { Button("PIN…") { settingPin = true } } }
-            if profile.isAdmin, let endpoint = model.endpoint {
-                SettingRow(title: "Admin") { Button("Admin") { openURL(endpoint.resolve("/admin/")) } }
-            }
+            ForEach(rows.filter { !$0.isDestructive }, id: \.self) { accountRow($0, admin: admin) }
             Divider()
-            if model.visiting {
-                SettingRow(title: "Leave this household") {
-                    Button("Leave this household…", role: .destructive) { leaving = true }
-                }
-            }
-            SettingRow(title: "Delete account") {
-                Button("Delete account…", role: .destructive) { deleting = true }
-            }
+            ForEach(rows.filter(\.isDestructive), id: \.self) { accountRow($0, admin: admin) }
         }
         .buttonStyle(SecondaryButtonStyle())
+    }
+
+    /// Admin opens the server's admin in the browser; the rest open a sheet or confirm first.
+    private func accountRow(_ row: AccountRow, admin: URL?) -> some View {
+        SettingRow(title: row.title) {
+            Button(row == .admin ? row.title : row.title + "…", role: row.isDestructive ? .destructive : nil) {
+                switch row {
+                case .password: changingPassword = true
+                case .pin: settingPin = true
+                case .admin: if let admin { openURL(admin) }
+                case .leave: leaving = true
+                case .delete: deleting = true
+                }
+            }
+        }
     }
 
     private func skipPicker(

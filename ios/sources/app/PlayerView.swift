@@ -12,6 +12,7 @@ struct PlayerScreen: View {
     let profileId: UID
     let pip: PictureInPicture
     let close: () -> Void
+    @Environment(CatalogModel.self) private var catalog
     @State private var model: PlayerModel?
     @State private var output: AVPlayerOutput?
     @State private var capabilities: SystemCapabilities?
@@ -30,8 +31,9 @@ struct PlayerScreen: View {
             let output = AVPlayerOutput(player: pip.player)
             let capabilities = AppContext.shared.capabilities
             let model = PlayerModel(
-                client: client, endpoint: endpoint, profileId: profileId, item: request.item, output: output,
-                capabilities: capabilities, device: "iPhone", playlistId: request.queue?.playlistId)
+                client: client, replica: catalog.replica, endpoint: endpoint, profileId: profileId,
+                item: request.item, output: output, capabilities: capabilities, device: "iPhone",
+                playlistId: request.queue?.playlistId)
             self.output = output
             self.capabilities = capabilities
             self.model = model

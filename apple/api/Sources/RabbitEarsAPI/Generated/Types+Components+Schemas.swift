@@ -106,6 +106,10 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/Health/setupRequired`.
             public var setupRequired: Swift.Bool
+            /// With setupRequired, whether this request came from the server's own network, from which alone setup is taken; absent once set up.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Health/setupFromHere`.
+            public var setupFromHere: Swift.Bool?
             /// Set at first run.
             ///
             /// - Remark: Generated from `#/components/schemas/Health/serverName`.
@@ -124,6 +128,7 @@ extension Components {
             ///   - status:
             ///   - version: Server SemVer.
             ///   - setupRequired: True until first run has created the admin.
+            ///   - setupFromHere: With setupRequired, whether this request came from the server's own network, from which alone setup is taken; absent once set up.
             ///   - serverName: Set at first run.
             ///   - publicUrl: The address the server is reached at from outside its network: a scheme and host, with a port unless it is the scheme's own, and no path. RABBIT_EARS_URL sets it at start-up; absent when that is unset.
             ///   - timeZone: The IANA name of the time zone the server keeps local time in: station schedules and days, and scan hours. A client draws those, from the API or its replica, in this zone rather than the device's. Absent when the server's zone has no name, as when /etc/localtime is a copy rather than a link.
@@ -131,6 +136,7 @@ extension Components {
                 status: Components.Schemas.Health.StatusPayload,
                 version: Swift.String,
                 setupRequired: Swift.Bool,
+                setupFromHere: Swift.Bool? = nil,
                 serverName: Swift.String? = nil,
                 publicUrl: Swift.String? = nil,
                 timeZone: Swift.String? = nil
@@ -138,6 +144,7 @@ extension Components {
                 self.status = status
                 self.version = version
                 self.setupRequired = setupRequired
+                self.setupFromHere = setupFromHere
                 self.serverName = serverName
                 self.publicUrl = publicUrl
                 self.timeZone = timeZone
@@ -146,6 +153,7 @@ extension Components {
                 case status
                 case version
                 case setupRequired
+                case setupFromHere
                 case serverName
                 case publicUrl
                 case timeZone
@@ -2217,6 +2225,10 @@ extension Components {
             public var deviceName: Swift.String
             /// - Remark: Generated from `#/components/schemas/DeviceLinkPreview/platform`.
             public var platform: Components.Schemas.Platform
+            /// The device asked from the server's own network. False is a device on the internet, which clients warn of before approving.
+            ///
+            /// - Remark: Generated from `#/components/schemas/DeviceLinkPreview/fromHomeNetwork`.
+            public var fromHomeNetwork: Swift.Bool
             /// When the device asked.
             ///
             /// - Remark: Generated from `#/components/schemas/DeviceLinkPreview/createdAt`.
@@ -2230,18 +2242,21 @@ extension Components {
             /// - Parameters:
             ///   - deviceName:
             ///   - platform:
+            ///   - fromHomeNetwork: The device asked from the server's own network. False is a device on the internet, which clients warn of before approving.
             ///   - createdAt: When the device asked.
             ///   - modifiedAt:
             ///   - expiresAt:
             public init(
                 deviceName: Swift.String,
                 platform: Components.Schemas.Platform,
+                fromHomeNetwork: Swift.Bool,
                 createdAt: Foundation.Date,
                 modifiedAt: Foundation.Date,
                 expiresAt: Foundation.Date
             ) {
                 self.deviceName = deviceName
                 self.platform = platform
+                self.fromHomeNetwork = fromHomeNetwork
                 self.createdAt = createdAt
                 self.modifiedAt = modifiedAt
                 self.expiresAt = expiresAt
@@ -2249,6 +2264,7 @@ extension Components {
             public enum CodingKeys: String, CodingKey {
                 case deviceName
                 case platform
+                case fromHomeNetwork
                 case createdAt
                 case modifiedAt
                 case expiresAt
@@ -8037,49 +8053,6 @@ extension Components {
             case added = "added"
             case popular = "popular"
         }
-        /// - Remark: Generated from `#/components/schemas/MusicLetterGroup`.
-        @frozen public enum MusicLetterGroup: String, Codable, Hashable, Sendable, CaseIterable {
-            case albums = "albums"
-            case artists = "artists"
-        }
-        /// - Remark: Generated from `#/components/schemas/MusicLetterCount`.
-        public struct MusicLetterCount: Codable, Hashable, Sendable {
-            /// - Remark: Generated from `#/components/schemas/MusicLetterCount/letter`.
-            public var letter: Swift.String
-            /// - Remark: Generated from `#/components/schemas/MusicLetterCount/count`.
-            public var count: Swift.Int
-            /// Creates a new `MusicLetterCount`.
-            ///
-            /// - Parameters:
-            ///   - letter:
-            ///   - count:
-            public init(
-                letter: Swift.String,
-                count: Swift.Int
-            ) {
-                self.letter = letter
-                self.count = count
-            }
-            public enum CodingKeys: String, CodingKey {
-                case letter
-                case count
-            }
-        }
-        /// - Remark: Generated from `#/components/schemas/MusicLetterCountList`.
-        public struct MusicLetterCountList: Codable, Hashable, Sendable {
-            /// - Remark: Generated from `#/components/schemas/MusicLetterCountList/items`.
-            public var items: [Components.Schemas.MusicLetterCount]
-            /// Creates a new `MusicLetterCountList`.
-            ///
-            /// - Parameters:
-            ///   - items:
-            public init(items: [Components.Schemas.MusicLetterCount]) {
-                self.items = items
-            }
-            public enum CodingKeys: String, CodingKey {
-                case items
-            }
-        }
         /// Each list holds at most limit matches, best first.
         ///
         /// - Remark: Generated from `#/components/schemas/SearchResult`.
@@ -8145,35 +8118,6 @@ extension Components {
                 case songs
                 case channels
                 case videos
-            }
-        }
-        /// - Remark: Generated from `#/components/schemas/MusicSearchResult`.
-        public struct MusicSearchResult: Codable, Hashable, Sendable {
-            /// - Remark: Generated from `#/components/schemas/MusicSearchResult/artists`.
-            public var artists: [Components.Schemas.MusicArtist]
-            /// - Remark: Generated from `#/components/schemas/MusicSearchResult/albums`.
-            public var albums: [Components.Schemas.MusicAlbum]
-            /// - Remark: Generated from `#/components/schemas/MusicSearchResult/songs`.
-            public var songs: [Components.Schemas.MusicSong]
-            /// Creates a new `MusicSearchResult`.
-            ///
-            /// - Parameters:
-            ///   - artists:
-            ///   - albums:
-            ///   - songs:
-            public init(
-                artists: [Components.Schemas.MusicArtist],
-                albums: [Components.Schemas.MusicAlbum],
-                songs: [Components.Schemas.MusicSong]
-            ) {
-                self.artists = artists
-                self.albums = albums
-                self.songs = songs
-            }
-            public enum CodingKeys: String, CodingKey {
-                case artists
-                case albums
-                case songs
             }
         }
         /// - Remark: Generated from `#/components/schemas/MusicRecentKind`.

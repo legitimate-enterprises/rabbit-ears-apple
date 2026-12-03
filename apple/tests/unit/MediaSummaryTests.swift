@@ -1,4 +1,5 @@
 import Foundation
+import GRDB
 import RabbitEarsAPI
 import XCTest
 
@@ -21,6 +22,58 @@ final class MediaSummaryTests: XCTestCase {
             + #"{"id":"\#(UID.n(5))","streamIndex":4,"kind":"subtitle","codec":"hdmv_pgs_subtitle","language":"eng","#
             + #""title":"SDH","isDefault":false,"isForced":false,"subtitleIsText":false}]}"#,
         as: Components.Schemas.MediaFile.self)
+
+    /// Clip (70) has a large file (72) of three tracks and two chapters, and
+    /// a small one (73); Kit, a kid, may not see its channel.
+    @MainActor
+    func testTheReplicaAnswersAnItemsLargestFileWithItsTracksAndChapters() async throws {
+        let fixture = ReplicaFixture()
+        defer { fixture.remove() }
+        let replica = try fixture.v1 { db in
+            try db.account(1, "Avery")
+            try db.account(3, "Kit", kind: "kid", movies: "PG", tv: "TV-Y")
+            try db.library(4, "youtube")
+            try db.channel(60, "Workbench Weekly", kids: false)
+            try db.video(70, "Clip", channel: 60)
+            try db.edition(71, of: 70)
+            for (file, size) in [(UID.n(73), 10), (72, 24_100_000_000)] {
+                try db.execute(
+                    sql: "INSERT INTO media_file(id, size_bytes, bitrate) VALUES (?, ?, 38000000)",
+                    arguments: [file, size])
+                try db.execute(sql: "INSERT INTO edition_file VALUES (?, ?)", arguments: [UID.n(71), file])
+            }
+            try db.execute(
+                sql: """
+                    INSERT INTO track(id, media_file_id, stream_index, kind, codec, language, title, is_default,
+                        is_forced, width, height, hdr_format, channels, subtitle_is_text)
+                    VALUES (?1, ?4, 0, 'video', 'hevc', NULL, NULL, 1, 0, 3840, 2160, 'hdr10', NULL, NULL),
+                        (?2, ?4, 1, 'audio', 'eac3', 'eng', NULL, 1, 0, NULL, NULL, NULL, 6, NULL),
+                        (?3, ?4, 2, 'subtitle', 'subrip', 'eng', NULL, 0, 1, NULL, NULL, NULL, NULL, 1)
+                    """, arguments: [UID.n(1), UID.n(2), UID.n(3), UID.n(72)])
+            try db.execute(
+                sql: """
+                    INSERT INTO chapter(id, media_file_id, position, start_ms, end_ms, title)
+                    VALUES (?1, ?3, 1, 60000, 120000, 'End'), (?2, ?3, 0, 0, 60000, 'Opening')
+                    """, arguments: [UID.n(4), UID.n(5), UID.n(72)])
+        }
+        let transport = RoutingTransport()
+        func catalog(_ profile: UID) -> CatalogModel {
+            CatalogModel(
+                client: ServerEndpoint.default.client(token: "t", transport: transport), replica: replica,
+                profileId: profile)
+        }
+        let read = await catalog(1).media(of: 70)
+        let summary = try XCTUnwrap(read)
+        XCTAssertEqual(summary.id, 72)
+        XCTAssertEqual(summary.videoLine, "4K HDR10 · HEVC · 38 Mb/s")
+        XCTAssertEqual(summary.audio.map(summary.label), ["English · 5.1"])
+        XCTAssertEqual(summary.subtitles.map(summary.label), ["English (forced)"])
+        XCTAssertEqual(summary.chapters.map(\.title), ["Opening", "End"])
+        XCTAssertEqual(summary.fileLine, "24.1 GB", "the replica names no file")
+        let kid = await catalog(3).media(of: 70)
+        XCTAssertNil(kid)
+        XCTAssertTrue(transport.sent.isEmpty)
+    }
 
     func testDescribesTheVideo() {
         let summary = MediaSummary(file)

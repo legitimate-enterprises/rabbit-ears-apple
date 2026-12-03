@@ -29,3 +29,35 @@ public enum Scrub {
         return min(width - card / 2, max(card / 2, pointer))
     }
 }
+
+/// Where a finger or pointer is over the scrub bar. While the duration is
+/// unknown (0) a drag neither scrubs nor commits: a seek then would land at
+/// the start and lose the resume point.
+public struct ScrubPointer: Sendable {
+    /// Nil while nothing is over the bar.
+    public private(set) var location: Double?
+    private var dragging = false
+
+    public init() {}
+
+    /// The seconds to scrub to, nil while the duration is unknown.
+    public mutating func drag(toX location: Double, width: Double, duration: Double) -> Double? {
+        guard duration > 0 else { return nil }
+        dragging = true
+        self.location = location
+        return Scrub.seconds(atX: location, width: width, duration: duration)
+    }
+
+    /// The seconds to seek to, nil while the duration is unknown.
+    public mutating func release(atX location: Double, width: Double, duration: Double) -> Double? {
+        dragging = false
+        self.location = nil
+        guard duration > 0 else { return nil }
+        return Scrub.seconds(atX: location, width: width, duration: duration)
+    }
+
+    /// A pointer over the bar, nil once it leaves; a drag keeps its own place.
+    public mutating func hover(atX location: Double?) {
+        if !dragging { self.location = location }
+    }
+}

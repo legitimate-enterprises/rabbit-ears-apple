@@ -19,7 +19,10 @@ struct HomeView: View {
             .padding(EdgeInsets(top: 4, leading: 20, bottom: 20, trailing: 20))
         }
         // Again when a player closes, so a video just watched leaves the strip.
-        .reloadingHome(home, with: model, also: "\(browser.playing?.id.uuidString ?? "")/\(browser.revision)")
+        .reloadingHome(
+            home, with: model,
+            also: "\(browser.playing?.id.uuidString ?? "")/\(browser.revision - browser.watchedRises)"
+        )
         .pulling {
             async let catalog: Void = model.load()
             if let server = app.endpoint { await home.load(model, server: server) }

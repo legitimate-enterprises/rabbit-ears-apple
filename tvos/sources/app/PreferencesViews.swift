@@ -78,6 +78,9 @@ struct PreferencesSectionView: View {
 
     @ViewBuilder private var playback: some View {
         if let profile = model.activeProfile {
+            setting(
+                "Autoplay", "Play what\u{2019}s up next 10 seconds after a title ends.",
+                Binding(get: { profile.autoplay ?? true }, set: { save(profile, autoplay: $0) }))
             amount("Skip forward", "How far a click right on the remote jumps.", profile.skipForward) {
                 save(profile, skipForward: $0)
             }
@@ -101,14 +104,14 @@ struct PreferencesSectionView: View {
     }
 
     private func save(
-        _ profile: Account, hideKidsContent: Bool? = nil, skipForward: SkipSeconds? = nil,
+        _ profile: Account, hideKidsContent: Bool? = nil, autoplay: Bool? = nil, skipForward: SkipSeconds? = nil,
         skipBack: SkipSeconds? = nil
     ) {
         Task {
             do {
                 try await model.savePreferences(
-                    for: profile, color: nil, hideKidsContent: hideKidsContent, skipForward: skipForward,
-                    skipBack: skipBack)
+                    for: profile, color: nil, hideKidsContent: hideKidsContent, autoplay: autoplay,
+                    skipForward: skipForward, skipBack: skipBack)
                 error = nil
             } catch {
                 self.error = error.localizedDescription

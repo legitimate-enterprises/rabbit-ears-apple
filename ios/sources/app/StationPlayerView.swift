@@ -50,7 +50,7 @@ struct StationPlayerScreen: View {
             let output = AVPlayerOutput(player: pip.player)
             let capabilities = AppContext.shared.capabilities
             let model = PlayerModel(
-                client: client, endpoint: endpoint, profileId: profileId, item: nil, output: output,
+                client: client, replica: replica, endpoint: endpoint, profileId: profileId, item: nil, output: output,
                 capabilities: capabilities, device: "iPhone")
             let tuner = StationTuner(client: client, replica: replica, profileId: profileId, station: station)
             self.output = output

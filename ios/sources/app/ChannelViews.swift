@@ -171,8 +171,7 @@ struct VideoView: View {
     }
 
     private func probe() async {
-        let page = try? await catalog.client.listMediaFiles(query: .init(itemId: id)).ok.body.json
-        media = page?.items.first.map(MediaSummary.init)
+        media = await catalog.media(of: id)
         if let endpoint = app.endpoint {
             verdict = await catalog.playability(id, facts: capabilities.facts(), server: endpoint)?.verdict
         }
@@ -294,7 +293,7 @@ struct VideoView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Details").font(.system(size: 17, weight: .bold))
             if let media {
-                if !media.file.chapters.isEmpty { KeyValue(key: "Chapters", value: "\(media.file.chapters.count)") }
+                if !media.chapters.isEmpty { KeyValue(key: "Chapters", value: "\(media.chapters.count)") }
                 if !media.subtitles.isEmpty { KeyValue(key: "Subtitles", value: media.subtitleLine) }
                 if let line = media.videoLine {
                     KeyValue(key: "Video") {

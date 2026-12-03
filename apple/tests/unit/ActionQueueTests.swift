@@ -211,10 +211,10 @@ final class ActionQueueTests: ActionQueueCase {
         XCTAssertEqual(rows, 1, "no local rollback; catch-up restores what the server holds")
     }
 
-    func testABatchRefusedWholeGoesOneAtATimeAndOnlyTheActionRefusedAloneIsDropped() async throws {
+    func testABatchRefusedWholeGoesOneAtATimeUntilTheActionRefusedAloneIsDropped() async throws {
         let replica = try replica()
         let queue = queue(replica)
-        for item in 40...42 { try await watch(queue, item: .n(item)) }
+        for item in 40...43 { try await watch(queue, item: .n(item)) }
         let ids = try await queued(replica)
         let refused = "/profiles/\(UID.n(1))/watch-state/\(UID.n(41))"
         transport.respond = { sent in
@@ -226,7 +226,7 @@ final class ActionQueueTests: ActionQueueCase {
         let flushed = await queue.flush()
 
         XCTAssertEqual(flushed, .done)
-        XCTAssertEqual(batches().map { $0.actions.map(\.id) }, [ids, [ids[0]], [ids[1]], [ids[2]]])
+        XCTAssertEqual(batches().map { $0.actions.map(\.id) }, [ids, [ids[0]], [ids[1]], [ids[2], ids[3]]])
         XCTAssertEqual(notices.all, ["putWatchState bad_request"])
         let left = try await queued(replica)
         XCTAssertEqual(left, [])

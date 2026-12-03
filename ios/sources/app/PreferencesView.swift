@@ -254,7 +254,7 @@ struct PlaybackPreferences: View {
     }
 }
 
-/// Remember profile, and Skip PIN while it is on: this iPhone's alone.
+/// Remember profile, and Skip PIN while it is on: this iPhone's alone. Then Link a TV.
 struct DevicePreferences: View {
     @Environment(AppModel.self) private var model
 
@@ -273,6 +273,14 @@ struct DevicePreferences: View {
                             title: "Skip PIN",
                             detail: "Don\u{2019}t ask for that profile\u{2019}s PIN when Rabbit Ears opens.")
                     }
+                }
+            }
+            .preferencesRows()
+            Section {
+                NavigationLink {
+                    LinkTVPage()
+                } label: {
+                    SettingText(title: "Link a TV", detail: "Sign in a TV with the code it shows.")
                 }
             }
             .preferencesRows()

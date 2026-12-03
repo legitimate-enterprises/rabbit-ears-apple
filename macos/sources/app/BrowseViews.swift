@@ -220,7 +220,9 @@ struct MainView: View {
     }
 
     private var navigator: Navigator {
-        Navigator(browser: browser, show: { section = $0 }, shows: shows, search: { searchFocused = true })
+        Navigator(
+            browser: browser, show: { section = $0 }, shows: shows, search: { searchFocused = true },
+            refresh: { Task { await model.pull { browser.revision += 1 } } })
     }
 
     /// Builds what one profile browses with; a kid gets only the playlists shared with them and no

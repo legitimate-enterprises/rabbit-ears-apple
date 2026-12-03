@@ -1,4 +1,5 @@
 import Foundation
+import GRDB
 import HTTPTypes
 import RabbitEarsAPI
 import XCTest
@@ -86,28 +87,22 @@ final class PlaylistSharesTests: XCTestCase {
 
     override func tearDown() async throws { await synced?.remove() }
 
-    private func model(_ routes: [String: (HTTPResponse.Status, String)]) throws -> (
-        PlaylistSharesModel, RoutingTransport
-    ) {
+    /// Avery's playlist 3, Mix, in household 7, with `rows` added.
+    private func model(
+        _ routes: [String: (HTTPResponse.Status, String)], _ rows: @escaping (Database) throws -> Void = { _ in }
+    ) throws -> (PlaylistSharesModel, RoutingTransport) {
         let synced = try SyncedReplica { db in
             try db.account(1, "Avery")
             try db.playlist(3, "Mix")
+            try rows(db)
         }
         self.synced = synced
         synced.transport.routes = routes
-        return (
-            PlaylistSharesModel(client: synced.client, queue: synced.queue, profileId: 1, playlistId: 3),
-            synced.transport
-        )
+        return (synced.playlists().shares(of: 3), synced.transport)
     }
 
     private static func household(_ id: UID, _ name: String, profiles: Int) -> String {
         #"{"id":"\#(id)","name":"\#(name)","profiles":\#(profiles)}"#
-    }
-
-    private static func householdShare(_ id: UID, _ name: String, access: String = "read") -> String {
-        #"{"playlistId":"\#(UID.n(3))","householdId":"\#(id)","name":"\#(name)","access":"\#(access)","#
-            + #""createdAt":"2026-01-01T00:00:00Z"}"#
     }
 
     /// In household 7, Home, unless told otherwise.
@@ -120,49 +115,79 @@ final class PlaylistSharesTests: XCTestCase {
     }
 
     func testListsHouseholdsAndProfilesWithWhatEachMayDo() async throws {
-        let (model, _) = try model([
-            "GET /profiles/\(UID.n(1))/share-households": (
-                .ok,
-                Fixtures.page([
-                    Self.household(7, "Mark's household", profiles: 4),
-                    Self.household(8, "Helga's household", profiles: 1),
-                ])
-            ),
-            "GET /profiles/\(UID.n(1))/playlists/\(UID.n(3))/household-shares": (
-                .ok, Fixtures.page([Self.householdShare(7, "Mark's household")])
-            ),
-            "GET /profiles/\(UID.n(1))/playlists/\(UID.n(3))/shares": (
-                .ok,
-                Fixtures.page([
-                    Fixtures.share(2, "Helga", access: "write"),
-                    Fixtures.share(9, "Gone", kind: "kid", household: 8),
-                ])
-            ),
-            "GET /profiles/\(UID.n(1))/share-candidates": (
-                .ok,
-                Fixtures.page([
-                    Self.candidate(2, "Helga", household: 8, householdName: "Helga's household", color: "#6B3A2E"),
-                    Self.candidate(4, "Jason", kind: "kid", household: 8, householdName: "Helga's household"),
-                    Self.candidate(5, "Pat", household: 9, householdName: "Helga's household"),
-                ])
-            ),
-        ])
+        let (model, transport) = try model(
+            [
+                "GET /profiles/\(UID.n(1))/share-households": (
+                    .ok,
+                    Fixtures.page([
+                        Self.household(7, "Mark's household", profiles: 4),
+                        Self.household(8, "Helga's household", profiles: 1),
+                    ])
+                ),
+                "GET /profiles/\(UID.n(1))/share-candidates": (
+                    .ok,
+                    Fixtures.page([
+                        Self.candidate(2, "Helga", household: 8, householdName: "Helga's household", color: "#6B3A2E"),
+                        Self.candidate(4, "Jason", kind: "kid", household: 8, householdName: "Helga's household"),
+                        Self.candidate(5, "Pat", household: 9, householdName: "Helga's household"),
+                    ])
+                ),
+            ],
+            { db in
+                try db.household(7, "Mark's household")
+                try db.household(8, "Helga's household")
+                try db.householdShare(3, with: 7, "read")
+                try db.shareCard(2, "Helga", household: 8, color: "#6B3A2E")
+                try db.shareCard(9, "Gone", kind: "kid", household: 8)
+                try db.share(3, with: 2, "write")
+                try db.share(3, with: 9, "read")
+            })
         await model.load()
         XCTAssertNil(model.error)
+        XCTAssertEqual(
+            transport.paths(.get),
+            ["/profiles/\(UID.n(1))/share-households", "/profiles/\(UID.n(1))/share-candidates"],
+            "the shares are the replica's")
         XCTAssertEqual(model.households.map(\.name), ["Mark's household", "Helga's household"])
         XCTAssertEqual(model.households.map(\.profilesLabel), ["4 profiles", "1 profile"])
         XCTAssertEqual(model.households.map { model.access($0) }, [.read, nil])
+        XCTAssertEqual(model.householdShares.map(\.name), ["Mark's household"])
         XCTAssertEqual(
             model.profiles.map(\.name), ["Helga", "Jason", "Pat", "Gone"], "a share outside the candidates stays")
         XCTAssertEqual(
             model.profiles.map(\.subtitle),
             ["Helga's household", "Helga's household · Kid", nil, "Helga's household · Kid"],
             "only a household of the owner's is named, by id")
-        XCTAssertEqual(model.profiles.map(\.rgb), [0x6B3A2E, 0x2E6B5B, 0x2E6B5B, nil])
+        XCTAssertEqual(
+            model.profiles.map(\.rgb), [0x6B3A2E, 0x2E6B5B, 0x2E6B5B, ProfilePalette.placeholder(UID.n(9))],
+            "a share with no color of its own wears its id's, as the server's")
         XCTAssertEqual(model.profiles.map { model.access($0) }, [.write, nil, nil, .read])
         XCTAssertEqual(model.profiles.map(\.choices), [[.read, .write], [.read], [.read, .write], [.read]])
         XCTAssertEqual(PlaylistShareAccess?.none.label, "Not shared")
         XCTAssertEqual(PlaylistShareAccess?.some(.write).label, "Can edit")
+    }
+
+    /// As the server's labels: the household a profile shares with the owner, the owner's own first, else its own.
+    func testOfflineTheCurrentSharesStillShowLabeledByTheHouseholdTheyShare() async throws {
+        let (model, transport) = try model([:]) { db in
+            try db.household(7, "Home")
+            try db.household(8, "Away")
+            try db.shareCard(2, "Sam", household: 8)
+            try db.execute(sql: "INSERT INTO household_member VALUES (?, ?)", arguments: [UID.n(7), UID.n(2)])
+            try db.shareCard(4, "Ann", household: 8)
+            try db.share(3, with: 4, "read")
+            try db.share(3, with: 2, "write")
+            try db.householdShare(3, with: 8, "write")
+        }
+        transport.failure = URLError(.notConnectedToInternet)
+        await model.load()
+        XCTAssertNotNil(model.error)
+        XCTAssertEqual(model.shares.map(\.name), ["Ann", "Sam"])
+        XCTAssertEqual(model.shares.map(\.householdId), [UID.n(8), UID.n(7)])
+        XCTAssertEqual(model.shares.map(\.access), [.read, .write])
+        XCTAssertEqual(model.profiles.map(\.name), ["Ann", "Sam"])
+        XCTAssertEqual(model.householdShares.map(\.householdId), [UID.n(8)])
+        XCTAssertEqual(model.householdShares.map(\.access), [.write])
     }
 
     func testOneHouseholdGoesUnnamed() async throws {
@@ -170,8 +195,6 @@ final class PlaylistSharesTests: XCTestCase {
             "GET /profiles/\(UID.n(1))/share-households": (
                 .ok, Fixtures.page([Self.household(7, "Home", profiles: 3)])
             ),
-            "GET /profiles/\(UID.n(1))/playlists/\(UID.n(3))/household-shares": (.ok, Fixtures.page([])),
-            "GET /profiles/\(UID.n(1))/playlists/\(UID.n(3))/shares": (.ok, Fixtures.page([])),
             "GET /profiles/\(UID.n(1))/share-candidates": (
                 .ok,
                 Fixtures.page([
@@ -189,8 +212,6 @@ final class PlaylistSharesTests: XCTestCase {
             "GET /profiles/\(UID.n(1))/share-households": (
                 .ok, Fixtures.page([Self.household(7, "Home", profiles: 3)])
             ),
-            "GET /profiles/\(UID.n(1))/playlists/\(UID.n(3))/household-shares": (.ok, Fixtures.page([])),
-            "GET /profiles/\(UID.n(1))/playlists/\(UID.n(3))/shares": (.ok, Fixtures.page([])),
             "GET /profiles/\(UID.n(1))/share-candidates": (
                 .ok, Fixtures.page([Self.candidate(2, "Sam", color: "#6B3A2E")])
             ),
@@ -240,5 +261,20 @@ final class PlaylistSharesTests: XCTestCase {
             ])
         XCTAssertEqual(transport.sent.count, loaded, "nothing goes until the queue flushes")
         XCTAssertNil(model.error)
+    }
+}
+
+extension Database {
+    func household(_ id: UID, _ name: String) throws {
+        try execute(
+            sql: "INSERT INTO household(id, name, adult_id, created_at, modified_at) VALUES (?, ?, ?, 0, 0)",
+            arguments: [id, name, UID.n(1)])
+    }
+
+    /// Another profile a playlist is shared with, at home in `household`, with `color` as the server stores it.
+    func shareCard(_ id: UID, _ name: String, kind: String = "adult", household: UID, color: String? = nil) throws {
+        try execute(
+            sql: "INSERT INTO account_card(id, name, kind, color, household_id, pending) VALUES (?, ?, ?, ?, ?, 0)",
+            arguments: [id, name, kind, color, household])
     }
 }

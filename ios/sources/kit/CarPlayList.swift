@@ -1,8 +1,6 @@
 import Foundation
 import RabbitEarsAPI
 
-public typealias MusicLetterGroup = Components.Schemas.MusicLetterGroup
-
 /// A title and the line under it, for a CarPlay list with nothing to show.
 public struct CarPlayMessage: Equatable, Sendable {
     public let title: String

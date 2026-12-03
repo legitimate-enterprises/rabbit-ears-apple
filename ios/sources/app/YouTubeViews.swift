@@ -29,11 +29,8 @@ struct YouTubeView: View {
                 case .channels: ChannelsGrid(channels: shownChannels)
                 default:
                     VideosGrid(
-                        sort: YouTubeVideoSort(app.sort(.videos)), reversed: app.reversed(.videos),
-                        channel: filters.pick,
-                        unwatched: filters.on.contains(.unwatched), inProgress: filters.on.contains(.inProgress),
-                        favorites: filters.on.contains(.favorites), onDevice: app.downloadedFilter,
-                        shown: $shownVideos)
+                        sort: app.sort(.videos), reversed: app.reversed(.videos), filters: filters,
+                        onDevice: app.downloadedFilter, shown: $shownVideos)
                 }
             }
             .padding(EdgeInsets(top: 0, leading: 20, bottom: 20, trailing: 20))
@@ -72,23 +69,21 @@ struct YouTubeView: View {
 struct VideosGrid: View {
     @Environment(Services.self) private var services
     @Environment(Browser.self) private var browser
-    let sort: YouTubeVideoSort
+    let sort: LibrarySort
     var reversed = false
-    var channel: UID?
-    var unwatched = false
-    var inProgress = false
-    var favorites = false
+    var filters = ListFilters()
     var onDevice: Set<UID>?
     var query: String?
     /// How many videos match, once the first page says.
     var shown: Binding<Int?>?
-    @State private var list: Pager<YouTubeVideo>?
+    @State private var board: YouTubeBoard?
 
     static let columns = Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: 2)
 
+    private var list: Pager<YouTubeVideo>? { board?.videos }
+
     private var key: String {
-        "\(sort.rawValue)/\(reversed)/\(channel?.description ?? "")/\(unwatched)/\(inProgress)/\(favorites)"
-            + "/\(query ?? "")/\(onDevice?.count ?? -1)"
+        "\(sort.rawValue)/\(reversed)/\(filters.hashValue)/\(query ?? "")/\(onDevice?.count ?? -1)"
     }
 
     var body: some View {
@@ -110,20 +105,13 @@ struct VideosGrid: View {
             }
         }
         .task(id: key) {
-            let youtube = services.youtube
-            let (sort, reversed, channel, unwatched, inProgress, favorites, onDevice, query) = (
-                sort, reversed, channel, unwatched, inProgress, favorites, onDevice, query
-            )
             // Typing in a search waits for a pause.
             if query != nil { try? await Task.sleep(for: .milliseconds(250)) }
             guard !Task.isCancelled else { return }
-            let next = Pager<YouTubeVideo>(counted: { offset in
-                try await youtube.videos(
-                    sort: sort, reversed: reversed, channelId: channel, unwatched: unwatched, inProgress: inProgress,
-                    favorites: favorites, onDevice: onDevice, query: query, offset: offset)
-            })
-            list = next
-            await next.loadMore()
+            let board = board ?? YouTubeBoard(youTube: services.youtube)
+            self.board = board
+            await board.load(
+                .videos, sort: sort, reversed: reversed, filters: filters, onDevice: onDevice, query: query)
         }
         // A watch-state change refreshes the rows in place; the scroll position stays.
         .task(id: browser.revision) { await list?.refresh() }
@@ -265,7 +253,7 @@ struct NewFromChannels: View {
     }
 }
 
-/// Server search over video titles.
+/// Search over video titles in the replica.
 struct YouTubeSearchView: View {
     @State private var search = ""
     @FocusState private var typing: Bool

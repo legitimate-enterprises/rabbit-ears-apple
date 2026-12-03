@@ -174,6 +174,9 @@ public final class AppModel {
         // Who's watching shows before its lock is answered; a lock the server took after this unlock would undo it.
         await locking?.value
         do {
+            // The server refuses a PIN profile's queued actions once another is active, so they go first;
+            // left unsent, the server is not told and the switch is this device's alone.
+            if let sync, !sync.replica.isEmpty, await sync.queue.flush() == .offline { throw AppError.unreachable }
             _ = try await client.unlockProfile(path: .init(profileId: profile.id), body: .json(.init(pin: pin)))
                 .noContent
         } catch {
@@ -188,7 +191,10 @@ public final class AppModel {
     /// Holds this device at Who's watching; a server that does not answer leaves it as it was.
     public func lock() async {
         guard let client else { return }
+        let sync = sync
         let sent = Task {
+            // The server refuses a PIN profile's queued actions once the device is locked, so they go first.
+            if let sync, !sync.replica.isEmpty { _ = await sync.queue.flush() }
             guard (try? await client.lockDevice().noContent) != nil else { return }
             me?.locked = true
         }

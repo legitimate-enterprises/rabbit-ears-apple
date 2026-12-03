@@ -56,6 +56,14 @@ final class YouTubeBoardTests: XCTestCase {
         XCTAssertEqual(board.caption(.videos, filters: .init()), "102 videos")
     }
 
+    func testASearchAndTheDownloadedFilterNarrowTheVideosAndASearchCountsAsAFilter() async {
+        await board.load(.videos, sort: .newest, filters: .init(), query: "Gears")
+        XCTAssertEqual(board.videos?.items.map(\.id), [300])
+        XCTAssertEqual(board.caption(.videos, filters: .init(), searching: true), "1 of 102 videos")
+        await board.load(.videos, sort: .newest, filters: .init(pick: 60), onDevice: [100, 300])
+        XCTAssertEqual(board.videos?.items.map(\.id), [100])
+    }
+
     func testChannelsTakeTheirSortAndUnwatchedKeepsThoseWithSomethingNew() async {
         await board.load(.channels, sort: .title, filters: .init())
         XCTAssertEqual(board.channels.map(\.id), [61, 60])

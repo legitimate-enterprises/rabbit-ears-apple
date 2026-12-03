@@ -13,6 +13,7 @@ struct PlayerScreen: View {
     let capabilities: SystemCapabilities
     let pip: PictureInPicture
     let close: () -> Void
+    @Environment(CatalogModel.self) private var catalog
     @State private var model: PlayerModel?
     @State private var output: AVPlayerOutput?
 
@@ -27,8 +28,8 @@ struct PlayerScreen: View {
         .task {
             let output = AVPlayerOutput(player: pip.player)
             let model = PlayerModel(
-                client: client, endpoint: endpoint, profileId: profileId, item: request.item, output: output,
-                capabilities: capabilities, playlistId: request.queue?.playlistId)
+                client: client, replica: catalog.replica, endpoint: endpoint, profileId: profileId,
+                item: request.item, output: output, capabilities: capabilities, playlistId: request.queue?.playlistId)
             self.output = output
             self.model = model
             await model.start(

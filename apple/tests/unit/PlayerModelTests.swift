@@ -1,4 +1,5 @@
 import Foundation
+import GRDB
 import RabbitEarsAPI
 import XCTest
 
@@ -60,7 +61,12 @@ final class PlayerModelTests: XCTestCase {
     var output: FakeOutput!
     var capabilities: FakeCapabilities!
     var model: PlayerModel!
+    /// What `serveFile` wrote, as the replica the player reads the file in play from.
+    var replica: Replica?
+    let fixture = ReplicaFixture()
     let server = ServerEndpoint(userInput: "192.168.1.9")!
+
+    override func tearDown() { fixture.remove() }
 
     override func setUp() async throws {
         transport = RoutingTransport([
@@ -71,11 +77,25 @@ final class PlayerModelTests: XCTestCase {
         ])
         output = FakeOutput()
         capabilities = FakeCapabilities()
-        let item = Fixtures.decode(Fixtures.item(20, "movie", "Dune"), as: Item.self)
-        model = PlayerModel(
-            client: server.client(token: "t", transport: transport), endpoint: server, profileId: 2, item: item,
-            output: output, capabilities: capabilities,
+        model = dune()
+    }
+
+    private func dune() -> PlayerModel {
+        PlayerModel(
+            client: server.client(token: "t", transport: transport), replica: replica, endpoint: server, profileId: 2,
+            item: Fixtures.decode(Fixtures.item(20, "movie", "Dune"), as: Item.self), output: output,
+            capabilities: capabilities,
             fetchText: { url in "WEBVTT\n\n00:00:01.000 --> 00:00:09.000\n\(url.lastPathComponent)\n" })
+    }
+
+    /// Media file 1, which every stream of the fixtures plays, with `rows`
+    /// written alongside; the model reads it from there.
+    func serveFile(_ rows: @escaping (Database) throws -> Void) throws {
+        replica = try fixture.v1 { db in
+            try db.execute(sql: "INSERT INTO media_file(id, size_bytes) VALUES (?, 1)", arguments: [UID.n(1)])
+            try rows(db)
+        }
+        model = dune()
     }
 
     func testARowOfAPlaylistStartsWithThePlaylistId() async throws {
@@ -215,43 +235,8 @@ final class PlayerModelTests: XCTestCase {
         XCTAssertFalse(transport.paths(.put).contains("\(session(7))/position"))
     }
 
-    /// A file with a forced, a full and a bitmap English track. As the server
-    /// does, every stream carries one sidecar at most: the track chosen when
-    /// it is text, none when it is burned in, else the forced track.
-    func serveSubtitles() {
-        func sidecar(_ number: Int) -> String {
-            #"{"trackId":"\#(UID.n(number))","language":"eng","format":"webvtt","forced":\#(number == 4),"#
-                + #""url":"/api/v2/streams/k1/0/subtitles/\#(number).vtt"}"#
-        }
-        func track(_ number: Int, _ kind: String, _ codec: String, text: Bool? = nil) -> String {
-            #"{"id":"\#(UID.n(number))","streamIndex":\#(number),"kind":"\#(kind)","codec":"\#(codec)","#
-                + #""language":"eng","#
-                + #""isDefault":false,"isForced":\#(number == 4)\#(text.map { #","subtitleIsText":\#($0)"# } ?? "")}"#
-        }
-        let tracks = [
-            track(3, "audio", "aac"), track(4, "subtitle", "subrip", text: true),
-            track(5, "subtitle", "subrip", text: true), track(6, "subtitle", "hdmv_pgs_subtitle", text: false),
-        ]
-        transport.routes["GET /media-files/\(UID.n(1))"] = (
-            .ok,
-            #"{"id":"\#(UID.n(1))","itemId":"\#(UID.n(20))","path":"/m/Dune.mkv","sizeBytes":1,"#
-                + #""fileModifiedAt":"2026-01-01T00:00:00Z","createdAt":"2026-01-01T00:00:00Z","#
-                + #""modifiedAt":"2026-01-01T00:00:00Z","chapters":[],"tracks":[\#(tracks.joined(separator: ","))]}"#
-        )
-        transport.routes["POST /playback/sessions"] = (.created, Fixtures.stream(sidecars: sidecar(4)))
-        transport.respond = { sent in
-            guard sent.method == .put, sent.path == "\(session(7))/tracks" else { return nil }
-            let body = (try? JSONSerialization.jsonObject(with: Data(sent.body.utf8))) as? [String: Any]
-            switch body?["subtitleTrackId"] as? String {
-            case "\(UID.n(5))": return (.ok, Fixtures.update("restart", Fixtures.stream(sidecars: sidecar(5))))
-            case "\(UID.n(6))": return (.ok, Fixtures.update("restart", Fixtures.stream(verdict: "video_transcode")))
-            default: return (.ok, Fixtures.update("continue", Fixtures.stream(sidecars: sidecar(4))))
-            }
-        }
-    }
-
     func testTheSubtitleMenuListsTheFilesTracksAndAPickKeepsTheAudioTrack() async throws {
-        serveSubtitles()
+        try serveSubtitles()
         await model.start(audioTrackId: 3)
         XCTAssertEqual(model.stream?.sidecars.map(\.trackId), [4], "the stream names only the track drawn")
         XCTAssertEqual(model.subtitleTracks.map(\.id), [4, 5, 6])
@@ -266,7 +251,7 @@ final class PlayerModelTests: XCTestCase {
         XCTAssertEqual(transport.json(.put, "\(session(7))/tracks")?["subtitleTrackId"] as? String, "\(UID.n(6))")
         XCTAssertNil(model.cue(at: 2), "a bitmap track is burned in, not drawn")
         XCTAssertEqual(model.subtitleTracks.map(\.id), [4, 5, 6])
-        XCTAssertEqual(transport.paths(.get), ["/media-files/\(UID.n(1))"], "one read serves every stream of the file")
+        XCTAssertEqual(transport.paths(.get), [], "the replica holds the file")
     }
 
     func testAThroughputAnswerOfRestartSwitchesStreamsAtTheSamePosition() async {
@@ -378,14 +363,36 @@ final class PlayerModelTests: XCTestCase {
 }
 
 extension PlayerModelTests {
-    func testSubtitlesComeFromTheSidecarAndCanBeTurnedOff() async {
-        serveSubtitles()
-        await model.start()
-        XCTAssertEqual(model.cue(at: 2), "4.vtt")
-        await model.selectSubtitles(.off)
-        XCTAssertNil(model.cue(at: 2))
-        XCTAssertEqual(transport.json(.put, "\(session(7))/tracks")?.keys.contains("subtitleTrackId"), false)
-        await model.selectSubtitles(.forcedOnly)
-        XCTAssertEqual(model.cue(at: 2), "4.vtt")
+    /// A file with a forced, a full and a bitmap English track. As the server
+    /// does, every stream carries one sidecar at most: the track chosen when
+    /// it is text, none when it is burned in, else the forced track.
+    func serveSubtitles() throws {
+        func sidecar(_ number: Int) -> String {
+            #"{"trackId":"\#(UID.n(number))","language":"eng","format":"webvtt","forced":\#(number == 4),"#
+                + #""url":"/api/v2/streams/k1/0/subtitles/\#(number).vtt"}"#
+        }
+        try serveFile { db in
+            for (number, codec) in [(3, "aac"), (4, "subrip"), (5, "subrip"), (6, "hdmv_pgs_subtitle")] {
+                try db.execute(
+                    sql: """
+                        INSERT INTO track(id, media_file_id, stream_index, kind, codec, language, is_default,
+                            is_forced, subtitle_is_text) VALUES (?, ?, ?, ?, ?, 'eng', 0, ?, ?)
+                        """,
+                    arguments: [
+                        UID.n(number), UID.n(1), number, number == 3 ? "audio" : "subtitle", codec, number == 4,
+                        number == 3 ? nil : codec == "subrip",
+                    ])
+            }
+        }
+        transport.routes["POST /playback/sessions"] = (.created, Fixtures.stream(sidecars: sidecar(4)))
+        transport.respond = { sent in
+            guard sent.method == .put, sent.path == "\(session(7))/tracks" else { return nil }
+            let body = (try? JSONSerialization.jsonObject(with: Data(sent.body.utf8))) as? [String: Any]
+            switch body?["subtitleTrackId"] as? String {
+            case "\(UID.n(5))": return (.ok, Fixtures.update("restart", Fixtures.stream(sidecars: sidecar(5))))
+            case "\(UID.n(6))": return (.ok, Fixtures.update("restart", Fixtures.stream(verdict: "video_transcode")))
+            default: return (.ok, Fixtures.update("continue", Fixtures.stream(sidecars: sidecar(4))))
+            }
+        }
     }
 }

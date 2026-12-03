@@ -59,13 +59,61 @@ final class OfflineSwitchTests: XCTestCase {
         XCTAssertEqual(app.model.activeProfile?.id, 3)
     }
 
-    func testBackOnlineTheServerIsToldTheProfileSwitchedToOffline() async throws {
+    func testBackOnlineTheServerIsToldTheProfileSwitchedToOfflineAfterWhatWasQueued() async throws {
         app.offline()
+        try await queue("a")
         try await app.model.choose(profile(3))
         app.routes.failure = nil
         await app.model.reload()
-        XCTAssertEqual(app.routes.paths(.post).filter { $0.hasSuffix("/unlock") }, ["/profiles/\(UID.n(3))/unlock"])
+        XCTAssertEqual(switching(), ["/sync/actions", "/profiles/\(UID.n(3))/unlock"])
         XCTAssertEqual(app.model.serverActiveProfile?.id, 3)
         XCTAssertEqual(app.model.phase, .browsing)
+    }
+
+    /// The server refuses a PIN profile's actions once another is active.
+    func testOnlineWhatIsQueuedReachesTheServerBeforeTheSwitch() async throws {
+        try await queue("a")
+        try await app.model.choose(profile(3))
+        XCTAssertEqual(switching(), ["/sync/actions", "/profiles/\(UID.n(3))/unlock"])
+        XCTAssertEqual(try app.fixture.queuedActions(), [])
+    }
+
+    func testAQueueTheServerDoesNotTakeKeepsTheSwitchToThisDevice() async throws {
+        try await queue("a")
+        app.routes.respond = { [respond = app.routes.respond] sent in
+            sent.path == "/sync/actions" ? (.internalServerError, Fixtures.error("internal")) : respond?(sent)
+        }
+        try await app.model.choose(profile(3))
+        XCTAssertEqual(switching(), ["/sync/actions"], "the server keeps the profile the queue acts as")
+        XCTAssertEqual(app.model.activeProfile?.id, 3)
+        do {
+            try await app.model.choose(profile(2), pin: "1234")
+            XCTFail("unlocked a PIN profile over an unsent queue")
+        } catch {
+            XCTAssertEqual(error as? AppError, .unreachable)
+        }
+    }
+
+    /// The server refuses a PIN profile's actions once the device is locked.
+    func testOnlineWhatIsQueuedReachesTheServerBeforeTheLock() async throws {
+        try await app.model.choose(profile(3))
+        let before = locking().count
+        try await queue("a")
+        await app.model.switchProfile()
+        XCTAssertEqual(Array(locking().dropFirst(before)), ["/sync/actions", "/me/lock"])
+        XCTAssertEqual(try app.fixture.queuedActions(), [])
+        XCTAssertTrue(app.model.locked)
+    }
+
+    private func queue(_ uuid: String) async throws {
+        try await XCTUnwrap(app.model.sync).replica.write { try $0.execute(sql: ReplicaFixture.enqueue(uuid)) }
+    }
+
+    private func switching() -> [String] {
+        app.routes.paths(.post).filter { $0 == "/sync/actions" || $0.hasSuffix("/unlock") }
+    }
+
+    private func locking() -> [String] {
+        app.routes.paths(.post).filter { $0 == "/sync/actions" || $0 == "/me/lock" }
     }
 }

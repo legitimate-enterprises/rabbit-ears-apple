@@ -86,6 +86,23 @@ final class MusicBoardTests: XCTestCase {
         XCTAssertEqual(board.songs?.items.map(\.id), [1101, 1102])
     }
 
+    func testARefreshReadsTheTabsTotalAgainForTheFilteredCount() async throws {
+        await board.load(.albums, sort: .added, genre: 5)
+        XCTAssertEqual(board.caption(.albums, playlists: 0, filtered: true), "2 of 201 albums")
+        try await replica.write { try $0.album(.n(400), "Album 400", artist: 40, year: 400) }
+        await board.refresh(.albums)
+        XCTAssertEqual(board.caption(.albums, playlists: 0, filtered: true), "2 of 202 albums")
+    }
+
+    /// Without the noun, as a title's count beside it.
+    func testACaptionWithoutTheNounIsTheNumbersAlone() async {
+        await board.load(.albums, sort: .added, genre: 5)
+        XCTAssertEqual(board.caption(.albums, playlists: 0, filtered: true, noun: false), "2 of 201")
+        await board.load(.albums, sort: .added, genre: nil)
+        XCTAssertEqual(board.caption(.albums, playlists: 0, noun: false), "201")
+        XCTAssertEqual(board.caption(.playlists, playlists: 1, noun: false), "1")
+    }
+
     func testAKidHasEveryMusicTabButPlaylists() {
         XCTAssertEqual(MusicTab.tabs(playlists: true), MusicTab.allCases)
         XCTAssertEqual(MusicTab.tabs(playlists: false), [.albums, .artists, .songs, .stations])

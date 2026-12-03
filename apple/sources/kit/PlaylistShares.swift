@@ -1,4 +1,5 @@
 import Foundation
+import GRDB
 import Observation
 import RabbitEarsAPI
 
@@ -58,8 +59,8 @@ public struct ShareProfile: Identifiable, Hashable, Sendable {
 }
 
 /// The owner's view of whom one playlist is shared with, households and
-/// profiles, and everyone else it can go to. Each change is queued and
-/// shows here at once.
+/// profiles, from the replica, and everyone else it can go to, from the
+/// server. Each change is queued and shows here at once.
 @MainActor
 @Observable
 public final class PlaylistSharesModel {
@@ -69,12 +70,14 @@ public final class PlaylistSharesModel {
     public private(set) var candidates: [ShareCandidate] = []
     public private(set) var error: String?
     public let client: Client
+    public let replica: Replica
     public let queue: ActionQueue
     public let profileId: UID
     public let playlistId: UID
 
-    public init(client: Client, queue: ActionQueue, profileId: UID, playlistId: UID) {
+    public init(client: Client, replica: Replica, queue: ActionQueue, profileId: UID, playlistId: UID) {
         self.client = client
+        self.replica = replica
         self.queue = queue
         self.profileId = profileId
         self.playlistId = playlistId
@@ -105,29 +108,64 @@ public final class PlaylistSharesModel {
         shares.first { $0.profileId == profile.id }?.access
     }
 
+    /// The shares first, so they show even when the server cannot say who else the playlist can go to.
     public func load() async {
         await write {
+            (householdShares, shares) = try await replica.read { [profileId, playlistId] db in
+                (try Self.householdShares(of: playlistId, db), try Self.shares(of: playlistId, owner: profileId, db))
+            }
             households = try await client.listShareHouseholds(path: .init(profileId: profileId)).ok.body.json.items
-            householdShares = try await allPages { offset in
-                let page = try await self.client.listPlaylistHouseholdShares(
-                    path: .init(profileId: self.profileId, playlistId: self.playlistId),
-                    query: .init(limit: 200, offset: offset)
-                ).ok.body.json
-                return (page.items, page.nextOffset)
-            }
-            shares = try await allPages { offset in
-                let page = try await self.client.listPlaylistShares(
-                    path: .init(profileId: self.profileId, playlistId: self.playlistId),
-                    query: .init(limit: 200, offset: offset)
-                ).ok.body.json
-                return (page.items, page.nextOffset)
-            }
             candidates = try await allPages { offset in
                 let page = try await self.client.listShareCandidates(
                     path: .init(profileId: self.profileId), query: .init(limit: 200, offset: offset)
                 ).ok.body.json
                 return (page.items, page.nextOffset)
             }
+        }
+    }
+
+    private nonisolated static func householdShares(of id: UID, _ db: Database) throws -> [PlaylistHouseholdShare] {
+        try Row.fetchAll(
+            db,
+            sql: """
+                SELECT s.household_id, h.name, s.access, s.created_at FROM playlist_household_share s
+                JOIN household h ON h.id = s.household_id
+                WHERE s.playlist_id = ? ORDER BY h.name COLLATE NOCASE, h.id
+                """, arguments: [id]
+        ).compactMap { row in
+            PlaylistShareAccess(rawValue: row["access"]).map {
+                .init(
+                    playlistId: id, householdId: row["household_id"], name: row["name"], access: $0,
+                    createdAt: ReplicaRows.instant(row["created_at"]))
+            }
+        }
+    }
+
+    /// Each profile's household is the server's label: one it shares with
+    /// the owner, the owner's own first, else its own.
+    private nonisolated static func shares(of playlist: UID, owner: UID, _ db: Database) throws -> [PlaylistShare] {
+        try Row.fetchAll(
+            db,
+            sql: """
+                SELECT s.account_id, c.name, c.kind, c.color, s.access, s.created_at,
+                    COALESCE((SELECT m.household_id FROM membership m
+                        JOIN membership mine ON mine.household_id = m.household_id AND mine.account_id = ?2
+                        JOIN household mh ON mh.id = m.household_id
+                        WHERE m.account_id = c.id
+                        ORDER BY m.household_id IS NOT (SELECT household_id FROM account WHERE id = ?2),
+                            mh.created_at, m.household_id LIMIT 1), c.household_id) AS household_id
+                FROM playlist_share s JOIN account_card c ON c.id = s.account_id
+                WHERE s.playlist_id = ?1 ORDER BY c.name COLLATE NOCASE, c.id
+                """, arguments: [playlist, owner]
+        ).compactMap { row in
+            let id: UID = row["account_id"]
+            guard let access = PlaylistShareAccess(rawValue: row["access"]),
+                let kind = Components.Schemas.AccountKind(rawValue: row["kind"])
+            else { return nil }
+            let color = (row["color"] as String?).flatMap { $0.isEmpty ? nil : $0 } ?? ProfilePalette.color(for: id)
+            return .init(
+                playlistId: playlist, profileId: id, name: row["name"], kind: kind, access: access,
+                createdAt: ReplicaRows.instant(row["created_at"]), color: color, householdId: row["household_id"])
         }
     }
 

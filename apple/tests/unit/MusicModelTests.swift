@@ -269,16 +269,39 @@ final class MusicModelTests: XCTestCase {
         XCTAssertEqual([albumTotal, artistTotal, songTotal], [5, 3, 7])
     }
 
-    func testHomeIsRecentlyPlayedFromTheServerAndRecentlyAddedAlbums() async throws {
-        let recent =
-            #"{"kind":"album","playedAt":"2026-05-01T00:00:00Z","album":\#(Fixtures.album(50, "In Rainbows"))}"#
-        transport.routes["GET /profiles/\(UID.n(1))/music/recently-played"] = (.ok, Fixtures.page([recent]))
-        let home = try await model(library()).home(limit: 2)
-        XCTAssertEqual(home.recentlyPlayed.map(\.album?.id), [50])
+    /// Avery plays In Rainbows last, then their own Drive playlist, then
+    /// Abbey Road; Guest performs the earliest play. Kit plays Abbey Road and
+    /// Rude, which holds only an explicit song, and owns the latest playlist.
+    func testRecentlyPlayedIsTheReplicasPlaysNewestFirstWithNoServer() async throws {
+        let replica = try library { db in
+            try db.watch(1, for: 1, played: "2026-05-01T00:00:00Z")
+            try db.watch(3, for: 1, played: "2026-05-04T00:00:00Z")
+            try db.watch(2, for: 1, played: "2026-04-01T00:00:00Z")
+            try db.watch(5, for: 1, played: "2026-05-02T00:00:00Z")
+            try db.watch(4, for: 1)
+            try db.watch(5, for: 3, played: "2026-05-01T00:00:00Z")
+            try db.watch(6, for: 3, played: "2026-05-05T00:00:00Z")
+            try db.playlist(60, "Drive", kind: "music", played: Database.ms("2026-05-03T00:00:00Z"))
+            try db.playlist(61, "Films", played: Database.ms("2026-05-06T00:00:00Z"))
+            try db.playlist(62, "Radio", kind: "music", played: Database.ms("2026-05-06T00:00:00Z"), station: true)
+            try db.playlist(63, "Kit's", owner: 3, kind: "music", played: Database.ms("2026-05-06T00:00:00Z"))
+        }
+        let home = try await model(replica).home(limit: 2)
+        XCTAssertEqual(home.recentlyPlayed.map(\.kind), [.album, .playlist])
+        XCTAssertEqual(home.recentlyPlayed.map { $0.album?.id ?? $0.playlist?.id }, [50, 60])
+        XCTAssertEqual(home.recentlyPlayed.first?.playedAt, ISO8601DateFormatter().date(from: "2026-05-04T00:00:00Z"))
         XCTAssertEqual(home.recentlyAdded.map(\.id), [53, 51])
-        _ = try await model(library()).recentlyPlayed(kind: .artist, limit: 12)
-        XCTAssertEqual(
-            transport.queries(.get, "/profiles/\(UID.n(1))/music/recently-played").last, "kind=artist&limit=12")
+
+        let albums = try await model(replica).recentlyPlayed(kind: .album, limit: 12)
+        XCTAssertEqual(albums.map(\.album?.id), [50, 52])
+        let artists = try await model(replica).recentlyPlayed(kind: .artist, limit: 12)
+        XCTAssertEqual(artists.map(\.artist?.id), [40, 41, 42], "an album's artist and a song's performer")
+
+        let kid = try await model(replica, 3).recentlyPlayed()
+        XCTAssertEqual(kid.map(\.album?.id), [52], "albums only, and only what Kit may hear")
+        let kidPlaylists = try await model(replica, 3).recentlyPlayed(kind: .playlist)
+        XCTAssertEqual(kidPlaylists, [])
+        XCTAssertEqual(transport.sent.count, 0)
     }
 
     func testLettersFileUnderTheSortNameAToZThenHash() async throws {

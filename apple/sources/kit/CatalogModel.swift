@@ -140,11 +140,11 @@ public final class CatalogModel {
         await load()
     }
 
-    /// Marks an item watched or unwatched; a show or season marks each episode.
+    /// Marks an item watched or unwatched; a show or season marks each episode, as a selection does.
     public func setWatched(_ watched: Bool, for item: Item) async {
-        let targets = item.kind == .show || item.kind == .season ? catalog.episodes(under: item.id) : [item]
+        if item.kind == .show || item.kind == .season { return await setWatched(watched, for: [item]) }
         do {
-            for target in targets { try await queue.putWatchState(watched, item: target.id, as: profileId) }
+            try await queue.putWatchState(watched, item: item.id, as: profileId)
         } catch {
             self.error = AppError.from(error, unauthorized: .signedOut).localizedDescription
         }

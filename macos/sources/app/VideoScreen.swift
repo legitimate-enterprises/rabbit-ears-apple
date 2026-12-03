@@ -47,8 +47,7 @@ struct VideoScreen: View {
             failed = detail == nil
         }
         .task(id: id) {
-            let page = try? await catalog.client.listMediaFiles(query: .init(itemId: id)).ok.body.json
-            media = page?.items.first.map(MediaSummary.init)
+            media = await catalog.media(of: id)
             if let endpoint = app.endpoint {
                 verdict = await catalog.playability(id, facts: capabilities.facts(), server: endpoint)?.verdict
             }
@@ -142,8 +141,8 @@ struct VideoScreen: View {
         VStack(alignment: .leading, spacing: 10) {
             Heading(text: "Details")
             Grid(alignment: .leading, horizontalSpacing: 24, verticalSpacing: 8) {
-                if let media, !media.file.chapters.isEmpty {
-                    KeyValue(key: "Chapters", value: "\(media.file.chapters.count)")
+                if let media, !media.chapters.isEmpty {
+                    KeyValue(key: "Chapters", value: "\(media.chapters.count)")
                 }
                 if let media, !media.subtitles.isEmpty { KeyValue(key: "Subtitles", value: media.subtitleLine) }
                 if let line = media?.videoLine { KeyValue(key: "Video", value: line) }
