@@ -233,29 +233,24 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `DELETE /household/device-links/{linkId}`.
     /// - Remark: Generated from `#/paths//household/device-links/{linkId}/delete(deleteHouseholdDeviceLink)`.
     func deleteHouseholdDeviceLink(_ input: Operations.DeleteHouseholdDeviceLink.Input) async throws -> Operations.DeleteHouseholdDeviceLink.Output
-    /// The adults an admin linked the active adult with, by name, whom they may offer profiles to. On a TV, only the links set for TVs. Kids get 403. `email` and `householdId` are left out.
-    ///
-    /// - Remark: HTTP `GET /household/linked-adults`.
-    /// - Remark: Generated from `#/paths//household/linked-adults/get(listLinkedAdults)`.
-    func listLinkedAdults(_ input: Operations.ListLinkedAdults.Input) async throws -> Operations.ListLinkedAdults.Output
-    /// The offers made to the active adult, and, to an adult of the device household who is not only present there, the offers of its profiles. Newest first. Kids get 403.
+    /// The profile offers the active adult received and has not declined, and, to an adult of the device household who is not only present there, the offers of its profiles, newest first, until each expires. Kids get 403.
     ///
     /// - Remark: HTTP `GET /household/offers`.
     /// - Remark: Generated from `#/paths//household/offers/get(listProfileOffers)`.
     func listProfileOffers(_ input: Operations.ListProfileOffers.Input) async throws -> Operations.ListProfileOffers.Output
-    /// Offers a profile of the device household to a linked adult, for their own household.
+    /// Offers a profile of the device household to whoever holds an email, for their own household; the answer says nothing of them.
     ///
-    /// An adult of the device household, not only present there, offers any profile of it: a kid in it, themself, or another adult whose own household it is; once the other adult accepts, the kid stands in their household too, or the adult is present there. The two must be linked by an admin, on a TV by a link set for TVs (403). A profile not in the household is 404; an adult only present in it, or a kid as the active profile, is 403. A profile already in the other adult's own household, a pending or revoked one, or a second offer of a profile to one adult is 409.
+    /// An adult of the device household, not only present there, offers any profile of it: a kid in it, themself, or another adult whose own household it is; once the adult who holds the email accepts, the kid stands in their household too, or the adult is present there. The adult who holds the email, unless it is the sender, receives the offer. The answer, and all the offering household can later read of the offer, is the same whoever holds the email: no one, an adult who has not answered or has declined, a pending or revoked adult, the sender themself, or an adult whose household holds the profile already. The offer stays as sent among the household's until it expires, 30 days on, or an adult of the household withdraws it; it goes early only when accepted. A second offer of a profile to an email while one is listed answers that one. Emails compare as sign-in compares them, ignoring case and surrounding space. A profile not in the household is 404; an adult only present in it, or a kid as the active profile, is 403; a pending or revoked profile is 409. More than 20 offers from one adult within a day answer 429.
     ///
     /// - Remark: HTTP `POST /household/offers`.
-    /// - Remark: Generated from `#/paths//household/offers/post(createProfileOffer)`.
-    func createProfileOffer(_ input: Operations.CreateProfileOffer.Input) async throws -> Operations.CreateProfileOffer.Output
-    /// The adult offered to declines, or an adult of the offering household, not only present there, withdraws. An offer the active profile does not list is 404.
+    /// - Remark: Generated from `#/paths//household/offers/post(sendProfileOffer)`.
+    func sendProfileOffer(_ input: Operations.SendProfileOffer.Input) async throws -> Operations.SendProfileOffer.Output
+    /// An adult of the offering household, not only present there, withdraws an offer, or the adult offered to declines it. A declined offer leaves the decliner's list only: nothing the offering household reads of it changes. An offer the active adult does not list is 404. Kids get 403.
     ///
     /// - Remark: HTTP `DELETE /household/offers/{offerId}`.
     /// - Remark: Generated from `#/paths//household/offers/{offerId}/delete(deleteProfileOffer)`.
     func deleteProfileOffer(_ input: Operations.DeleteProfileOffer.Input) async throws -> Operations.DeleteProfileOffer.Output
-    /// The adult offered to accepts: the profile joins their own household, and the offer goes. Only they accept (403); an offer they do not list is 404. A link no longer holding on this TV is 403; a profile no longer to be had, as one revoked, is 409.
+    /// The adult offered to accepts: the profile joins their own household, and the offer goes. An offer the active adult received and lists is the only one they accept (404); a profile no longer to be had, as one revoked or in their household already, is 409. Kids get 403.
     ///
     /// - Remark: HTTP `POST /household/offers/{offerId}/accept`.
     /// - Remark: Generated from `#/paths//household/offers/{offerId}/accept/post(acceptProfileOffer)`.
@@ -377,7 +372,7 @@ public protocol APIProtocol: Sendable {
     func setProfilePreferences(_ input: Operations.SetProfilePreferences.Input) async throws -> Operations.SetProfilePreferences.Output
     /// An adult's Gravatar picture, which Account.avatarUrl points at.
     ///
-    /// The server keeps a copy and refreshes it daily. Not found for a kid, for an adult without a Gravatar, and while the gravatar setting is off. Any profile of the device household, or an adult linked with the active profile; it answers while the device is locked, for Who's watching.
+    /// The server keeps a copy and refreshes it daily. Not found for a kid, for an adult without a Gravatar, and while the gravatar setting is off. Any profile of the device household, or one the active profile sees; it answers while the device is locked, for Who's watching.
     ///
     /// - Remark: HTTP `GET /profiles/{profileId}/avatar`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/avatar/get(getProfileAvatar)`.
@@ -975,29 +970,6 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `DELETE /households/{householdId}/members/{accountId}`.
     /// - Remark: Generated from `#/paths//households/{householdId}/members/{accountId}/delete(deleteHouseholdMember)`.
     func deleteHouseholdMember(_ input: Operations.DeleteHouseholdMember.Input) async throws -> Operations.DeleteHouseholdMember.Output
-    /// Links between adults of different households, newest first.
-    ///
-    /// - Remark: HTTP `GET /adult-links`.
-    /// - Remark: Generated from `#/paths//adult-links/get(listAdultLinks)`.
-    func listAdultLinks(_ input: Operations.ListAdultLinks.Input) async throws -> Operations.ListAdultLinks.Output
-    /// Links two joined, unrevoked adults whose own households differ, so each sees the other: among the people they share with and watch together with, and as an adult to offer their household's profiles to. A pair linked already, or adults of one household, answer 409.
-    ///
-    /// - Remark: HTTP `POST /adult-links`.
-    /// - Remark: Generated from `#/paths//adult-links/post(createAdultLink)`.
-    func createAdultLink(_ input: Operations.CreateAdultLink.Input) async throws -> Operations.CreateAdultLink.Output
-    /// - Remark: HTTP `GET /adult-links/{accountId}/{otherAccountId}`.
-    /// - Remark: Generated from `#/paths//adult-links/{accountId}/{otherAccountId}/get(getAdultLink)`.
-    func getAdultLink(_ input: Operations.GetAdultLink.Input) async throws -> Operations.GetAdultLink.Output
-    /// Sets whether the link holds on TVs too.
-    ///
-    /// - Remark: HTTP `PUT /adult-links/{accountId}/{otherAccountId}`.
-    /// - Remark: Generated from `#/paths//adult-links/{accountId}/{otherAccountId}/put(replaceAdultLink)`.
-    func replaceAdultLink(_ input: Operations.ReplaceAdultLink.Input) async throws -> Operations.ReplaceAdultLink.Output
-    /// Unlinks two adults and deletes the pending profile offers between them. Profiles already shared stay where they are.
-    ///
-    /// - Remark: HTTP `DELETE /adult-links/{accountId}/{otherAccountId}`.
-    /// - Remark: Generated from `#/paths//adult-links/{accountId}/{otherAccountId}/delete(deleteAdultLink)`.
-    func deleteAdultLink(_ input: Operations.DeleteAdultLink.Input) async throws -> Operations.DeleteAdultLink.Output
     /// - Remark: HTTP `GET /devices`.
     /// - Remark: Generated from `#/paths//devices/get(listDevices)`.
     func listDevices(_ input: Operations.ListDevices.Input) async throws -> Operations.ListDevices.Output
@@ -1477,8 +1449,7 @@ public protocol APIProtocol: Sendable {
     ///
     /// The people the adult sees on the calling device: whoever has
     /// joined, and is not revoked, of every household the adult is in,
-    /// their kids included, and the adults an admin linked with them; on
-    /// a TV only the links set for TVs. A kid's profile, or any while a
+    /// their kids included, and, off a TV, their friends. A kid's profile, or any while a
     /// kid is active, answers 403.
     ///
     ///
@@ -1524,8 +1495,7 @@ public protocol APIProtocol: Sendable {
     /// Open Watch togethers the active profile finds, newest first, for Join on a details screen.
     ///
     /// Those of the device household, and those opened by someone the
-    /// active profile sees (an adult an admin linked them with, on a TV
-    /// only by a link set for TVs; a member of another household of a
+    /// active profile sees (off a TV, a friend; a member of another household of a
     /// shared kid), that are still waiting or that the active profile is
     /// in, and have not ended. Others answer 404 throughout Watch
     /// together. Only titles the active profile may see count: a kid is
@@ -1980,7 +1950,7 @@ public protocol APIProtocol: Sendable {
     /// than the deletions the server keeps (90 days) or newer than the
     /// server's version, as after a restore; when a change after
     /// `since` altered which rows the household's replica holds, such as a
-    /// membership, adult link, share, profile offer, a station made,
+    /// membership, friendship, share, profile offer, a station made,
     /// deleted or changing visibility, owner or playlist, or a device moving
     /// household, or when the server was upgraded; and, on a
     /// first page, when more rows changed since `since` than half the
@@ -2496,42 +2466,29 @@ extension APIProtocol {
             headers: headers
         ))
     }
-    /// The adults an admin linked the active adult with, by name, whom they may offer profiles to. On a TV, only the links set for TVs. Kids get 403. `email` and `householdId` are left out.
-    ///
-    /// - Remark: HTTP `GET /household/linked-adults`.
-    /// - Remark: Generated from `#/paths//household/linked-adults/get(listLinkedAdults)`.
-    public func listLinkedAdults(
-        query: Operations.ListLinkedAdults.Input.Query = .init(),
-        headers: Operations.ListLinkedAdults.Input.Headers = .init()
-    ) async throws -> Operations.ListLinkedAdults.Output {
-        try await listLinkedAdults(Operations.ListLinkedAdults.Input(
-            query: query,
-            headers: headers
-        ))
-    }
-    /// The offers made to the active adult, and, to an adult of the device household who is not only present there, the offers of its profiles. Newest first. Kids get 403.
+    /// The profile offers the active adult received and has not declined, and, to an adult of the device household who is not only present there, the offers of its profiles, newest first, until each expires. Kids get 403.
     ///
     /// - Remark: HTTP `GET /household/offers`.
     /// - Remark: Generated from `#/paths//household/offers/get(listProfileOffers)`.
     public func listProfileOffers(headers: Operations.ListProfileOffers.Input.Headers = .init()) async throws -> Operations.ListProfileOffers.Output {
         try await listProfileOffers(Operations.ListProfileOffers.Input(headers: headers))
     }
-    /// Offers a profile of the device household to a linked adult, for their own household.
+    /// Offers a profile of the device household to whoever holds an email, for their own household; the answer says nothing of them.
     ///
-    /// An adult of the device household, not only present there, offers any profile of it: a kid in it, themself, or another adult whose own household it is; once the other adult accepts, the kid stands in their household too, or the adult is present there. The two must be linked by an admin, on a TV by a link set for TVs (403). A profile not in the household is 404; an adult only present in it, or a kid as the active profile, is 403. A profile already in the other adult's own household, a pending or revoked one, or a second offer of a profile to one adult is 409.
+    /// An adult of the device household, not only present there, offers any profile of it: a kid in it, themself, or another adult whose own household it is; once the adult who holds the email accepts, the kid stands in their household too, or the adult is present there. The adult who holds the email, unless it is the sender, receives the offer. The answer, and all the offering household can later read of the offer, is the same whoever holds the email: no one, an adult who has not answered or has declined, a pending or revoked adult, the sender themself, or an adult whose household holds the profile already. The offer stays as sent among the household's until it expires, 30 days on, or an adult of the household withdraws it; it goes early only when accepted. A second offer of a profile to an email while one is listed answers that one. Emails compare as sign-in compares them, ignoring case and surrounding space. A profile not in the household is 404; an adult only present in it, or a kid as the active profile, is 403; a pending or revoked profile is 409. More than 20 offers from one adult within a day answer 429.
     ///
     /// - Remark: HTTP `POST /household/offers`.
-    /// - Remark: Generated from `#/paths//household/offers/post(createProfileOffer)`.
-    public func createProfileOffer(
-        headers: Operations.CreateProfileOffer.Input.Headers = .init(),
-        body: Operations.CreateProfileOffer.Input.Body
-    ) async throws -> Operations.CreateProfileOffer.Output {
-        try await createProfileOffer(Operations.CreateProfileOffer.Input(
+    /// - Remark: Generated from `#/paths//household/offers/post(sendProfileOffer)`.
+    public func sendProfileOffer(
+        headers: Operations.SendProfileOffer.Input.Headers = .init(),
+        body: Operations.SendProfileOffer.Input.Body
+    ) async throws -> Operations.SendProfileOffer.Output {
+        try await sendProfileOffer(Operations.SendProfileOffer.Input(
             headers: headers,
             body: body
         ))
     }
-    /// The adult offered to declines, or an adult of the offering household, not only present there, withdraws. An offer the active profile does not list is 404.
+    /// An adult of the offering household, not only present there, withdraws an offer, or the adult offered to declines it. A declined offer leaves the decliner's list only: nothing the offering household reads of it changes. An offer the active adult does not list is 404. Kids get 403.
     ///
     /// - Remark: HTTP `DELETE /household/offers/{offerId}`.
     /// - Remark: Generated from `#/paths//household/offers/{offerId}/delete(deleteProfileOffer)`.
@@ -2544,7 +2501,7 @@ extension APIProtocol {
             headers: headers
         ))
     }
-    /// The adult offered to accepts: the profile joins their own household, and the offer goes. Only they accept (403); an offer they do not list is 404. A link no longer holding on this TV is 403; a profile no longer to be had, as one revoked, is 409.
+    /// The adult offered to accepts: the profile joins their own household, and the offer goes. An offer the active adult received and lists is the only one they accept (404); a profile no longer to be had, as one revoked or in their household already, is 409. Kids get 403.
     ///
     /// - Remark: HTTP `POST /household/offers/{offerId}/accept`.
     /// - Remark: Generated from `#/paths//household/offers/{offerId}/accept/post(acceptProfileOffer)`.
@@ -2810,7 +2767,7 @@ extension APIProtocol {
     }
     /// An adult's Gravatar picture, which Account.avatarUrl points at.
     ///
-    /// The server keeps a copy and refreshes it daily. Not found for a kid, for an adult without a Gravatar, and while the gravatar setting is off. Any profile of the device household, or an adult linked with the active profile; it answers while the device is locked, for Who's watching.
+    /// The server keeps a copy and refreshes it daily. Not found for a kid, for an adult without a Gravatar, and while the gravatar setting is off. Any profile of the device household, or one the active profile sees; it answers while the device is locked, for Who's watching.
     ///
     /// - Remark: HTTP `GET /profiles/{profileId}/avatar`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/avatar/get(getProfileAvatar)`.
@@ -4320,71 +4277,6 @@ extension APIProtocol {
             headers: headers
         ))
     }
-    /// Links between adults of different households, newest first.
-    ///
-    /// - Remark: HTTP `GET /adult-links`.
-    /// - Remark: Generated from `#/paths//adult-links/get(listAdultLinks)`.
-    public func listAdultLinks(
-        query: Operations.ListAdultLinks.Input.Query = .init(),
-        headers: Operations.ListAdultLinks.Input.Headers = .init()
-    ) async throws -> Operations.ListAdultLinks.Output {
-        try await listAdultLinks(Operations.ListAdultLinks.Input(
-            query: query,
-            headers: headers
-        ))
-    }
-    /// Links two joined, unrevoked adults whose own households differ, so each sees the other: among the people they share with and watch together with, and as an adult to offer their household's profiles to. A pair linked already, or adults of one household, answer 409.
-    ///
-    /// - Remark: HTTP `POST /adult-links`.
-    /// - Remark: Generated from `#/paths//adult-links/post(createAdultLink)`.
-    public func createAdultLink(
-        headers: Operations.CreateAdultLink.Input.Headers = .init(),
-        body: Operations.CreateAdultLink.Input.Body
-    ) async throws -> Operations.CreateAdultLink.Output {
-        try await createAdultLink(Operations.CreateAdultLink.Input(
-            headers: headers,
-            body: body
-        ))
-    }
-    /// - Remark: HTTP `GET /adult-links/{accountId}/{otherAccountId}`.
-    /// - Remark: Generated from `#/paths//adult-links/{accountId}/{otherAccountId}/get(getAdultLink)`.
-    public func getAdultLink(
-        path: Operations.GetAdultLink.Input.Path,
-        headers: Operations.GetAdultLink.Input.Headers = .init()
-    ) async throws -> Operations.GetAdultLink.Output {
-        try await getAdultLink(Operations.GetAdultLink.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// Sets whether the link holds on TVs too.
-    ///
-    /// - Remark: HTTP `PUT /adult-links/{accountId}/{otherAccountId}`.
-    /// - Remark: Generated from `#/paths//adult-links/{accountId}/{otherAccountId}/put(replaceAdultLink)`.
-    public func replaceAdultLink(
-        path: Operations.ReplaceAdultLink.Input.Path,
-        headers: Operations.ReplaceAdultLink.Input.Headers = .init(),
-        body: Operations.ReplaceAdultLink.Input.Body
-    ) async throws -> Operations.ReplaceAdultLink.Output {
-        try await replaceAdultLink(Operations.ReplaceAdultLink.Input(
-            path: path,
-            headers: headers,
-            body: body
-        ))
-    }
-    /// Unlinks two adults and deletes the pending profile offers between them. Profiles already shared stay where they are.
-    ///
-    /// - Remark: HTTP `DELETE /adult-links/{accountId}/{otherAccountId}`.
-    /// - Remark: Generated from `#/paths//adult-links/{accountId}/{otherAccountId}/delete(deleteAdultLink)`.
-    public func deleteAdultLink(
-        path: Operations.DeleteAdultLink.Input.Path,
-        headers: Operations.DeleteAdultLink.Input.Headers = .init()
-    ) async throws -> Operations.DeleteAdultLink.Output {
-        try await deleteAdultLink(Operations.DeleteAdultLink.Input(
-            path: path,
-            headers: headers
-        ))
-    }
     /// - Remark: HTTP `GET /devices`.
     /// - Remark: Generated from `#/paths//devices/get(listDevices)`.
     public func listDevices(
@@ -5440,8 +5332,7 @@ extension APIProtocol {
     ///
     /// The people the adult sees on the calling device: whoever has
     /// joined, and is not revoked, of every household the adult is in,
-    /// their kids included, and the adults an admin linked with them; on
-    /// a TV only the links set for TVs. A kid's profile, or any while a
+    /// their kids included, and, off a TV, their friends. A kid's profile, or any while a
     /// kid is active, answers 403.
     ///
     ///
@@ -5531,8 +5422,7 @@ extension APIProtocol {
     /// Open Watch togethers the active profile finds, newest first, for Join on a details screen.
     ///
     /// Those of the device household, and those opened by someone the
-    /// active profile sees (an adult an admin linked them with, on a TV
-    /// only by a link set for TVs; a member of another household of a
+    /// active profile sees (off a TV, a friend; a member of another household of a
     /// shared kid), that are still waiting or that the active profile is
     /// in, and have not ended. Others answer 404 throughout Watch
     /// together. Only titles the active profile may see count: a kid is
@@ -6279,7 +6169,7 @@ extension APIProtocol {
     /// than the deletions the server keeps (90 days) or newer than the
     /// server's version, as after a restore; when a change after
     /// `since` altered which rows the household's replica holds, such as a
-    /// membership, adult link, share, profile offer, a station made,
+    /// membership, friendship, share, profile offer, a station made,
     /// deleted or changing visibility, owner or playlist, or a device moving
     /// household, or when the server was upgraded; and, on a
     /// first page, when more rows changed since `since` than half the

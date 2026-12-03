@@ -3691,147 +3691,7 @@ public struct Client: APIProtocol {
             }
         )
     }
-    /// The adults an admin linked the active adult with, by name, whom they may offer profiles to. On a TV, only the links set for TVs. Kids get 403. `email` and `householdId` are left out.
-    ///
-    /// - Remark: HTTP `GET /household/linked-adults`.
-    /// - Remark: Generated from `#/paths//household/linked-adults/get(listLinkedAdults)`.
-    public func listLinkedAdults(_ input: Operations.ListLinkedAdults.Input) async throws -> Operations.ListLinkedAdults.Output {
-        try await client.send(
-            input: input,
-            forOperation: Operations.ListLinkedAdults.id,
-            serializer: { input in
-                let path = try converter.renderedPath(
-                    template: "/household/linked-adults",
-                    parameters: []
-                )
-                var request: HTTPTypes.HTTPRequest = .init(
-                    soar_path: path,
-                    method: .get
-                )
-                suppressMutabilityWarning(&request)
-                try converter.setQueryItemAsURI(
-                    in: &request,
-                    style: .form,
-                    explode: true,
-                    name: "limit",
-                    value: input.query.limit
-                )
-                try converter.setQueryItemAsURI(
-                    in: &request,
-                    style: .form,
-                    explode: true,
-                    name: "offset",
-                    value: input.query.offset
-                )
-                converter.setAcceptHeader(
-                    in: &request.headerFields,
-                    contentTypes: input.headers.accept
-                )
-                return (request, nil)
-            },
-            deserializer: { response, responseBody in
-                switch response.status.code {
-                case 200:
-                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
-                    let body: Operations.ListLinkedAdults.Output.Ok.Body
-                    let chosenContentType = try converter.bestContentType(
-                        received: contentType,
-                        options: [
-                            "application/json"
-                        ]
-                    )
-                    switch chosenContentType {
-                    case "application/json":
-                        body = try await converter.getResponseBodyAsJSON(
-                            Components.Schemas.AccountPage.self,
-                            from: responseBody,
-                            transforming: { value in
-                                .json(value)
-                            }
-                        )
-                    default:
-                        preconditionFailure("bestContentType chose an invalid content type.")
-                    }
-                    return .ok(.init(body: body))
-                case 400:
-                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
-                    let body: Components.Responses.BadRequest.Body
-                    let chosenContentType = try converter.bestContentType(
-                        received: contentType,
-                        options: [
-                            "application/json"
-                        ]
-                    )
-                    switch chosenContentType {
-                    case "application/json":
-                        body = try await converter.getResponseBodyAsJSON(
-                            Components.Schemas._Error.self,
-                            from: responseBody,
-                            transforming: { value in
-                                .json(value)
-                            }
-                        )
-                    default:
-                        preconditionFailure("bestContentType chose an invalid content type.")
-                    }
-                    return .badRequest(.init(body: body))
-                case 401:
-                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
-                    let body: Components.Responses.Unauthorized.Body
-                    let chosenContentType = try converter.bestContentType(
-                        received: contentType,
-                        options: [
-                            "application/json"
-                        ]
-                    )
-                    switch chosenContentType {
-                    case "application/json":
-                        body = try await converter.getResponseBodyAsJSON(
-                            Components.Schemas._Error.self,
-                            from: responseBody,
-                            transforming: { value in
-                                .json(value)
-                            }
-                        )
-                    default:
-                        preconditionFailure("bestContentType chose an invalid content type.")
-                    }
-                    return .unauthorized(.init(body: body))
-                case 403:
-                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
-                    let body: Components.Responses.Forbidden.Body
-                    let chosenContentType = try converter.bestContentType(
-                        received: contentType,
-                        options: [
-                            "application/json"
-                        ]
-                    )
-                    switch chosenContentType {
-                    case "application/json":
-                        body = try await converter.getResponseBodyAsJSON(
-                            Components.Schemas._Error.self,
-                            from: responseBody,
-                            transforming: { value in
-                                .json(value)
-                            }
-                        )
-                    default:
-                        preconditionFailure("bestContentType chose an invalid content type.")
-                    }
-                    return .forbidden(.init(body: body))
-                default:
-                    return .undocumented(
-                        statusCode: response.status.code,
-                        .init(
-                            headerFields: response.headerFields,
-                            body: responseBody
-                        )
-                    )
-                }
-            }
-        )
-    }
-    /// The offers made to the active adult, and, to an adult of the device household who is not only present there, the offers of its profiles. Newest first. Kids get 403.
+    /// The profile offers the active adult received and has not declined, and, to an adult of the device household who is not only present there, the offers of its profiles, newest first, until each expires. Kids get 403.
     ///
     /// - Remark: HTTP `GET /household/offers`.
     /// - Remark: Generated from `#/paths//household/offers/get(listProfileOffers)`.
@@ -3935,16 +3795,16 @@ public struct Client: APIProtocol {
             }
         )
     }
-    /// Offers a profile of the device household to a linked adult, for their own household.
+    /// Offers a profile of the device household to whoever holds an email, for their own household; the answer says nothing of them.
     ///
-    /// An adult of the device household, not only present there, offers any profile of it: a kid in it, themself, or another adult whose own household it is; once the other adult accepts, the kid stands in their household too, or the adult is present there. The two must be linked by an admin, on a TV by a link set for TVs (403). A profile not in the household is 404; an adult only present in it, or a kid as the active profile, is 403. A profile already in the other adult's own household, a pending or revoked one, or a second offer of a profile to one adult is 409.
+    /// An adult of the device household, not only present there, offers any profile of it: a kid in it, themself, or another adult whose own household it is; once the adult who holds the email accepts, the kid stands in their household too, or the adult is present there. The adult who holds the email, unless it is the sender, receives the offer. The answer, and all the offering household can later read of the offer, is the same whoever holds the email: no one, an adult who has not answered or has declined, a pending or revoked adult, the sender themself, or an adult whose household holds the profile already. The offer stays as sent among the household's until it expires, 30 days on, or an adult of the household withdraws it; it goes early only when accepted. A second offer of a profile to an email while one is listed answers that one. Emails compare as sign-in compares them, ignoring case and surrounding space. A profile not in the household is 404; an adult only present in it, or a kid as the active profile, is 403; a pending or revoked profile is 409. More than 20 offers from one adult within a day answer 429.
     ///
     /// - Remark: HTTP `POST /household/offers`.
-    /// - Remark: Generated from `#/paths//household/offers/post(createProfileOffer)`.
-    public func createProfileOffer(_ input: Operations.CreateProfileOffer.Input) async throws -> Operations.CreateProfileOffer.Output {
+    /// - Remark: Generated from `#/paths//household/offers/post(sendProfileOffer)`.
+    public func sendProfileOffer(_ input: Operations.SendProfileOffer.Input) async throws -> Operations.SendProfileOffer.Output {
         try await client.send(
             input: input,
-            forOperation: Operations.CreateProfileOffer.id,
+            forOperation: Operations.SendProfileOffer.id,
             serializer: { input in
                 let path = try converter.renderedPath(
                     template: "/household/offers",
@@ -3972,9 +3832,9 @@ public struct Client: APIProtocol {
             },
             deserializer: { response, responseBody in
                 switch response.status.code {
-                case 201:
+                case 202:
                     let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
-                    let body: Operations.CreateProfileOffer.Output.Created.Body
+                    let body: Operations.SendProfileOffer.Output.Accepted.Body
                     let chosenContentType = try converter.bestContentType(
                         received: contentType,
                         options: [
@@ -3984,7 +3844,7 @@ public struct Client: APIProtocol {
                     switch chosenContentType {
                     case "application/json":
                         body = try await converter.getResponseBodyAsJSON(
-                            Components.Schemas.ProfileOffer.self,
+                            Components.Schemas.OutgoingProfileOffer.self,
                             from: responseBody,
                             transforming: { value in
                                 .json(value)
@@ -3993,7 +3853,7 @@ public struct Client: APIProtocol {
                     default:
                         preconditionFailure("bestContentType chose an invalid content type.")
                     }
-                    return .created(.init(body: body))
+                    return .accepted(.init(body: body))
                 case 400:
                     let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
                     let body: Components.Responses.BadRequest.Body
@@ -4104,6 +3964,36 @@ public struct Client: APIProtocol {
                         preconditionFailure("bestContentType chose an invalid content type.")
                     }
                     return .conflict(.init(body: body))
+                case 429:
+                    let headers: Components.Responses.TooManyRequests.Headers = .init(retryAfter: try converter.getRequiredHeaderFieldAsURI(
+                        in: response.headerFields,
+                        name: "Retry-After",
+                        as: Swift.Int.self
+                    ))
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Components.Responses.TooManyRequests.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas._Error.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .tooManyRequests(.init(
+                        headers: headers,
+                        body: body
+                    ))
                 default:
                     return .undocumented(
                         statusCode: response.status.code,
@@ -4116,7 +4006,7 @@ public struct Client: APIProtocol {
             }
         )
     }
-    /// The adult offered to declines, or an adult of the offering household, not only present there, withdraws. An offer the active profile does not list is 404.
+    /// An adult of the offering household, not only present there, withdraws an offer, or the adult offered to declines it. A declined offer leaves the decliner's list only: nothing the offering household reads of it changes. An offer the active adult does not list is 404. Kids get 403.
     ///
     /// - Remark: HTTP `DELETE /household/offers/{offerId}`.
     /// - Remark: Generated from `#/paths//household/offers/{offerId}/delete(deleteProfileOffer)`.
@@ -4224,7 +4114,7 @@ public struct Client: APIProtocol {
             }
         )
     }
-    /// The adult offered to accepts: the profile joins their own household, and the offer goes. Only they accept (403); an offer they do not list is 404. A link no longer holding on this TV is 403; a profile no longer to be had, as one revoked, is 409.
+    /// The adult offered to accepts: the profile joins their own household, and the offer goes. An offer the active adult received and lists is the only one they accept (404); a profile no longer to be had, as one revoked or in their household already, is 409. Kids get 403.
     ///
     /// - Remark: HTTP `POST /household/offers/{offerId}/accept`.
     /// - Remark: Generated from `#/paths//household/offers/{offerId}/accept/post(acceptProfileOffer)`.
@@ -6706,7 +6596,7 @@ public struct Client: APIProtocol {
     }
     /// An adult's Gravatar picture, which Account.avatarUrl points at.
     ///
-    /// The server keeps a copy and refreshes it daily. Not found for a kid, for an adult without a Gravatar, and while the gravatar setting is off. Any profile of the device household, or an adult linked with the active profile; it answers while the device is locked, for Who's watching.
+    /// The server keeps a copy and refreshes it daily. Not found for a kid, for an adult without a Gravatar, and while the gravatar setting is off. Any profile of the device household, or one the active profile sees; it answers while the device is locked, for Who's watching.
     ///
     /// - Remark: HTTP `GET /profiles/{profileId}/avatar`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/avatar/get(getProfileAvatar)`.
@@ -21143,699 +21033,6 @@ public struct Client: APIProtocol {
             }
         )
     }
-    /// Links between adults of different households, newest first.
-    ///
-    /// - Remark: HTTP `GET /adult-links`.
-    /// - Remark: Generated from `#/paths//adult-links/get(listAdultLinks)`.
-    public func listAdultLinks(_ input: Operations.ListAdultLinks.Input) async throws -> Operations.ListAdultLinks.Output {
-        try await client.send(
-            input: input,
-            forOperation: Operations.ListAdultLinks.id,
-            serializer: { input in
-                let path = try converter.renderedPath(
-                    template: "/adult-links",
-                    parameters: []
-                )
-                var request: HTTPTypes.HTTPRequest = .init(
-                    soar_path: path,
-                    method: .get
-                )
-                suppressMutabilityWarning(&request)
-                try converter.setQueryItemAsURI(
-                    in: &request,
-                    style: .form,
-                    explode: true,
-                    name: "limit",
-                    value: input.query.limit
-                )
-                try converter.setQueryItemAsURI(
-                    in: &request,
-                    style: .form,
-                    explode: true,
-                    name: "offset",
-                    value: input.query.offset
-                )
-                converter.setAcceptHeader(
-                    in: &request.headerFields,
-                    contentTypes: input.headers.accept
-                )
-                return (request, nil)
-            },
-            deserializer: { response, responseBody in
-                switch response.status.code {
-                case 200:
-                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
-                    let body: Operations.ListAdultLinks.Output.Ok.Body
-                    let chosenContentType = try converter.bestContentType(
-                        received: contentType,
-                        options: [
-                            "application/json"
-                        ]
-                    )
-                    switch chosenContentType {
-                    case "application/json":
-                        body = try await converter.getResponseBodyAsJSON(
-                            Components.Schemas.AdultLinkPage.self,
-                            from: responseBody,
-                            transforming: { value in
-                                .json(value)
-                            }
-                        )
-                    default:
-                        preconditionFailure("bestContentType chose an invalid content type.")
-                    }
-                    return .ok(.init(body: body))
-                case 400:
-                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
-                    let body: Components.Responses.BadRequest.Body
-                    let chosenContentType = try converter.bestContentType(
-                        received: contentType,
-                        options: [
-                            "application/json"
-                        ]
-                    )
-                    switch chosenContentType {
-                    case "application/json":
-                        body = try await converter.getResponseBodyAsJSON(
-                            Components.Schemas._Error.self,
-                            from: responseBody,
-                            transforming: { value in
-                                .json(value)
-                            }
-                        )
-                    default:
-                        preconditionFailure("bestContentType chose an invalid content type.")
-                    }
-                    return .badRequest(.init(body: body))
-                case 401:
-                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
-                    let body: Components.Responses.Unauthorized.Body
-                    let chosenContentType = try converter.bestContentType(
-                        received: contentType,
-                        options: [
-                            "application/json"
-                        ]
-                    )
-                    switch chosenContentType {
-                    case "application/json":
-                        body = try await converter.getResponseBodyAsJSON(
-                            Components.Schemas._Error.self,
-                            from: responseBody,
-                            transforming: { value in
-                                .json(value)
-                            }
-                        )
-                    default:
-                        preconditionFailure("bestContentType chose an invalid content type.")
-                    }
-                    return .unauthorized(.init(body: body))
-                case 403:
-                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
-                    let body: Components.Responses.Forbidden.Body
-                    let chosenContentType = try converter.bestContentType(
-                        received: contentType,
-                        options: [
-                            "application/json"
-                        ]
-                    )
-                    switch chosenContentType {
-                    case "application/json":
-                        body = try await converter.getResponseBodyAsJSON(
-                            Components.Schemas._Error.self,
-                            from: responseBody,
-                            transforming: { value in
-                                .json(value)
-                            }
-                        )
-                    default:
-                        preconditionFailure("bestContentType chose an invalid content type.")
-                    }
-                    return .forbidden(.init(body: body))
-                default:
-                    return .undocumented(
-                        statusCode: response.status.code,
-                        .init(
-                            headerFields: response.headerFields,
-                            body: responseBody
-                        )
-                    )
-                }
-            }
-        )
-    }
-    /// Links two joined, unrevoked adults whose own households differ, so each sees the other: among the people they share with and watch together with, and as an adult to offer their household's profiles to. A pair linked already, or adults of one household, answer 409.
-    ///
-    /// - Remark: HTTP `POST /adult-links`.
-    /// - Remark: Generated from `#/paths//adult-links/post(createAdultLink)`.
-    public func createAdultLink(_ input: Operations.CreateAdultLink.Input) async throws -> Operations.CreateAdultLink.Output {
-        try await client.send(
-            input: input,
-            forOperation: Operations.CreateAdultLink.id,
-            serializer: { input in
-                let path = try converter.renderedPath(
-                    template: "/adult-links",
-                    parameters: []
-                )
-                var request: HTTPTypes.HTTPRequest = .init(
-                    soar_path: path,
-                    method: .post
-                )
-                suppressMutabilityWarning(&request)
-                converter.setAcceptHeader(
-                    in: &request.headerFields,
-                    contentTypes: input.headers.accept
-                )
-                let body: OpenAPIRuntime.HTTPBody?
-                switch input.body {
-                case let .json(value):
-                    body = try converter.setRequiredRequestBodyAsJSON(
-                        value,
-                        headerFields: &request.headerFields,
-                        contentType: "application/json; charset=utf-8"
-                    )
-                }
-                return (request, body)
-            },
-            deserializer: { response, responseBody in
-                switch response.status.code {
-                case 201:
-                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
-                    let body: Operations.CreateAdultLink.Output.Created.Body
-                    let chosenContentType = try converter.bestContentType(
-                        received: contentType,
-                        options: [
-                            "application/json"
-                        ]
-                    )
-                    switch chosenContentType {
-                    case "application/json":
-                        body = try await converter.getResponseBodyAsJSON(
-                            Components.Schemas.AdultLink.self,
-                            from: responseBody,
-                            transforming: { value in
-                                .json(value)
-                            }
-                        )
-                    default:
-                        preconditionFailure("bestContentType chose an invalid content type.")
-                    }
-                    return .created(.init(body: body))
-                case 400:
-                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
-                    let body: Components.Responses.BadRequest.Body
-                    let chosenContentType = try converter.bestContentType(
-                        received: contentType,
-                        options: [
-                            "application/json"
-                        ]
-                    )
-                    switch chosenContentType {
-                    case "application/json":
-                        body = try await converter.getResponseBodyAsJSON(
-                            Components.Schemas._Error.self,
-                            from: responseBody,
-                            transforming: { value in
-                                .json(value)
-                            }
-                        )
-                    default:
-                        preconditionFailure("bestContentType chose an invalid content type.")
-                    }
-                    return .badRequest(.init(body: body))
-                case 401:
-                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
-                    let body: Components.Responses.Unauthorized.Body
-                    let chosenContentType = try converter.bestContentType(
-                        received: contentType,
-                        options: [
-                            "application/json"
-                        ]
-                    )
-                    switch chosenContentType {
-                    case "application/json":
-                        body = try await converter.getResponseBodyAsJSON(
-                            Components.Schemas._Error.self,
-                            from: responseBody,
-                            transforming: { value in
-                                .json(value)
-                            }
-                        )
-                    default:
-                        preconditionFailure("bestContentType chose an invalid content type.")
-                    }
-                    return .unauthorized(.init(body: body))
-                case 403:
-                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
-                    let body: Components.Responses.Forbidden.Body
-                    let chosenContentType = try converter.bestContentType(
-                        received: contentType,
-                        options: [
-                            "application/json"
-                        ]
-                    )
-                    switch chosenContentType {
-                    case "application/json":
-                        body = try await converter.getResponseBodyAsJSON(
-                            Components.Schemas._Error.self,
-                            from: responseBody,
-                            transforming: { value in
-                                .json(value)
-                            }
-                        )
-                    default:
-                        preconditionFailure("bestContentType chose an invalid content type.")
-                    }
-                    return .forbidden(.init(body: body))
-                case 409:
-                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
-                    let body: Components.Responses.Conflict.Body
-                    let chosenContentType = try converter.bestContentType(
-                        received: contentType,
-                        options: [
-                            "application/json"
-                        ]
-                    )
-                    switch chosenContentType {
-                    case "application/json":
-                        body = try await converter.getResponseBodyAsJSON(
-                            Components.Schemas._Error.self,
-                            from: responseBody,
-                            transforming: { value in
-                                .json(value)
-                            }
-                        )
-                    default:
-                        preconditionFailure("bestContentType chose an invalid content type.")
-                    }
-                    return .conflict(.init(body: body))
-                default:
-                    return .undocumented(
-                        statusCode: response.status.code,
-                        .init(
-                            headerFields: response.headerFields,
-                            body: responseBody
-                        )
-                    )
-                }
-            }
-        )
-    }
-    /// - Remark: HTTP `GET /adult-links/{accountId}/{otherAccountId}`.
-    /// - Remark: Generated from `#/paths//adult-links/{accountId}/{otherAccountId}/get(getAdultLink)`.
-    public func getAdultLink(_ input: Operations.GetAdultLink.Input) async throws -> Operations.GetAdultLink.Output {
-        try await client.send(
-            input: input,
-            forOperation: Operations.GetAdultLink.id,
-            serializer: { input in
-                let path = try converter.renderedPath(
-                    template: "/adult-links/{}/{}",
-                    parameters: [
-                        input.path.accountId,
-                        input.path.otherAccountId
-                    ]
-                )
-                var request: HTTPTypes.HTTPRequest = .init(
-                    soar_path: path,
-                    method: .get
-                )
-                suppressMutabilityWarning(&request)
-                converter.setAcceptHeader(
-                    in: &request.headerFields,
-                    contentTypes: input.headers.accept
-                )
-                return (request, nil)
-            },
-            deserializer: { response, responseBody in
-                switch response.status.code {
-                case 200:
-                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
-                    let body: Operations.GetAdultLink.Output.Ok.Body
-                    let chosenContentType = try converter.bestContentType(
-                        received: contentType,
-                        options: [
-                            "application/json"
-                        ]
-                    )
-                    switch chosenContentType {
-                    case "application/json":
-                        body = try await converter.getResponseBodyAsJSON(
-                            Components.Schemas.AdultLink.self,
-                            from: responseBody,
-                            transforming: { value in
-                                .json(value)
-                            }
-                        )
-                    default:
-                        preconditionFailure("bestContentType chose an invalid content type.")
-                    }
-                    return .ok(.init(body: body))
-                case 401:
-                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
-                    let body: Components.Responses.Unauthorized.Body
-                    let chosenContentType = try converter.bestContentType(
-                        received: contentType,
-                        options: [
-                            "application/json"
-                        ]
-                    )
-                    switch chosenContentType {
-                    case "application/json":
-                        body = try await converter.getResponseBodyAsJSON(
-                            Components.Schemas._Error.self,
-                            from: responseBody,
-                            transforming: { value in
-                                .json(value)
-                            }
-                        )
-                    default:
-                        preconditionFailure("bestContentType chose an invalid content type.")
-                    }
-                    return .unauthorized(.init(body: body))
-                case 403:
-                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
-                    let body: Components.Responses.Forbidden.Body
-                    let chosenContentType = try converter.bestContentType(
-                        received: contentType,
-                        options: [
-                            "application/json"
-                        ]
-                    )
-                    switch chosenContentType {
-                    case "application/json":
-                        body = try await converter.getResponseBodyAsJSON(
-                            Components.Schemas._Error.self,
-                            from: responseBody,
-                            transforming: { value in
-                                .json(value)
-                            }
-                        )
-                    default:
-                        preconditionFailure("bestContentType chose an invalid content type.")
-                    }
-                    return .forbidden(.init(body: body))
-                case 404:
-                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
-                    let body: Components.Responses.NotFound.Body
-                    let chosenContentType = try converter.bestContentType(
-                        received: contentType,
-                        options: [
-                            "application/json"
-                        ]
-                    )
-                    switch chosenContentType {
-                    case "application/json":
-                        body = try await converter.getResponseBodyAsJSON(
-                            Components.Schemas._Error.self,
-                            from: responseBody,
-                            transforming: { value in
-                                .json(value)
-                            }
-                        )
-                    default:
-                        preconditionFailure("bestContentType chose an invalid content type.")
-                    }
-                    return .notFound(.init(body: body))
-                default:
-                    return .undocumented(
-                        statusCode: response.status.code,
-                        .init(
-                            headerFields: response.headerFields,
-                            body: responseBody
-                        )
-                    )
-                }
-            }
-        )
-    }
-    /// Sets whether the link holds on TVs too.
-    ///
-    /// - Remark: HTTP `PUT /adult-links/{accountId}/{otherAccountId}`.
-    /// - Remark: Generated from `#/paths//adult-links/{accountId}/{otherAccountId}/put(replaceAdultLink)`.
-    public func replaceAdultLink(_ input: Operations.ReplaceAdultLink.Input) async throws -> Operations.ReplaceAdultLink.Output {
-        try await client.send(
-            input: input,
-            forOperation: Operations.ReplaceAdultLink.id,
-            serializer: { input in
-                let path = try converter.renderedPath(
-                    template: "/adult-links/{}/{}",
-                    parameters: [
-                        input.path.accountId,
-                        input.path.otherAccountId
-                    ]
-                )
-                var request: HTTPTypes.HTTPRequest = .init(
-                    soar_path: path,
-                    method: .put
-                )
-                suppressMutabilityWarning(&request)
-                converter.setAcceptHeader(
-                    in: &request.headerFields,
-                    contentTypes: input.headers.accept
-                )
-                let body: OpenAPIRuntime.HTTPBody?
-                switch input.body {
-                case let .json(value):
-                    body = try converter.setRequiredRequestBodyAsJSON(
-                        value,
-                        headerFields: &request.headerFields,
-                        contentType: "application/json; charset=utf-8"
-                    )
-                }
-                return (request, body)
-            },
-            deserializer: { response, responseBody in
-                switch response.status.code {
-                case 200:
-                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
-                    let body: Operations.ReplaceAdultLink.Output.Ok.Body
-                    let chosenContentType = try converter.bestContentType(
-                        received: contentType,
-                        options: [
-                            "application/json"
-                        ]
-                    )
-                    switch chosenContentType {
-                    case "application/json":
-                        body = try await converter.getResponseBodyAsJSON(
-                            Components.Schemas.AdultLink.self,
-                            from: responseBody,
-                            transforming: { value in
-                                .json(value)
-                            }
-                        )
-                    default:
-                        preconditionFailure("bestContentType chose an invalid content type.")
-                    }
-                    return .ok(.init(body: body))
-                case 400:
-                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
-                    let body: Components.Responses.BadRequest.Body
-                    let chosenContentType = try converter.bestContentType(
-                        received: contentType,
-                        options: [
-                            "application/json"
-                        ]
-                    )
-                    switch chosenContentType {
-                    case "application/json":
-                        body = try await converter.getResponseBodyAsJSON(
-                            Components.Schemas._Error.self,
-                            from: responseBody,
-                            transforming: { value in
-                                .json(value)
-                            }
-                        )
-                    default:
-                        preconditionFailure("bestContentType chose an invalid content type.")
-                    }
-                    return .badRequest(.init(body: body))
-                case 401:
-                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
-                    let body: Components.Responses.Unauthorized.Body
-                    let chosenContentType = try converter.bestContentType(
-                        received: contentType,
-                        options: [
-                            "application/json"
-                        ]
-                    )
-                    switch chosenContentType {
-                    case "application/json":
-                        body = try await converter.getResponseBodyAsJSON(
-                            Components.Schemas._Error.self,
-                            from: responseBody,
-                            transforming: { value in
-                                .json(value)
-                            }
-                        )
-                    default:
-                        preconditionFailure("bestContentType chose an invalid content type.")
-                    }
-                    return .unauthorized(.init(body: body))
-                case 403:
-                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
-                    let body: Components.Responses.Forbidden.Body
-                    let chosenContentType = try converter.bestContentType(
-                        received: contentType,
-                        options: [
-                            "application/json"
-                        ]
-                    )
-                    switch chosenContentType {
-                    case "application/json":
-                        body = try await converter.getResponseBodyAsJSON(
-                            Components.Schemas._Error.self,
-                            from: responseBody,
-                            transforming: { value in
-                                .json(value)
-                            }
-                        )
-                    default:
-                        preconditionFailure("bestContentType chose an invalid content type.")
-                    }
-                    return .forbidden(.init(body: body))
-                case 404:
-                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
-                    let body: Components.Responses.NotFound.Body
-                    let chosenContentType = try converter.bestContentType(
-                        received: contentType,
-                        options: [
-                            "application/json"
-                        ]
-                    )
-                    switch chosenContentType {
-                    case "application/json":
-                        body = try await converter.getResponseBodyAsJSON(
-                            Components.Schemas._Error.self,
-                            from: responseBody,
-                            transforming: { value in
-                                .json(value)
-                            }
-                        )
-                    default:
-                        preconditionFailure("bestContentType chose an invalid content type.")
-                    }
-                    return .notFound(.init(body: body))
-                default:
-                    return .undocumented(
-                        statusCode: response.status.code,
-                        .init(
-                            headerFields: response.headerFields,
-                            body: responseBody
-                        )
-                    )
-                }
-            }
-        )
-    }
-    /// Unlinks two adults and deletes the pending profile offers between them. Profiles already shared stay where they are.
-    ///
-    /// - Remark: HTTP `DELETE /adult-links/{accountId}/{otherAccountId}`.
-    /// - Remark: Generated from `#/paths//adult-links/{accountId}/{otherAccountId}/delete(deleteAdultLink)`.
-    public func deleteAdultLink(_ input: Operations.DeleteAdultLink.Input) async throws -> Operations.DeleteAdultLink.Output {
-        try await client.send(
-            input: input,
-            forOperation: Operations.DeleteAdultLink.id,
-            serializer: { input in
-                let path = try converter.renderedPath(
-                    template: "/adult-links/{}/{}",
-                    parameters: [
-                        input.path.accountId,
-                        input.path.otherAccountId
-                    ]
-                )
-                var request: HTTPTypes.HTTPRequest = .init(
-                    soar_path: path,
-                    method: .delete
-                )
-                suppressMutabilityWarning(&request)
-                converter.setAcceptHeader(
-                    in: &request.headerFields,
-                    contentTypes: input.headers.accept
-                )
-                return (request, nil)
-            },
-            deserializer: { response, responseBody in
-                switch response.status.code {
-                case 204:
-                    return .noContent(.init())
-                case 401:
-                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
-                    let body: Components.Responses.Unauthorized.Body
-                    let chosenContentType = try converter.bestContentType(
-                        received: contentType,
-                        options: [
-                            "application/json"
-                        ]
-                    )
-                    switch chosenContentType {
-                    case "application/json":
-                        body = try await converter.getResponseBodyAsJSON(
-                            Components.Schemas._Error.self,
-                            from: responseBody,
-                            transforming: { value in
-                                .json(value)
-                            }
-                        )
-                    default:
-                        preconditionFailure("bestContentType chose an invalid content type.")
-                    }
-                    return .unauthorized(.init(body: body))
-                case 403:
-                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
-                    let body: Components.Responses.Forbidden.Body
-                    let chosenContentType = try converter.bestContentType(
-                        received: contentType,
-                        options: [
-                            "application/json"
-                        ]
-                    )
-                    switch chosenContentType {
-                    case "application/json":
-                        body = try await converter.getResponseBodyAsJSON(
-                            Components.Schemas._Error.self,
-                            from: responseBody,
-                            transforming: { value in
-                                .json(value)
-                            }
-                        )
-                    default:
-                        preconditionFailure("bestContentType chose an invalid content type.")
-                    }
-                    return .forbidden(.init(body: body))
-                case 404:
-                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
-                    let body: Components.Responses.NotFound.Body
-                    let chosenContentType = try converter.bestContentType(
-                        received: contentType,
-                        options: [
-                            "application/json"
-                        ]
-                    )
-                    switch chosenContentType {
-                    case "application/json":
-                        body = try await converter.getResponseBodyAsJSON(
-                            Components.Schemas._Error.self,
-                            from: responseBody,
-                            transforming: { value in
-                                .json(value)
-                            }
-                        )
-                    default:
-                        preconditionFailure("bestContentType chose an invalid content type.")
-                    }
-                    return .notFound(.init(body: body))
-                default:
-                    return .undocumented(
-                        statusCode: response.status.code,
-                        .init(
-                            headerFields: response.headerFields,
-                            body: responseBody
-                        )
-                    )
-                }
-            }
-        )
-    }
     /// - Remark: HTTP `GET /devices`.
     /// - Remark: Generated from `#/paths//devices/get(listDevices)`.
     public func listDevices(_ input: Operations.ListDevices.Input) async throws -> Operations.ListDevices.Output {
@@ -32542,8 +31739,7 @@ public struct Client: APIProtocol {
     ///
     /// The people the adult sees on the calling device: whoever has
     /// joined, and is not revoked, of every household the adult is in,
-    /// their kids included, and the adults an admin linked with them; on
-    /// a TV only the links set for TVs. A kid's profile, or any while a
+    /// their kids included, and, off a TV, their friends. A kid's profile, or any while a
     /// kid is active, answers 403.
     ///
     ///
@@ -33332,8 +32528,7 @@ public struct Client: APIProtocol {
     /// Open Watch togethers the active profile finds, newest first, for Join on a details screen.
     ///
     /// Those of the device household, and those opened by someone the
-    /// active profile sees (an adult an admin linked them with, on a TV
-    /// only by a link set for TVs; a member of another household of a
+    /// active profile sees (off a TV, a friend; a member of another household of a
     /// shared kid), that are still waiting or that the active profile is
     /// in, and have not ended. Others answer 404 throughout Watch
     /// together. Only titles the active profile may see count: a kid is
@@ -38572,7 +37767,7 @@ public struct Client: APIProtocol {
     /// than the deletions the server keeps (90 days) or newer than the
     /// server's version, as after a restore; when a change after
     /// `since` altered which rows the household's replica holds, such as a
-    /// membership, adult link, share, profile offer, a station made,
+    /// membership, friendship, share, profile offer, a station made,
     /// deleted or changing visibility, owner or playlist, or a device moving
     /// household, or when the server was upgraded; and, on a
     /// first page, when more rows changed since `since` than half the

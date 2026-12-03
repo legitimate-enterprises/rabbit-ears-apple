@@ -1377,49 +1377,139 @@ extension Components {
                 case adultId
             }
         }
-        /// An adult's offer of a profile of their household to an adult linked with them. It names what neither side may otherwise read.
-        ///
-        /// - Remark: Generated from `#/components/schemas/ProfileOffer`.
-        public struct ProfileOffer: Codable, Hashable, Sendable {
-            /// - Remark: Generated from `#/components/schemas/ProfileOffer/id`.
-            public var id: Components.Schemas.Id
-            /// - Remark: Generated from `#/components/schemas/ProfileOffer/profileId`.
+        /// - Remark: Generated from `#/components/schemas/ProfileOfferInput`.
+        public struct ProfileOfferInput: Codable, Hashable, Sendable {
+            /// The new offer's id, a UUIDv7 the client chose; absent, the server chooses one. An id already in use answers 409.
+            ///
+            /// - Remark: Generated from `#/components/schemas/ProfileOfferInput/id`.
+            public var id: Components.Schemas.Id?
+            /// - Remark: Generated from `#/components/schemas/ProfileOfferInput/profileId`.
             public var profileId: Components.Schemas.Id
-            /// - Remark: Generated from `#/components/schemas/ProfileOffer/profileName`.
+            /// - Remark: Generated from `#/components/schemas/ProfileOfferInput/email`.
+            public var email: Swift.String
+            /// Creates a new `ProfileOfferInput`.
+            ///
+            /// - Parameters:
+            ///   - id: The new offer's id, a UUIDv7 the client chose; absent, the server chooses one. An id already in use answers 409.
+            ///   - profileId:
+            ///   - email:
+            public init(
+                id: Components.Schemas.Id? = nil,
+                profileId: Components.Schemas.Id,
+                email: Swift.String
+            ) {
+                self.id = id
+                self.profileId = profileId
+                self.email = email
+            }
+            public enum CodingKeys: String, CodingKey {
+                case id
+                case profileId
+                case email
+            }
+        }
+        /// An offer of a profile of the device household, as it was sent. It reads the same whoever holds the email, so it says nothing of them.
+        ///
+        /// - Remark: Generated from `#/components/schemas/OutgoingProfileOffer`.
+        public struct OutgoingProfileOffer: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/OutgoingProfileOffer/id`.
+            public var id: Components.Schemas.Id
+            /// - Remark: Generated from `#/components/schemas/OutgoingProfileOffer/profileId`.
+            public var profileId: Components.Schemas.Id
+            /// - Remark: Generated from `#/components/schemas/OutgoingProfileOffer/profileName`.
             public var profileName: Swift.String
-            /// - Remark: Generated from `#/components/schemas/ProfileOffer/profileKind`.
+            /// - Remark: Generated from `#/components/schemas/OutgoingProfileOffer/profileKind`.
+            public var profileKind: Components.Schemas.AccountKind
+            /// The adult who offered.
+            ///
+            /// - Remark: Generated from `#/components/schemas/OutgoingProfileOffer/fromProfileId`.
+            public var fromProfileId: Components.Schemas.Id
+            /// - Remark: Generated from `#/components/schemas/OutgoingProfileOffer/fromName`.
+            public var fromName: Swift.String
+            /// As the sender wrote it, less surrounding space.
+            ///
+            /// - Remark: Generated from `#/components/schemas/OutgoingProfileOffer/email`.
+            public var email: Swift.String
+            /// - Remark: Generated from `#/components/schemas/OutgoingProfileOffer/createdAt`.
+            public var createdAt: Foundation.Date
+            /// - Remark: Generated from `#/components/schemas/OutgoingProfileOffer/expiresAt`.
+            public var expiresAt: Foundation.Date
+            /// Creates a new `OutgoingProfileOffer`.
+            ///
+            /// - Parameters:
+            ///   - id:
+            ///   - profileId:
+            ///   - profileName:
+            ///   - profileKind:
+            ///   - fromProfileId: The adult who offered.
+            ///   - fromName:
+            ///   - email: As the sender wrote it, less surrounding space.
+            ///   - createdAt:
+            ///   - expiresAt:
+            public init(
+                id: Components.Schemas.Id,
+                profileId: Components.Schemas.Id,
+                profileName: Swift.String,
+                profileKind: Components.Schemas.AccountKind,
+                fromProfileId: Components.Schemas.Id,
+                fromName: Swift.String,
+                email: Swift.String,
+                createdAt: Foundation.Date,
+                expiresAt: Foundation.Date
+            ) {
+                self.id = id
+                self.profileId = profileId
+                self.profileName = profileName
+                self.profileKind = profileKind
+                self.fromProfileId = fromProfileId
+                self.fromName = fromName
+                self.email = email
+                self.createdAt = createdAt
+                self.expiresAt = expiresAt
+            }
+            public enum CodingKeys: String, CodingKey {
+                case id
+                case profileId
+                case profileName
+                case profileKind
+                case fromProfileId
+                case fromName
+                case email
+                case createdAt
+                case expiresAt
+            }
+        }
+        /// An offer to the active adult of a profile of another household. It names what they may not otherwise read.
+        ///
+        /// - Remark: Generated from `#/components/schemas/IncomingProfileOffer`.
+        public struct IncomingProfileOffer: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/IncomingProfileOffer/id`.
+            public var id: Components.Schemas.Id
+            /// - Remark: Generated from `#/components/schemas/IncomingProfileOffer/profileId`.
+            public var profileId: Components.Schemas.Id
+            /// - Remark: Generated from `#/components/schemas/IncomingProfileOffer/profileName`.
+            public var profileName: Swift.String
+            /// - Remark: Generated from `#/components/schemas/IncomingProfileOffer/profileKind`.
             public var profileKind: Components.Schemas.AccountKind
             /// The offering household.
             ///
-            /// - Remark: Generated from `#/components/schemas/ProfileOffer/householdId`.
+            /// - Remark: Generated from `#/components/schemas/IncomingProfileOffer/householdId`.
             public var householdId: Components.Schemas.Id
-            /// - Remark: Generated from `#/components/schemas/ProfileOffer/householdName`.
+            /// - Remark: Generated from `#/components/schemas/IncomingProfileOffer/householdName`.
             public var householdName: Swift.String
             /// The adult who offered.
             ///
-            /// - Remark: Generated from `#/components/schemas/ProfileOffer/fromProfileId`.
+            /// - Remark: Generated from `#/components/schemas/IncomingProfileOffer/fromProfileId`.
             public var fromProfileId: Components.Schemas.Id
-            /// - Remark: Generated from `#/components/schemas/ProfileOffer/fromName`.
+            /// - Remark: Generated from `#/components/schemas/IncomingProfileOffer/fromName`.
             public var fromName: Swift.String
-            /// The adult offered to.
-            ///
-            /// - Remark: Generated from `#/components/schemas/ProfileOffer/toProfileId`.
-            public var toProfileId: Components.Schemas.Id
-            /// - Remark: Generated from `#/components/schemas/ProfileOffer/toName`.
-            public var toName: Swift.String
-            /// - Remark: Generated from `#/components/schemas/ProfileOffer/createdAt`.
+            /// - Remark: Generated from `#/components/schemas/IncomingProfileOffer/fromColor`.
+            public var fromColor: Components.Schemas.ProfileColor
+            /// - Remark: Generated from `#/components/schemas/IncomingProfileOffer/createdAt`.
             public var createdAt: Foundation.Date
-            /// - Remark: Generated from `#/components/schemas/ProfileOffer/modifiedAt`.
-            public var modifiedAt: Foundation.Date
-            /// The profile that created it; absent when none did, as for what the server made, or when that profile is gone.
-            ///
-            /// - Remark: Generated from `#/components/schemas/ProfileOffer/createdBy`.
-            public var createdBy: Components.Schemas.Id?
-            /// The profile that last changed it; absent when none did, as for what the server made, or when that profile is gone.
-            ///
-            /// - Remark: Generated from `#/components/schemas/ProfileOffer/modifiedBy`.
-            public var modifiedBy: Components.Schemas.Id?
-            /// Creates a new `ProfileOffer`.
+            /// - Remark: Generated from `#/components/schemas/IncomingProfileOffer/expiresAt`.
+            public var expiresAt: Foundation.Date
+            /// Creates a new `IncomingProfileOffer`.
             ///
             /// - Parameters:
             ///   - id:
@@ -1430,12 +1520,9 @@ extension Components {
             ///   - householdName:
             ///   - fromProfileId: The adult who offered.
             ///   - fromName:
-            ///   - toProfileId: The adult offered to.
-            ///   - toName:
+            ///   - fromColor:
             ///   - createdAt:
-            ///   - modifiedAt:
-            ///   - createdBy: The profile that created it; absent when none did, as for what the server made, or when that profile is gone.
-            ///   - modifiedBy: The profile that last changed it; absent when none did, as for what the server made, or when that profile is gone.
+            ///   - expiresAt:
             public init(
                 id: Components.Schemas.Id,
                 profileId: Components.Schemas.Id,
@@ -1445,12 +1532,9 @@ extension Components {
                 householdName: Swift.String,
                 fromProfileId: Components.Schemas.Id,
                 fromName: Swift.String,
-                toProfileId: Components.Schemas.Id,
-                toName: Swift.String,
+                fromColor: Components.Schemas.ProfileColor,
                 createdAt: Foundation.Date,
-                modifiedAt: Foundation.Date,
-                createdBy: Components.Schemas.Id? = nil,
-                modifiedBy: Components.Schemas.Id? = nil
+                expiresAt: Foundation.Date
             ) {
                 self.id = id
                 self.profileId = profileId
@@ -1460,12 +1544,9 @@ extension Components {
                 self.householdName = householdName
                 self.fromProfileId = fromProfileId
                 self.fromName = fromName
-                self.toProfileId = toProfileId
-                self.toName = toName
+                self.fromColor = fromColor
                 self.createdAt = createdAt
-                self.modifiedAt = modifiedAt
-                self.createdBy = createdBy
-                self.modifiedBy = modifiedBy
+                self.expiresAt = expiresAt
             }
             public enum CodingKeys: String, CodingKey {
                 case id
@@ -1476,65 +1557,29 @@ extension Components {
                 case householdName
                 case fromProfileId
                 case fromName
-                case toProfileId
-                case toName
+                case fromColor
                 case createdAt
-                case modifiedAt
-                case createdBy
-                case modifiedBy
-            }
-        }
-        /// - Remark: Generated from `#/components/schemas/ProfileOfferInput`.
-        public struct ProfileOfferInput: Codable, Hashable, Sendable {
-            /// On createProfileOffer: the new offer's id, a UUIDv7 the client chose; absent, the server chooses one. An id already in use answers 409.
-            ///
-            /// - Remark: Generated from `#/components/schemas/ProfileOfferInput/id`.
-            public var id: Components.Schemas.Id?
-            /// - Remark: Generated from `#/components/schemas/ProfileOfferInput/profileId`.
-            public var profileId: Components.Schemas.Id
-            /// A linked adult.
-            ///
-            /// - Remark: Generated from `#/components/schemas/ProfileOfferInput/toProfileId`.
-            public var toProfileId: Components.Schemas.Id
-            /// Creates a new `ProfileOfferInput`.
-            ///
-            /// - Parameters:
-            ///   - id: On createProfileOffer: the new offer's id, a UUIDv7 the client chose; absent, the server chooses one. An id already in use answers 409.
-            ///   - profileId:
-            ///   - toProfileId: A linked adult.
-            public init(
-                id: Components.Schemas.Id? = nil,
-                profileId: Components.Schemas.Id,
-                toProfileId: Components.Schemas.Id
-            ) {
-                self.id = id
-                self.profileId = profileId
-                self.toProfileId = toProfileId
-            }
-            public enum CodingKeys: String, CodingKey {
-                case id
-                case profileId
-                case toProfileId
+                case expiresAt
             }
         }
         /// - Remark: Generated from `#/components/schemas/ProfileOfferList`.
         public struct ProfileOfferList: Codable, Hashable, Sendable {
-            /// Made to the active adult.
+            /// To the active adult, those they declined left out.
             ///
             /// - Remark: Generated from `#/components/schemas/ProfileOfferList/incoming`.
-            public var incoming: [Components.Schemas.ProfileOffer]
+            public var incoming: [Components.Schemas.IncomingProfileOffer]
             /// Of the device household's profiles; empty for an adult only present there.
             ///
             /// - Remark: Generated from `#/components/schemas/ProfileOfferList/outgoing`.
-            public var outgoing: [Components.Schemas.ProfileOffer]
+            public var outgoing: [Components.Schemas.OutgoingProfileOffer]
             /// Creates a new `ProfileOfferList`.
             ///
             /// - Parameters:
-            ///   - incoming: Made to the active adult.
+            ///   - incoming: To the active adult, those they declined left out.
             ///   - outgoing: Of the device household's profiles; empty for an adult only present there.
             public init(
-                incoming: [Components.Schemas.ProfileOffer],
-                outgoing: [Components.Schemas.ProfileOffer]
+                incoming: [Components.Schemas.IncomingProfileOffer],
+                outgoing: [Components.Schemas.OutgoingProfileOffer]
             ) {
                 self.incoming = incoming
                 self.outgoing = outgoing
@@ -1682,114 +1727,6 @@ extension Components {
             public enum CodingKeys: String, CodingKey {
                 case incoming
                 case outgoing
-            }
-        }
-        /// Two adults of different households who see each other.
-        ///
-        /// - Remark: Generated from `#/components/schemas/AdultLink`.
-        public struct AdultLink: Codable, Hashable, Sendable {
-            /// The lower id of the two.
-            ///
-            /// - Remark: Generated from `#/components/schemas/AdultLink/accountId`.
-            public var accountId: Components.Schemas.Id
-            /// - Remark: Generated from `#/components/schemas/AdultLink/otherAccountId`.
-            public var otherAccountId: Components.Schemas.Id
-            /// Whether they see each other on TVs too; off TVs they always do.
-            ///
-            /// - Remark: Generated from `#/components/schemas/AdultLink/tv`.
-            public var tv: Swift.Bool
-            /// - Remark: Generated from `#/components/schemas/AdultLink/createdAt`.
-            public var createdAt: Foundation.Date
-            /// Creates a new `AdultLink`.
-            ///
-            /// - Parameters:
-            ///   - accountId: The lower id of the two.
-            ///   - otherAccountId:
-            ///   - tv: Whether they see each other on TVs too; off TVs they always do.
-            ///   - createdAt:
-            public init(
-                accountId: Components.Schemas.Id,
-                otherAccountId: Components.Schemas.Id,
-                tv: Swift.Bool,
-                createdAt: Foundation.Date
-            ) {
-                self.accountId = accountId
-                self.otherAccountId = otherAccountId
-                self.tv = tv
-                self.createdAt = createdAt
-            }
-            public enum CodingKeys: String, CodingKey {
-                case accountId
-                case otherAccountId
-                case tv
-                case createdAt
-            }
-        }
-        /// - Remark: Generated from `#/components/schemas/AdultLinkInput`.
-        public struct AdultLinkInput: Codable, Hashable, Sendable {
-            /// - Remark: Generated from `#/components/schemas/AdultLinkInput/accountId`.
-            public var accountId: Components.Schemas.Id
-            /// - Remark: Generated from `#/components/schemas/AdultLinkInput/otherAccountId`.
-            public var otherAccountId: Components.Schemas.Id
-            /// - Remark: Generated from `#/components/schemas/AdultLinkInput/tv`.
-            public var tv: Swift.Bool?
-            /// Creates a new `AdultLinkInput`.
-            ///
-            /// - Parameters:
-            ///   - accountId:
-            ///   - otherAccountId:
-            ///   - tv:
-            public init(
-                accountId: Components.Schemas.Id,
-                otherAccountId: Components.Schemas.Id,
-                tv: Swift.Bool? = nil
-            ) {
-                self.accountId = accountId
-                self.otherAccountId = otherAccountId
-                self.tv = tv
-            }
-            public enum CodingKeys: String, CodingKey {
-                case accountId
-                case otherAccountId
-                case tv
-            }
-        }
-        /// - Remark: Generated from `#/components/schemas/AdultLinkUpdate`.
-        public struct AdultLinkUpdate: Codable, Hashable, Sendable {
-            /// - Remark: Generated from `#/components/schemas/AdultLinkUpdate/tv`.
-            public var tv: Swift.Bool
-            /// Creates a new `AdultLinkUpdate`.
-            ///
-            /// - Parameters:
-            ///   - tv:
-            public init(tv: Swift.Bool) {
-                self.tv = tv
-            }
-            public enum CodingKeys: String, CodingKey {
-                case tv
-            }
-        }
-        /// - Remark: Generated from `#/components/schemas/AdultLinkPage`.
-        public struct AdultLinkPage: Codable, Hashable, Sendable {
-            /// - Remark: Generated from `#/components/schemas/AdultLinkPage/items`.
-            public var items: [Components.Schemas.AdultLink]
-            /// - Remark: Generated from `#/components/schemas/AdultLinkPage/nextOffset`.
-            public var nextOffset: Swift.Int?
-            /// Creates a new `AdultLinkPage`.
-            ///
-            /// - Parameters:
-            ///   - items:
-            ///   - nextOffset:
-            public init(
-                items: [Components.Schemas.AdultLink],
-                nextOffset: Swift.Int? = nil
-            ) {
-                self.items = items
-                self.nextOffset = nextOffset
-            }
-            public enum CodingKeys: String, CodingKey {
-                case items
-                case nextOffset
             }
         }
         /// - Remark: Generated from `#/components/schemas/HouseholdPage`.

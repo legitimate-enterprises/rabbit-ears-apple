@@ -5408,211 +5408,7 @@ public enum Operations {
             }
         }
     }
-    /// The adults an admin linked the active adult with, by name, whom they may offer profiles to. On a TV, only the links set for TVs. Kids get 403. `email` and `householdId` are left out.
-    ///
-    /// - Remark: HTTP `GET /household/linked-adults`.
-    /// - Remark: Generated from `#/paths//household/linked-adults/get(listLinkedAdults)`.
-    public enum ListLinkedAdults {
-        public static let id: Swift.String = "listLinkedAdults"
-        public struct Input: Sendable, Hashable {
-            /// - Remark: Generated from `#/paths/household/linked-adults/GET/query`.
-            public struct Query: Sendable, Hashable {
-                /// - Remark: Generated from `#/paths/household/linked-adults/GET/query/limit`.
-                public var limit: Components.Parameters.Limit?
-                /// - Remark: Generated from `#/paths/household/linked-adults/GET/query/offset`.
-                public var offset: Components.Parameters.Offset?
-                /// Creates a new `Query`.
-                ///
-                /// - Parameters:
-                ///   - limit:
-                ///   - offset:
-                public init(
-                    limit: Components.Parameters.Limit? = nil,
-                    offset: Components.Parameters.Offset? = nil
-                ) {
-                    self.limit = limit
-                    self.offset = offset
-                }
-            }
-            public var query: Operations.ListLinkedAdults.Input.Query
-            /// - Remark: Generated from `#/paths/household/linked-adults/GET/header`.
-            public struct Headers: Sendable, Hashable {
-                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.ListLinkedAdults.AcceptableContentType>]
-                /// Creates a new `Headers`.
-                ///
-                /// - Parameters:
-                ///   - accept:
-                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.ListLinkedAdults.AcceptableContentType>] = .defaultValues()) {
-                    self.accept = accept
-                }
-            }
-            public var headers: Operations.ListLinkedAdults.Input.Headers
-            /// Creates a new `Input`.
-            ///
-            /// - Parameters:
-            ///   - query:
-            ///   - headers:
-            public init(
-                query: Operations.ListLinkedAdults.Input.Query = .init(),
-                headers: Operations.ListLinkedAdults.Input.Headers = .init()
-            ) {
-                self.query = query
-                self.headers = headers
-            }
-        }
-        @frozen public enum Output: Sendable, Hashable {
-            public struct Ok: Sendable, Hashable {
-                /// - Remark: Generated from `#/paths/household/linked-adults/GET/responses/200/content`.
-                @frozen public enum Body: Sendable, Hashable {
-                    /// - Remark: Generated from `#/paths/household/linked-adults/GET/responses/200/content/application\/json`.
-                    case json(Components.Schemas.AccountPage)
-                    /// The associated value of the enum case if `self` is `.json`.
-                    ///
-                    /// - Throws: An error if `self` is not `.json`.
-                    /// - SeeAlso: `.json`.
-                    public var json: Components.Schemas.AccountPage {
-                        get throws {
-                            switch self {
-                            case let .json(body):
-                                return body
-                            }
-                        }
-                    }
-                }
-                /// Received HTTP response body
-                public var body: Operations.ListLinkedAdults.Output.Ok.Body
-                /// Creates a new `Ok`.
-                ///
-                /// - Parameters:
-                ///   - body: Received HTTP response body
-                public init(body: Operations.ListLinkedAdults.Output.Ok.Body) {
-                    self.body = body
-                }
-            }
-            /// Linked adults.
-            ///
-            /// - Remark: Generated from `#/paths//household/linked-adults/get(listLinkedAdults)/responses/200`.
-            ///
-            /// HTTP response code: `200 ok`.
-            case ok(Operations.ListLinkedAdults.Output.Ok)
-            /// The associated value of the enum case if `self` is `.ok`.
-            ///
-            /// - Throws: An error if `self` is not `.ok`.
-            /// - SeeAlso: `.ok`.
-            public var ok: Operations.ListLinkedAdults.Output.Ok {
-                get throws {
-                    switch self {
-                    case let .ok(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "ok",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// The request failed validation.
-            ///
-            /// - Remark: Generated from `#/paths//household/linked-adults/get(listLinkedAdults)/responses/400`.
-            ///
-            /// HTTP response code: `400 badRequest`.
-            case badRequest(Components.Responses.BadRequest)
-            /// The associated value of the enum case if `self` is `.badRequest`.
-            ///
-            /// - Throws: An error if `self` is not `.badRequest`.
-            /// - SeeAlso: `.badRequest`.
-            public var badRequest: Components.Responses.BadRequest {
-                get throws {
-                    switch self {
-                    case let .badRequest(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "badRequest",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// Missing, unknown or revoked device token, or bad credentials.
-            ///
-            /// - Remark: Generated from `#/paths//household/linked-adults/get(listLinkedAdults)/responses/401`.
-            ///
-            /// HTTP response code: `401 unauthorized`.
-            case unauthorized(Components.Responses.Unauthorized)
-            /// The associated value of the enum case if `self` is `.unauthorized`.
-            ///
-            /// - Throws: An error if `self` is not `.unauthorized`.
-            /// - SeeAlso: `.unauthorized`.
-            public var unauthorized: Components.Responses.Unauthorized {
-                get throws {
-                    switch self {
-                    case let .unauthorized(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "unauthorized",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// Authenticated but not allowed, such as a non-admin on an admin operation.
-            ///
-            /// - Remark: Generated from `#/paths//household/linked-adults/get(listLinkedAdults)/responses/403`.
-            ///
-            /// HTTP response code: `403 forbidden`.
-            case forbidden(Components.Responses.Forbidden)
-            /// The associated value of the enum case if `self` is `.forbidden`.
-            ///
-            /// - Throws: An error if `self` is not `.forbidden`.
-            /// - SeeAlso: `.forbidden`.
-            public var forbidden: Components.Responses.Forbidden {
-                get throws {
-                    switch self {
-                    case let .forbidden(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "forbidden",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// Undocumented response.
-            ///
-            /// A response with a code that is not documented in the OpenAPI document.
-            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
-        }
-        @frozen public enum AcceptableContentType: AcceptableProtocol {
-            case json
-            case other(Swift.String)
-            public init?(rawValue: Swift.String) {
-                switch rawValue.lowercased() {
-                case "application/json":
-                    self = .json
-                default:
-                    self = .other(rawValue)
-                }
-            }
-            public var rawValue: Swift.String {
-                switch self {
-                case let .other(string):
-                    return string
-                case .json:
-                    return "application/json"
-                }
-            }
-            public static var allCases: [Self] {
-                [
-                    .json
-                ]
-            }
-        }
-    }
-    /// The offers made to the active adult, and, to an adult of the device household who is not only present there, the offers of its profiles. Newest first. Kids get 403.
+    /// The profile offers the active adult received and has not declined, and, to an adult of the device household who is not only present there, the offers of its profiles, newest first, until each expires. Kids get 403.
     ///
     /// - Remark: HTTP `GET /household/offers`.
     /// - Remark: Generated from `#/paths//household/offers/get(listProfileOffers)`.
@@ -5768,57 +5564,57 @@ public enum Operations {
             }
         }
     }
-    /// Offers a profile of the device household to a linked adult, for their own household.
+    /// Offers a profile of the device household to whoever holds an email, for their own household; the answer says nothing of them.
     ///
-    /// An adult of the device household, not only present there, offers any profile of it: a kid in it, themself, or another adult whose own household it is; once the other adult accepts, the kid stands in their household too, or the adult is present there. The two must be linked by an admin, on a TV by a link set for TVs (403). A profile not in the household is 404; an adult only present in it, or a kid as the active profile, is 403. A profile already in the other adult's own household, a pending or revoked one, or a second offer of a profile to one adult is 409.
+    /// An adult of the device household, not only present there, offers any profile of it: a kid in it, themself, or another adult whose own household it is; once the adult who holds the email accepts, the kid stands in their household too, or the adult is present there. The adult who holds the email, unless it is the sender, receives the offer. The answer, and all the offering household can later read of the offer, is the same whoever holds the email: no one, an adult who has not answered or has declined, a pending or revoked adult, the sender themself, or an adult whose household holds the profile already. The offer stays as sent among the household's until it expires, 30 days on, or an adult of the household withdraws it; it goes early only when accepted. A second offer of a profile to an email while one is listed answers that one. Emails compare as sign-in compares them, ignoring case and surrounding space. A profile not in the household is 404; an adult only present in it, or a kid as the active profile, is 403; a pending or revoked profile is 409. More than 20 offers from one adult within a day answer 429.
     ///
     /// - Remark: HTTP `POST /household/offers`.
-    /// - Remark: Generated from `#/paths//household/offers/post(createProfileOffer)`.
-    public enum CreateProfileOffer {
-        public static let id: Swift.String = "createProfileOffer"
+    /// - Remark: Generated from `#/paths//household/offers/post(sendProfileOffer)`.
+    public enum SendProfileOffer {
+        public static let id: Swift.String = "sendProfileOffer"
         public struct Input: Sendable, Hashable {
             /// - Remark: Generated from `#/paths/household/offers/POST/header`.
             public struct Headers: Sendable, Hashable {
-                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.CreateProfileOffer.AcceptableContentType>]
+                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.SendProfileOffer.AcceptableContentType>]
                 /// Creates a new `Headers`.
                 ///
                 /// - Parameters:
                 ///   - accept:
-                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.CreateProfileOffer.AcceptableContentType>] = .defaultValues()) {
+                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.SendProfileOffer.AcceptableContentType>] = .defaultValues()) {
                     self.accept = accept
                 }
             }
-            public var headers: Operations.CreateProfileOffer.Input.Headers
+            public var headers: Operations.SendProfileOffer.Input.Headers
             /// - Remark: Generated from `#/paths/household/offers/POST/requestBody`.
             @frozen public enum Body: Sendable, Hashable {
                 /// - Remark: Generated from `#/paths/household/offers/POST/requestBody/content/application\/json`.
                 case json(Components.Schemas.ProfileOfferInput)
             }
-            public var body: Operations.CreateProfileOffer.Input.Body
+            public var body: Operations.SendProfileOffer.Input.Body
             /// Creates a new `Input`.
             ///
             /// - Parameters:
             ///   - headers:
             ///   - body:
             public init(
-                headers: Operations.CreateProfileOffer.Input.Headers = .init(),
-                body: Operations.CreateProfileOffer.Input.Body
+                headers: Operations.SendProfileOffer.Input.Headers = .init(),
+                body: Operations.SendProfileOffer.Input.Body
             ) {
                 self.headers = headers
                 self.body = body
             }
         }
         @frozen public enum Output: Sendable, Hashable {
-            public struct Created: Sendable, Hashable {
-                /// - Remark: Generated from `#/paths/household/offers/POST/responses/201/content`.
+            public struct Accepted: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/household/offers/POST/responses/202/content`.
                 @frozen public enum Body: Sendable, Hashable {
-                    /// - Remark: Generated from `#/paths/household/offers/POST/responses/201/content/application\/json`.
-                    case json(Components.Schemas.ProfileOffer)
+                    /// - Remark: Generated from `#/paths/household/offers/POST/responses/202/content/application\/json`.
+                    case json(Components.Schemas.OutgoingProfileOffer)
                     /// The associated value of the enum case if `self` is `.json`.
                     ///
                     /// - Throws: An error if `self` is not `.json`.
                     /// - SeeAlso: `.json`.
-                    public var json: Components.Schemas.ProfileOffer {
+                    public var json: Components.Schemas.OutgoingProfileOffer {
                         get throws {
                             switch self {
                             case let .json(body):
@@ -5828,33 +5624,33 @@ public enum Operations {
                     }
                 }
                 /// Received HTTP response body
-                public var body: Operations.CreateProfileOffer.Output.Created.Body
-                /// Creates a new `Created`.
+                public var body: Operations.SendProfileOffer.Output.Accepted.Body
+                /// Creates a new `Accepted`.
                 ///
                 /// - Parameters:
                 ///   - body: Received HTTP response body
-                public init(body: Operations.CreateProfileOffer.Output.Created.Body) {
+                public init(body: Operations.SendProfileOffer.Output.Accepted.Body) {
                     self.body = body
                 }
             }
-            /// Offered.
+            /// If they're on this server, they'll get the offer.
             ///
-            /// - Remark: Generated from `#/paths//household/offers/post(createProfileOffer)/responses/201`.
+            /// - Remark: Generated from `#/paths//household/offers/post(sendProfileOffer)/responses/202`.
             ///
-            /// HTTP response code: `201 created`.
-            case created(Operations.CreateProfileOffer.Output.Created)
-            /// The associated value of the enum case if `self` is `.created`.
+            /// HTTP response code: `202 accepted`.
+            case accepted(Operations.SendProfileOffer.Output.Accepted)
+            /// The associated value of the enum case if `self` is `.accepted`.
             ///
-            /// - Throws: An error if `self` is not `.created`.
-            /// - SeeAlso: `.created`.
-            public var created: Operations.CreateProfileOffer.Output.Created {
+            /// - Throws: An error if `self` is not `.accepted`.
+            /// - SeeAlso: `.accepted`.
+            public var accepted: Operations.SendProfileOffer.Output.Accepted {
                 get throws {
                     switch self {
-                    case let .created(response):
+                    case let .accepted(response):
                         return response
                     default:
                         try throwUnexpectedResponseStatus(
-                            expectedStatus: "created",
+                            expectedStatus: "accepted",
                             response: self
                         )
                     }
@@ -5862,7 +5658,7 @@ public enum Operations {
             }
             /// The request failed validation.
             ///
-            /// - Remark: Generated from `#/paths//household/offers/post(createProfileOffer)/responses/400`.
+            /// - Remark: Generated from `#/paths//household/offers/post(sendProfileOffer)/responses/400`.
             ///
             /// HTTP response code: `400 badRequest`.
             case badRequest(Components.Responses.BadRequest)
@@ -5885,7 +5681,7 @@ public enum Operations {
             }
             /// Missing, unknown or revoked device token, or bad credentials.
             ///
-            /// - Remark: Generated from `#/paths//household/offers/post(createProfileOffer)/responses/401`.
+            /// - Remark: Generated from `#/paths//household/offers/post(sendProfileOffer)/responses/401`.
             ///
             /// HTTP response code: `401 unauthorized`.
             case unauthorized(Components.Responses.Unauthorized)
@@ -5908,7 +5704,7 @@ public enum Operations {
             }
             /// Authenticated but not allowed, such as a non-admin on an admin operation.
             ///
-            /// - Remark: Generated from `#/paths//household/offers/post(createProfileOffer)/responses/403`.
+            /// - Remark: Generated from `#/paths//household/offers/post(sendProfileOffer)/responses/403`.
             ///
             /// HTTP response code: `403 forbidden`.
             case forbidden(Components.Responses.Forbidden)
@@ -5931,7 +5727,7 @@ public enum Operations {
             }
             /// No such resource visible to this device.
             ///
-            /// - Remark: Generated from `#/paths//household/offers/post(createProfileOffer)/responses/404`.
+            /// - Remark: Generated from `#/paths//household/offers/post(sendProfileOffer)/responses/404`.
             ///
             /// HTTP response code: `404 notFound`.
             case notFound(Components.Responses.NotFound)
@@ -5954,7 +5750,7 @@ public enum Operations {
             }
             /// The write collides with existing state.
             ///
-            /// - Remark: Generated from `#/paths//household/offers/post(createProfileOffer)/responses/409`.
+            /// - Remark: Generated from `#/paths//household/offers/post(sendProfileOffer)/responses/409`.
             ///
             /// HTTP response code: `409 conflict`.
             case conflict(Components.Responses.Conflict)
@@ -5970,6 +5766,29 @@ public enum Operations {
                     default:
                         try throwUnexpectedResponseStatus(
                             expectedStatus: "conflict",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Too many attempts; try again after Retry-After seconds.
+            ///
+            /// - Remark: Generated from `#/paths//household/offers/post(sendProfileOffer)/responses/429`.
+            ///
+            /// HTTP response code: `429 tooManyRequests`.
+            case tooManyRequests(Components.Responses.TooManyRequests)
+            /// The associated value of the enum case if `self` is `.tooManyRequests`.
+            ///
+            /// - Throws: An error if `self` is not `.tooManyRequests`.
+            /// - SeeAlso: `.tooManyRequests`.
+            public var tooManyRequests: Components.Responses.TooManyRequests {
+                get throws {
+                    switch self {
+                    case let .tooManyRequests(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "tooManyRequests",
                             response: self
                         )
                     }
@@ -6006,7 +5825,7 @@ public enum Operations {
             }
         }
     }
-    /// The adult offered to declines, or an adult of the offering household, not only present there, withdraws. An offer the active profile does not list is 404.
+    /// An adult of the offering household, not only present there, withdraws an offer, or the adult offered to declines it. A declined offer leaves the decliner's list only: nothing the offering household reads of it changes. An offer the active adult does not list is 404. Kids get 403.
     ///
     /// - Remark: HTTP `DELETE /household/offers/{offerId}`.
     /// - Remark: Generated from `#/paths//household/offers/{offerId}/delete(deleteProfileOffer)`.
@@ -6056,13 +5875,13 @@ public enum Operations {
                 /// Creates a new `NoContent`.
                 public init() {}
             }
-            /// Declined or withdrawn.
+            /// Withdrawn or declined.
             ///
             /// - Remark: Generated from `#/paths//household/offers/{offerId}/delete(deleteProfileOffer)/responses/204`.
             ///
             /// HTTP response code: `204 noContent`.
             case noContent(Operations.DeleteProfileOffer.Output.NoContent)
-            /// Declined or withdrawn.
+            /// Withdrawn or declined.
             ///
             /// - Remark: Generated from `#/paths//household/offers/{offerId}/delete(deleteProfileOffer)/responses/204`.
             ///
@@ -6187,7 +6006,7 @@ public enum Operations {
             }
         }
     }
-    /// The adult offered to accepts: the profile joins their own household, and the offer goes. Only they accept (403); an offer they do not list is 404. A link no longer holding on this TV is 403; a profile no longer to be had, as one revoked, is 409.
+    /// The adult offered to accepts: the profile joins their own household, and the offer goes. An offer the active adult received and lists is the only one they accept (404); a profile no longer to be had, as one revoked or in their household already, is 409. Kids get 403.
     ///
     /// - Remark: HTTP `POST /household/offers/{offerId}/accept`.
     /// - Remark: Generated from `#/paths//household/offers/{offerId}/accept/post(acceptProfileOffer)`.
@@ -9878,7 +9697,7 @@ public enum Operations {
     }
     /// An adult's Gravatar picture, which Account.avatarUrl points at.
     ///
-    /// The server keeps a copy and refreshes it daily. Not found for a kid, for an adult without a Gravatar, and while the gravatar setting is off. Any profile of the device household, or an adult linked with the active profile; it answers while the device is locked, for Who's watching.
+    /// The server keeps a copy and refreshes it daily. Not found for a kid, for an adult without a Gravatar, and while the gravatar setting is off. Any profile of the device household, or one the active profile sees; it answers while the device is locked, for Who's watching.
     ///
     /// - Remark: HTTP `GET /profiles/{profileId}/avatar`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/avatar/get(getProfileAvatar)`.
@@ -31625,1055 +31444,6 @@ public enum Operations {
             }
         }
     }
-    /// Links between adults of different households, newest first.
-    ///
-    /// - Remark: HTTP `GET /adult-links`.
-    /// - Remark: Generated from `#/paths//adult-links/get(listAdultLinks)`.
-    public enum ListAdultLinks {
-        public static let id: Swift.String = "listAdultLinks"
-        public struct Input: Sendable, Hashable {
-            /// - Remark: Generated from `#/paths/adult-links/GET/query`.
-            public struct Query: Sendable, Hashable {
-                /// - Remark: Generated from `#/paths/adult-links/GET/query/limit`.
-                public var limit: Components.Parameters.Limit?
-                /// - Remark: Generated from `#/paths/adult-links/GET/query/offset`.
-                public var offset: Components.Parameters.Offset?
-                /// Creates a new `Query`.
-                ///
-                /// - Parameters:
-                ///   - limit:
-                ///   - offset:
-                public init(
-                    limit: Components.Parameters.Limit? = nil,
-                    offset: Components.Parameters.Offset? = nil
-                ) {
-                    self.limit = limit
-                    self.offset = offset
-                }
-            }
-            public var query: Operations.ListAdultLinks.Input.Query
-            /// - Remark: Generated from `#/paths/adult-links/GET/header`.
-            public struct Headers: Sendable, Hashable {
-                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.ListAdultLinks.AcceptableContentType>]
-                /// Creates a new `Headers`.
-                ///
-                /// - Parameters:
-                ///   - accept:
-                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.ListAdultLinks.AcceptableContentType>] = .defaultValues()) {
-                    self.accept = accept
-                }
-            }
-            public var headers: Operations.ListAdultLinks.Input.Headers
-            /// Creates a new `Input`.
-            ///
-            /// - Parameters:
-            ///   - query:
-            ///   - headers:
-            public init(
-                query: Operations.ListAdultLinks.Input.Query = .init(),
-                headers: Operations.ListAdultLinks.Input.Headers = .init()
-            ) {
-                self.query = query
-                self.headers = headers
-            }
-        }
-        @frozen public enum Output: Sendable, Hashable {
-            public struct Ok: Sendable, Hashable {
-                /// - Remark: Generated from `#/paths/adult-links/GET/responses/200/content`.
-                @frozen public enum Body: Sendable, Hashable {
-                    /// - Remark: Generated from `#/paths/adult-links/GET/responses/200/content/application\/json`.
-                    case json(Components.Schemas.AdultLinkPage)
-                    /// The associated value of the enum case if `self` is `.json`.
-                    ///
-                    /// - Throws: An error if `self` is not `.json`.
-                    /// - SeeAlso: `.json`.
-                    public var json: Components.Schemas.AdultLinkPage {
-                        get throws {
-                            switch self {
-                            case let .json(body):
-                                return body
-                            }
-                        }
-                    }
-                }
-                /// Received HTTP response body
-                public var body: Operations.ListAdultLinks.Output.Ok.Body
-                /// Creates a new `Ok`.
-                ///
-                /// - Parameters:
-                ///   - body: Received HTTP response body
-                public init(body: Operations.ListAdultLinks.Output.Ok.Body) {
-                    self.body = body
-                }
-            }
-            /// Links.
-            ///
-            /// - Remark: Generated from `#/paths//adult-links/get(listAdultLinks)/responses/200`.
-            ///
-            /// HTTP response code: `200 ok`.
-            case ok(Operations.ListAdultLinks.Output.Ok)
-            /// The associated value of the enum case if `self` is `.ok`.
-            ///
-            /// - Throws: An error if `self` is not `.ok`.
-            /// - SeeAlso: `.ok`.
-            public var ok: Operations.ListAdultLinks.Output.Ok {
-                get throws {
-                    switch self {
-                    case let .ok(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "ok",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// The request failed validation.
-            ///
-            /// - Remark: Generated from `#/paths//adult-links/get(listAdultLinks)/responses/400`.
-            ///
-            /// HTTP response code: `400 badRequest`.
-            case badRequest(Components.Responses.BadRequest)
-            /// The associated value of the enum case if `self` is `.badRequest`.
-            ///
-            /// - Throws: An error if `self` is not `.badRequest`.
-            /// - SeeAlso: `.badRequest`.
-            public var badRequest: Components.Responses.BadRequest {
-                get throws {
-                    switch self {
-                    case let .badRequest(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "badRequest",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// Missing, unknown or revoked device token, or bad credentials.
-            ///
-            /// - Remark: Generated from `#/paths//adult-links/get(listAdultLinks)/responses/401`.
-            ///
-            /// HTTP response code: `401 unauthorized`.
-            case unauthorized(Components.Responses.Unauthorized)
-            /// The associated value of the enum case if `self` is `.unauthorized`.
-            ///
-            /// - Throws: An error if `self` is not `.unauthorized`.
-            /// - SeeAlso: `.unauthorized`.
-            public var unauthorized: Components.Responses.Unauthorized {
-                get throws {
-                    switch self {
-                    case let .unauthorized(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "unauthorized",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// Authenticated but not allowed, such as a non-admin on an admin operation.
-            ///
-            /// - Remark: Generated from `#/paths//adult-links/get(listAdultLinks)/responses/403`.
-            ///
-            /// HTTP response code: `403 forbidden`.
-            case forbidden(Components.Responses.Forbidden)
-            /// The associated value of the enum case if `self` is `.forbidden`.
-            ///
-            /// - Throws: An error if `self` is not `.forbidden`.
-            /// - SeeAlso: `.forbidden`.
-            public var forbidden: Components.Responses.Forbidden {
-                get throws {
-                    switch self {
-                    case let .forbidden(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "forbidden",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// Undocumented response.
-            ///
-            /// A response with a code that is not documented in the OpenAPI document.
-            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
-        }
-        @frozen public enum AcceptableContentType: AcceptableProtocol {
-            case json
-            case other(Swift.String)
-            public init?(rawValue: Swift.String) {
-                switch rawValue.lowercased() {
-                case "application/json":
-                    self = .json
-                default:
-                    self = .other(rawValue)
-                }
-            }
-            public var rawValue: Swift.String {
-                switch self {
-                case let .other(string):
-                    return string
-                case .json:
-                    return "application/json"
-                }
-            }
-            public static var allCases: [Self] {
-                [
-                    .json
-                ]
-            }
-        }
-    }
-    /// Links two joined, unrevoked adults whose own households differ, so each sees the other: among the people they share with and watch together with, and as an adult to offer their household's profiles to. A pair linked already, or adults of one household, answer 409.
-    ///
-    /// - Remark: HTTP `POST /adult-links`.
-    /// - Remark: Generated from `#/paths//adult-links/post(createAdultLink)`.
-    public enum CreateAdultLink {
-        public static let id: Swift.String = "createAdultLink"
-        public struct Input: Sendable, Hashable {
-            /// - Remark: Generated from `#/paths/adult-links/POST/header`.
-            public struct Headers: Sendable, Hashable {
-                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.CreateAdultLink.AcceptableContentType>]
-                /// Creates a new `Headers`.
-                ///
-                /// - Parameters:
-                ///   - accept:
-                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.CreateAdultLink.AcceptableContentType>] = .defaultValues()) {
-                    self.accept = accept
-                }
-            }
-            public var headers: Operations.CreateAdultLink.Input.Headers
-            /// - Remark: Generated from `#/paths/adult-links/POST/requestBody`.
-            @frozen public enum Body: Sendable, Hashable {
-                /// - Remark: Generated from `#/paths/adult-links/POST/requestBody/content/application\/json`.
-                case json(Components.Schemas.AdultLinkInput)
-            }
-            public var body: Operations.CreateAdultLink.Input.Body
-            /// Creates a new `Input`.
-            ///
-            /// - Parameters:
-            ///   - headers:
-            ///   - body:
-            public init(
-                headers: Operations.CreateAdultLink.Input.Headers = .init(),
-                body: Operations.CreateAdultLink.Input.Body
-            ) {
-                self.headers = headers
-                self.body = body
-            }
-        }
-        @frozen public enum Output: Sendable, Hashable {
-            public struct Created: Sendable, Hashable {
-                /// - Remark: Generated from `#/paths/adult-links/POST/responses/201/content`.
-                @frozen public enum Body: Sendable, Hashable {
-                    /// - Remark: Generated from `#/paths/adult-links/POST/responses/201/content/application\/json`.
-                    case json(Components.Schemas.AdultLink)
-                    /// The associated value of the enum case if `self` is `.json`.
-                    ///
-                    /// - Throws: An error if `self` is not `.json`.
-                    /// - SeeAlso: `.json`.
-                    public var json: Components.Schemas.AdultLink {
-                        get throws {
-                            switch self {
-                            case let .json(body):
-                                return body
-                            }
-                        }
-                    }
-                }
-                /// Received HTTP response body
-                public var body: Operations.CreateAdultLink.Output.Created.Body
-                /// Creates a new `Created`.
-                ///
-                /// - Parameters:
-                ///   - body: Received HTTP response body
-                public init(body: Operations.CreateAdultLink.Output.Created.Body) {
-                    self.body = body
-                }
-            }
-            /// Linked.
-            ///
-            /// - Remark: Generated from `#/paths//adult-links/post(createAdultLink)/responses/201`.
-            ///
-            /// HTTP response code: `201 created`.
-            case created(Operations.CreateAdultLink.Output.Created)
-            /// The associated value of the enum case if `self` is `.created`.
-            ///
-            /// - Throws: An error if `self` is not `.created`.
-            /// - SeeAlso: `.created`.
-            public var created: Operations.CreateAdultLink.Output.Created {
-                get throws {
-                    switch self {
-                    case let .created(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "created",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// The request failed validation.
-            ///
-            /// - Remark: Generated from `#/paths//adult-links/post(createAdultLink)/responses/400`.
-            ///
-            /// HTTP response code: `400 badRequest`.
-            case badRequest(Components.Responses.BadRequest)
-            /// The associated value of the enum case if `self` is `.badRequest`.
-            ///
-            /// - Throws: An error if `self` is not `.badRequest`.
-            /// - SeeAlso: `.badRequest`.
-            public var badRequest: Components.Responses.BadRequest {
-                get throws {
-                    switch self {
-                    case let .badRequest(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "badRequest",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// Missing, unknown or revoked device token, or bad credentials.
-            ///
-            /// - Remark: Generated from `#/paths//adult-links/post(createAdultLink)/responses/401`.
-            ///
-            /// HTTP response code: `401 unauthorized`.
-            case unauthorized(Components.Responses.Unauthorized)
-            /// The associated value of the enum case if `self` is `.unauthorized`.
-            ///
-            /// - Throws: An error if `self` is not `.unauthorized`.
-            /// - SeeAlso: `.unauthorized`.
-            public var unauthorized: Components.Responses.Unauthorized {
-                get throws {
-                    switch self {
-                    case let .unauthorized(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "unauthorized",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// Authenticated but not allowed, such as a non-admin on an admin operation.
-            ///
-            /// - Remark: Generated from `#/paths//adult-links/post(createAdultLink)/responses/403`.
-            ///
-            /// HTTP response code: `403 forbidden`.
-            case forbidden(Components.Responses.Forbidden)
-            /// The associated value of the enum case if `self` is `.forbidden`.
-            ///
-            /// - Throws: An error if `self` is not `.forbidden`.
-            /// - SeeAlso: `.forbidden`.
-            public var forbidden: Components.Responses.Forbidden {
-                get throws {
-                    switch self {
-                    case let .forbidden(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "forbidden",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// The write collides with existing state.
-            ///
-            /// - Remark: Generated from `#/paths//adult-links/post(createAdultLink)/responses/409`.
-            ///
-            /// HTTP response code: `409 conflict`.
-            case conflict(Components.Responses.Conflict)
-            /// The associated value of the enum case if `self` is `.conflict`.
-            ///
-            /// - Throws: An error if `self` is not `.conflict`.
-            /// - SeeAlso: `.conflict`.
-            public var conflict: Components.Responses.Conflict {
-                get throws {
-                    switch self {
-                    case let .conflict(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "conflict",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// Undocumented response.
-            ///
-            /// A response with a code that is not documented in the OpenAPI document.
-            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
-        }
-        @frozen public enum AcceptableContentType: AcceptableProtocol {
-            case json
-            case other(Swift.String)
-            public init?(rawValue: Swift.String) {
-                switch rawValue.lowercased() {
-                case "application/json":
-                    self = .json
-                default:
-                    self = .other(rawValue)
-                }
-            }
-            public var rawValue: Swift.String {
-                switch self {
-                case let .other(string):
-                    return string
-                case .json:
-                    return "application/json"
-                }
-            }
-            public static var allCases: [Self] {
-                [
-                    .json
-                ]
-            }
-        }
-    }
-    /// - Remark: HTTP `GET /adult-links/{accountId}/{otherAccountId}`.
-    /// - Remark: Generated from `#/paths//adult-links/{accountId}/{otherAccountId}/get(getAdultLink)`.
-    public enum GetAdultLink {
-        public static let id: Swift.String = "getAdultLink"
-        public struct Input: Sendable, Hashable {
-            /// - Remark: Generated from `#/paths/adult-links/{accountId}/{otherAccountId}/GET/path`.
-            public struct Path: Sendable, Hashable {
-                /// - Remark: Generated from `#/paths/adult-links/{accountId}/{otherAccountId}/GET/path/accountId`.
-                public var accountId: Components.Parameters.AccountId
-                /// The other adult; the two ids name the link in either order.
-                ///
-                /// - Remark: Generated from `#/paths/adult-links/{accountId}/{otherAccountId}/GET/path/otherAccountId`.
-                public var otherAccountId: Components.Schemas.Id
-                /// Creates a new `Path`.
-                ///
-                /// - Parameters:
-                ///   - accountId:
-                ///   - otherAccountId: The other adult; the two ids name the link in either order.
-                public init(
-                    accountId: Components.Parameters.AccountId,
-                    otherAccountId: Components.Schemas.Id
-                ) {
-                    self.accountId = accountId
-                    self.otherAccountId = otherAccountId
-                }
-            }
-            public var path: Operations.GetAdultLink.Input.Path
-            /// - Remark: Generated from `#/paths/adult-links/{accountId}/{otherAccountId}/GET/header`.
-            public struct Headers: Sendable, Hashable {
-                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.GetAdultLink.AcceptableContentType>]
-                /// Creates a new `Headers`.
-                ///
-                /// - Parameters:
-                ///   - accept:
-                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.GetAdultLink.AcceptableContentType>] = .defaultValues()) {
-                    self.accept = accept
-                }
-            }
-            public var headers: Operations.GetAdultLink.Input.Headers
-            /// Creates a new `Input`.
-            ///
-            /// - Parameters:
-            ///   - path:
-            ///   - headers:
-            public init(
-                path: Operations.GetAdultLink.Input.Path,
-                headers: Operations.GetAdultLink.Input.Headers = .init()
-            ) {
-                self.path = path
-                self.headers = headers
-            }
-        }
-        @frozen public enum Output: Sendable, Hashable {
-            public struct Ok: Sendable, Hashable {
-                /// - Remark: Generated from `#/paths/adult-links/{accountId}/{otherAccountId}/GET/responses/200/content`.
-                @frozen public enum Body: Sendable, Hashable {
-                    /// - Remark: Generated from `#/paths/adult-links/{accountId}/{otherAccountId}/GET/responses/200/content/application\/json`.
-                    case json(Components.Schemas.AdultLink)
-                    /// The associated value of the enum case if `self` is `.json`.
-                    ///
-                    /// - Throws: An error if `self` is not `.json`.
-                    /// - SeeAlso: `.json`.
-                    public var json: Components.Schemas.AdultLink {
-                        get throws {
-                            switch self {
-                            case let .json(body):
-                                return body
-                            }
-                        }
-                    }
-                }
-                /// Received HTTP response body
-                public var body: Operations.GetAdultLink.Output.Ok.Body
-                /// Creates a new `Ok`.
-                ///
-                /// - Parameters:
-                ///   - body: Received HTTP response body
-                public init(body: Operations.GetAdultLink.Output.Ok.Body) {
-                    self.body = body
-                }
-            }
-            /// Link.
-            ///
-            /// - Remark: Generated from `#/paths//adult-links/{accountId}/{otherAccountId}/get(getAdultLink)/responses/200`.
-            ///
-            /// HTTP response code: `200 ok`.
-            case ok(Operations.GetAdultLink.Output.Ok)
-            /// The associated value of the enum case if `self` is `.ok`.
-            ///
-            /// - Throws: An error if `self` is not `.ok`.
-            /// - SeeAlso: `.ok`.
-            public var ok: Operations.GetAdultLink.Output.Ok {
-                get throws {
-                    switch self {
-                    case let .ok(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "ok",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// Missing, unknown or revoked device token, or bad credentials.
-            ///
-            /// - Remark: Generated from `#/paths//adult-links/{accountId}/{otherAccountId}/get(getAdultLink)/responses/401`.
-            ///
-            /// HTTP response code: `401 unauthorized`.
-            case unauthorized(Components.Responses.Unauthorized)
-            /// The associated value of the enum case if `self` is `.unauthorized`.
-            ///
-            /// - Throws: An error if `self` is not `.unauthorized`.
-            /// - SeeAlso: `.unauthorized`.
-            public var unauthorized: Components.Responses.Unauthorized {
-                get throws {
-                    switch self {
-                    case let .unauthorized(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "unauthorized",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// Authenticated but not allowed, such as a non-admin on an admin operation.
-            ///
-            /// - Remark: Generated from `#/paths//adult-links/{accountId}/{otherAccountId}/get(getAdultLink)/responses/403`.
-            ///
-            /// HTTP response code: `403 forbidden`.
-            case forbidden(Components.Responses.Forbidden)
-            /// The associated value of the enum case if `self` is `.forbidden`.
-            ///
-            /// - Throws: An error if `self` is not `.forbidden`.
-            /// - SeeAlso: `.forbidden`.
-            public var forbidden: Components.Responses.Forbidden {
-                get throws {
-                    switch self {
-                    case let .forbidden(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "forbidden",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// No such resource visible to this device.
-            ///
-            /// - Remark: Generated from `#/paths//adult-links/{accountId}/{otherAccountId}/get(getAdultLink)/responses/404`.
-            ///
-            /// HTTP response code: `404 notFound`.
-            case notFound(Components.Responses.NotFound)
-            /// The associated value of the enum case if `self` is `.notFound`.
-            ///
-            /// - Throws: An error if `self` is not `.notFound`.
-            /// - SeeAlso: `.notFound`.
-            public var notFound: Components.Responses.NotFound {
-                get throws {
-                    switch self {
-                    case let .notFound(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "notFound",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// Undocumented response.
-            ///
-            /// A response with a code that is not documented in the OpenAPI document.
-            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
-        }
-        @frozen public enum AcceptableContentType: AcceptableProtocol {
-            case json
-            case other(Swift.String)
-            public init?(rawValue: Swift.String) {
-                switch rawValue.lowercased() {
-                case "application/json":
-                    self = .json
-                default:
-                    self = .other(rawValue)
-                }
-            }
-            public var rawValue: Swift.String {
-                switch self {
-                case let .other(string):
-                    return string
-                case .json:
-                    return "application/json"
-                }
-            }
-            public static var allCases: [Self] {
-                [
-                    .json
-                ]
-            }
-        }
-    }
-    /// Sets whether the link holds on TVs too.
-    ///
-    /// - Remark: HTTP `PUT /adult-links/{accountId}/{otherAccountId}`.
-    /// - Remark: Generated from `#/paths//adult-links/{accountId}/{otherAccountId}/put(replaceAdultLink)`.
-    public enum ReplaceAdultLink {
-        public static let id: Swift.String = "replaceAdultLink"
-        public struct Input: Sendable, Hashable {
-            /// - Remark: Generated from `#/paths/adult-links/{accountId}/{otherAccountId}/PUT/path`.
-            public struct Path: Sendable, Hashable {
-                /// - Remark: Generated from `#/paths/adult-links/{accountId}/{otherAccountId}/PUT/path/accountId`.
-                public var accountId: Components.Parameters.AccountId
-                /// The other adult; the two ids name the link in either order.
-                ///
-                /// - Remark: Generated from `#/paths/adult-links/{accountId}/{otherAccountId}/PUT/path/otherAccountId`.
-                public var otherAccountId: Components.Schemas.Id
-                /// Creates a new `Path`.
-                ///
-                /// - Parameters:
-                ///   - accountId:
-                ///   - otherAccountId: The other adult; the two ids name the link in either order.
-                public init(
-                    accountId: Components.Parameters.AccountId,
-                    otherAccountId: Components.Schemas.Id
-                ) {
-                    self.accountId = accountId
-                    self.otherAccountId = otherAccountId
-                }
-            }
-            public var path: Operations.ReplaceAdultLink.Input.Path
-            /// - Remark: Generated from `#/paths/adult-links/{accountId}/{otherAccountId}/PUT/header`.
-            public struct Headers: Sendable, Hashable {
-                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.ReplaceAdultLink.AcceptableContentType>]
-                /// Creates a new `Headers`.
-                ///
-                /// - Parameters:
-                ///   - accept:
-                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.ReplaceAdultLink.AcceptableContentType>] = .defaultValues()) {
-                    self.accept = accept
-                }
-            }
-            public var headers: Operations.ReplaceAdultLink.Input.Headers
-            /// - Remark: Generated from `#/paths/adult-links/{accountId}/{otherAccountId}/PUT/requestBody`.
-            @frozen public enum Body: Sendable, Hashable {
-                /// - Remark: Generated from `#/paths/adult-links/{accountId}/{otherAccountId}/PUT/requestBody/content/application\/json`.
-                case json(Components.Schemas.AdultLinkUpdate)
-            }
-            public var body: Operations.ReplaceAdultLink.Input.Body
-            /// Creates a new `Input`.
-            ///
-            /// - Parameters:
-            ///   - path:
-            ///   - headers:
-            ///   - body:
-            public init(
-                path: Operations.ReplaceAdultLink.Input.Path,
-                headers: Operations.ReplaceAdultLink.Input.Headers = .init(),
-                body: Operations.ReplaceAdultLink.Input.Body
-            ) {
-                self.path = path
-                self.headers = headers
-                self.body = body
-            }
-        }
-        @frozen public enum Output: Sendable, Hashable {
-            public struct Ok: Sendable, Hashable {
-                /// - Remark: Generated from `#/paths/adult-links/{accountId}/{otherAccountId}/PUT/responses/200/content`.
-                @frozen public enum Body: Sendable, Hashable {
-                    /// - Remark: Generated from `#/paths/adult-links/{accountId}/{otherAccountId}/PUT/responses/200/content/application\/json`.
-                    case json(Components.Schemas.AdultLink)
-                    /// The associated value of the enum case if `self` is `.json`.
-                    ///
-                    /// - Throws: An error if `self` is not `.json`.
-                    /// - SeeAlso: `.json`.
-                    public var json: Components.Schemas.AdultLink {
-                        get throws {
-                            switch self {
-                            case let .json(body):
-                                return body
-                            }
-                        }
-                    }
-                }
-                /// Received HTTP response body
-                public var body: Operations.ReplaceAdultLink.Output.Ok.Body
-                /// Creates a new `Ok`.
-                ///
-                /// - Parameters:
-                ///   - body: Received HTTP response body
-                public init(body: Operations.ReplaceAdultLink.Output.Ok.Body) {
-                    self.body = body
-                }
-            }
-            /// Updated.
-            ///
-            /// - Remark: Generated from `#/paths//adult-links/{accountId}/{otherAccountId}/put(replaceAdultLink)/responses/200`.
-            ///
-            /// HTTP response code: `200 ok`.
-            case ok(Operations.ReplaceAdultLink.Output.Ok)
-            /// The associated value of the enum case if `self` is `.ok`.
-            ///
-            /// - Throws: An error if `self` is not `.ok`.
-            /// - SeeAlso: `.ok`.
-            public var ok: Operations.ReplaceAdultLink.Output.Ok {
-                get throws {
-                    switch self {
-                    case let .ok(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "ok",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// The request failed validation.
-            ///
-            /// - Remark: Generated from `#/paths//adult-links/{accountId}/{otherAccountId}/put(replaceAdultLink)/responses/400`.
-            ///
-            /// HTTP response code: `400 badRequest`.
-            case badRequest(Components.Responses.BadRequest)
-            /// The associated value of the enum case if `self` is `.badRequest`.
-            ///
-            /// - Throws: An error if `self` is not `.badRequest`.
-            /// - SeeAlso: `.badRequest`.
-            public var badRequest: Components.Responses.BadRequest {
-                get throws {
-                    switch self {
-                    case let .badRequest(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "badRequest",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// Missing, unknown or revoked device token, or bad credentials.
-            ///
-            /// - Remark: Generated from `#/paths//adult-links/{accountId}/{otherAccountId}/put(replaceAdultLink)/responses/401`.
-            ///
-            /// HTTP response code: `401 unauthorized`.
-            case unauthorized(Components.Responses.Unauthorized)
-            /// The associated value of the enum case if `self` is `.unauthorized`.
-            ///
-            /// - Throws: An error if `self` is not `.unauthorized`.
-            /// - SeeAlso: `.unauthorized`.
-            public var unauthorized: Components.Responses.Unauthorized {
-                get throws {
-                    switch self {
-                    case let .unauthorized(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "unauthorized",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// Authenticated but not allowed, such as a non-admin on an admin operation.
-            ///
-            /// - Remark: Generated from `#/paths//adult-links/{accountId}/{otherAccountId}/put(replaceAdultLink)/responses/403`.
-            ///
-            /// HTTP response code: `403 forbidden`.
-            case forbidden(Components.Responses.Forbidden)
-            /// The associated value of the enum case if `self` is `.forbidden`.
-            ///
-            /// - Throws: An error if `self` is not `.forbidden`.
-            /// - SeeAlso: `.forbidden`.
-            public var forbidden: Components.Responses.Forbidden {
-                get throws {
-                    switch self {
-                    case let .forbidden(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "forbidden",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// No such resource visible to this device.
-            ///
-            /// - Remark: Generated from `#/paths//adult-links/{accountId}/{otherAccountId}/put(replaceAdultLink)/responses/404`.
-            ///
-            /// HTTP response code: `404 notFound`.
-            case notFound(Components.Responses.NotFound)
-            /// The associated value of the enum case if `self` is `.notFound`.
-            ///
-            /// - Throws: An error if `self` is not `.notFound`.
-            /// - SeeAlso: `.notFound`.
-            public var notFound: Components.Responses.NotFound {
-                get throws {
-                    switch self {
-                    case let .notFound(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "notFound",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// Undocumented response.
-            ///
-            /// A response with a code that is not documented in the OpenAPI document.
-            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
-        }
-        @frozen public enum AcceptableContentType: AcceptableProtocol {
-            case json
-            case other(Swift.String)
-            public init?(rawValue: Swift.String) {
-                switch rawValue.lowercased() {
-                case "application/json":
-                    self = .json
-                default:
-                    self = .other(rawValue)
-                }
-            }
-            public var rawValue: Swift.String {
-                switch self {
-                case let .other(string):
-                    return string
-                case .json:
-                    return "application/json"
-                }
-            }
-            public static var allCases: [Self] {
-                [
-                    .json
-                ]
-            }
-        }
-    }
-    /// Unlinks two adults and deletes the pending profile offers between them. Profiles already shared stay where they are.
-    ///
-    /// - Remark: HTTP `DELETE /adult-links/{accountId}/{otherAccountId}`.
-    /// - Remark: Generated from `#/paths//adult-links/{accountId}/{otherAccountId}/delete(deleteAdultLink)`.
-    public enum DeleteAdultLink {
-        public static let id: Swift.String = "deleteAdultLink"
-        public struct Input: Sendable, Hashable {
-            /// - Remark: Generated from `#/paths/adult-links/{accountId}/{otherAccountId}/DELETE/path`.
-            public struct Path: Sendable, Hashable {
-                /// - Remark: Generated from `#/paths/adult-links/{accountId}/{otherAccountId}/DELETE/path/accountId`.
-                public var accountId: Components.Parameters.AccountId
-                /// The other adult; the two ids name the link in either order.
-                ///
-                /// - Remark: Generated from `#/paths/adult-links/{accountId}/{otherAccountId}/DELETE/path/otherAccountId`.
-                public var otherAccountId: Components.Schemas.Id
-                /// Creates a new `Path`.
-                ///
-                /// - Parameters:
-                ///   - accountId:
-                ///   - otherAccountId: The other adult; the two ids name the link in either order.
-                public init(
-                    accountId: Components.Parameters.AccountId,
-                    otherAccountId: Components.Schemas.Id
-                ) {
-                    self.accountId = accountId
-                    self.otherAccountId = otherAccountId
-                }
-            }
-            public var path: Operations.DeleteAdultLink.Input.Path
-            /// - Remark: Generated from `#/paths/adult-links/{accountId}/{otherAccountId}/DELETE/header`.
-            public struct Headers: Sendable, Hashable {
-                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.DeleteAdultLink.AcceptableContentType>]
-                /// Creates a new `Headers`.
-                ///
-                /// - Parameters:
-                ///   - accept:
-                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.DeleteAdultLink.AcceptableContentType>] = .defaultValues()) {
-                    self.accept = accept
-                }
-            }
-            public var headers: Operations.DeleteAdultLink.Input.Headers
-            /// Creates a new `Input`.
-            ///
-            /// - Parameters:
-            ///   - path:
-            ///   - headers:
-            public init(
-                path: Operations.DeleteAdultLink.Input.Path,
-                headers: Operations.DeleteAdultLink.Input.Headers = .init()
-            ) {
-                self.path = path
-                self.headers = headers
-            }
-        }
-        @frozen public enum Output: Sendable, Hashable {
-            public struct NoContent: Sendable, Hashable {
-                /// Creates a new `NoContent`.
-                public init() {}
-            }
-            /// Unlinked.
-            ///
-            /// - Remark: Generated from `#/paths//adult-links/{accountId}/{otherAccountId}/delete(deleteAdultLink)/responses/204`.
-            ///
-            /// HTTP response code: `204 noContent`.
-            case noContent(Operations.DeleteAdultLink.Output.NoContent)
-            /// Unlinked.
-            ///
-            /// - Remark: Generated from `#/paths//adult-links/{accountId}/{otherAccountId}/delete(deleteAdultLink)/responses/204`.
-            ///
-            /// HTTP response code: `204 noContent`.
-            public static var noContent: Self {
-                .noContent(.init())
-            }
-            /// The associated value of the enum case if `self` is `.noContent`.
-            ///
-            /// - Throws: An error if `self` is not `.noContent`.
-            /// - SeeAlso: `.noContent`.
-            public var noContent: Operations.DeleteAdultLink.Output.NoContent {
-                get throws {
-                    switch self {
-                    case let .noContent(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "noContent",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// Missing, unknown or revoked device token, or bad credentials.
-            ///
-            /// - Remark: Generated from `#/paths//adult-links/{accountId}/{otherAccountId}/delete(deleteAdultLink)/responses/401`.
-            ///
-            /// HTTP response code: `401 unauthorized`.
-            case unauthorized(Components.Responses.Unauthorized)
-            /// The associated value of the enum case if `self` is `.unauthorized`.
-            ///
-            /// - Throws: An error if `self` is not `.unauthorized`.
-            /// - SeeAlso: `.unauthorized`.
-            public var unauthorized: Components.Responses.Unauthorized {
-                get throws {
-                    switch self {
-                    case let .unauthorized(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "unauthorized",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// Authenticated but not allowed, such as a non-admin on an admin operation.
-            ///
-            /// - Remark: Generated from `#/paths//adult-links/{accountId}/{otherAccountId}/delete(deleteAdultLink)/responses/403`.
-            ///
-            /// HTTP response code: `403 forbidden`.
-            case forbidden(Components.Responses.Forbidden)
-            /// The associated value of the enum case if `self` is `.forbidden`.
-            ///
-            /// - Throws: An error if `self` is not `.forbidden`.
-            /// - SeeAlso: `.forbidden`.
-            public var forbidden: Components.Responses.Forbidden {
-                get throws {
-                    switch self {
-                    case let .forbidden(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "forbidden",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// No such resource visible to this device.
-            ///
-            /// - Remark: Generated from `#/paths//adult-links/{accountId}/{otherAccountId}/delete(deleteAdultLink)/responses/404`.
-            ///
-            /// HTTP response code: `404 notFound`.
-            case notFound(Components.Responses.NotFound)
-            /// The associated value of the enum case if `self` is `.notFound`.
-            ///
-            /// - Throws: An error if `self` is not `.notFound`.
-            /// - SeeAlso: `.notFound`.
-            public var notFound: Components.Responses.NotFound {
-                get throws {
-                    switch self {
-                    case let .notFound(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "notFound",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// Undocumented response.
-            ///
-            /// A response with a code that is not documented in the OpenAPI document.
-            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
-        }
-        @frozen public enum AcceptableContentType: AcceptableProtocol {
-            case json
-            case other(Swift.String)
-            public init?(rawValue: Swift.String) {
-                switch rawValue.lowercased() {
-                case "application/json":
-                    self = .json
-                default:
-                    self = .other(rawValue)
-                }
-            }
-            public var rawValue: Swift.String {
-                switch self {
-                case let .other(string):
-                    return string
-                case .json:
-                    return "application/json"
-                }
-            }
-            public static var allCases: [Self] {
-                [
-                    .json
-                ]
-            }
-        }
-    }
     /// - Remark: HTTP `GET /devices`.
     /// - Remark: Generated from `#/paths//devices/get(listDevices)`.
     public enum ListDevices {
@@ -48281,8 +47051,7 @@ public enum Operations {
     ///
     /// The people the adult sees on the calling device: whoever has
     /// joined, and is not revoked, of every household the adult is in,
-    /// their kids included, and the adults an admin linked with them; on
-    /// a TV only the links set for TVs. A kid's profile, or any while a
+    /// their kids included, and, off a TV, their friends. A kid's profile, or any while a
     /// kid is active, answers 403.
     ///
     ///
@@ -49433,8 +48202,7 @@ public enum Operations {
     /// Open Watch togethers the active profile finds, newest first, for Join on a details screen.
     ///
     /// Those of the device household, and those opened by someone the
-    /// active profile sees (an adult an admin linked them with, on a TV
-    /// only by a link set for TVs; a member of another household of a
+    /// active profile sees (off a TV, a friend; a member of another household of a
     /// shared kid), that are still waiting or that the active profile is
     /// in, and have not ended. Others answer 404 throughout Watch
     /// together. Only titles the active profile may see count: a kid is
@@ -57023,7 +55791,7 @@ public enum Operations {
     /// than the deletions the server keeps (90 days) or newer than the
     /// server's version, as after a restore; when a change after
     /// `since` altered which rows the household's replica holds, such as a
-    /// membership, adult link, share, profile offer, a station made,
+    /// membership, friendship, share, profile offer, a station made,
     /// deleted or changing visibility, owner or playlist, or a device moving
     /// household, or when the server was upgraded; and, on a
     /// first page, when more rows changed since `since` than half the

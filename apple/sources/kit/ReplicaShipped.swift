@@ -65,7 +65,9 @@ extension Replica {
         profile_home_row account_id kind position enabled
         profile_item account_id item_id
         profile_item_open account_id item_id
-        profile_offer id profile_id household_id from_id to_id created_at modified_at created_by modified_by
+        profile_offer id profile_id household_id from_id email created_at expires_at modified_at created_by modified_by to_id
+        profile_offer_decline account_id offer_id created_at
+        profile_offer_in id profile_id household_id from_id created_at expires_at to_id
         profile_playlist account_id playlist_id
         profile_station account_id station_id
         replica_meta schema version household_id

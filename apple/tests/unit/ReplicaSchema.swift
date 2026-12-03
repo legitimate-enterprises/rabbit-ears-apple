@@ -35,7 +35,9 @@ enum ReplicaSchema {
         CREATE TABLE friend_request (id BLOB, from_id BLOB, email TEXT COLLATE NOCASE, created_at INTEGER, expires_at INTEGER, PRIMARY KEY (id));
         CREATE TABLE friend_request_in (id BLOB, from_id BLOB, created_at INTEGER, expires_at INTEGER, to_id BLOB, PRIMARY KEY (id));
         CREATE TABLE friend_request_decline (account_id BLOB, request_id BLOB, created_at INTEGER, PRIMARY KEY (account_id, request_id));
-        CREATE TABLE profile_offer (id BLOB, profile_id BLOB, household_id BLOB, from_id BLOB, to_id BLOB, created_at INTEGER, modified_at INTEGER, created_by BLOB, modified_by BLOB, PRIMARY KEY (id));
+        CREATE TABLE profile_offer (id BLOB, profile_id BLOB, household_id BLOB, from_id BLOB, email TEXT COLLATE NOCASE, created_at INTEGER, expires_at INTEGER, modified_at INTEGER, created_by BLOB, modified_by BLOB, to_id BLOB, PRIMARY KEY (id));
+        CREATE TABLE profile_offer_in (id BLOB, profile_id BLOB, household_id BLOB, from_id BLOB, created_at INTEGER, expires_at INTEGER, to_id BLOB, PRIMARY KEY (id));
+        CREATE TABLE profile_offer_decline (account_id BLOB, offer_id BLOB, created_at INTEGER, PRIMARY KEY (account_id, offer_id));
         CREATE TABLE account_allow (account_id BLOB, item_id BLOB, PRIMARY KEY (account_id, item_id));
         CREATE TABLE watch_state (account_id BLOB, item_id BLOB, position_ms INTEGER, watched INTEGER, play_count INTEGER, last_played_at INTEGER, changed_at INTEGER, edition_id BLOB, PRIMARY KEY (account_id, item_id));
         CREATE TABLE favorite (account_id BLOB, item_id BLOB, created_at INTEGER, PRIMARY KEY (account_id, item_id));
@@ -536,9 +538,11 @@ enum ReplicaSchema {
         CREATE INDEX playlist_entry_order ON playlist_entry(playlist_id, rank, id);
         CREATE INDEX playlist_household_share_household ON playlist_household_share(household_id);
         CREATE INDEX playlist_share_account ON playlist_share(account_id);
+        CREATE INDEX profile_offer_decline_offer ON profile_offer_decline(offer_id);
+        CREATE INDEX profile_offer_email ON profile_offer(email);
+        CREATE INDEX profile_offer_expires ON profile_offer(expires_at);
         CREATE INDEX profile_offer_from ON profile_offer(from_id);
         CREATE INDEX profile_offer_household ON profile_offer(household_id);
-        CREATE INDEX profile_offer_to ON profile_offer(to_id);
         CREATE INDEX station_account ON station(account_id);
         CREATE INDEX station_playlist ON station(playlist_id);
         CREATE INDEX station_program_edition ON station_program(edition_id);
