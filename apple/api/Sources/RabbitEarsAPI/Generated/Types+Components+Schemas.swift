@@ -114,6 +114,10 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/Health/serverName`.
             public var serverName: Swift.String?
+            /// Whether requestPasswordReset mails links: the server sends email and has a publicUrl to link to.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Health/passwordReset`.
+            public var passwordReset: Swift.Bool
             /// The address the server is reached at from outside its network: a scheme and host, with a port unless it is the scheme's own, and no path. RABBIT_EARS_URL sets it at start-up; absent when that is unset.
             ///
             /// - Remark: Generated from `#/components/schemas/Health/publicUrl`.
@@ -130,6 +134,7 @@ extension Components {
             ///   - setupRequired: True until first run has created the admin.
             ///   - setupFromHere: With setupRequired, whether this request came from the server's own network, from which alone setup is taken; absent once set up.
             ///   - serverName: Set at first run.
+            ///   - passwordReset: Whether requestPasswordReset mails links: the server sends email and has a publicUrl to link to.
             ///   - publicUrl: The address the server is reached at from outside its network: a scheme and host, with a port unless it is the scheme's own, and no path. RABBIT_EARS_URL sets it at start-up; absent when that is unset.
             ///   - timeZone: The IANA name of the time zone the server keeps local time in: station schedules and days, and scan hours. A client draws those, from the API or its replica, in this zone rather than the device's. Absent when the server's zone has no name, as when /etc/localtime is a copy rather than a link.
             public init(
@@ -138,6 +143,7 @@ extension Components {
                 setupRequired: Swift.Bool,
                 setupFromHere: Swift.Bool? = nil,
                 serverName: Swift.String? = nil,
+                passwordReset: Swift.Bool,
                 publicUrl: Swift.String? = nil,
                 timeZone: Swift.String? = nil
             ) {
@@ -146,6 +152,7 @@ extension Components {
                 self.setupRequired = setupRequired
                 self.setupFromHere = setupFromHere
                 self.serverName = serverName
+                self.passwordReset = passwordReset
                 self.publicUrl = publicUrl
                 self.timeZone = timeZone
             }
@@ -155,6 +162,7 @@ extension Components {
                 case setupRequired
                 case setupFromHere
                 case serverName
+                case passwordReset
                 case publicUrl
                 case timeZone
             }
@@ -403,6 +411,50 @@ extension Components {
                 case outcome
                 case newOwnerName
                 case kidNames
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/PasswordResetRequest`.
+        public struct PasswordResetRequest: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/PasswordResetRequest/email`.
+            public var email: Swift.String
+            /// Creates a new `PasswordResetRequest`.
+            ///
+            /// - Parameters:
+            ///   - email:
+            public init(email: Swift.String) {
+                self.email = email
+            }
+            public enum CodingKeys: String, CodingKey {
+                case email
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/PasswordResetInput`.
+        public struct PasswordResetInput: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/PasswordResetInput/password`.
+            public var password: Swift.String
+            /// - Remark: Generated from `#/components/schemas/PasswordResetInput/deviceName`.
+            public var deviceName: Swift.String
+            /// - Remark: Generated from `#/components/schemas/PasswordResetInput/platform`.
+            public var platform: Components.Schemas.Platform
+            /// Creates a new `PasswordResetInput`.
+            ///
+            /// - Parameters:
+            ///   - password:
+            ///   - deviceName:
+            ///   - platform:
+            public init(
+                password: Swift.String,
+                deviceName: Swift.String,
+                platform: Components.Schemas.Platform
+            ) {
+                self.password = password
+                self.deviceName = deviceName
+                self.platform = platform
+            }
+            public enum CodingKeys: String, CodingKey {
+                case password
+                case deviceName
+                case platform
             }
         }
         /// - Remark: Generated from `#/components/schemas/AcceptRequest`.
@@ -2497,6 +2549,188 @@ extension Components {
             ///   - nextOffset:
             public init(
                 items: [Components.Schemas.JoinCode],
+                nextOffset: Swift.Int? = nil
+            ) {
+                self.items = items
+                self.nextOffset = nextOffset
+            }
+            public enum CodingKeys: String, CodingKey {
+                case items
+                case nextOffset
+            }
+        }
+        /// read: GET operations without the admin scope. write: every operation without it. admin: every operation. None reaches one marked x-no-api-key.
+        ///
+        /// - Remark: Generated from `#/components/schemas/ApiKeyAccess`.
+        @frozen public enum ApiKeyAccess: String, Codable, Hashable, Sendable, CaseIterable {
+            case read = "read"
+            case write = "write"
+            case admin = "admin"
+        }
+        /// - Remark: Generated from `#/components/schemas/ApiKey`.
+        public struct ApiKey: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/ApiKey/id`.
+            public var id: Components.Schemas.Id
+            /// - Remark: Generated from `#/components/schemas/ApiKey/name`.
+            public var name: Swift.String
+            /// - Remark: Generated from `#/components/schemas/ApiKey/access`.
+            public var access: Components.Schemas.ApiKeyAccess
+            /// The admin who made it, whom it acts as.
+            ///
+            /// - Remark: Generated from `#/components/schemas/ApiKey/accountId`.
+            public var accountId: Components.Schemas.Id
+            /// - Remark: Generated from `#/components/schemas/ApiKey/accountName`.
+            public var accountName: Swift.String
+            /// From this instant it answers 401; absent, it never expires.
+            ///
+            /// - Remark: Generated from `#/components/schemas/ApiKey/expiresAt`.
+            public var expiresAt: Foundation.Date?
+            /// To the minute; absent when never used.
+            ///
+            /// - Remark: Generated from `#/components/schemas/ApiKey/lastUsedAt`.
+            public var lastUsedAt: Foundation.Date?
+            /// - Remark: Generated from `#/components/schemas/ApiKey/createdAt`.
+            public var createdAt: Foundation.Date
+            /// - Remark: Generated from `#/components/schemas/ApiKey/modifiedAt`.
+            public var modifiedAt: Foundation.Date
+            /// The profile that created it; absent when that profile is gone.
+            ///
+            /// - Remark: Generated from `#/components/schemas/ApiKey/createdBy`.
+            public var createdBy: Components.Schemas.Id?
+            /// The profile that last rotated it; absent when that profile is gone.
+            ///
+            /// - Remark: Generated from `#/components/schemas/ApiKey/modifiedBy`.
+            public var modifiedBy: Components.Schemas.Id?
+            /// Creates a new `ApiKey`.
+            ///
+            /// - Parameters:
+            ///   - id:
+            ///   - name:
+            ///   - access:
+            ///   - accountId: The admin who made it, whom it acts as.
+            ///   - accountName:
+            ///   - expiresAt: From this instant it answers 401; absent, it never expires.
+            ///   - lastUsedAt: To the minute; absent when never used.
+            ///   - createdAt:
+            ///   - modifiedAt:
+            ///   - createdBy: The profile that created it; absent when that profile is gone.
+            ///   - modifiedBy: The profile that last rotated it; absent when that profile is gone.
+            public init(
+                id: Components.Schemas.Id,
+                name: Swift.String,
+                access: Components.Schemas.ApiKeyAccess,
+                accountId: Components.Schemas.Id,
+                accountName: Swift.String,
+                expiresAt: Foundation.Date? = nil,
+                lastUsedAt: Foundation.Date? = nil,
+                createdAt: Foundation.Date,
+                modifiedAt: Foundation.Date,
+                createdBy: Components.Schemas.Id? = nil,
+                modifiedBy: Components.Schemas.Id? = nil
+            ) {
+                self.id = id
+                self.name = name
+                self.access = access
+                self.accountId = accountId
+                self.accountName = accountName
+                self.expiresAt = expiresAt
+                self.lastUsedAt = lastUsedAt
+                self.createdAt = createdAt
+                self.modifiedAt = modifiedAt
+                self.createdBy = createdBy
+                self.modifiedBy = modifiedBy
+            }
+            public enum CodingKeys: String, CodingKey {
+                case id
+                case name
+                case access
+                case accountId
+                case accountName
+                case expiresAt
+                case lastUsedAt
+                case createdAt
+                case modifiedAt
+                case createdBy
+                case modifiedBy
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/ApiKeyInput`.
+        public struct ApiKeyInput: Codable, Hashable, Sendable {
+            /// The new key's id, a UUIDv7 the client chose; absent, the server chooses one. An id already in use answers 409.
+            ///
+            /// - Remark: Generated from `#/components/schemas/ApiKeyInput/id`.
+            public var id: Components.Schemas.Id?
+            /// - Remark: Generated from `#/components/schemas/ApiKeyInput/name`.
+            public var name: Swift.String
+            /// - Remark: Generated from `#/components/schemas/ApiKeyInput/access`.
+            public var access: Components.Schemas.ApiKeyAccess
+            /// Absent, it never expires. Must be in the future.
+            ///
+            /// - Remark: Generated from `#/components/schemas/ApiKeyInput/expiresAt`.
+            public var expiresAt: Foundation.Date?
+            /// Creates a new `ApiKeyInput`.
+            ///
+            /// - Parameters:
+            ///   - id: The new key's id, a UUIDv7 the client chose; absent, the server chooses one. An id already in use answers 409.
+            ///   - name:
+            ///   - access:
+            ///   - expiresAt: Absent, it never expires. Must be in the future.
+            public init(
+                id: Components.Schemas.Id? = nil,
+                name: Swift.String,
+                access: Components.Schemas.ApiKeyAccess,
+                expiresAt: Foundation.Date? = nil
+            ) {
+                self.id = id
+                self.name = name
+                self.access = access
+                self.expiresAt = expiresAt
+            }
+            public enum CodingKeys: String, CodingKey {
+                case id
+                case name
+                case access
+                case expiresAt
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/ApiKeySecret`.
+        public struct ApiKeySecret: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/ApiKeySecret/apiKey`.
+            public var apiKey: Components.Schemas.ApiKey
+            /// The bearer token, `re_` and 43 more characters. Shown once and never again.
+            ///
+            /// - Remark: Generated from `#/components/schemas/ApiKeySecret/secret`.
+            public var secret: Swift.String
+            /// Creates a new `ApiKeySecret`.
+            ///
+            /// - Parameters:
+            ///   - apiKey:
+            ///   - secret: The bearer token, `re_` and 43 more characters. Shown once and never again.
+            public init(
+                apiKey: Components.Schemas.ApiKey,
+                secret: Swift.String
+            ) {
+                self.apiKey = apiKey
+                self.secret = secret
+            }
+            public enum CodingKeys: String, CodingKey {
+                case apiKey
+                case secret
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/ApiKeyPage`.
+        public struct ApiKeyPage: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/ApiKeyPage/items`.
+            public var items: [Components.Schemas.ApiKey]
+            /// - Remark: Generated from `#/components/schemas/ApiKeyPage/nextOffset`.
+            public var nextOffset: Swift.Int?
+            /// Creates a new `ApiKeyPage`.
+            ///
+            /// - Parameters:
+            ///   - items:
+            ///   - nextOffset:
+            public init(
+                items: [Components.Schemas.ApiKey],
                 nextOffset: Swift.Int? = nil
             ) {
                 self.items = items
@@ -5987,7 +6221,7 @@ extension Components {
         }
         /// Server settings. Only serverName, tasksPaused, gravatar, the
         /// read-ahead, the transcode limit and cache cap, the metadata source
-        /// and mode, and the write-only TMDB key are editable.
+        /// and mode, the write-only TMDB key and email are editable.
         ///
         ///
         /// - Remark: Generated from `#/components/schemas/Settings`.
@@ -6036,6 +6270,8 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/Settings/gravatar`.
             public var gravatar: Swift.Bool?
+            /// - Remark: Generated from `#/components/schemas/Settings/email`.
+            public var email: Components.Schemas.EmailSettings
             /// Creates a new `Settings`.
             ///
             /// - Parameters:
@@ -6052,6 +6288,7 @@ extension Components {
             ///   - transcodeCacheCapBytes: Bytes the transcode cache holds before the segments of sessions not converting are deleted, oldest first; the same value as storage.transcodeCacheCapBytes. It starts at 20 GB, 20000000000 bytes.
             ///   - readAheadSeconds: How far past the newest segment a player fetched a converted or remuxed stream is prepared before its encoder pauses, and the forward buffer players are asked to hold (PlaybackStream.bufferGoalSeconds). It starts at 300. A station's stream, which lists only what airs next, and a download's conversion, which runs to its end, do not follow it.
             ///   - gravatar: Always present. Whether adults with a Gravatar show it as their picture (Account.avatarUrl). The server fetches and caches each picture; clients never contact gravatar.com.
+            ///   - email:
             public init(
                 serverName: Swift.String,
                 tasksPaused: Swift.Bool,
@@ -6065,7 +6302,8 @@ extension Components {
                 maxTranscodes: Swift.Int,
                 transcodeCacheCapBytes: Swift.Int64,
                 readAheadSeconds: Swift.Int,
-                gravatar: Swift.Bool? = nil
+                gravatar: Swift.Bool? = nil,
+                email: Components.Schemas.EmailSettings
             ) {
                 self.serverName = serverName
                 self.tasksPaused = tasksPaused
@@ -6080,6 +6318,7 @@ extension Components {
                 self.transcodeCacheCapBytes = transcodeCacheCapBytes
                 self.readAheadSeconds = readAheadSeconds
                 self.gravatar = gravatar
+                self.email = email
             }
             public enum CodingKeys: String, CodingKey {
                 case serverName
@@ -6095,6 +6334,7 @@ extension Components {
                 case transcodeCacheCapBytes
                 case readAheadSeconds
                 case gravatar
+                case email
             }
         }
         /// - Remark: Generated from `#/components/schemas/SettingsInput`.
@@ -6138,6 +6378,8 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/SettingsInput/metadataMode`.
             public var metadataMode: Components.Schemas.MetadataMode?
+            /// - Remark: Generated from `#/components/schemas/SettingsInput/email`.
+            public var email: Components.Schemas.EmailSettingsInput?
             /// Creates a new `SettingsInput`.
             ///
             /// - Parameters:
@@ -6150,6 +6392,7 @@ extension Components {
             ///   - tmdbKey: The TMDB API key. Absent leaves the key as it is, an empty string
             ///   - metadataSource: Absent keeps the setting. Saving or removing tmdbKey never changes it.
             ///   - metadataMode: Absent keeps the setting.
+            ///   - email:
             public init(
                 serverName: Swift.String,
                 tasksPaused: Swift.Bool? = nil,
@@ -6159,7 +6402,8 @@ extension Components {
                 transcodeCacheCapBytes: Swift.Int64? = nil,
                 tmdbKey: Swift.String? = nil,
                 metadataSource: Components.Schemas.MetadataSource? = nil,
-                metadataMode: Components.Schemas.MetadataMode? = nil
+                metadataMode: Components.Schemas.MetadataMode? = nil,
+                email: Components.Schemas.EmailSettingsInput? = nil
             ) {
                 self.serverName = serverName
                 self.tasksPaused = tasksPaused
@@ -6170,6 +6414,7 @@ extension Components {
                 self.tmdbKey = tmdbKey
                 self.metadataSource = metadataSource
                 self.metadataMode = metadataMode
+                self.email = email
             }
             public enum CodingKeys: String, CodingKey {
                 case serverName
@@ -6181,7 +6426,145 @@ extension Components {
                 case tmdbKey
                 case metadataSource
                 case metadataMode
+                case email
             }
+        }
+        /// The mail server the server sends invites, password resets, friend requests and profile offers through, as from serverName at `from`. Mail goes only while enabled and the server has a publicUrl, which its links need.
+        ///
+        /// - Remark: Generated from `#/components/schemas/EmailSettings`.
+        public struct EmailSettings: Codable, Hashable, Sendable {
+            /// Starts off.
+            ///
+            /// - Remark: Generated from `#/components/schemas/EmailSettings/enabled`.
+            public var enabled: Swift.Bool
+            /// Absent until saved.
+            ///
+            /// - Remark: Generated from `#/components/schemas/EmailSettings/host`.
+            public var host: Swift.String?
+            /// Starts at 465.
+            ///
+            /// - Remark: Generated from `#/components/schemas/EmailSettings/port`.
+            public var port: Swift.Int
+            /// - Remark: Generated from `#/components/schemas/EmailSettings/encryption`.
+            public var encryption: Components.Schemas.EmailEncryption
+            /// Absent when none is saved; mail is then sent without signing in.
+            ///
+            /// - Remark: Generated from `#/components/schemas/EmailSettings/username`.
+            public var username: Swift.String?
+            /// A password is saved; the password itself is never served.
+            ///
+            /// - Remark: Generated from `#/components/schemas/EmailSettings/passwordSet`.
+            public var passwordSet: Swift.Bool
+            /// Absent until saved.
+            ///
+            /// - Remark: Generated from `#/components/schemas/EmailSettings/from`.
+            public var from: Swift.String?
+            /// Creates a new `EmailSettings`.
+            ///
+            /// - Parameters:
+            ///   - enabled: Starts off.
+            ///   - host: Absent until saved.
+            ///   - port: Starts at 465.
+            ///   - encryption:
+            ///   - username: Absent when none is saved; mail is then sent without signing in.
+            ///   - passwordSet: A password is saved; the password itself is never served.
+            ///   - from: Absent until saved.
+            public init(
+                enabled: Swift.Bool,
+                host: Swift.String? = nil,
+                port: Swift.Int,
+                encryption: Components.Schemas.EmailEncryption,
+                username: Swift.String? = nil,
+                passwordSet: Swift.Bool,
+                from: Swift.String? = nil
+            ) {
+                self.enabled = enabled
+                self.host = host
+                self.port = port
+                self.encryption = encryption
+                self.username = username
+                self.passwordSet = passwordSet
+                self.from = from
+            }
+            public enum CodingKeys: String, CodingKey {
+                case enabled
+                case host
+                case port
+                case encryption
+                case username
+                case passwordSet
+                case from
+            }
+        }
+        /// Every member absent keeps its setting. Enabling, or saving while enabled, needs a host and from; without them it is a bad_request on email.host or email.from.
+        ///
+        /// - Remark: Generated from `#/components/schemas/EmailSettingsInput`.
+        public struct EmailSettingsInput: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/EmailSettingsInput/enabled`.
+            public var enabled: Swift.Bool?
+            /// A host name or address alone; empty removes it.
+            ///
+            /// - Remark: Generated from `#/components/schemas/EmailSettingsInput/host`.
+            public var host: Swift.String?
+            /// - Remark: Generated from `#/components/schemas/EmailSettingsInput/port`.
+            public var port: Swift.Int?
+            /// - Remark: Generated from `#/components/schemas/EmailSettingsInput/encryption`.
+            public var encryption: Components.Schemas.EmailEncryption?
+            /// Empty removes it.
+            ///
+            /// - Remark: Generated from `#/components/schemas/EmailSettingsInput/username`.
+            public var username: Swift.String?
+            /// Write-only; empty removes it. See EmailSettings.passwordSet.
+            ///
+            /// - Remark: Generated from `#/components/schemas/EmailSettingsInput/password`.
+            public var password: Swift.String?
+            /// An email address alone; empty removes it.
+            ///
+            /// - Remark: Generated from `#/components/schemas/EmailSettingsInput/from`.
+            public var from: Swift.String?
+            /// Creates a new `EmailSettingsInput`.
+            ///
+            /// - Parameters:
+            ///   - enabled:
+            ///   - host: A host name or address alone; empty removes it.
+            ///   - port:
+            ///   - encryption:
+            ///   - username: Empty removes it.
+            ///   - password: Write-only; empty removes it. See EmailSettings.passwordSet.
+            ///   - from: An email address alone; empty removes it.
+            public init(
+                enabled: Swift.Bool? = nil,
+                host: Swift.String? = nil,
+                port: Swift.Int? = nil,
+                encryption: Components.Schemas.EmailEncryption? = nil,
+                username: Swift.String? = nil,
+                password: Swift.String? = nil,
+                from: Swift.String? = nil
+            ) {
+                self.enabled = enabled
+                self.host = host
+                self.port = port
+                self.encryption = encryption
+                self.username = username
+                self.password = password
+                self.from = from
+            }
+            public enum CodingKeys: String, CodingKey {
+                case enabled
+                case host
+                case port
+                case encryption
+                case username
+                case password
+                case from
+            }
+        }
+        /// tls starts TLS with the first byte, as on port 465; starttls upgrades a plain connection, as on 587, and a mail server that does not offer it gets nothing. Mail is never sent unencrypted. Starts tls.
+        ///
+        /// - Remark: Generated from `#/components/schemas/EmailEncryption`.
+        @frozen public enum EmailEncryption: String, Codable, Hashable, Sendable, CaseIterable {
+            case tls = "tls"
+            case starttls = "starttls"
         }
         /// - Remark: Generated from `#/components/schemas/StorageFacts`.
         public struct StorageFacts: Codable, Hashable, Sendable {

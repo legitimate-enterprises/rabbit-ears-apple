@@ -23,7 +23,7 @@ final class ServerNameTests: XCTestCase {
 
     static func health(_ name: String?) -> String {
         let field = name.map { #","serverName":"\#($0)""# } ?? ""
-        return #"{"status":"ok","version":"1.0.0","setupRequired":false\#(field)}"#
+        return #"{"status":"ok","version":"1.0.0","setupRequired":false,"passwordReset":false\#(field)}"#
     }
 
     /// Waits for the name the kit asks for on its own task.

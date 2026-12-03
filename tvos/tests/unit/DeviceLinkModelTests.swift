@@ -83,7 +83,10 @@ final class DeviceLinkModelTests: XCTestCase {
     func testTheServerGivingACodeIsNamedBeforeSignIn() async {
         let transport = transport([(.ok, Self.poll("expired"))])
         transport.routes["GET /health"] =
-            (.ok, #"{"status":"ok","version":"1.0.0","setupRequired":false,"serverName":"The Den"}"#)
+            (
+                .ok,
+                #"{"status":"ok","version":"1.0.0","setupRequired":false,"passwordReset":false,"serverName":"The Den"}"#
+            )
         let (app, link) = model(transport)
         await link.run()
         for _ in 0..<200 where app.serverName(at: server) != "The Den" { try? await Task.sleep(for: .milliseconds(10)) }
@@ -118,7 +121,8 @@ final class DeviceLinkModelTests: XCTestCase {
         let transport = RoutingTransport([
             "GET /health": (
                 .ok,
-                #"{"status":"ok","version":"0.28.0","setupRequired":false,"publicUrl":"https://media.example.com"}"#
+                #"{"status":"ok","version":"0.28.0","setupRequired":false,"passwordReset":false,"#
+                    + #""publicUrl":"https://media.example.com"}"#
             )
         ])
         let (app, _) = model(transport)

@@ -22,7 +22,7 @@ final class StationZoneTests: XCTestCase {
 
     static func health(_ zone: String?) -> String {
         let field = zone.map { #","timeZone":"\#($0)""# } ?? ""
-        return #"{"status":"ok","version":"1.0.0","setupRequired":false\#(field)}"#
+        return #"{"status":"ok","version":"1.0.0","setupRequired":false,"passwordReset":false\#(field)}"#
     }
 
     private func model() -> AppModel {

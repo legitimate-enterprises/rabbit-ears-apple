@@ -29,6 +29,20 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `POST /auth/sign-in`.
     /// - Remark: Generated from `#/paths//auth/sign-in/post(signIn)`.
     func signIn(_ input: Operations.SignIn.Input) async throws -> Operations.SignIn.Output
+    /// Mails a link that sets a new password to the adult who holds an email.
+    ///
+    /// Answers 202 alike whether or not an account holds the email, and mails nothing when none does, or when it is a kid's, a pending or a revoked adult's. The link, `<publicUrl>/reset/<token>`, works once and for an hour; mailing another invalidates the one before. 409 while the server sends no email (Health.passwordReset is false). Every request counts toward the limit of `signIn` from its source, and ten for one email within ten minutes answer 429 for it.
+    ///
+    /// - Remark: HTTP `POST /auth/password-resets`.
+    /// - Remark: Generated from `#/paths//auth/password-resets/post(requestPasswordReset)`.
+    func requestPasswordReset(_ input: Operations.RequestPasswordReset.Input) async throws -> Operations.RequestPasswordReset.Output
+    /// Sets the new password a reset link was mailed for and signs this device in.
+    ///
+    /// Every other device of the adult is signed out. A token that is not usable (used, expired or replaced) answers 404 and counts toward the limit of `signIn`, as `acceptJoin`'s do.
+    ///
+    /// - Remark: HTTP `POST /auth/password-resets/{token}`.
+    /// - Remark: Generated from `#/paths//auth/password-resets/{token}/post(resetPassword)`.
+    func resetPassword(_ input: Operations.ResetPassword.Input) async throws -> Operations.ResetPassword.Output
     /// Revokes the calling device's token.
     ///
     /// - Remark: HTTP `POST /auth/sign-out`.
@@ -1000,6 +1014,31 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `DELETE /join-codes/{joinCodeId}`.
     /// - Remark: Generated from `#/paths//join-codes/{joinCodeId}/delete(revokeJoinCode)`.
     func revokeJoinCode(_ input: Operations.RevokeJoinCode.Input) async throws -> Operations.RevokeJoinCode.Output
+    /// Every admin's keys, newest first, expired ones too.
+    ///
+    /// - Remark: HTTP `GET /api-keys`.
+    /// - Remark: Generated from `#/paths//api-keys/get(listApiKeys)`.
+    func listApiKeys(_ input: Operations.ListApiKeys.Input) async throws -> Operations.ListApiKeys.Output
+    /// Makes a key that acts as the calling admin; its secret is shown only here.
+    ///
+    /// - Remark: HTTP `POST /api-keys`.
+    /// - Remark: Generated from `#/paths//api-keys/post(createApiKey)`.
+    func createApiKey(_ input: Operations.CreateApiKey.Input) async throws -> Operations.CreateApiKey.Output
+    /// - Remark: HTTP `GET /api-keys/{apiKeyId}`.
+    /// - Remark: Generated from `#/paths//api-keys/{apiKeyId}/get(getApiKey)`.
+    func getApiKey(_ input: Operations.GetApiKey.Input) async throws -> Operations.GetApiKey.Output
+    /// Removes a key, live or expired; its secret stops working at once.
+    ///
+    /// - Remark: HTTP `DELETE /api-keys/{apiKeyId}`.
+    /// - Remark: Generated from `#/paths//api-keys/{apiKeyId}/delete(deleteApiKey)`.
+    func deleteApiKey(_ input: Operations.DeleteApiKey.Input) async throws -> Operations.DeleteApiKey.Output
+    /// Gives a key a new secret, shown only here; the old one stops working at once.
+    ///
+    /// Name, access and expiry stay as they are. An expired key answers 409.
+    ///
+    /// - Remark: HTTP `POST /api-keys/{apiKeyId}/rotate`.
+    /// - Remark: Generated from `#/paths//api-keys/{apiKeyId}/rotate/post(rotateApiKey)`.
+    func rotateApiKey(_ input: Operations.RotateApiKey.Input) async throws -> Operations.RotateApiKey.Output
     /// - Remark: HTTP `GET /sessions`.
     /// - Remark: Generated from `#/paths//sessions/get(listSessions)`.
     func listSessions(_ input: Operations.ListSessions.Input) async throws -> Operations.ListSessions.Output
@@ -1063,6 +1102,13 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `PUT /settings`.
     /// - Remark: Generated from `#/paths//settings/put(replaceSettings)`.
     func replaceSettings(_ input: Operations.ReplaceSettings.Input) async throws -> Operations.ReplaceSettings.Output
+    /// Sends one message to the calling admin's own email through the saved mail server, on or off.
+    ///
+    /// Sent before answering. 409 when the mail server or From is not saved, when the admin has no email, or when sending fails; the message then says what the mail server or TLS answered.
+    ///
+    /// - Remark: HTTP `POST /settings/email/test`.
+    /// - Remark: Generated from `#/paths//settings/email/test/post(sendTestEmail)`.
+    func sendTestEmail(_ input: Operations.SendTestEmail.Input) async throws -> Operations.SendTestEmail.Output
     /// The Dashboard gauges; CPU is sampled at most every 5 seconds.
     ///
     /// - Remark: HTTP `GET /stats`.
@@ -2076,6 +2122,38 @@ extension APIProtocol {
         body: Operations.SignIn.Input.Body
     ) async throws -> Operations.SignIn.Output {
         try await signIn(Operations.SignIn.Input(
+            headers: headers,
+            body: body
+        ))
+    }
+    /// Mails a link that sets a new password to the adult who holds an email.
+    ///
+    /// Answers 202 alike whether or not an account holds the email, and mails nothing when none does, or when it is a kid's, a pending or a revoked adult's. The link, `<publicUrl>/reset/<token>`, works once and for an hour; mailing another invalidates the one before. 409 while the server sends no email (Health.passwordReset is false). Every request counts toward the limit of `signIn` from its source, and ten for one email within ten minutes answer 429 for it.
+    ///
+    /// - Remark: HTTP `POST /auth/password-resets`.
+    /// - Remark: Generated from `#/paths//auth/password-resets/post(requestPasswordReset)`.
+    public func requestPasswordReset(
+        headers: Operations.RequestPasswordReset.Input.Headers = .init(),
+        body: Operations.RequestPasswordReset.Input.Body
+    ) async throws -> Operations.RequestPasswordReset.Output {
+        try await requestPasswordReset(Operations.RequestPasswordReset.Input(
+            headers: headers,
+            body: body
+        ))
+    }
+    /// Sets the new password a reset link was mailed for and signs this device in.
+    ///
+    /// Every other device of the adult is signed out. A token that is not usable (used, expired or replaced) answers 404 and counts toward the limit of `signIn`, as `acceptJoin`'s do.
+    ///
+    /// - Remark: HTTP `POST /auth/password-resets/{token}`.
+    /// - Remark: Generated from `#/paths//auth/password-resets/{token}/post(resetPassword)`.
+    public func resetPassword(
+        path: Operations.ResetPassword.Input.Path,
+        headers: Operations.ResetPassword.Input.Headers = .init(),
+        body: Operations.ResetPassword.Input.Body
+    ) async throws -> Operations.ResetPassword.Output {
+        try await resetPassword(Operations.ResetPassword.Input(
+            path: path,
             headers: headers,
             body: body
         ))
@@ -4373,6 +4451,71 @@ extension APIProtocol {
             headers: headers
         ))
     }
+    /// Every admin's keys, newest first, expired ones too.
+    ///
+    /// - Remark: HTTP `GET /api-keys`.
+    /// - Remark: Generated from `#/paths//api-keys/get(listApiKeys)`.
+    public func listApiKeys(
+        query: Operations.ListApiKeys.Input.Query = .init(),
+        headers: Operations.ListApiKeys.Input.Headers = .init()
+    ) async throws -> Operations.ListApiKeys.Output {
+        try await listApiKeys(Operations.ListApiKeys.Input(
+            query: query,
+            headers: headers
+        ))
+    }
+    /// Makes a key that acts as the calling admin; its secret is shown only here.
+    ///
+    /// - Remark: HTTP `POST /api-keys`.
+    /// - Remark: Generated from `#/paths//api-keys/post(createApiKey)`.
+    public func createApiKey(
+        headers: Operations.CreateApiKey.Input.Headers = .init(),
+        body: Operations.CreateApiKey.Input.Body
+    ) async throws -> Operations.CreateApiKey.Output {
+        try await createApiKey(Operations.CreateApiKey.Input(
+            headers: headers,
+            body: body
+        ))
+    }
+    /// - Remark: HTTP `GET /api-keys/{apiKeyId}`.
+    /// - Remark: Generated from `#/paths//api-keys/{apiKeyId}/get(getApiKey)`.
+    public func getApiKey(
+        path: Operations.GetApiKey.Input.Path,
+        headers: Operations.GetApiKey.Input.Headers = .init()
+    ) async throws -> Operations.GetApiKey.Output {
+        try await getApiKey(Operations.GetApiKey.Input(
+            path: path,
+            headers: headers
+        ))
+    }
+    /// Removes a key, live or expired; its secret stops working at once.
+    ///
+    /// - Remark: HTTP `DELETE /api-keys/{apiKeyId}`.
+    /// - Remark: Generated from `#/paths//api-keys/{apiKeyId}/delete(deleteApiKey)`.
+    public func deleteApiKey(
+        path: Operations.DeleteApiKey.Input.Path,
+        headers: Operations.DeleteApiKey.Input.Headers = .init()
+    ) async throws -> Operations.DeleteApiKey.Output {
+        try await deleteApiKey(Operations.DeleteApiKey.Input(
+            path: path,
+            headers: headers
+        ))
+    }
+    /// Gives a key a new secret, shown only here; the old one stops working at once.
+    ///
+    /// Name, access and expiry stay as they are. An expired key answers 409.
+    ///
+    /// - Remark: HTTP `POST /api-keys/{apiKeyId}/rotate`.
+    /// - Remark: Generated from `#/paths//api-keys/{apiKeyId}/rotate/post(rotateApiKey)`.
+    public func rotateApiKey(
+        path: Operations.RotateApiKey.Input.Path,
+        headers: Operations.RotateApiKey.Input.Headers = .init()
+    ) async throws -> Operations.RotateApiKey.Output {
+        try await rotateApiKey(Operations.RotateApiKey.Input(
+            path: path,
+            headers: headers
+        ))
+    }
     /// - Remark: HTTP `GET /sessions`.
     /// - Remark: Generated from `#/paths//sessions/get(listSessions)`.
     public func listSessions(
@@ -4561,6 +4704,15 @@ extension APIProtocol {
             headers: headers,
             body: body
         ))
+    }
+    /// Sends one message to the calling admin's own email through the saved mail server, on or off.
+    ///
+    /// Sent before answering. 409 when the mail server or From is not saved, when the admin has no email, or when sending fails; the message then says what the mail server or TLS answered.
+    ///
+    /// - Remark: HTTP `POST /settings/email/test`.
+    /// - Remark: Generated from `#/paths//settings/email/test/post(sendTestEmail)`.
+    public func sendTestEmail(headers: Operations.SendTestEmail.Input.Headers = .init()) async throws -> Operations.SendTestEmail.Output {
+        try await sendTestEmail(Operations.SendTestEmail.Input(headers: headers))
     }
     /// The Dashboard gauges; CPU is sampled at most every 5 seconds.
     ///

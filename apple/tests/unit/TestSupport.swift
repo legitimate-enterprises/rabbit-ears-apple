@@ -123,7 +123,7 @@ enum Fixtures {
     /// A replica directory of its own, for an AppModel or a catalog that reads nothing from it.
     static var replicas: URL { FileManager.default.temporaryDirectory.appending(path: "Replica \(UUID().uuidString)") }
 
-    static let health = #"{"status":"ok","version":"1.0.0","setupRequired":false}"#
+    static let health = #"{"status":"ok","version":"1.0.0","setupRequired":false,"passwordReset":false}"#
 
     static func error(_ code: String, _ message: String = "nope") -> String {
         #"{"code":"\#(code)","message":"\#(message)"}"#

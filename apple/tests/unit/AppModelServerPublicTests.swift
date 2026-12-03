@@ -16,7 +16,11 @@ extension AppModelServerTests {
         }
         transport.respond = { sent in
             guard sent.path == "/health", sent.baseURL.host() == "192.168.1.31" else { return nil }
-            return (.ok, #"{"status":"ok","version":"0.28.0","setupRequired":false,"publicUrl":"\#(publicUrl)"}"#)
+            return (
+                .ok,
+                #"{"status":"ok","version":"0.28.0","setupRequired":false,"passwordReset":false,"#
+                    + #""publicUrl":"\#(publicUrl)"}"#
+            )
         }
     }
 

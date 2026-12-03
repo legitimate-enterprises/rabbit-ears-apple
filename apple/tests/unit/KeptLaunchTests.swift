@@ -146,7 +146,9 @@ final class KeptLaunchTests: XCTestCase {
         let gate = Gate()
         gate.open()
         let next = try await relaunch(gate: gate)
-        app.routes.routes["GET /health"] = (.ok, #"{"status":"ok","version":"0.17.0","setupRequired":false}"#)
+        app.routes.routes["GET /health"] = (
+            .ok, #"{"status":"ok","version":"0.17.0","setupRequired":false,"passwordReset":false}"#
+        )
         await next.restore()
         let up = await next.serverAnswers()
         XCTAssertTrue(up)
