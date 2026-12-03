@@ -37,7 +37,8 @@ public final class Replica: Sendable {
         .stations: ["station", "station_day", "station_time", "station_program", "station_loop", "cover"],
         .household: [
             "household", "account", "account_card", "household_member", "adult_link", "profile_offer", "friendship",
-            "friend_request", "friend_request_in", "friend_request_decline", "home_row",
+            "friend_request", "friend_request_in", "friend_request_decline", "profile_offer_in",
+            "profile_offer_decline", "home_row",
         ],
         .favorites: ["favorite"],
     ]

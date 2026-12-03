@@ -60,14 +60,14 @@ struct PreferencesView: View {
     @ViewBuilder
     private func label(_ section: PreferencesSection) -> some View {
         if section == .friends, let friends {
-            let (count, received) = (friends.friends.count, friends.received.count)
+            let (count, received) = (friends.friends.count, friends.waiting)
             HStack {
                 Text(section.title).font(.system(size: 15, weight: .semibold))
                 Spacer()
                 if received > 0 {
                     Text("\(received)").font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
                         .padding(.horizontal, 7).padding(.vertical, 2).background(Theme.error, in: .capsule)
-                        .accessibilityLabel("\(received) request\(received == 1 ? "" : "s")")
+                        .accessibilityLabel("\(received) waiting")
                 }
                 Text("\(count)").font(.system(size: 15)).foregroundStyle(Theme.secondary)
             }

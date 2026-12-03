@@ -16,7 +16,16 @@ public enum FriendsText {
     public static let removeMessage =
         "They won't be told. Playlists you've shared stay shared until you stop sharing them."
 
+    public static let offerSent = "If they're on this server, they'll get your offer."
+    public static let tooManyOffers = "You've sent a lot of offers today. Try again later."
+
     public static func removeTitle(_ name: String) -> String { "Remove \(name)?" }
+    public static func offerHelp(_ name: String) -> String {
+        "Offer \(name) to an adult in another household by their email. Once they accept, \(name) appears in "
+            + "Who's watching there with the same watch history, playlists and limits, and the adults there can "
+            + "change \(name)'s settings as you can."
+    }
+    public static func profileNoLongerAdded(_ name: String) -> String { "\(name) can no longer be added." }
 
     /// The email's syntax alone, once trimmed.
     public static func isEmail(_ text: String) -> Bool {
@@ -54,25 +63,51 @@ public struct SentFriendRequest: Identifiable, Hashable, Sendable {
     public let expiresAt: Date
 
     /// "Sent Mar 1, 2026 · Expires Mar 31, 2026".
-    public var dates: String {
-        "Sent \(createdAt.formatted(date: .abbreviated, time: .omitted))"
-            + " · Expires \(expiresAt.formatted(date: .abbreviated, time: .omitted))"
+    public var dates: String { Self.dates(createdAt, expiresAt) }
+
+    static func dates(_ created: Date, _ expires: Date) -> String {
+        "Sent \(created.formatted(date: .abbreviated, time: .omitted))"
+            + " · Expires \(expires.formatted(date: .abbreviated, time: .omitted))"
     }
 }
 
-/// The active adult's requests and friends as the replica holds them, which
-/// are what listFriendRequests and listFriends answer them. The replica is
-/// the household's, so rows of its other members are left out.
+/// An offer to the active adult of another household's profile, for their own household.
+public struct ReceivedProfileOffer: Identifiable, Hashable, Sendable {
+    public let id: UID
+    public let profile: FriendCard
+    public let fromName: String
+    public var text: String { "\(fromName) offers to share \(profile.name) with your household" }
+}
+
+/// An offer of one of the household's profiles as it was sent, the same whatever became of it.
+public struct SentProfileOffer: Identifiable, Hashable, Sendable {
+    public let id: UID
+    public let email: String
+    public let profileName: String
+    public let createdAt: Date
+    public let expiresAt: Date
+
+    /// "Robin · Sent Mar 1, 2026 · Expires Mar 31, 2026".
+    public var dates: String { "\(profileName) · " + SentFriendRequest.dates(createdAt, expiresAt) }
+}
+
+/// The active adult's requests, friends and offers received, and the
+/// household's offers sent, as the replica holds them, which are what
+/// listFriendRequests, listFriends and listProfileOffers answer them. The
+/// replica is the household's, so rows of its other members are left out.
 public struct FriendLists: Sendable, Equatable {
     public var received: [ReceivedFriendRequest] = []
     public var sent: [SentFriendRequest] = []
     public var friends: [FriendCard] = []
+    public var offers: [ReceivedProfileOffer] = []
+    public var offersSent: [SentProfileOffer] = []
 
     public init() {}
 
     /// Received leaves out what is expired, declined, from a friend, or
     /// from a sender whose card is missing or revoked, which accepting
-    /// would refuse. A purged row lags its expiry by up to an hour.
+    /// would refuse; offers, those of a profile whose card is missing,
+    /// pending or revoked. A purged row lags its expiry by up to an hour.
     public static func read(_ db: Database, for me: UID, at now: Date) throws -> FriendLists {
         var lists = FriendLists()
         let at = ActionQueue.ms(now)
@@ -109,29 +144,69 @@ public struct FriendLists: Sendable, Equatable {
                 ORDER BY c.name COLLATE NOCASE, c.id
                 """, arguments: [me]
         ).map { .init(id: $0["id"], name: $0["name"], color: $0["color"]) }
+        try readOffers(db, for: me, at: at, into: &lists)
         return lists
+    }
+
+    private static func readOffers(_ db: Database, for me: UID, at: Int64, into lists: inout FriendLists) throws {
+        lists.offers = try Row.fetchAll(
+            db,
+            sql: """
+                SELECT o.id, o.profile_id, p.name, p.color, f.name AS from_name FROM profile_offer_in o
+                JOIN account_card p ON p.id = o.profile_id AND p.revoked_at IS NULL AND NOT COALESCE(p.pending, 0)
+                JOIN account_card f ON f.id = o.from_id
+                WHERE o.to_id = ?1 AND o.expires_at > ?2
+                    AND NOT EXISTS (SELECT 1 FROM profile_offer_decline d
+                        WHERE d.account_id = ?1 AND d.offer_id = o.id)
+                ORDER BY o.created_at DESC, o.id DESC
+                """, arguments: [me, at]
+        ).map {
+            .init(
+                id: $0["id"], profile: .init(id: $0["profile_id"], name: $0["name"], color: $0["color"]),
+                fromName: $0["from_name"])
+        }
+        lists.offersSent = try Row.fetchAll(
+            db,
+            sql: """
+                SELECT o.id, o.email, c.name, o.created_at, o.expires_at FROM profile_offer o
+                JOIN account_card c ON c.id = o.profile_id
+                WHERE o.expires_at > ? ORDER BY o.created_at DESC, o.id DESC
+                """, arguments: [at]
+        ).map {
+            .init(
+                id: $0["id"], email: $0["email"], profileName: $0["name"], createdAt: Self.date($0["created_at"]),
+                expiresAt: Self.date($0["expires_at"]))
+        }
     }
 
     private static func date(_ ms: Int64) -> Date { Date(timeIntervalSince1970: Double(ms) / 1000) }
 }
 
-/// The active adult's Friends, from the replica. Accepting is made on the
-/// server at once, as it does not replay; the rest is queued, and a send
-/// is too when the server cannot be reached. A kid has none of it.
+/// The active adult's Friends and profile offers, from the replica.
+/// Accepting is made on the server at once, as it does not replay; the
+/// rest is queued, and a send is too when the server cannot be reached. A
+/// kid has none of it; an adult only visiting sends no offer and sees
+/// none sent.
 @MainActor
 @Observable
 public final class FriendsModel {
     public enum SendError: Error, LocalizedError {
-        case invalidEmail, tooMany
+        case invalidEmail, tooMany, tooManyOffers
 
-        public var errorDescription: String? { self == .invalidEmail ? FriendsText.invalidEmail : FriendsText.tooMany }
+        public var errorDescription: String? {
+            switch self {
+            case .invalidEmail: FriendsText.invalidEmail
+            case .tooMany: FriendsText.tooMany
+            case .tooManyOffers: FriendsText.tooManyOffers
+            }
+        }
     }
 
     public private(set) var lists = FriendLists()
     /// A line to show for a while, as after a send.
     public private(set) var notice: String?
     public private(set) var error: String?
-    /// Requests the server said cannot be accepted, or were, until the replica drops them.
+    /// Requests and offers the server said cannot be accepted, or were, until the replica drops them.
     private var gone: Set<UID> = []
     private let app: AppModel
 
@@ -142,8 +217,15 @@ public final class FriendsModel {
     public var received: [ReceivedFriendRequest] { lists.received.filter { !gone.contains($0.id) } }
     public var sent: [SentFriendRequest] { lists.sent }
     public var friends: [FriendCard] { lists.friends }
+    public var offers: [ReceivedProfileOffer] { lists.offers.filter { !gone.contains($0.id) } }
+    public var offersSent: [SentProfileOffer] { manages ? lists.offersSent : [] }
+    /// Requests and offers waiting on the adult.
+    public var waiting: Int { received.count + offers.count }
+    /// The profiles the adult may offer: kids, themself, and adults whose own household this is.
+    public var shareable: [Account] { manages ? app.profiles.filter { $0.kind == .kid || $0.present != true } : [] }
 
     private var me: UID? { app.serverActiveProfile.flatMap { $0.kind == .adult ? $0.id : nil } }
+    private var manages: Bool { me != nil && !app.visiting }
 
     public func load() async {
         guard let me, let replica = app.sync?.replica else {
@@ -158,25 +240,49 @@ public final class FriendsModel {
     /// live request to the email stands, which is sent nothing. Throws the
     /// line to show under the field.
     public func send(_ email: String) async throws {
+        guard let me else { return }
+        try await send(
+            email, notice: FriendsText.sent,
+            standing: (
+                "SELECT EXISTS (SELECT 1 FROM friend_request WHERE from_id = ? AND email = ? AND expires_at > ?)", me
+            ),
+            post: post, queue: { try await $0.sendFriendRequest(.new(), to: $1, as: me) })
+    }
+
+    /// Offers `profile` as `send` sends a request, saying `FriendsText.offerSent`; a
+    /// live offer of it to the email stands for the household's whoever sent it.
+    public func offer(_ profile: Account, to email: String) async throws {
+        guard let me, manages else { return }
+        try await send(
+            email, notice: FriendsText.offerSent,
+            standing: (
+                "SELECT EXISTS (SELECT 1 FROM profile_offer WHERE profile_id = ? AND email = ? AND expires_at > ?)",
+                profile.id
+            ), post: { try await self.postOffer(profile.id, $0) },
+            queue: { try await $0.sendProfileOffer(.new(), of: profile.id, to: $1, as: me) })
+    }
+
+    /// `standing` finds a live one from its owner, then the email and now.
+    private func send(
+        _ email: String, notice: String, standing: (sql: String, owner: UID), post: (String) async throws -> Void,
+        queue: (ActionQueue, String) async throws -> Void
+    ) async throws {
         let email = email.trimmingCharacters(in: .whitespacesAndNewlines)
         guard FriendsText.isEmail(email) else { throw SendError.invalidEmail }
-        guard let me, let sync = app.sync else { return }
+        guard let sync = app.sync else { return }
         let now = ActionQueue.ms(Date())
-        let standing = try? await sync.replica.read {
-            try Bool.fetchOne(
-                $0,
-                sql: "SELECT EXISTS (SELECT 1 FROM friend_request WHERE from_id = ? AND email = ? AND expires_at > ?)",
-                arguments: [me, email, now])
+        let stands = try? await sync.replica.read {
+            try Bool.fetchOne($0, sql: standing.sql, arguments: [standing.owner, email, now])
         }
-        if standing != true {
+        if stands != true {
             do {
                 try await post(email)
                 try? await sync.engine.catchUp()
             } catch AppError.unreachable {
-                try await sync.queue.sendFriendRequest(.new(), to: email, as: me)
+                try await queue(sync.queue, email)
             }
         }
-        notice = FriendsText.sent
+        self.notice = notice
         await load()
     }
 
@@ -199,22 +305,49 @@ public final class FriendsModel {
         }
     }
 
+    private func postOffer(_ profile: UID, _ email: String) async throws {
+        do {
+            _ = try await app.signedInClient().sendProfileOffer(
+                body: .json(.init(id: .new(), profileId: profile, email: email))
+            ).accepted
+        } catch {
+            switch APIError.from(error)?.code {
+            case .badRequest: throw SendError.invalidEmail
+            case .tooManyRequests: throw SendError.tooManyOffers
+            default: throw AppError.from(error, unauthorized: .signedOut)
+            }
+        }
+    }
+
     /// Online only. A request the server no longer lists goes silently; one
     /// whose sender can no longer be a friend says so.
     public func accept(_ request: ReceivedFriendRequest) async {
+        await accept(request.id, noLongerAdded: FriendsText.noLongerAdded) {
+            _ = try await $0.acceptFriendRequest(path: .init(requestId: request.id)).noContent
+        }
+    }
+
+    /// As a request is accepted; one whose profile can no longer be added says so.
+    public func accept(_ offer: ReceivedProfileOffer) async {
+        await accept(offer.id, noLongerAdded: FriendsText.profileNoLongerAdded(offer.profile.name)) {
+            _ = try await $0.acceptProfileOffer(path: .init(offerId: offer.id)).noContent
+        }
+    }
+
+    private func accept(_ id: UID, noLongerAdded: String, call: (Client) async throws -> Void) async {
         do {
-            _ = try await app.signedInClient().acceptFriendRequest(path: .init(requestId: request.id)).noContent
-            gone.insert(request.id)
+            try await call(app.signedInClient())
+            gone.insert(id)
             error = nil
             try? await app.sync?.engine.catchUp()
         } catch {
             switch APIError.from(error)?.code {
             case .notFound:
-                gone.insert(request.id)
+                gone.insert(id)
                 self.error = nil
             case .conflict:
-                gone.insert(request.id)
-                notice = FriendsText.noLongerAdded
+                gone.insert(id)
+                notice = noLongerAdded
                 self.error = nil
             default: self.error = AppError.from(error, unauthorized: .signedOut).localizedDescription
             }
@@ -228,6 +361,14 @@ public final class FriendsModel {
 
     public func withdraw(_ request: SentFriendRequest) async {
         await queued { try await $0.withdrawFriendRequest(request.id, as: $1) }
+    }
+
+    public func decline(_ offer: ReceivedProfileOffer) async {
+        await queued { try await $0.declineProfileOffer(offer.id, as: $1) }
+    }
+
+    public func withdraw(_ offer: SentProfileOffer) async {
+        await queued { try await $0.withdrawProfileOffer(offer.id, as: $1) }
     }
 
     public func remove(_ friend: FriendCard) async {

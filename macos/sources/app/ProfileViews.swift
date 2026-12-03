@@ -95,7 +95,7 @@ struct PreferencesView: View {
 
     /// The profile, its color, and the sections to pick from.
     private func sections(_ profile: Account) -> some View {
-        let received = friends?.received.count ?? 0
+        let received = friends?.waiting ?? 0
         let panes = PreferencesPane.shown(downloads: model.downloads != nil, friends: friends?.offered == true)
         return VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 10) {
@@ -120,7 +120,7 @@ struct PreferencesView: View {
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(
                         pane == .friends && received > 0
-                            ? "Friends, \(received) request\(received == 1 ? "" : "s")" : pane.title
+                            ? "Friends, \(received) waiting" : pane.title
                     )
                     .tag(pane)
                 }

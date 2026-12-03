@@ -186,6 +186,33 @@ extension SyncEndToEndTests {
 
     // MARK: 5. A rejection heals
 
+    func testAProfileOfferQueuedOfflineReachesTheServerUnderItsIdAndIsWithdrawn() async throws {
+        let device = try device()
+        try await device.engine.catchUp()
+        let (adult, sam, queue) = (server.adult, try server.profile("Sam"), device.queue)
+        let offers = { try await device.replica.read { try FriendLists.read($0, for: adult.id, at: Date()) } }
+        let id = UID.new()
+        try await queue.sendProfileOffer(id, of: sam.id, to: "queued@example.com", as: adult.id)
+        let shown = try await offers().offersSent.first { $0.id == id }
+        XCTAssertEqual(shown?.profileName, "Sam", "shown at once")
+
+        var flushed = await queue.flush()
+        XCTAssertEqual(flushed, .done)
+        try await device.engine.catchUp()
+        var served = try await adult.rest.listProfileOffers().ok.body.json.outgoing
+        XCTAssertEqual(served.first { $0.id == id }?.email, "queued@example.com", "under the id made here")
+        Parity.list(try await offers().offersSent.map(\.id), served.map(\.id), "offers sent")
+
+        try await queue.withdrawProfileOffer(id, as: adult.id)
+        let left = try await offers().offersSent
+        XCTAssertFalse(left.contains { $0.id == id }, "gone at once")
+        flushed = await queue.flush()
+        XCTAssertEqual(flushed, .done)
+        XCTAssertEqual(device.notices.all, [])
+        served = try await adult.rest.listProfileOffers().ok.body.json.outgoing
+        XCTAssertFalse(served.contains { $0.id == id })
+    }
+
     func testAnActionTheServerRejectsComesBackAsTheServerHasIt() async throws {
         let device = try device()
         try await device.engine.catchUp()

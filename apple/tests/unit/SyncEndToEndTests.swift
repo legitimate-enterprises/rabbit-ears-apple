@@ -211,6 +211,7 @@ final class SyncEndToEndTests: XCTestCase {
         Parity.list(lists.sent.map(\.email), requests.outgoing.map(\.email), "\(who): emails of requests sent")
         let friends = try await rest.listFriends(query: .init(limit: 200)).ok.body.json.items
         Parity.list(lists.friends.map(\.id), friends.map(\.id), "\(who): friends")
+        try await assertOffers(lists, profile)
     }
 
     // MARK: 3. Doorbell and diffs
@@ -348,5 +349,16 @@ final class SyncEndToEndTests: XCTestCase {
             group.cancelAll()
             XCTAssertTrue(finished, "did not end within \(limit)")
         }
+    }
+}
+
+extension SyncEndToEndTests {
+    fileprivate func assertOffers(_ lists: FriendLists, _ profile: SyncServer.Profile) async throws {
+        let (offers, who) = (try await profile.rest.listProfileOffers().ok.body.json, profile.name)
+        Parity.list(lists.offers.map(\.id), offers.incoming.map(\.id), "\(who): offers received")
+        Parity.list(lists.offersSent.map(\.id), offers.outgoing.map(\.id), "\(who): offers sent")
+        Parity.list(lists.offersSent.map(\.email), offers.outgoing.map(\.email), "\(who): emails of offers sent")
+        Parity.list(
+            lists.offersSent.map(\.profileName), offers.outgoing.map(\.profileName), "\(who): profiles offered")
     }
 }

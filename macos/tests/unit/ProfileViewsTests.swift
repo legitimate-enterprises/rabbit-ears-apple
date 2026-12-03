@@ -107,6 +107,33 @@ final class ProfileViewsTests: XCTestCase {
         XCTAssertGreaterThan(try top("Bea"), try top("Cal"), "then friends")
     }
 
+    func testFriendsListsOffersReceivedAndSentAndSharesAProfile() async throws {
+        try await model.choose(model.profiles[0])
+        let fixture = ReplicaFixture()
+        self.fixture = fixture
+        try XCTUnwrap(model.sync).replica.adopt(
+            fixture.v1File { db in
+                try db.account(1, "Avery")
+                try db.member(2, "Robin", kind: "kid")
+                try db.friend(11, "Cal")
+                try db.friend(20, "Pip")
+                try db.offerIn(60, of: 20, from: 11, to: 1, created: "2026-03-01T00:00:00Z")
+                try db.offerOut(70, of: 2, from: 1, "pat@example.test", created: "2026-03-01T00:00:00Z")
+            })
+        try await show(PreferencesView(pane: .friends), height: 900)
+        let lines = try await shown()
+        let text = lines.map(\.text)
+        for expected in [
+            "Share a Profile…", "Add Friend…", "Offers", "Pip", "Cal offers to share Pip with your household",
+            "Decline", "Accept", "Offers Sent (1)",
+        ] {
+            // Recognition reads an ellipsis or a disclosure chevron as extra marks.
+            XCTAssertTrue(text.contains { $0.contains(expected) }, "\(expected) in \(text)")
+        }
+        func top(_ line: String) throws -> CGFloat { try XCTUnwrap(lines.first { $0.text.contains(line) }).center.y }
+        XCTAssertGreaterThan(try top("Offers Sent (1)"), try top("Pip"), "received first, sent last")
+    }
+
     func testOnlyWhatAProfileHasIsListed() {
         XCTAssertEqual(
             PreferencesPane.shown(downloads: true, friends: true),

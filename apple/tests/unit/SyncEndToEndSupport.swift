@@ -101,7 +101,8 @@ final class SyncServer {
     /// What the demo leaves out that a replica must carry: kids' titles, a
     /// kid on an allow list and a kids' channel, a shared playlist with
     /// entries, household stations over the playlist, one on
-    /// air whenever it is read, a kid's watch state, and a friend request.
+    /// air whenever it is read, a kid's watch state, a friend request and a
+    /// profile offer.
     private func seed(_ rest: Client, _ adult: UID) async throws {
         let sam = try profile("Sam")
         for title in ["Aurora", "Wildflower"] {
@@ -140,6 +141,8 @@ final class SyncServer {
             body: .json(.init(name: "Always on", playlistId: playlist.id, visibility: .household, timing: .continuous))
         ).created
         _ = try await rest.sendFriendRequest(body: .json(.init(email: "nobody@example.com"))).accepted
+        _ = try await rest.sendProfileOffer(body: .json(.init(profileId: sam.id, email: "nobody@example.com")))
+            .accepted
         _ = try await sam.rest.putWatchState(
             path: .init(profileId: sam.id, itemId: try movie("Golden Hour")),
             body: .json(.init(watched: false, positionMs: 20_000, at: Date()))
