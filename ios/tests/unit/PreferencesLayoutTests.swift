@@ -2,7 +2,7 @@ import XCTest
 
 @testable import RabbitEarsKit
 
-/// Which of Preferences' sections and Account rows a profile sees, grouped as the pages draw them.
+/// Which of Preferences' sections a profile sees, grouped as the page draws them.
 final class PreferencesLayoutTests: XCTestCase {
     func testWithDownloadsAndFriendsEverySectionShowsInOrder() {
         XCTAssertEqual(
@@ -19,31 +19,9 @@ final class PreferencesLayoutTests: XCTestCase {
             [[.browsing, .playback, .downloads, .device], [.account]])
     }
 
-    func testAnAdminSettingTheirOwnPinSeesEveryAccountRowButLeave() {
-        XCTAssertEqual(
-            PreferencesLayout.account(ownPin: true, admin: true, visiting: false),
-            [[.password, .pin], [.admin], [.delete]])
-    }
-
-    func testANonAdminHasNoAdminGroup() {
-        XCTAssertEqual(
-            PreferencesLayout.account(ownPin: true, admin: false, visiting: false), [[.password, .pin], [.delete]])
-    }
-
-    func testAVisitorLeavesTheHouseholdInPlaceOfSettingAPin() {
-        XCTAssertEqual(
-            PreferencesLayout.account(ownPin: false, admin: true, visiting: true),
-            [[.password, .leave], [.admin], [.delete]])
-        XCTAssertEqual(
-            PreferencesLayout.account(ownPin: false, admin: false, visiting: false), [[.password], [.delete]])
-    }
-
     func testTitlesAreThePagesNames() {
         XCTAssertEqual(
             PreferencesSection.allCases.map(\.title),
             ["Browsing", "Playback", "Downloads", "This iPhone", "Friends", "Account"])
-        XCTAssertEqual(
-            [AccountRow.password, .pin, .admin, .leave, .delete].map(\.title),
-            ["Password", "PIN", "Admin", "Leave this household", "Delete account"])
     }
 }

@@ -1,4 +1,5 @@
 import Foundation
+import GRDB
 import RabbitEarsAPI
 import XCTest
 
@@ -86,18 +87,17 @@ final class ChaptersTests: XCTestCase {
 }
 
 extension PlayerModelTests {
-    func testThePlayerKnowsTheChaptersOfTheFileInPlay() async {
-        let chapters = [(0, 0, "Low Tide"), (1, 760_000, "The Ferry")].map { position, start, title in
-            #"{"id":"\#(UID.n(position + 100))","position":\#(position),"startMs":\#(start),"#
-                + #""endMs":\#(start + 1000),"title":"\#(title)"}"#
+    func testThePlayerKnowsTheChaptersOfTheFileInPlay() async throws {
+        try serveFile { db in
+            for (position, start, title) in [(1, 760_000, "The Ferry"), (0, 0, "Low Tide")] {
+                try db.execute(
+                    sql: """
+                        INSERT INTO chapter(id, media_file_id, position, start_ms, end_ms, title)
+                        VALUES (?, ?, ?, ?, ?, ?)
+                        """,
+                    arguments: [UID.n(position + 100), UID.n(1), position, start, start + 1000, title])
+            }
         }
-        transport.routes["GET /media-files/\(UID.n(1))"] = (
-            .ok,
-            #"{"id":"\#(UID.n(1))","itemId":"\#(UID.n(20))","path":"/m/Dune.mkv","sizeBytes":1,"#
-                + #""fileModifiedAt":"2026-01-01T00:00:00Z","createdAt":"2026-01-01T00:00:00Z","#
-                + #""modifiedAt":"2026-01-01T00:00:00Z","chapters":[\#(chapters.joined(separator: ","))],"#
-                + #""tracks":[]}"#
-        )
         XCTAssertTrue(model.chapters.isEmpty, "nothing is known before the file is read")
         await model.start()
         XCTAssertEqual(model.chapters.label(1), "2 · The Ferry")

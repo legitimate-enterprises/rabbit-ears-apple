@@ -6,10 +6,6 @@ import XCTest
 @testable import RabbitEarsKit
 
 extension Fixtures {
-    static func recent(_ kind: String, _ json: String) -> String {
-        #"{"kind":"\#(kind)","playedAt":"2026-01-01T00:00:00Z","\#(kind)":\#(json)}"#
-    }
-
     static func letters(_ counts: [(String, Int)]) -> String {
         Fixtures.page(counts.map { #"{"letter":"\#($0.0)","count":\#($0.1)}"# })
     }
@@ -151,15 +147,17 @@ final class CarPlayLibraryTests: XCTestCase {
     }
 
     func testALimitedCarShowsTheTwelveMostRecentlyPlayed() async throws {
-        transport.routes["GET /profiles/\(UID.n(1))/music/recently-played"] = (
-            .ok, Fixtures.page([Fixtures.recent("artist", Fixtures.artist)])
-        )
+        library = try carPlay(transport) { db in
+            try db.album(50, "In Rainbows", artist: 40)
+            try db.song(10, "Nude", album: 50, track: 3)
+            try db.watch(10, for: 1, played: "2026-05-01T00:00:00Z")
+        }
         let list = try await library.artists(CarPlayLimits(maxItems: 12, maxSections: 50, limited: true))
         let row = try XCTUnwrap(list.sections.first?.rows.first)
         XCTAssertEqual(row.text, "Radiohead")
         XCTAssertEqual(row.art, .round(40))
         XCTAssertEqual(row.action, .open(.artist(40)))
-        XCTAssertEqual(transport.queries(.get, "/profiles/\(UID.n(1))/music/recently-played"), ["kind=artist&limit=12"])
+        XCTAssertTrue(transport.sent.isEmpty, "the replica holds the plays")
     }
 
     func testALetterListsItsAlbumsCutToTheCarsLimit() async throws {
@@ -174,20 +172,18 @@ final class CarPlayLibraryTests: XCTestCase {
     }
 
     func testRecentPlaysOnTapUnderTwoHeadings() async throws {
-        transport.routes = [
-            "GET /profiles/\(UID.n(1))/music/recently-played": (
-                .ok,
-                Fixtures.page([
-                    Fixtures.recent("album", Fixtures.album(50, "In Rainbows")),
-                    Fixtures.recent("playlist", Fixtures.playlist(3, "Road trip", count: 48)),
-                ])
-            )
-        ]
-        library = try carPlay(transport) { db in try db.album(60, "Punisher", artist: 40) }
+        library = try carPlay(transport) { db in
+            try roadTrip(db)
+            try db.album(60, "Punisher", artist: 40, added: "2026-02-01T00:00:00Z")
+            try db.watch(10, for: 1, played: "2026-05-02T00:00:00Z")
+            try db.execute(
+                sql: "UPDATE playlist SET last_played_at = ? WHERE id = ?",
+                arguments: [Database.ms("2026-05-01T00:00:00Z"), UID.n(3)])
+        }
         let list = try await library.recent(roomy)
         XCTAssertEqual(list.sections.map(\.header), ["Recently played", "Recently added"])
         let played = list.sections[0].rows
-        XCTAssertEqual(played.map(\.detail), ["Radiohead", "Playlist \u{B7} 48 songs"])
+        XCTAssertEqual(played.map(\.detail), ["Radiohead", "Playlist \u{B7} 2 songs"])
         XCTAssertEqual(played.map(\.action), [.play(.album(50)), .play(.playlist(3))])
         XCTAssertFalse(played.contains { $0.opens })
         XCTAssertEqual(list.sections[1].rows.first?.action, .play(.album(60)))
@@ -195,7 +191,6 @@ final class CarPlayLibraryTests: XCTestCase {
 
     func testAnEmptyLibrarySaysNoMusicYet() async throws {
         transport.routes = [
-            "GET /profiles/\(UID.n(1))/music/recently-played": (.ok, Fixtures.page([])),
             "GET /music/albums": (.ok, Fixtures.page([])),
             "GET /music/letters": (.ok, Fixtures.page([])),
         ]
@@ -329,16 +324,6 @@ final class CarPlayLibraryTests: XCTestCase {
             XCTFail("Robin's playlist is not Avery's")
         } catch {
             XCTAssertEqual(error as? AppError, .server("not found"))
-        }
-    }
-
-    func testAnUnreachableServerIsThrownAsSuch() async {
-        transport.failure = URLError(.cannotConnectToHost)
-        do {
-            _ = try await library.recent(roomy)
-            XCTFail("expected a failure")
-        } catch {
-            XCTAssertEqual(error as? AppError, .unreachable)
         }
     }
 

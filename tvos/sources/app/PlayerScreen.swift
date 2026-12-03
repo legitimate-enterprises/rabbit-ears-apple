@@ -12,6 +12,7 @@ struct PlayerScreen: View {
     let profileId: UID
     let capabilities: SystemCapabilities
     let close: () -> Void
+    @Environment(CatalogModel.self) private var catalog
     @State private var model: PlayerModel?
     @State private var output: AVPlayerOutput?
 
@@ -23,8 +24,9 @@ struct PlayerScreen: View {
         .task {
             let output = AVPlayerOutput()
             let model = PlayerModel(
-                client: client, endpoint: endpoint, profileId: profileId, item: request.item, output: output,
-                capabilities: capabilities, device: "Apple TV", playlistId: request.queue?.playlistId)
+                client: client, replica: catalog.replica, endpoint: endpoint, profileId: profileId,
+                item: request.item, output: output, capabilities: capabilities, device: "Apple TV",
+                playlistId: request.queue?.playlistId)
             self.output = output
             self.model = model
             await model.start(request)

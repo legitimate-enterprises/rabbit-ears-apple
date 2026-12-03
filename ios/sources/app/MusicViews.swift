@@ -42,12 +42,9 @@ struct MusicView: View {
     @Environment(Browser.self) private var browser
     @State private var tab = MusicTab.albums
     @State private var count = ""
-    /// The albums, artists or songs the filters keep, and each tab's before any filter.
-    @State private var shown: Int?
-    @State private var totals: [MusicTab: Int] = [:]
+    @State private var board: MusicBoard?
     @State private var selection = Selection()
     @State private var reloader = Reloader()
-    @State private var genres: [Genre] = []
 
     var body: some View {
         let list = tab.list
@@ -58,31 +55,34 @@ struct MusicView: View {
                 ControlledTabs(
                     options: MusicTab.allCases.filter { $0 != .playlists || services.playlists.offersView(.music) },
                     title: \.rawValue, selection: $tab,
-                    spec: list.map { ListSpec(list: $0, choices: genres.map(ListChoice.init), shown: shown ?? 0) })
-                let onDevice = app.downloadedFilter
-                let (genre, favorites) = (filters.pick, filters.on.contains(.favorites))
+                    spec: list.map {
+                        ListSpec(list: $0, choices: (board?.genres ?? []).map(ListChoice.init), shown: shown ?? 0)
+                    })
+                let onDevice = app.downloadedFilter != nil
                 switch tab {
-                case .albums:
-                    AlbumsGrid(
-                        sort: MusicAlbumSort(app.sort(.albums)), reversed: app.reversed(.albums), genre: genre,
-                        favorites: favorites, onDevice: onDevice, shown: $shown)
-                case .artists: ArtistsList(genre: genre, favorites: favorites, onDevice: onDevice, shown: $shown)
+                case .albums: AlbumsGrid(list: board?.albums, onDevice: onDevice, token: loadKey)
+                case .artists: ArtistsList(list: board?.artists, onDevice: onDevice, token: loadKey)
                 case .playlists: PlaylistsList(kind: .music, count: $count)
-                case .songs:
-                    SongsList(
-                        sort: MusicSongSort(app.sort(.songs)), reversed: app.reversed(.songs), genre: genre,
-                        favorites: favorites, onDevice: onDevice, shown: $shown)
+                case .songs: SongsList(list: board?.songs, onDevice: onDevice, token: loadKey)
                 case .stations: StationsList(kind: .music, count: $count)
                 }
             }
             .padding(EdgeInsets(top: 0, leading: 20, bottom: 20, trailing: 20))
         }
         .environment(reloader)
-        .task { genres = (try? await services.music.musicGenres()) ?? [] }
-        .task(id: "\(tab.rawValue)/\(browser.revision)") {
-            if tab.list != nil, let total = try? await services.music.total(tab) { totals[tab] = total }
+        .task(id: loadKey) {
+            let board = board ?? MusicBoard(music: services.music)
+            if self.board == nil {
+                self.board = board
+                Task { await board.loadGenres() }
+            }
+            await board.load(
+                tab, sort: MusicAlbumSort(app.sort(.albums)), songSort: MusicSongSort(app.sort(.songs)),
+                reversed: list.map(app.reversed) ?? false, genre: filters.pick,
+                favorites: filters.on.contains(.favorites), onDevice: app.downloadedFilter)
         }
-        .onChange(of: tab) { shown = nil }
+        // A watch-state or library change refreshes the rows in place; the scroll position stays.
+        .task(id: browser.revision) { await board?.refresh(tab) }
         .pulling {
             if tab == .playlists { await services.playlists.load() } else { await reloader.action?() }
         }
@@ -92,9 +92,25 @@ struct MusicView: View {
     }
 
     private func caption(_ list: LibraryList?, _ filters: ListFilters) -> String {
-        guard let list else { return count }
-        guard let shown else { return "" }
-        return list.count(shown, of: totals[tab] ?? shown, filtered: !filters.isEmpty, noun: false)
+        guard list != nil else { return count }
+        return board?.caption(tab, playlists: 0, filtered: !filters.isEmpty, noun: false) ?? ""
+    }
+
+    /// The albums, artists or songs the filters keep.
+    private var shown: Int? {
+        switch tab {
+        case .albums: board?.albums?.total
+        case .artists: board?.artists?.total
+        case .songs: board?.songs?.total
+        case .playlists, .stations: nil
+        }
+    }
+
+    /// The tab and its sort and filters, so a new one reloads it.
+    private var loadKey: String {
+        let sort = tab.list.map { "\(app.sort($0).rawValue)/\(app.reversed($0))" } ?? ""
+        let filters = tab.list.map(app.filters) ?? .init()
+        return "\(tab.rawValue)/\(sort)/\(filters.hashValue)/\(app.downloadedFilter?.count ?? -1)"
     }
 
     private var selectKind: SelectKind? {
@@ -108,21 +124,17 @@ struct MusicView: View {
 }
 
 struct AlbumsGrid: View {
-    @Environment(Services.self) private var services
-    @Environment(Browser.self) private var browser
-    let sort: MusicAlbumSort
-    var reversed = false
-    let genre: Genre.ID?
-    var favorites = false
-    var onDevice: Set<UID>?
-    @Binding var shown: Int?
-    @State private var list: Pager<MusicAlbum>?
+    let list: Pager<MusicAlbum>?
+    /// Only what is downloaded is listed.
+    let onDevice: Bool
+    /// What the list was read for; a new one ends a Select all.
+    let token: String
 
     var body: some View {
         VStack(spacing: 16) {
             if let list {
                 if list.items.isEmpty && list.done {
-                    EmptyNote(text: onDevice != nil ? "Nothing downloaded here yet." : "No music yet.")
+                    EmptyNote(text: onDevice ? "Nothing downloaded here yet." : "No music yet.")
                 }
                 LazyVGrid(columns: GridView.columns, spacing: 14) {
                     ForEach(list.items, id: \.id) { album in
@@ -136,23 +148,8 @@ struct AlbumsGrid: View {
                 ProgressView().padding(40)
             }
         }
-        .task(id: "\(sort.rawValue)/\(reversed)/\(genre?.description ?? "")/\(favorites)/\(onDevice?.count ?? -1)") {
-            let (music, reversed, genre, favorites, onDevice) = (services.music, reversed, genre, favorites, onDevice)
-            let next = Pager<MusicAlbum>(counted: { offset in
-                try await music.albums(
-                    sort: sort, reversed: reversed, genreId: genre, favorites: favorites, onDevice: onDevice,
-                    offset: offset)
-            })
-            list = next
-            await next.loadMore()
-        }
-        .task(id: browser.revision) { await list?.refresh() }
         .reloads { await list?.refresh(reporting: true) }
-        .selectingAll(
-            .init({ list }, id: \.id), token: "\(sort.rawValue)/\(reversed)/\(genre?.description ?? "")/\(favorites)"
-        )
-        .onChange(of: list?.total) { shown = list?.total }
-        .onAppear { shown = list?.total }
+        .selectingAll(.init({ list }, id: \.id), token: token)
     }
 }
 
@@ -196,19 +193,18 @@ struct AlbumTile: View {
 }
 
 struct ArtistsList: View {
-    @Environment(Services.self) private var services
     @Environment(Browser.self) private var browser
-    let genre: Genre.ID?
-    var favorites = false
-    var onDevice: Set<UID>?
-    @Binding var shown: Int?
-    @State private var list: Pager<MusicArtist>?
+    let list: Pager<MusicArtist>?
+    /// Only what is downloaded is listed.
+    let onDevice: Bool
+    /// What the list was read for; a new one ends a Select all.
+    let token: String
 
     var body: some View {
         LazyVStack(spacing: 4) {
             if let list {
                 if list.items.isEmpty && list.done {
-                    EmptyNote(text: onDevice != nil ? "Nothing downloaded here yet." : "No artists yet.")
+                    EmptyNote(text: onDevice ? "Nothing downloaded here yet." : "No artists yet.")
                 }
                 ForEach(list.items, id: \.id) { artist in
                     Button {
@@ -242,39 +238,25 @@ struct ArtistsList: View {
                 ProgressView().padding(40)
             }
         }
-        .task(id: "\(genre?.description ?? "")/\(favorites)/\(onDevice?.count ?? -1)") {
-            let (music, genre, favorites, onDevice) = (services.music, genre, favorites, onDevice)
-            let next = Pager<MusicArtist>(counted: { offset in
-                try await music.artists(genreId: genre, favorites: favorites, onDevice: onDevice, offset: offset)
-            })
-            list = next
-            await next.loadMore()
-            shown = list?.total
-        }
-        .task(id: browser.revision) { await list?.refresh() }
         .reloads { await list?.refresh(reporting: true) }
-        .selectingAll(.init({ list }, id: \.id), token: "\(genre?.description ?? "")/\(favorites)")
-        .onChange(of: list?.total) { shown = list?.total }
+        .selectingAll(.init({ list }, id: \.id), token: token)
     }
 }
 
 struct SongsList: View {
     @Environment(Services.self) private var services
-    @Environment(Browser.self) private var browser
-    let sort: MusicSongSort
-    var reversed = false
-    let genre: Genre.ID?
-    var favorites = false
-    var onDevice: Set<UID>?
-    @Binding var shown: Int?
-    @State private var list: Pager<MusicSong>?
+    let list: Pager<MusicSong>?
+    /// Only what is downloaded is listed.
+    let onDevice: Bool
+    /// What the list was read for; a new one ends a Select all.
+    let token: String
     @State private var target: PlaylistTarget?
 
     var body: some View {
         LazyVStack(spacing: 2) {
             if let list {
                 if list.items.isEmpty && list.done {
-                    EmptyNote(text: onDevice != nil ? "Nothing downloaded here yet." : "No songs yet.")
+                    EmptyNote(text: onDevice ? "Nothing downloaded here yet." : "No songs yet.")
                 }
                 ForEach(Array(list.items.enumerated()), id: \.element.id) { index, song in
                     SongRow(song: song, art: true, target: $target) {
@@ -289,23 +271,8 @@ struct SongsList: View {
             }
         }
         .addToPlaylist($target)
-        .task(id: "\(sort.rawValue)/\(reversed)/\(genre?.description ?? "")/\(favorites)/\(onDevice?.count ?? -1)") {
-            let (music, reversed, genre, favorites, onDevice) = (services.music, reversed, genre, favorites, onDevice)
-            let next = Pager<MusicSong>(counted: { offset in
-                try await music.songs(
-                    sort: sort, reversed: reversed, genreId: genre, favorites: favorites, onDevice: onDevice,
-                    offset: offset)
-            })
-            list = next
-            await next.loadMore()
-            shown = list?.total
-        }
-        .task(id: browser.revision) { await list?.refresh() }
         .reloads { await list?.refresh(reporting: true) }
-        .selectingAll(
-            .init({ list }, id: \.id), token: "\(sort.rawValue)/\(reversed)/\(genre?.description ?? "")/\(favorites)"
-        )
-        .onChange(of: list?.total) { shown = list?.total }
+        .selectingAll(.init({ list }, id: \.id), token: token)
     }
 }
 

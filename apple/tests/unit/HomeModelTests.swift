@@ -206,6 +206,73 @@ final class HomeModelTests: XCTestCase {
         XCTAssertTrue(home.loaded)
     }
 
+    /// Each row of the kinds asked for as the server has it now: replaced, added where the profile's order puts it,
+    /// or gone; every other row stays.
+    func testWatchRowsGoInPlaceOfThoseShown() {
+        let order: [HomeRowKind] = [.continueWatching, .recentlyAdded, .nextUp, .onNow, .occasion, .newVideos]
+        let shown = [
+            rows(.continueWatching, movie(20, "Dune")), rows(.recentlyAdded, movie(21, "Arrival")),
+            rows(.onNow, movie(22, "Heat")), rows(.occasion, movie(20, "Dune")),
+        ]
+        let fresh = [
+            rows(.continueWatching, movie(22, "Heat")), rows(.recentlyAdded, movie(20, "Dune")),
+            rows(.nextUp, movie(21, "Arrival")),
+        ]
+        let patched = HomeModel.patched(shown, with: fresh, kinds: HomeModel.watchRows, order: order)
+        XCTAssertEqual(patched.map(\.kind), [.continueWatching, .recentlyAdded, .nextUp, .occasion])
+        XCTAssertEqual(patched.map { $0.items.map(\.id) }, [[22], [21], [21], [20]], "a row not asked for stays")
+        XCTAssertEqual(HomeModel.watchRows, [.continueWatching, .nextUp, .onNow])
+    }
+
+    /// After a full load, the watch rows alone are asked for and merged in,
+    /// on the screen and in the kept answer.
+    func testAWatchRowsReloadAsksOnlyForThemAndKeepsTheRest() async throws {
+        let replica = try library()
+        try answer(
+            1,
+            [
+                rows(.continueWatching, movie(20, "Dune", position: 60_000)), rows(.nextUp, movie(22, "Heat")),
+                rows(.recentlyAdded, movie(21, "Arrival")),
+            ])
+        let home = HomeModel()
+        let day = at("2026-12-25T15:00:00Z")
+        let loaded = await home.load(catalog(replica), server: server, now: day)
+        XCTAssertTrue(loaded)
+        try answer(1, [rows(.continueWatching, movie(22, "Heat", position: 1000))])
+
+        let reloaded = await home.reloadWatchRows(catalog(replica), server: server, now: day)
+        XCTAssertTrue(reloaded)
+
+        XCTAssertEqual(
+            transport.queries(.get, "/profiles/\(UID.n(1))/home").last,
+            "date=\(OccasionsModel.day(day, in: .current))&rows=continue_watching&rows=next_up&rows=on_now")
+        XCTAssertEqual(titles(home), [["Heat"], ["Arrival"]])
+        transport.failure = URLError(.notConnectedToInternet)
+        let next = HomeModel()
+        await next.load(catalog(replica), server: server)
+        XCTAssertEqual(titles(next), [["Heat"], ["Arrival"]], "the kept answer has the new watch rows")
+        let offline = await next.reloadWatchRows(catalog(replica), server: server)
+        XCTAssertFalse(offline)
+        XCTAssertEqual(titles(next), [["Heat"], ["Arrival"]])
+    }
+
+    /// Only a change of the replica's watch states alone, after a load that landed, reloads the watch rows alone.
+    func testOnlyAWatchStateChangeAloneReloadsTheWatchRowsAlone() {
+        let loaded = HomeCause(
+            profile: 1, watched: 3, stations: 1, library: 1, household: 1, also: 0, active: true, days: 0)
+        var next = loaded
+        next.watched = 4
+        XCTAssertTrue(next.watchedAlone(since: loaded))
+        XCTAssertFalse(next.watchedAlone(since: nil), "nothing has loaded yet")
+        XCTAssertFalse(loaded.watchedAlone(since: loaded))
+        var also = next
+        also.also = 1
+        XCTAssertFalse(also.watchedAlone(since: loaded))
+        var stations = next
+        stations.stations = 2
+        XCTAssertFalse(stations.watchedAlone(since: loaded))
+    }
+
     func testTheDateAskedForIsTheDevicesCalendarDay() async throws {
         try answer(1, [])
         let eastern = TimeZone(identifier: "America/New_York")!

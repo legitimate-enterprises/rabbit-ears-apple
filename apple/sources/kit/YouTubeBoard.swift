@@ -19,26 +19,31 @@ public final class YouTubeBoard {
         channels = (try? await youTube.channels(sort: sort, reversed: reversed)) ?? []
     }
 
-    /// `38 of 412 videos` while a filter is on, else `412 videos`; Channels counts the channels.
-    public func caption(_ tab: YouTubeTab, filters: ListFilters) -> String {
+    /// `38 of 412 videos` while a filter or a search is on, else `412 videos`; Channels counts the channels.
+    public func caption(_ tab: YouTubeTab, filters: ListFilters, searching: Bool = false) -> String {
         if tab == .channels {
             return LibraryList.channels.count(
                 channels.matching(filters).count, of: channels.count, filtered: !filters.isEmpty)
         }
         guard let videos else { return "" }
-        return LibraryList.videos.count(videos.count, of: videoTotal ?? videos.count, filtered: !filters.isEmpty)
+        return LibraryList.videos.count(
+            videos.count, of: videoTotal ?? videos.count, filtered: !filters.isEmpty || searching)
     }
 
     /// Videos page in as the grid scrolls (`loadMore`), since a library of channels holds thousands.
-    public func load(_ tab: YouTubeTab, sort: LibrarySort, reversed: Bool = false, filters: ListFilters) async {
+    /// `onDevice` keeps those downloaded, and `query` those whose title matches.
+    public func load(
+        _ tab: YouTubeTab, sort: LibrarySort, reversed: Bool = false, filters: ListFilters,
+        onDevice: Set<UID>? = nil, query: String? = nil
+    ) async {
         if tab == .channels { return await loadChannels(sort: YouTubeChannelSort(sort), reversed: reversed) }
         let youTube = youTube
         let on = filters.on
         let pager = Pager(counted: { offset in
             try await youTube.videos(
                 sort: YouTubeVideoSort(sort), reversed: reversed, channelId: filters.pick,
-                unwatched: on.contains(.unwatched),
-                inProgress: on.contains(.inProgress), favorites: on.contains(.favorites), offset: offset)
+                unwatched: on.contains(.unwatched), inProgress: on.contains(.inProgress),
+                favorites: on.contains(.favorites), onDevice: onDevice, query: query, offset: offset)
         })
         if videoTotal == nil { videoTotal = try? await youTube.videoTotal() }
         await pager.loadMore()

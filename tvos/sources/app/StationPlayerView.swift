@@ -59,7 +59,7 @@ struct StationPlayerScreen: View {
         .task {
             let output = AVPlayerOutput()
             let model = PlayerModel(
-                client: client, endpoint: endpoint, profileId: profileId, item: nil, output: output,
+                client: client, replica: replica, endpoint: endpoint, profileId: profileId, item: nil, output: output,
                 capabilities: capabilities, device: "Apple TV")
             let tuner = StationTuner(client: client, replica: replica, profileId: profileId, station: station)
             self.output = output

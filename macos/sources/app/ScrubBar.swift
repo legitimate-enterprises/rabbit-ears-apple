@@ -11,8 +11,7 @@ struct ScrubBar: View {
     let onScrub: (Double) -> Void
     let onCommit: (Double) -> Void
     var chapters = Chapters([])
-    @State private var pointerX: Double?
-    @State private var dragging = false
+    @State private var pointer = ScrubPointer()
 
     private let card = 260.0
 
@@ -23,8 +22,8 @@ struct ScrubBar: View {
             ZStack(alignment: .leading) {
                 Capsule().fill(.white.opacity(0.25)).frame(height: 4)
                 Capsule().fill(Theme.amber).frame(width: width * fraction, height: 4)
-                if let pointer = pointerX, duration > 0,
-                    let index = chapters.index(at: Scrub.seconds(atX: pointer, width: width, duration: duration))
+                if let pointerX = pointer.location, duration > 0,
+                    let index = chapters.index(at: Scrub.seconds(atX: pointerX, width: width, duration: duration))
                 {
                     let start = chapters.start(index)
                     let end = index + 1 < chapters.count ? chapters.start(index + 1) : duration
@@ -39,15 +38,15 @@ struct ScrubBar: View {
             }
             .frame(maxHeight: .infinity)
             .overlay(alignment: .bottomLeading) {
-                if let pointer = pointerX, duration > 0 {
-                    let seconds = Scrub.seconds(atX: pointer, width: width, duration: duration)
+                if let pointerX = pointer.location, duration > 0 {
+                    let seconds = Scrub.seconds(atX: pointerX, width: width, duration: duration)
                     let url = previewURL(seconds)
                     let chapter = chapters.isEmpty ? nil : chapters.line(at: seconds)
                     if url != nil || chapter != nil {
                         // Clear of the chapter line above the bar when there is one.
                         previewCard(url: url, seconds: seconds, chapter: chapter)
                             .offset(
-                                x: Scrub.cardCenter(atX: pointer, width: width, card: card) - card / 2,
+                                x: Scrub.cardCenter(atX: pointerX, width: width, card: card) - card / 2,
                                 y: chapter == nil ? -30 : -70
                             )
                             .allowsHitTesting(false)
@@ -58,22 +57,20 @@ struct ScrubBar: View {
             .gesture(
                 DragGesture(minimumDistance: 0)
                     .onChanged { drag in
-                        guard duration > 0 else { return }
-                        dragging = true
-                        pointerX = drag.location.x
-                        onScrub(Scrub.seconds(atX: drag.location.x, width: width, duration: duration))
+                        if let seconds = pointer.drag(toX: drag.location.x, width: width, duration: duration) {
+                            onScrub(seconds)
+                        }
                     }
                     .onEnded { drag in
-                        dragging = false
-                        pointerX = nil
-                        guard duration > 0 else { return }
-                        onCommit(Scrub.seconds(atX: drag.location.x, width: width, duration: duration))
+                        if let seconds = pointer.release(atX: drag.location.x, width: width, duration: duration) {
+                            onCommit(seconds)
+                        }
                     }
             )
             .onContinuousHover { phase in
                 switch phase {
-                case .active(let point): if !dragging { pointerX = point.x }
-                case .ended: if !dragging { pointerX = nil }
+                case .active(let point): pointer.hover(atX: point.x)
+                case .ended: pointer.hover(atX: nil)
                 }
             }
         }

@@ -229,6 +229,8 @@ public enum Operations {
     }
     /// First run. Creates the only admin, names the server, signs this device in.
     ///
+    /// Only from the server's own network, as Health.setupFromHere tells; from elsewhere 403.
+    ///
     /// - Remark: HTTP `POST /setup`.
     /// - Remark: Generated from `#/paths//setup/post(setup)`.
     public enum Setup {
@@ -307,6 +309,29 @@ public enum Operations {
                     default:
                         try throwUnexpectedResponseStatus(
                             expectedStatus: "badRequest",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Authenticated but not allowed, such as a non-admin on an admin operation.
+            ///
+            /// - Remark: Generated from `#/paths//setup/post(setup)/responses/403`.
+            ///
+            /// HTTP response code: `403 forbidden`.
+            case forbidden(Components.Responses.Forbidden)
+            /// The associated value of the enum case if `self` is `.forbidden`.
+            ///
+            /// - Throws: An error if `self` is not `.forbidden`.
+            /// - SeeAlso: `.forbidden`.
+            public var forbidden: Components.Responses.Forbidden {
+                get throws {
+                    switch self {
+                    case let .forbidden(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "forbidden",
                             response: self
                         )
                     }
@@ -757,7 +782,7 @@ public enum Operations {
     }
     /// Sends the browser to the provider to sign in with the authorization code flow and PKCE.
     ///
-    /// The redirect URI sent to the provider is this server's `/api/v2/auth/sso/callback` at the host the request names, over https when the connection is TLS or a reverse proxy on this host sent `X-Forwarded-Proto: https`. A request naming the host of the server's `publicUrl` has that address's scheme instead. The cookie binds the sign-in to this browser for 10 minutes. A provider that is unknown, disabled or does not answer sends the browser back to the sign-in page with `#sso_error=provider_error`. When too many sign-ins are in flight, the one closest to expiring is dropped.
+    /// The redirect URI sent to the provider is this server's `/api/v2/auth/sso/callback` at the host the request names, over https when the connection is TLS or a reverse proxy on this host sent `X-Forwarded-Proto: https`. A request naming the host of the server's `publicUrl` has that address's scheme instead. The cookie binds the sign-in to this browser for 10 minutes. A provider that is unknown, disabled or does not answer sends the browser back to the sign-in page with `#sso_error=provider_error`. While 10 sign-ins from the source address (an IPv6 source counts by its /64), or too many from all, are in flight, it answers 429 and drops none.
     ///
     /// - Remark: HTTP `GET /auth/sso/{providerId}/start`.
     /// - Remark: Generated from `#/paths//auth/sso/{providerId}/start/get(startSso)`.
@@ -890,6 +915,29 @@ public enum Operations {
                     default:
                         try throwUnexpectedResponseStatus(
                             expectedStatus: "badRequest",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Too many attempts; try again after Retry-After seconds.
+            ///
+            /// - Remark: Generated from `#/paths//auth/sso/{providerId}/start/get(startSso)/responses/429`.
+            ///
+            /// HTTP response code: `429 tooManyRequests`.
+            case tooManyRequests(Components.Responses.TooManyRequests)
+            /// The associated value of the enum case if `self` is `.tooManyRequests`.
+            ///
+            /// - Throws: An error if `self` is not `.tooManyRequests`.
+            /// - SeeAlso: `.tooManyRequests`.
+            public var tooManyRequests: Components.Responses.TooManyRequests {
+                get throws {
+                    switch self {
+                    case let .tooManyRequests(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "tooManyRequests",
                             response: self
                         )
                     }
@@ -10948,6 +10996,187 @@ public enum Operations {
             /// No such resource visible to this device.
             ///
             /// - Remark: Generated from `#/paths//profiles/{profileId}/favorites/get(listFavorites)/responses/404`.
+            ///
+            /// HTTP response code: `404 notFound`.
+            case notFound(Components.Responses.NotFound)
+            /// The associated value of the enum case if `self` is `.notFound`.
+            ///
+            /// - Throws: An error if `self` is not `.notFound`.
+            /// - SeeAlso: `.notFound`.
+            public var notFound: Components.Responses.NotFound {
+                get throws {
+                    switch self {
+                    case let .notFound(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "notFound",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Undocumented response.
+            ///
+            /// A response with a code that is not documented in the OpenAPI document.
+            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
+        }
+        @frozen public enum AcceptableContentType: AcceptableProtocol {
+            case json
+            case other(Swift.String)
+            public init?(rawValue: Swift.String) {
+                switch rawValue.lowercased() {
+                case "application/json":
+                    self = .json
+                default:
+                    self = .other(rawValue)
+                }
+            }
+            public var rawValue: Swift.String {
+                switch self {
+                case let .other(string):
+                    return string
+                case .json:
+                    return "application/json"
+                }
+            }
+            public static var allCases: [Self] {
+                [
+                    .json
+                ]
+            }
+        }
+    }
+    /// One of the profile's favorites; not found when the item is no favorite or is one listFavorites leaves out.
+    ///
+    /// - Remark: HTTP `GET /profiles/{profileId}/favorites/{itemId}`.
+    /// - Remark: Generated from `#/paths//profiles/{profileId}/favorites/{itemId}/get(getFavorite)`.
+    public enum GetFavorite {
+        public static let id: Swift.String = "getFavorite"
+        public struct Input: Sendable, Hashable {
+            /// - Remark: Generated from `#/paths/profiles/{profileId}/favorites/{itemId}/GET/path`.
+            public struct Path: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/profiles/{profileId}/favorites/{itemId}/GET/path/profileId`.
+                public var profileId: Components.Parameters.ProfileId
+                /// - Remark: Generated from `#/paths/profiles/{profileId}/favorites/{itemId}/GET/path/itemId`.
+                public var itemId: Components.Parameters.ItemId
+                /// Creates a new `Path`.
+                ///
+                /// - Parameters:
+                ///   - profileId:
+                ///   - itemId:
+                public init(
+                    profileId: Components.Parameters.ProfileId,
+                    itemId: Components.Parameters.ItemId
+                ) {
+                    self.profileId = profileId
+                    self.itemId = itemId
+                }
+            }
+            public var path: Operations.GetFavorite.Input.Path
+            /// - Remark: Generated from `#/paths/profiles/{profileId}/favorites/{itemId}/GET/header`.
+            public struct Headers: Sendable, Hashable {
+                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.GetFavorite.AcceptableContentType>]
+                /// Creates a new `Headers`.
+                ///
+                /// - Parameters:
+                ///   - accept:
+                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.GetFavorite.AcceptableContentType>] = .defaultValues()) {
+                    self.accept = accept
+                }
+            }
+            public var headers: Operations.GetFavorite.Input.Headers
+            /// Creates a new `Input`.
+            ///
+            /// - Parameters:
+            ///   - path:
+            ///   - headers:
+            public init(
+                path: Operations.GetFavorite.Input.Path,
+                headers: Operations.GetFavorite.Input.Headers = .init()
+            ) {
+                self.path = path
+                self.headers = headers
+            }
+        }
+        @frozen public enum Output: Sendable, Hashable {
+            public struct Ok: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/profiles/{profileId}/favorites/{itemId}/GET/responses/200/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/profiles/{profileId}/favorites/{itemId}/GET/responses/200/content/application\/json`.
+                    case json(Components.Schemas.Favorite)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.Favorite {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.GetFavorite.Output.Ok.Body
+                /// Creates a new `Ok`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.GetFavorite.Output.Ok.Body) {
+                    self.body = body
+                }
+            }
+            /// Favorite.
+            ///
+            /// - Remark: Generated from `#/paths//profiles/{profileId}/favorites/{itemId}/get(getFavorite)/responses/200`.
+            ///
+            /// HTTP response code: `200 ok`.
+            case ok(Operations.GetFavorite.Output.Ok)
+            /// The associated value of the enum case if `self` is `.ok`.
+            ///
+            /// - Throws: An error if `self` is not `.ok`.
+            /// - SeeAlso: `.ok`.
+            public var ok: Operations.GetFavorite.Output.Ok {
+                get throws {
+                    switch self {
+                    case let .ok(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "ok",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Missing, unknown or revoked device token, or bad credentials.
+            ///
+            /// - Remark: Generated from `#/paths//profiles/{profileId}/favorites/{itemId}/get(getFavorite)/responses/401`.
+            ///
+            /// HTTP response code: `401 unauthorized`.
+            case unauthorized(Components.Responses.Unauthorized)
+            /// The associated value of the enum case if `self` is `.unauthorized`.
+            ///
+            /// - Throws: An error if `self` is not `.unauthorized`.
+            /// - SeeAlso: `.unauthorized`.
+            public var unauthorized: Components.Responses.Unauthorized {
+                get throws {
+                    switch self {
+                    case let .unauthorized(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// No such resource visible to this device.
+            ///
+            /// - Remark: Generated from `#/paths//profiles/{profileId}/favorites/{itemId}/get(getFavorite)/responses/404`.
             ///
             /// HTTP response code: `404 notFound`.
             case notFound(Components.Responses.NotFound)
@@ -22090,7 +22319,7 @@ public enum Operations {
     }
     /// The active occasions in season on a day, nearest its anchor first.
     ///
-    /// An active occasion is listed when the day falls in its window for some year's anchor and at least one of its members is one the profile lists with listItems and occasionId. Ties in distance go by name. Each response picks each occasion's headline afresh, at random from its phrases.
+    /// An active occasion is listed when the day falls in its window for some year's anchor and at least one of its members is one the profile lists with listItems and occasionId. Ties in distance go by name. Each occasion's headline is one of its phrases, the same for the profile throughout each six-hour UTC window from midnight, and picked again for the next.
     ///
     /// - Remark: HTTP `GET /profiles/{profileId}/occasions`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/occasions/get(listActiveOccasions)`.
@@ -22397,12 +22626,21 @@ public enum Operations {
                 ///
                 /// - Remark: Generated from `#/paths/profiles/{profileId}/home/GET/query/date`.
                 public var date: Swift.String
+                /// Only rows of these kinds, as `rows=next_up`; repeated for more than one. Absent is every row. The rows named come in the same order and by the same rules; occasion rows only when occasion is named. A client refreshes continue_watching, next_up and on_now this way after a watch-state change.
+                ///
+                /// - Remark: Generated from `#/paths/profiles/{profileId}/home/GET/query/rows`.
+                public var rows: [Components.Schemas.HomeRowKind]?
                 /// Creates a new `Query`.
                 ///
                 /// - Parameters:
                 ///   - date: The calendar day where the client is, which decides the occasions.
-                public init(date: Swift.String) {
+                ///   - rows: Only rows of these kinds, as `rows=next_up`; repeated for more than one. Absent is every row. The rows named come in the same order and by the same rules; occasion rows only when occasion is named. A client refreshes continue_watching, next_up and on_now this way after a watch-state change.
+                public init(
+                    date: Swift.String,
+                    rows: [Components.Schemas.HomeRowKind]? = nil
+                ) {
                     self.date = date
+                    self.rows = rows
                 }
             }
             public var query: Operations.GetHome.Input.Query
@@ -37801,7 +38039,7 @@ public enum Operations {
                 public var libraryId: Components.Schemas.Id?
                 /// - Remark: Generated from `#/paths/music/artists/GET/query/genreId`.
                 public var genreId: Components.Schemas.Id?
-                /// Only those filed under this letter of `listMusicLetters`.
+                /// Only those whose sort name, a leading "The " ignored, starts with this letter, or with anything but A to Z for `#`.
                 ///
                 /// - Remark: Generated from `#/paths/music/artists/GET/query/letter`.
                 public var letter: Components.Parameters.MusicLetter?
@@ -37818,7 +38056,7 @@ public enum Operations {
                 /// - Parameters:
                 ///   - libraryId: One Music library; absent spans every Music library.
                 ///   - genreId:
-                ///   - letter: Only those filed under this letter of `listMusicLetters`.
+                ///   - letter: Only those whose sort name, a leading "The " ignored, starts with this letter, or with anything but A to Z for `#`.
                 ///   - q: Case-insensitive substring of the name.
                 ///   - limit:
                 ///   - offset:
@@ -38243,7 +38481,7 @@ public enum Operations {
                 public var artistId: Components.Schemas.Id?
                 /// - Remark: Generated from `#/paths/music/albums/GET/query/genreId`.
                 public var genreId: Components.Schemas.Id?
-                /// Only those filed under this letter of `listMusicLetters`.
+                /// Only those whose sort name, a leading "The " ignored, starts with this letter, or with anything but A to Z for `#`.
                 ///
                 /// - Remark: Generated from `#/paths/music/albums/GET/query/letter`.
                 public var letter: Components.Parameters.MusicLetter?
@@ -38263,7 +38501,7 @@ public enum Operations {
                 ///   - libraryId: One Music library; absent spans every Music library.
                 ///   - artistId: Only albums whose album artist this is.
                 ///   - genreId:
-                ///   - letter: Only those filed under this letter of `listMusicLetters`.
+                ///   - letter: Only those whose sort name, a leading "The " ignored, starts with this letter, or with anything but A to Z for `#`.
                 ///   - q: Case-insensitive substring of the title.
                 ///   - sort:
                 ///   - limit:
@@ -39056,431 +39294,6 @@ public enum Operations {
             /// Not available in this server version.
             ///
             /// - Remark: Generated from `#/paths//music/songs/{songId}/get(getMusicSong)/responses/501`.
-            ///
-            /// HTTP response code: `501 notImplemented`.
-            case notImplemented(Components.Responses.NotImplemented)
-            /// The associated value of the enum case if `self` is `.notImplemented`.
-            ///
-            /// - Throws: An error if `self` is not `.notImplemented`.
-            /// - SeeAlso: `.notImplemented`.
-            public var notImplemented: Components.Responses.NotImplemented {
-                get throws {
-                    switch self {
-                    case let .notImplemented(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "notImplemented",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// Undocumented response.
-            ///
-            /// A response with a code that is not documented in the OpenAPI document.
-            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
-        }
-        @frozen public enum AcceptableContentType: AcceptableProtocol {
-            case json
-            case other(Swift.String)
-            public init?(rawValue: Swift.String) {
-                switch rawValue.lowercased() {
-                case "application/json":
-                    self = .json
-                default:
-                    self = .other(rawValue)
-                }
-            }
-            public var rawValue: Swift.String {
-                switch self {
-                case let .other(string):
-                    return string
-                case .json:
-                    return "application/json"
-                }
-            }
-            public static var allCases: [Self] {
-                [
-                    .json
-                ]
-            }
-        }
-    }
-    /// How many albums or artists file under each letter, for CarPlay's index letters and letter rows.
-    ///
-    /// Letters are A to Z by the first letter of the sort name (a leading
-    /// "The " ignored), then `#` for anything else; letters with nothing
-    /// under them are absent. The counts' sum is the whole list's length,
-    /// as the active profile sees it.
-    ///
-    ///
-    /// - Remark: HTTP `GET /music/letters`.
-    /// - Remark: Generated from `#/paths//music/letters/get(listMusicLetters)`.
-    public enum ListMusicLetters {
-        public static let id: Swift.String = "listMusicLetters"
-        public struct Input: Sendable, Hashable {
-            /// - Remark: Generated from `#/paths/music/letters/GET/query`.
-            public struct Query: Sendable, Hashable {
-                /// One Music library; absent spans every Music library.
-                ///
-                /// - Remark: Generated from `#/paths/music/letters/GET/query/libraryId`.
-                public var libraryId: Components.Schemas.Id?
-                /// - Remark: Generated from `#/paths/music/letters/GET/query/of`.
-                public var of: Components.Schemas.MusicLetterGroup
-                /// Creates a new `Query`.
-                ///
-                /// - Parameters:
-                ///   - libraryId: One Music library; absent spans every Music library.
-                ///   - of:
-                public init(
-                    libraryId: Components.Schemas.Id? = nil,
-                    of: Components.Schemas.MusicLetterGroup
-                ) {
-                    self.libraryId = libraryId
-                    self.of = of
-                }
-            }
-            public var query: Operations.ListMusicLetters.Input.Query
-            /// - Remark: Generated from `#/paths/music/letters/GET/header`.
-            public struct Headers: Sendable, Hashable {
-                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.ListMusicLetters.AcceptableContentType>]
-                /// Creates a new `Headers`.
-                ///
-                /// - Parameters:
-                ///   - accept:
-                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.ListMusicLetters.AcceptableContentType>] = .defaultValues()) {
-                    self.accept = accept
-                }
-            }
-            public var headers: Operations.ListMusicLetters.Input.Headers
-            /// Creates a new `Input`.
-            ///
-            /// - Parameters:
-            ///   - query:
-            ///   - headers:
-            public init(
-                query: Operations.ListMusicLetters.Input.Query,
-                headers: Operations.ListMusicLetters.Input.Headers = .init()
-            ) {
-                self.query = query
-                self.headers = headers
-            }
-        }
-        @frozen public enum Output: Sendable, Hashable {
-            public struct Ok: Sendable, Hashable {
-                /// - Remark: Generated from `#/paths/music/letters/GET/responses/200/content`.
-                @frozen public enum Body: Sendable, Hashable {
-                    /// - Remark: Generated from `#/paths/music/letters/GET/responses/200/content/application\/json`.
-                    case json(Components.Schemas.MusicLetterCountList)
-                    /// The associated value of the enum case if `self` is `.json`.
-                    ///
-                    /// - Throws: An error if `self` is not `.json`.
-                    /// - SeeAlso: `.json`.
-                    public var json: Components.Schemas.MusicLetterCountList {
-                        get throws {
-                            switch self {
-                            case let .json(body):
-                                return body
-                            }
-                        }
-                    }
-                }
-                /// Received HTTP response body
-                public var body: Operations.ListMusicLetters.Output.Ok.Body
-                /// Creates a new `Ok`.
-                ///
-                /// - Parameters:
-                ///   - body: Received HTTP response body
-                public init(body: Operations.ListMusicLetters.Output.Ok.Body) {
-                    self.body = body
-                }
-            }
-            /// Letter counts, A to Z then
-            ///
-            /// - Remark: Generated from `#/paths//music/letters/get(listMusicLetters)/responses/200`.
-            ///
-            /// HTTP response code: `200 ok`.
-            case ok(Operations.ListMusicLetters.Output.Ok)
-            /// The associated value of the enum case if `self` is `.ok`.
-            ///
-            /// - Throws: An error if `self` is not `.ok`.
-            /// - SeeAlso: `.ok`.
-            public var ok: Operations.ListMusicLetters.Output.Ok {
-                get throws {
-                    switch self {
-                    case let .ok(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "ok",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// The request failed validation.
-            ///
-            /// - Remark: Generated from `#/paths//music/letters/get(listMusicLetters)/responses/400`.
-            ///
-            /// HTTP response code: `400 badRequest`.
-            case badRequest(Components.Responses.BadRequest)
-            /// The associated value of the enum case if `self` is `.badRequest`.
-            ///
-            /// - Throws: An error if `self` is not `.badRequest`.
-            /// - SeeAlso: `.badRequest`.
-            public var badRequest: Components.Responses.BadRequest {
-                get throws {
-                    switch self {
-                    case let .badRequest(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "badRequest",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// Missing, unknown or revoked device token, or bad credentials.
-            ///
-            /// - Remark: Generated from `#/paths//music/letters/get(listMusicLetters)/responses/401`.
-            ///
-            /// HTTP response code: `401 unauthorized`.
-            case unauthorized(Components.Responses.Unauthorized)
-            /// The associated value of the enum case if `self` is `.unauthorized`.
-            ///
-            /// - Throws: An error if `self` is not `.unauthorized`.
-            /// - SeeAlso: `.unauthorized`.
-            public var unauthorized: Components.Responses.Unauthorized {
-                get throws {
-                    switch self {
-                    case let .unauthorized(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "unauthorized",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// Not available in this server version.
-            ///
-            /// - Remark: Generated from `#/paths//music/letters/get(listMusicLetters)/responses/501`.
-            ///
-            /// HTTP response code: `501 notImplemented`.
-            case notImplemented(Components.Responses.NotImplemented)
-            /// The associated value of the enum case if `self` is `.notImplemented`.
-            ///
-            /// - Throws: An error if `self` is not `.notImplemented`.
-            /// - SeeAlso: `.notImplemented`.
-            public var notImplemented: Components.Responses.NotImplemented {
-                get throws {
-                    switch self {
-                    case let .notImplemented(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "notImplemented",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// Undocumented response.
-            ///
-            /// A response with a code that is not documented in the OpenAPI document.
-            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
-        }
-        @frozen public enum AcceptableContentType: AcceptableProtocol {
-            case json
-            case other(Swift.String)
-            public init?(rawValue: Swift.String) {
-                switch rawValue.lowercased() {
-                case "application/json":
-                    self = .json
-                default:
-                    self = .other(rawValue)
-                }
-            }
-            public var rawValue: Swift.String {
-                switch self {
-                case let .other(string):
-                    return string
-                case .json:
-                    return "application/json"
-                }
-            }
-            public static var allCases: [Self] {
-                [
-                    .json
-                ]
-            }
-        }
-    }
-    /// Artists, albums and songs matching a query, for search results and Siri.
-    ///
-    /// Each list holds at most `limit` matches, best first, as the music lists filter them for the active profile.
-    ///
-    /// - Remark: HTTP `GET /music/search`.
-    /// - Remark: Generated from `#/paths//music/search/get(searchMusic)`.
-    public enum SearchMusic {
-        public static let id: Swift.String = "searchMusic"
-        public struct Input: Sendable, Hashable {
-            /// - Remark: Generated from `#/paths/music/search/GET/query`.
-            public struct Query: Sendable, Hashable {
-                /// Case-insensitive substring of a name or title.
-                ///
-                /// - Remark: Generated from `#/paths/music/search/GET/query/q`.
-                public var q: Swift.String
-                /// - Remark: Generated from `#/paths/music/search/GET/query/libraryId`.
-                public var libraryId: Components.Schemas.Id?
-                /// - Remark: Generated from `#/paths/music/search/GET/query/limit`.
-                public var limit: Swift.Int?
-                /// Creates a new `Query`.
-                ///
-                /// - Parameters:
-                ///   - q: Case-insensitive substring of a name or title.
-                ///   - libraryId:
-                ///   - limit:
-                public init(
-                    q: Swift.String,
-                    libraryId: Components.Schemas.Id? = nil,
-                    limit: Swift.Int? = nil
-                ) {
-                    self.q = q
-                    self.libraryId = libraryId
-                    self.limit = limit
-                }
-            }
-            public var query: Operations.SearchMusic.Input.Query
-            /// - Remark: Generated from `#/paths/music/search/GET/header`.
-            public struct Headers: Sendable, Hashable {
-                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.SearchMusic.AcceptableContentType>]
-                /// Creates a new `Headers`.
-                ///
-                /// - Parameters:
-                ///   - accept:
-                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.SearchMusic.AcceptableContentType>] = .defaultValues()) {
-                    self.accept = accept
-                }
-            }
-            public var headers: Operations.SearchMusic.Input.Headers
-            /// Creates a new `Input`.
-            ///
-            /// - Parameters:
-            ///   - query:
-            ///   - headers:
-            public init(
-                query: Operations.SearchMusic.Input.Query,
-                headers: Operations.SearchMusic.Input.Headers = .init()
-            ) {
-                self.query = query
-                self.headers = headers
-            }
-        }
-        @frozen public enum Output: Sendable, Hashable {
-            public struct Ok: Sendable, Hashable {
-                /// - Remark: Generated from `#/paths/music/search/GET/responses/200/content`.
-                @frozen public enum Body: Sendable, Hashable {
-                    /// - Remark: Generated from `#/paths/music/search/GET/responses/200/content/application\/json`.
-                    case json(Components.Schemas.MusicSearchResult)
-                    /// The associated value of the enum case if `self` is `.json`.
-                    ///
-                    /// - Throws: An error if `self` is not `.json`.
-                    /// - SeeAlso: `.json`.
-                    public var json: Components.Schemas.MusicSearchResult {
-                        get throws {
-                            switch self {
-                            case let .json(body):
-                                return body
-                            }
-                        }
-                    }
-                }
-                /// Received HTTP response body
-                public var body: Operations.SearchMusic.Output.Ok.Body
-                /// Creates a new `Ok`.
-                ///
-                /// - Parameters:
-                ///   - body: Received HTTP response body
-                public init(body: Operations.SearchMusic.Output.Ok.Body) {
-                    self.body = body
-                }
-            }
-            /// Matches.
-            ///
-            /// - Remark: Generated from `#/paths//music/search/get(searchMusic)/responses/200`.
-            ///
-            /// HTTP response code: `200 ok`.
-            case ok(Operations.SearchMusic.Output.Ok)
-            /// The associated value of the enum case if `self` is `.ok`.
-            ///
-            /// - Throws: An error if `self` is not `.ok`.
-            /// - SeeAlso: `.ok`.
-            public var ok: Operations.SearchMusic.Output.Ok {
-                get throws {
-                    switch self {
-                    case let .ok(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "ok",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// The request failed validation.
-            ///
-            /// - Remark: Generated from `#/paths//music/search/get(searchMusic)/responses/400`.
-            ///
-            /// HTTP response code: `400 badRequest`.
-            case badRequest(Components.Responses.BadRequest)
-            /// The associated value of the enum case if `self` is `.badRequest`.
-            ///
-            /// - Throws: An error if `self` is not `.badRequest`.
-            /// - SeeAlso: `.badRequest`.
-            public var badRequest: Components.Responses.BadRequest {
-                get throws {
-                    switch self {
-                    case let .badRequest(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "badRequest",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// Missing, unknown or revoked device token, or bad credentials.
-            ///
-            /// - Remark: Generated from `#/paths//music/search/get(searchMusic)/responses/401`.
-            ///
-            /// HTTP response code: `401 unauthorized`.
-            case unauthorized(Components.Responses.Unauthorized)
-            /// The associated value of the enum case if `self` is `.unauthorized`.
-            ///
-            /// - Throws: An error if `self` is not `.unauthorized`.
-            /// - SeeAlso: `.unauthorized`.
-            public var unauthorized: Components.Responses.Unauthorized {
-                get throws {
-                    switch self {
-                    case let .unauthorized(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "unauthorized",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// Not available in this server version.
-            ///
-            /// - Remark: Generated from `#/paths//music/search/get(searchMusic)/responses/501`.
             ///
             /// HTTP response code: `501 notImplemented`.
             case notImplemented(Components.Responses.NotImplemented)

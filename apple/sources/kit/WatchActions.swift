@@ -33,6 +33,7 @@ extension ActionQueue {
                     body: .json(.init(watched: watched, positionMs: positionMs, editionId: edition, at: at)))
             },
             apply: { db, at in
+                if positionMs != nil { try Self.dropUnsentPosition(db, profileId, item, watched: watched) }
                 try db.execute(
                     sql: """
                         INSERT INTO watch_state (account_id, item_id, position_ms, watched, play_count, last_played_at,
@@ -45,6 +46,28 @@ extension ActionQueue {
                         WHERE watch_state.changed_at <= excluded.changed_at
                         """, arguments: [profileId, item, positionMs ?? 0, watched, Self.ms(at), edition])
             })
+    }
+
+    /// Unqueues the item's position still unsent when it is the last action
+    /// queued on the item's watch state and has the same `watched`: the
+    /// server ends the same with only the newer one, play count included.
+    /// A title playing from its file reports every few seconds, so offline
+    /// this keeps one position per title, the last.
+    static func dropUnsentPosition(_ db: Database, _ profileId: UID, _ item: UID, watched: Bool) throws {
+        guard
+            let seq = try Int64.fetchOne(
+                db,
+                sql: """
+                    SELECT seq FROM queue.action
+                    WHERE seq = (SELECT max(action) FROM queue.action_touch
+                            WHERE table_name = 'watch_state' AND key1 = ?1 AND key2 = ?2)
+                        AND operation_id = 'putWatchState'
+                        AND json_extract(CAST(body AS TEXT), '$.positionMs') IS NOT NULL
+                        AND json_extract(CAST(body AS TEXT), '$.watched') = ?3
+                    """, arguments: [profileId.description, item.description, watched])
+        else { return }
+        try db.execute(sql: "DELETE FROM queue.action_touch WHERE action = ?", arguments: [seq])
+        try db.execute(sql: "DELETE FROM queue.action WHERE seq = ?", arguments: [seq])
     }
 
     /// putWatchStates: marks a selection with no position, a show or season
@@ -85,21 +108,6 @@ extension ActionQueue {
                     WHERE watch_state.changed_at <= excluded.changed_at
                     """, arguments: [profileId, item, watched, ms(at)])
         }
-    }
-
-    /// deleteWatchState: forgets the item's state unless it changed later.
-    public func deleteWatchState(item: UID, as profileId: UID) async throws {
-        try await act(
-            as: profileId, touching: [try Self.watchKey(profileId, item)],
-            call: { client, at in
-                _ = try await client.deleteWatchState(
-                    path: .init(profileId: profileId, itemId: item), query: .init(at: at))
-            },
-            apply: { db, at in
-                try db.execute(
-                    sql: "DELETE FROM watch_state WHERE account_id = ? AND item_id = ? AND changed_at <= ?",
-                    arguments: [profileId, item, Self.ms(at)])
-            })
     }
 
     /// dismissWatchState: takes the item out of progress, keeping watched,

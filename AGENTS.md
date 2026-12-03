@@ -1,5 +1,7 @@
 @~/.agents/instructions/agents.md
 @./README.md
+@./memory.md
+@../rabbit-ears/AGENTS.md
 
 - macOS distribution: the Mac app is sandboxed and goes to the App Store as
   the iOS and Apple TV apps do; no DMG, notarization or Sparkle.

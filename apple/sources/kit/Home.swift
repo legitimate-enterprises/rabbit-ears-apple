@@ -39,12 +39,16 @@ public final class HomeModel {
 
     public init() {}
 
+    /// The rows a watch-state change moves.
+    static let watchRows: [HomeRowKind] = [.continueWatching, .nextUp, .onNow]
+
     /// Draws the profile's kept answer, then asks the server for Home on
     /// the device's calendar day. An answer that does not come leaves the
-    /// kept rows showing.
+    /// kept rows showing. True once the server's answer shows.
+    @discardableResult
     public func load(
         _ catalog: CatalogModel, server: ServerEndpoint, now: Date = Date(), timeZone: TimeZone = .current
-    ) async {
+    ) async -> Bool {
         loads += 1
         let mine = loads
         let (replica, profile) = (catalog.replica, catalog.profileId)
@@ -52,7 +56,7 @@ public final class HomeModel {
         let key = AppModel.keptHome(server, profile)
         let kept = replica.kept(key).flatMap { try? DownloadStore.decoder.decode(Home.self, from: $0) }
         let shown = await Self.merged(Self.arranged(kept?.rows ?? [], profile, replica), profile, replica)
-        guard mine == loads else { return }
+        guard mine == loads else { return false }
         rows = shown
         let fresh: Home
         do {
@@ -61,12 +65,74 @@ public final class HomeModel {
             ).ok.body.json
         } catch {
             if mine == loads, !Task.isCancelled { loaded = true }
-            return
+            return false
         }
         if let data = try? DownloadStore.encoder.encode(fresh) { replica.keep(data, as: key) }
         let next = await Self.merged(fresh.rows, profile, replica)
-        guard mine == loads, !Task.isCancelled else { return }
+        guard mine == loads, !Task.isCancelled else { return false }
         (rows, loaded) = (next, true)
+        return true
+    }
+
+    /// Asks the server again for the watch rows alone and puts them in
+    /// place of those shown and kept; the profile's Home must have loaded.
+    /// True once they show.
+    @discardableResult
+    public func reloadWatchRows(
+        _ catalog: CatalogModel, server: ServerEndpoint, now: Date = Date(), timeZone: TimeZone = .current
+    ) async -> Bool {
+        loads += 1
+        let mine = loads
+        let (replica, profile) = (catalog.replica, catalog.profileId)
+        guard profileId == profile else { return false }
+        let fresh: Home
+        do {
+            fresh = try await catalog.client.getHome(
+                path: .init(profileId: profile),
+                query: .init(date: OccasionsModel.day(now, in: timeZone), rows: Self.watchRows)
+            ).ok.body.json
+        } catch {
+            return false
+        }
+        let order = await Self.order(profile, replica)
+        let key = AppModel.keptHome(server, profile)
+        if let kept = replica.kept(key).flatMap({ try? DownloadStore.decoder.decode(Home.self, from: $0) }),
+            let data = try? DownloadStore.encoder.encode(
+                Home(rows: Self.patched(kept.rows, with: fresh.rows, kinds: Self.watchRows, order: order)))
+        {
+            replica.keep(data, as: key)
+        }
+        let next = await Self.merged(fresh.rows, profile, replica)
+        guard mine == loads, !Task.isCancelled else { return false }
+        rows = Self.patched(rows, with: next, kinds: Self.watchRows, order: order)
+        return true
+    }
+
+    /// `rows` with each row of `kinds` as `fresh` has it: replaced, added
+    /// where `order` places its kind, or gone when `fresh` has none.
+    static func patched(
+        _ rows: [HomeRow], with fresh: [HomeRow], kinds: [HomeRowKind], order: [HomeRowKind]
+    ) -> [HomeRow] {
+        let place = { (kind: HomeRowKind) in order.firstIndex(of: kind) ?? order.count }
+        var out = rows.filter { !kinds.contains($0.kind) }
+        for row in fresh where kinds.contains(row.kind) {
+            out.insert(row, at: out.firstIndex { place($0.kind) > place(row.kind) } ?? out.endIndex)
+        }
+        return out
+    }
+
+    /// Continue watching, then the profile's Home rows in its order; the
+    /// default order when the replica cannot say.
+    private static func order(_ profile: UID, _ replica: Replica) async -> [HomeRowKind] {
+        let kinds =
+            (try? await replica.read { db in
+                try String.fetchAll(
+                    db, sql: "SELECT kind FROM profile_home_row WHERE account_id = ? ORDER BY position, kind",
+                    arguments: [profile])
+            }).map { $0.compactMap(HomeRowKind.init(rawValue:)) } ?? []
+        return [.continueWatching]
+            + (kinds.isEmpty
+                ? HomeRowSetting.KindPayload.allCases.compactMap { HomeRowKind(rawValue: $0.rawValue) } : kinds)
     }
 
     /// Kept rows as the profile's Home row settings in the replica have
@@ -139,9 +205,29 @@ public final class HomeModel {
     }
 }
 
+/// What Home loads for: a change of any part asks for it again.
+struct HomeCause: Equatable {
+    var profile: UID
+    var watched: Int
+    var stations: Int
+    var library: Int
+    var household: Int
+    var also: AnyHashable
+    var active: Bool
+    var days: Int
+
+    /// Whether only the replica's watch states changed since `last`, the cause of the last load that landed.
+    func watchedAlone(since last: HomeCause?) -> Bool {
+        guard var last, last.watched != watched else { return false }
+        last.watched = watched
+        return last == self
+    }
+}
+
 /// Asks for Home again when it appears, the profile changes, the replica's
 /// watch states, stations, libraries or profiles change, `also` changes,
-/// the app returns to the foreground and the local day turns over.
+/// the app returns to the foreground and the local day turns over. A change
+/// of watch states alone, once Home has loaded, asks for the watch rows alone.
 private struct HomeReload: ViewModifier {
     let home: HomeModel
     let catalog: CatalogModel
@@ -149,17 +235,24 @@ private struct HomeReload: ViewModifier {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(AppModel.self) private var app
     @State private var days = 0
+    @State private var loadedFor: HomeCause?
 
     func body(content: Content) -> some View {
         let live = app.live
+        let cause = HomeCause(
+            profile: catalog.profileId, watched: live.watched, stations: live.stations, library: live.library,
+            household: live.household, also: also, active: scenePhase == .active, days: days)
         content
             .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in days += 1 }
-            .task(
-                id: "\(catalog.profileId)/\(live.watched)/\(live.stations)/\(live.library)/\(live.household)/"
-                    + "\(also)/\(scenePhase == .active)/\(days)"
-            ) {
-                guard scenePhase == .active, let server = app.endpoint else { return }
-                await home.load(catalog, server: server)
+            .task(id: cause) {
+                guard cause.active, let server = app.endpoint else {
+                    loadedFor = nil
+                    return
+                }
+                let landed =
+                    cause.watchedAlone(since: loadedFor)
+                    ? await home.reloadWatchRows(catalog, server: server) : await home.load(catalog, server: server)
+                if landed { loadedFor = cause }
             }
     }
 }

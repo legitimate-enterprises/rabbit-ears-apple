@@ -48,7 +48,7 @@ public final class PlayerModel {
     /// Rises with every cue load, so text arriving for an older one is dropped.
     private var cueLoads = 0
     /// The file in play, read once for the tracks its menu lists and its chapters.
-    private(set) var file: Components.Schemas.MediaFile?
+    private(set) var file: MediaSummary?
     var audioTrackId: UID?
     private var reporter: Task<Void, Never>?
     /// Capability groups whose last send failed, which the next tick sends again.
@@ -64,6 +64,7 @@ public final class PlayerModel {
     private var askedWith: (facts: DeviceFacts, quality: QualityChoice)?
 
     private let client: Client
+    private let replica: Replica?
     private let endpoint: ServerEndpoint
     private let profileId: UID
     /// The playlist whose play order this item is a row of.
@@ -74,13 +75,14 @@ public final class PlayerModel {
     private let device: String
 
     public init(
-        client: Client, endpoint: ServerEndpoint, profileId: UID, item: Item?, output: any VideoOutput,
-        capabilities: any CapabilitySource, device: String = "Mac", playlistId: UID? = nil,
+        client: Client, replica: Replica? = nil, endpoint: ServerEndpoint, profileId: UID, item: Item?,
+        output: any VideoOutput, capabilities: any CapabilitySource, device: String = "Mac", playlistId: UID? = nil,
         fetchText: @escaping @Sendable (URL) async throws -> String = { url in
             String(bytes: try await URLSession.shared.data(from: url).0, encoding: .utf8) ?? ""
         }
     ) {
         self.client = client
+        self.replica = replica
         self.endpoint = endpoint
         self.profileId = profileId
         self.item = item
@@ -129,14 +131,6 @@ public final class PlayerModel {
     /// Where the pointer is on the scrub bar, as a frame URL; nil when the file has no previews.
     public func previewURL(at seconds: Double) -> URL? {
         stream?.previews?.url(at: seconds, endpoint: endpoint)
-    }
-
-    /// Every subtitle track of the file in play, text or bitmap; the
-    /// stream's sidecars hold only the one being drawn. A file on the device
-    /// shows only the sidecars downloaded with it.
-    public var subtitleTracks: [Track] {
-        if let stream, stream.isOnDevice { return stream.sidecarTracks }
-        return file.map { MediaSummary($0).subtitles } ?? []
     }
 
     public func cue(at seconds: Double) -> String? {
@@ -361,7 +355,7 @@ public final class PlayerModel {
         if !paused { output.play() }
         await loadCues()
         if !stream.isOnDevice, stream.mediaFileId != file?.id {
-            file = try? await client.getMediaFile(path: .init(mediaFileId: stream.mediaFileId)).ok.body.json
+            file = try? await replica?.read { [id = stream.mediaFileId] in try MediaSummary.read(id, $0) }
         }
     }
 

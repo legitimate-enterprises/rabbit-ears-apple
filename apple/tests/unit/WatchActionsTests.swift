@@ -107,6 +107,57 @@ final class WatchActionsTests: ActionQueueCase {
         XCTAssertEqual(queued, [])
     }
 
+    /// A title played offline reports its position every few seconds; one
+    /// position per title and profile waits to be sent, the last.
+    func testAPositionReplacesTheOneUnsentForTheSameTitleAndProfile() async throws {
+        let replica = try library()
+        let queue = queue(replica)
+        try await queue.putWatchState(false, positionMs: 10_000, item: 12, as: 1)
+        try await queue.putWatchState(false, positionMs: 20_000, item: 12, as: 1)
+        try await queue.putWatchState(false, positionMs: 5_000, item: 12, as: 3)
+        try await queue.putWatchState(false, positionMs: 6_000, item: 13, as: 1)
+        try await queue.putWatchState(false, positionMs: 30_000, item: 12, as: 1)
+        let queued = try await queued(replica)
+        XCTAssertEqual(queued.count, 3)
+        let resumed = try await state(replica, 12)
+        XCTAssertEqual(resumed?.first, 30_000)
+
+        _ = await queue.flush()
+        XCTAssertEqual(positions(), ["3 12 5000", "1 13 6000", "1 12 30000"])
+    }
+
+    /// Only a position over a position, watched the same, with nothing on
+    /// the title queued between, is replaced: the server then ends as if
+    /// it had both.
+    func testAPlayAMarkOrAChangeOfWatchedBetweenPositionsKeepsBoth() async throws {
+        let replica = try library()
+        let queue = queue(replica)
+        try await queue.putWatchState(false, positionMs: 10_000, item: 12, as: 1)
+        try await queue.recordPlay(item: 12, edition: nil, as: 1, at: Self.now)
+        try await queue.putWatchState(true, positionMs: 20_000, item: 12, as: 1)
+        try await queue.putWatchState(false, positionMs: 30_000, item: 12, as: 1)
+        try await queue.putWatchState(false, item: 12, as: 1)
+        try await queue.putWatchState(false, positionMs: 40_000, item: 12, as: 1)
+        try await queue.putWatchStates(false, items: [12], as: 1, in: replica)
+        try await queue.putWatchState(false, positionMs: 50_000, item: 12, as: 1)
+
+        _ = await queue.flush()
+        XCTAssertEqual(
+            positions(),
+            ["1 12 10000", "1 12 -", "1 12 20000", "1 12 30000", "1 12 -", "1 12 40000", "1 - -", "1 12 50000"])
+    }
+
+    /// Each sent action as its profile, item and position, by their uid.N numbers; - where it has none.
+    private func positions() -> [String] {
+        sent().map { action in
+            let path = (action["path"] as? String ?? "").split(separator: "/").map(String.init)
+            let number = { (id: String) in Int(String(id.suffix(12)), radix: 16).map(String.init) ?? "-" }
+            let item = path.count > 3 ? number(path[3]) : "-"
+            let position = ((action["body"] as? [String: Any])?["positionMs"] as? Int).map(String.init) ?? "-"
+            return "\(number(path[1])) \(item) \(position)"
+        }
+    }
+
     func testAMarkOverAStateChangedLaterChangesNothing() async throws {
         let later = now + 1
         let replica = try library(store(20, [42, 0, 3, later, later, 6]))
@@ -167,24 +218,6 @@ final class WatchActionsTests: ActionQueueCase {
         XCTAssertNil(pilot)
         let queued = try await queued(replica)
         XCTAssertEqual(queued, [])
-    }
-
-    func testForgettingKeepsAStateChangedLater() async throws {
-        let replica = try library { db in
-            try self.store(20, [1, 0, 1, 1, self.now, 7])(db)
-            try self.store(12, [1, 0, 1, 1, self.now + 1, nil])(db)
-        }
-        let queue = queue(replica)
-        try await queue.deleteWatchState(item: 20, as: 1)
-        try await queue.deleteWatchState(item: 12, as: 1)
-        let forgotten = try await state(replica, 20)
-        XCTAssertNil(forgotten)
-        let kept = try await state(replica, 12)
-        XCTAssertNotNil(kept)
-        _ = await queue.flush()
-        XCTAssertEqual(
-            sent().first?["path"] as? String,
-            "/profiles/\(UID.n(1))/watch-state/\(UID.n(20))?at=2027-01-15T08%3A00%3A00.123Z")
     }
 
     func testADismissForgetsOnlyWhereToResumeUnlessTheStateIsLaterOrNotInProgress() async throws {

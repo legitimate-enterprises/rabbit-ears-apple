@@ -37,6 +37,7 @@ final class CarPlayOfflineTests: XCTestCase {
             try db.artist(40, "Radiohead")
             try db.album(50, "In Rainbows", artist: 40)
             try db.song(5, "Reckoner", album: 50, track: 7)
+            try db.watch(5, for: 1, played: "2026-05-01T00:00:00Z")
         }
         harness.goOffline()
         let offline = CarPlayLibrary(
@@ -47,5 +48,7 @@ final class CarPlayOfflineTests: XCTestCase {
         XCTAssertEqual(albums.sections.flatMap(\.rows).map(\.text), ["In Rainbows"])
         let artists = try await offline.artists(roomy)
         XCTAssertEqual(artists.sections.flatMap(\.rows).map(\.text), ["Radiohead"])
+        let recent = try await offline.recent(roomy)
+        XCTAssertEqual(recent.sections.map(\.header), ["Recently played", "Recently added"])
     }
 }

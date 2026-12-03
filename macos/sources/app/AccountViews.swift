@@ -191,7 +191,9 @@ struct AcceptView: View {
                 SecureField("", text: $password).textContentType(.newPassword).accessibilityLabel("Password")
             }
             LabeledField(label: "Confirm password", error: checked.confirmationError) {
-                SecureField("", text: $confirmation).accessibilityLabel("Confirm password").onSubmit(create)
+                SecureField("", text: $confirmation).textContentType(.newPassword).accessibilityLabel(
+                    "Confirm password"
+                ).onSubmit(create)
             }
             if let fieldError { Text(fieldError).font(.system(size: 13)).foregroundStyle(Theme.secondary) }
             Button(action: create) { Text("Create account") }
@@ -322,7 +324,9 @@ struct ChangePasswordView: View {
                 SecureField("", text: $new).textContentType(.newPassword).accessibilityLabel("New password")
             }
             LabeledField(label: "Confirm new password", error: checked.confirmationError) {
-                SecureField("", text: $confirmation).accessibilityLabel("Confirm new password").onSubmit(save)
+                SecureField("", text: $confirmation).textContentType(.newPassword).accessibilityLabel(
+                    "Confirm new password"
+                ).onSubmit(save)
             }
             if let error { Text(error.localizedDescription).font(.system(size: 13)).foregroundStyle(Theme.secondary) }
             HStack {

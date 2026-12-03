@@ -22,7 +22,7 @@ struct HomeView: View {
         }
         .scrollClipDisabled()
         // Again when a player closes, so a video just finished leaves.
-        .reloadingHome(home, with: model, also: browser.returns)
+        .reloadingHome(home, with: model, also: browser.returns - browser.watchedReturns)
         .background(alignment: .top) {
             if let hero {
                 HeroTile.art(hero.hero, model.catalog)

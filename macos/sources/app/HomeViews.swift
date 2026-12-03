@@ -17,7 +17,7 @@ struct HomeView: View {
             }
             .padding(EdgeInsets(top: 34, leading: 22, bottom: 24, trailing: 22))
         }
-        .reloadingHome(home, with: model, also: browser.revision)
+        .reloadingHome(home, with: model, also: browser.revision - browser.watchedRises)
     }
 
     @ViewBuilder

@@ -110,7 +110,7 @@ extension Components {
         public typealias ImageVersion = Swift.String
         /// - Remark: Generated from `#/components/parameters/SsoProviderId`.
         public typealias SsoProviderId = Components.Schemas.Id
-        /// Only those filed under this letter of `listMusicLetters`.
+        /// Only those whose sort name, a leading "The " ignored, starts with this letter, or with anything but A to Z for `#`.
         ///
         /// - Remark: Generated from `#/components/parameters/MusicLetter`.
         public typealias MusicLetter = Swift.String

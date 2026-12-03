@@ -21,16 +21,15 @@ final class CarPlayLimitsTests: XCTestCase {
     }
 
     func testRecentStopsAtTheCarsRowsAndSections() async throws {
-        transport.routes = [
-            "GET /profiles/\(UID.n(1))/music/recently-played": (
-                .ok,
-                Fixtures.page([
-                    Fixtures.recent("album", Fixtures.album(50, "In Rainbows")),
-                    Fixtures.recent("album", Fixtures.album(51, "Kid A")),
-                ])
-            )
-        ]
-        library = try carPlay(transport) { db in try db.album(60, "Punisher", artist: 40) }
+        library = try carPlay(transport) { db in
+            try db.album(50, "In Rainbows", artist: 40)
+            try db.album(51, "Kid A", artist: 40)
+            try db.song(1, "Nude", album: 50)
+            try db.song(2, "Idioteque", album: 51)
+            try db.watch(1, for: 1, played: "2026-05-02T00:00:00Z")
+            try db.watch(2, for: 1, played: "2026-05-01T00:00:00Z")
+            try db.album(60, "Punisher", artist: 40, added: "2026-02-01T00:00:00Z")
+        }
         let rows = try await library.recent(limits(items: 3))
         XCTAssertEqual(rows.sections.map { $0.rows.map(\.text) }, [["In Rainbows", "Kid A"], ["Punisher"]])
         let few = try await library.recent(limits(items: 2))

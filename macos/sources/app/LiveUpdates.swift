@@ -17,7 +17,10 @@ struct LiveUpdates: ViewModifier {
             .task(id: "\(catalog.map { ObjectIdentifier($0).hashValue } ?? 0)/\(scenePhase == .background)") {
                 await model.followLive(catalog, inView: scenePhase != .background)
             }
-            .onChange(of: model.live.watched) { browser.revision += 1 }
+            .onChange(of: model.live.watched) {
+                browser.revision += 1
+                browser.watchedRises += 1
+            }
             .onChange(of: model.live.stations) {
                 browser.revision += 1
                 if model.activeProfile?.kind == .adult { Task { await stations?.loadMine() } }

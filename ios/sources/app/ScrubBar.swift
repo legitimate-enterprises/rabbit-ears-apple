@@ -11,7 +11,7 @@ struct ScrubBar: View {
     let onScrub: (Double) -> Void
     let onCommit: (Double) -> Void
     var chapters = Chapters([])
-    @State private var fingerX: Double?
+    @State private var finger = ScrubPointer()
 
     private let card = 200.0
 
@@ -30,15 +30,15 @@ struct ScrubBar: View {
             }
             .frame(maxHeight: .infinity)
             .overlay(alignment: .bottomLeading) {
-                if let finger = fingerX, duration > 0 {
-                    let seconds = Scrub.seconds(atX: finger, width: width, duration: duration)
+                if let fingerX = finger.location, duration > 0 {
+                    let seconds = Scrub.seconds(atX: fingerX, width: width, duration: duration)
                     let url = previewURL(seconds)
                     let chapter = chapters.isEmpty ? nil : chapters.line(at: seconds)
                     if url != nil || chapter != nil {
                         // Clear of the chapter line above the bar when there is one.
                         previewCard(url: url, seconds: seconds, chapter: chapter)
                             .offset(
-                                x: Scrub.cardCenter(atX: finger, width: width, card: card) - card / 2,
+                                x: Scrub.cardCenter(atX: fingerX, width: width, card: card) - card / 2,
                                 y: chapter == nil ? -42 : -96
                             )
                             .allowsHitTesting(false)
@@ -49,12 +49,14 @@ struct ScrubBar: View {
             .gesture(
                 DragGesture(minimumDistance: 0)
                     .onChanged { drag in
-                        fingerX = drag.location.x
-                        onScrub(Scrub.seconds(atX: drag.location.x, width: width, duration: duration))
+                        if let seconds = finger.drag(toX: drag.location.x, width: width, duration: duration) {
+                            onScrub(seconds)
+                        }
                     }
                     .onEnded { drag in
-                        fingerX = nil
-                        onCommit(Scrub.seconds(atX: drag.location.x, width: width, duration: duration))
+                        if let seconds = finger.release(atX: drag.location.x, width: width, duration: duration) {
+                            onCommit(seconds)
+                        }
                     }
             )
         }

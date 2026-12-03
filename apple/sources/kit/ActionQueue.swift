@@ -27,7 +27,7 @@ public actor ActionQueue {
     }
 
     /// The spec's info.version this build was generated from; ActionQueueTests holds it to openapi.yaml.
-    static let apiVersion = "0.31.0"
+    static let apiVersion = "0.33.0"
     /// SyncActionBatch's maxItems.
     static let batchLimit = 100
     /// SyncAction's touched maxItems; ActionRecorderTests holds it to openapi.yaml.
@@ -167,7 +167,7 @@ public actor ActionQueue {
     }
 
     /// A batch refused whole, as invalid or as too large, is sent again one
-    /// action at a time, so only an action refused alone is dropped and none
+    /// action at a time until the action refused alone is dropped, so none
     /// blocks the queue for ever.
     private func sendAll(removed: inout Bool) async -> Flush {
         var limit = Self.batchLimit
@@ -189,6 +189,7 @@ public actor ActionQueue {
                     try await remove([first.seq])
                     removed = true
                     tell(first.operationId, APIError.from(error)?.code.rawValue)
+                    limit = Self.batchLimit
                     continue
                 }
                 if results.contains(where: { $0.code == "unsupported_version" }) {

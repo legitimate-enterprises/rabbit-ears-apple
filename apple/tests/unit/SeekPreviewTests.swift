@@ -36,6 +36,37 @@ final class SeekPreviewTests: XCTestCase {
         XCTAssertEqual(Scrub.seconds(atX: 10, width: 0, duration: 2880), 0)
     }
 
+    /// Before the player knows the duration a seek would land at the start and lose the resume point.
+    func testACommitWhileTheDurationIsZeroDoesNothing() {
+        var pointer = ScrubPointer()
+        XCTAssertNil(pointer.drag(toX: 250, width: 1000, duration: 0))
+        XCTAssertNil(pointer.location, "no card")
+        XCTAssertNil(pointer.release(atX: 250, width: 1000, duration: 0))
+        XCTAssertNil(pointer.location)
+    }
+
+    func testADragScrubsThenCommitsWhereItIsLetGo() {
+        var pointer = ScrubPointer()
+        XCTAssertEqual(pointer.drag(toX: 250, width: 1000, duration: 2880), 720)
+        XCTAssertEqual(pointer.location, 250)
+        XCTAssertEqual(pointer.release(atX: 500, width: 1000, duration: 2880), 1440)
+        XCTAssertNil(pointer.location)
+    }
+
+    func testAHoverPlacesThePointerExceptMidDrag() {
+        var pointer = ScrubPointer()
+        pointer.hover(atX: 900)
+        XCTAssertEqual(pointer.location, 900)
+        _ = pointer.drag(toX: 250, width: 1000, duration: 2880)
+        pointer.hover(atX: 600)
+        XCTAssertEqual(pointer.location, 250, "the drag keeps its place")
+        pointer.hover(atX: nil)
+        XCTAssertEqual(pointer.location, 250)
+        _ = pointer.release(atX: 250, width: 1000, duration: 2880)
+        pointer.hover(atX: nil)
+        XCTAssertNil(pointer.location)
+    }
+
     func testTheCardStaysInsideTheBar() {
         XCTAssertEqual(Scrub.cardCenter(atX: 500, width: 1000, card: 260), 500)
         XCTAssertEqual(Scrub.cardCenter(atX: 20, width: 1000, card: 260), 130)

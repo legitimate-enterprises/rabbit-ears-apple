@@ -1,8 +1,7 @@
 import Foundation
 import RabbitEarsAPI
 
-/// Builds every CarPlay list from the music catalog. Each throws AppError;
-/// `.unreachable` means the server is gone and the scene shows so.
+/// Builds every CarPlay list from the music catalog. Each throws AppError.
 @MainActor
 public final class CarPlayLibrary {
     private let music: MusicModel

@@ -97,7 +97,7 @@ final class CatalogModelTests: XCTestCase {
             "an error written for people keeps its words")
     }
 
-    func testAMarkShowsAtOnceAndIsQueuedForTheServerAndAShowMarksEachEpisode() async throws {
+    func testAMarkShowsAtOnceAndIsQueuedForTheServerAndAShowIsOneBatch() async throws {
         let replica = try household()
         let model = model(replica, 1)
         await model.load()
@@ -113,7 +113,7 @@ final class CatalogModelTests: XCTestCase {
             queued,
             [
                 "putWatchState /profiles/\(UID.n(1))/watch-state/\(UID.n(20))",
-                "putWatchState /profiles/\(UID.n(1))/watch-state/\(UID.n(12))",
+                "putWatchStates /profiles/\(UID.n(1))/watch-state/batch",
             ])
 
         let empty = ReplicaFixture()

@@ -16,7 +16,7 @@ public enum PreferencesSection: CaseIterable, Hashable, Sendable {
     public var detail: String {
         switch self {
         case .browsing: "What you browse, and which rows Home shows in what order."
-        case .playback: "How far a click on the remote jumps."
+        case .playback: "Autoplay, and how far a click on the remote jumps."
         case .thisAppleTV: "For every profile on this Apple TV."
         }
     }
