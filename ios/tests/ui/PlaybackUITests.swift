@@ -75,7 +75,16 @@ final class PlaybackUITests: XCTestCase {
         video.tap()
         XCTAssertFalse(menu.exists)
         XCTAssertTrue(quality.waitForNonExistence(timeout: 10), "the controls fade once a closed menu leaves them idle")
+        assertChaptersThenRelaunch(in: app, video: video, showing: demo.movie)
+    }
+
+    /// A relaunch opens on Home as the profile just used, once the launch's splash has lifted.
+    private func assertChaptersThenRelaunch(in app: XCUIApplication, video: XCUICoordinate, showing movie: String) {
         assertChapters(in: app, video: video)
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.staticTexts[movie].firstMatch.waitForExistence(timeout: 20))
+        XCTAssertTrue(app.tabBars.buttons["Movies"].isHittable)
     }
 
     private func assertChapters(in app: XCUIApplication, video: XCUICoordinate) {

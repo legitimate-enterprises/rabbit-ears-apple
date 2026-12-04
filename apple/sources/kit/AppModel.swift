@@ -19,7 +19,18 @@ public final class AppModel {
         case starting, unreachable, signedOut, choosingHousehold, choosingProfile, browsing
     }
 
-    public private(set) var phase = Phase.starting
+    public private(set) var phase = Phase.starting {
+        didSet {
+            guard phase != oldValue else { return }
+            switch phase {
+            case .starting: break
+            case .browsing: launching.browse()
+            case .unreachable, .signedOut, .choosingHousehold, .choosingProfile: launching.handOff()
+            }
+        }
+    }
+    /// The splash over a launch, and over each start of browsing after it.
+    public let launching = LaunchProgress()
     /// What the splash says while a launch replaces a replica this build cannot read.
     public internal(set) var libraryUpdate: LibraryUpdate?
     /// The signed-in adult's households, their own first, while `choosingHousehold`.
@@ -98,9 +109,12 @@ public final class AppModel {
         guard let server = store.server, let token = store.token,
             let endpoint = try? secure(ServerEndpoint(baseURL: server))
         else {
+            launching.start([])
             phase = .signedOut
             return
         }
+        launching.start([.opening, .loading, .home])
+        launching.begin(.opening)
         phase = .starting
         await launch(endpoint, await connect(endpoint, token: token, fresh: false))
     }
@@ -114,6 +128,7 @@ public final class AppModel {
             await enter(endpoint, client, kept, launching: true)
             return await refresh(endpoint, client)
         }
+        launching.begin(.account)
         do {
             let me = try await client.getMe().ok.body.json
             await enter(endpoint, client, me, launching: true)
@@ -151,6 +166,7 @@ public final class AppModel {
         }
         let active = fresh.profiles.first { $0.id == shown.1 && !$0.pending && $0.revokedAt == nil }
         guard phase != .browsing || (fresh.locked != true && fresh.activeProfileId == shown.1 && active != nil) else {
+            launching.start([])
             phase = .starting
             return await enter(endpoint, client, fresh, launching: true)
         }
@@ -350,6 +366,7 @@ public final class AppModel {
             pinPrompt = profile
             return false
         }
+        launching.begin(.profile)
         return (try? await choose(profile)) != nil
     }
 

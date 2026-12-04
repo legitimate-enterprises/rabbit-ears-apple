@@ -32,14 +32,32 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 struct RootView: View {
     @Environment(AppModel.self) private var model
 
+    /// The splash has faded out whole, so what is beneath can be read and tapped.
+    @State private var revealed = false
+
     var body: some View {
-        // The splash fades into whatever the launch opens on.
-        ZStack { screen }.animation(.easeInOut(duration: 0.4), value: model.phase == .starting)
+        let covering = model.launching.covering
+        ZStack {
+            screen.accessibilityHidden(!revealed)
+                .task(id: covering) {
+                    if !covering { try? await Task.sleep(for: .seconds(LaunchPace.fadeOut)) }
+                    if !Task.isCancelled { revealed = !covering }
+                }
+            if covering {
+                // Up at once, so the screen beneath never shows half made; its own content fades in.
+                LaunchSplash().zIndex(1)
+                    .transition(
+                        .asymmetric(
+                            insertion: .identity, removal: .opacity.animation(.easeOut(duration: LaunchPace.fadeOut))))
+            }
+        }
+        .animation(.default, value: covering)
     }
 
     @ViewBuilder private var screen: some View {
         switch model.phase {
-        case .starting: Splash()
+        // The splash covers it.
+        case .starting: Theme.ground.ignoresSafeArea()
         case .unreachable:
             ContentUnavailableView {
                 Label("Can't reach the server", systemImage: "wifi.exclamationmark")
@@ -57,34 +75,12 @@ struct RootView: View {
         case .signedOut: SignInFlow()
         case .choosingHousehold: HouseholdChoiceView()
         case .choosingProfile: WhosWatchingView()
-        case .browsing: MainView()
-        }
-    }
-}
-
-/// From launch until the replica holds what this build reads.
-struct Splash: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        VStack(spacing: 24) {
-            StationGlyph(size: 64)
-            if model.libraryUpdate == .unreachable {
-                Text("Your library needs an update, and the server can't be reached.")
-                    .font(.subheadline).foregroundStyle(Theme.secondary).multilineTextAlignment(.center)
-                Button("Try again") { Task { await model.retryLibraryUpdate() } }.buttonStyle(SecondaryButtonStyle())
-                Button("Sign out") { Task { await model.signOut() } }.buttonStyle(.plain)
-                    .foregroundStyle(Theme.secondary)
+        case .browsing:
+            if model.launching.introduced || !model.launching.covering {
+                MainView()
             } else {
-                ProgressView()
-                // Said only once an update takes more than a moment.
-                Text("Updating your library…").font(.subheadline).foregroundStyle(Theme.secondary)
-                    .opacity(model.libraryUpdate == .updating ? 1 : 0)
-                    .animation(.easeIn.delay(1), value: model.libraryUpdate)
+                Theme.ground.ignoresSafeArea()
             }
         }
-        .padding(32)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Theme.ground)
     }
 }

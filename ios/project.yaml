@@ -71,7 +71,9 @@ targets:
                 UISceneConfigurationName: CarPlay
                 UISceneDelegateClassName: CarPlaySceneDelegate
         UIBackgroundModes: [audio]
-        UILaunchScreen: {}
+        # The splash's ground, so the launch screen and the app's first frame are one color.
+        UILaunchScreen:
+          UIColorName: LaunchGround
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationPortraitUpsideDown

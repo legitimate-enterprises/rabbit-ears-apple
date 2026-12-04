@@ -65,6 +65,7 @@ final class KeptLaunchTests: XCTestCase {
         let launch = Task { await next.restore() }
         try await soon { next.phase == .browsing }
         XCTAssertEqual(next.phase, .browsing, "before the server answered Me")
+        XCTAssertEqual(next.launching.steps.rows.map(\.stage), [.opening, .loading, .home])
         XCTAssertEqual(next.activeProfile?.id, 1)
         let catalog = try catalog(next)
         let started = ContinuousClock.now
@@ -84,6 +85,7 @@ final class KeptLaunchTests: XCTestCase {
         let launch = Task { await next.restore() }
         try await soon { next.phase == .choosingProfile }
         XCTAssertEqual(next.phase, .choosingProfile, "before the server answered Me or the lock")
+        XCTAssertEqual(next.launching.steps.rows.map(\.stage), [.opening], "the splash hands off with what ran")
         XCTAssertEqual(next.profiles.map(\.id), [1, 2])
         let pick = Task { try await next.choose(try XCTUnwrap(next.profiles.first { $0.id == 1 })) }
         try await Task.sleep(for: .milliseconds(50))
@@ -92,6 +94,8 @@ final class KeptLaunchTests: XCTestCase {
         await launch.value
         XCTAssertEqual(next.phase, .browsing)
         XCTAssertFalse(next.locked)
+        XCTAssertEqual(next.launching.steps.rows.map(\.stage), [.loading, .home], "the splash is back for browsing")
+        XCTAssertTrue(next.launching.covering)
         XCTAssertEqual(posts, ["/me/lock", "/profiles/\(UID.n(1))/unlock"])
     }
 

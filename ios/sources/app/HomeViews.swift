@@ -23,6 +23,10 @@ struct HomeView: View {
             home, with: model,
             also: "\(browser.playing?.id.uuidString ?? "")/\(browser.revision - browser.watchedRises)"
         )
+        // Rows to show, or the answer that there are none, is what the launch's splash waits on.
+        .onChange(of: home.loaded || !home.rows.isEmpty, initial: true) { _, ready in
+            if ready { app.launching.handOff() }
+        }
         .pulling {
             async let catalog: Void = model.load()
             if let server = app.endpoint { await home.load(model, server: server) }

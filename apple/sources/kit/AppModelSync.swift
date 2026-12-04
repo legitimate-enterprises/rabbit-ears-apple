@@ -26,18 +26,34 @@ public final class SyncSession {
 
     private struct Unsent: Error {}
 
-    /// Opens what `directory` keeps, and catches up off the way in. Each
-    /// commit to the replica moves `live`'s count for it.
+    /// What `directory` keeps, opened and checked.
+    struct Opened: Sendable {
+        let replica: Replica
+        /// Why it did not open, for the server's Logs.
+        let unopened: String?
+        let outdated: Bool
+
+        /// Off the main actor, which draws the splash while the checks read both files whole.
+        static func opening(_ directory: URL) async -> Opened {
+            // At the launch's own priority: it waits on this.
+            await Task.detached(priority: .userInitiated) {
+                let replica = Replica(directory: directory)
+                var unopened: String?
+                // One that does not open stays empty, and every read finds nothing until a snapshot.
+                do { try replica.open() } catch { unopened = String(describing: error) }
+                return Opened(
+                    replica: replica, unopened: unopened ?? replica.unopened, outdated: replica.dropOutdated())
+            }.value
+        }
+    }
+
+    /// Catches up off the way in. Each commit to the replica moves `live`'s count for it.
     init(
-        directory: URL, endpoint: ServerEndpoint, token: String, transport: (any ClientTransport)?, live: LiveFeed,
+        _ opened: Opened, endpoint: ServerEndpoint, token: String, transport: (any ClientTransport)?, live: LiveFeed,
         acting: @escaping @MainActor @Sendable () -> UID?, signOut: @escaping @MainActor () async -> Void
     ) {
-        let replica = Replica(directory: directory)
-        var unopened: String?
-        // One that does not open stays empty, and every read finds nothing until a snapshot.
-        do { try replica.open() } catch { unopened = String(describing: error) }
-        unopened = unopened ?? replica.unopened
-        outdated = replica.dropOutdated()
+        let (replica, unopened) = (opened.replica, opened.unopened)
+        outdated = opened.outdated
         let wakes = Wakes()
         let queue = ActionQueue(
             replica: replica, client: endpoint.client(token: token, transport: transport),
@@ -156,7 +172,7 @@ extension AppModel {
         await ending?.value
         if fresh { try? Replica(directory: replicaDirectory).wipe() }
         sync = SyncSession(
-            directory: replicaDirectory, endpoint: endpoint, token: token, transport: transport, live: live,
+            await .opening(replicaDirectory), endpoint: endpoint, token: token, transport: transport, live: live,
             acting: { [weak self] in self?.activeProfile?.id ?? self?.me?.account.id },
             signOut: { [weak self] in await self?.signOut() })
         let changes = live.changes()
@@ -200,6 +216,7 @@ extension AppModel {
     func updateLibrary(_ endpoint: ServerEndpoint, _ client: Client) async -> Bool {
         guard let sync, sync.outdated, sync.replica.isEmpty else { return true }
         libraryUpdate = .updating
+        launching.begin(.updating)
         do {
             try await sync.engine.catchUp()
         } catch let error where sync.replica.isEmpty && (APIError.from(error).map { $0.status >= 500 } ?? true) {

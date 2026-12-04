@@ -189,7 +189,7 @@ struct MainView: View {
         .onChange(of: model.librarySections) {
             browser.section = LibraryTab(LibrarySection.selection(browser.section.section, in: model.librarySections))
         }
-        .modifier(LiveUpdates(catalog: catalog, services: services, browser: browser))
+        .modifier(LiveUpdates(catalog: catalog, services: services, browser: browser)).launchReports(catalog)
         .downloadPrompt(prompt, store: model.downloads)
         .onDisappear { Task { await services?.stop() } }
     }

@@ -129,6 +129,7 @@ final class LaunchPreflightTests: XCTestCase {
 
         XCTAssertEqual(app.model.phase, .starting)
         XCTAssertEqual(app.model.libraryUpdate, .unreachable)
+        XCTAssertEqual(app.model.launching.steps.rows.map(\.stage), [.opening, .updating, .loading, .home])
         XCTAssertEqual(app.model.sync?.replica.isEmpty, true, "nothing reads the outdated replica")
         XCTAssertEqual(try app.fixture.queuedActions(), ["a"])
 
