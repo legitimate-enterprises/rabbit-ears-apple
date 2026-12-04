@@ -43,15 +43,14 @@ struct RootView: View {
                     if !covering { try? await Task.sleep(for: .seconds(LaunchPace.fadeOut)) }
                     if !Task.isCancelled { revealed = !covering }
                 }
-            if covering {
-                // Up at once, so the screen beneath never shows half made; its own content fades in.
-                LaunchSplash().zIndex(1)
-                    .transition(
-                        .asymmetric(
-                            insertion: .identity, removal: .opacity.animation(.easeOut(duration: LaunchPace.fadeOut))))
-            }
+            // Up at once, so the screen beneath never shows half made; its own content fades in.
+            // Always in the tree: a view fading out as it is removed would still take the taps meant for what it bares.
+            LaunchSplash().id(model.launching.raised)
+                .opacity(covering ? 1 : 0)
+                .animation(covering ? nil : .easeOut(duration: LaunchPace.fadeOut), value: covering)
+                .allowsHitTesting(covering)
+                .accessibilityHidden(!covering)
         }
-        .animation(.default, value: covering)
     }
 
     @ViewBuilder private var screen: some View {

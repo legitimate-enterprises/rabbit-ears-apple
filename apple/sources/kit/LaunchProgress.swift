@@ -103,6 +103,8 @@ public final class LaunchProgress {
     /// The splash now up has faded in. What it covers is made only then:
     /// making it sooner holds the main actor, and the fade with it.
     public private(set) var introduced = false
+    /// Counts the splashes put up, each one a new view that fades in.
+    public private(set) var raised = 0
 
     @ObservationIgnored private let row: Duration
     @ObservationIgnored private let settle: Duration
@@ -135,7 +137,7 @@ public final class LaunchProgress {
         steps = LaunchSteps(stages)
         handedOff = false
         // A splash already up stays as it is, faded in or not.
-        if !covering { introduced = false }
+        if !covering { (introduced, raised) = (false, raised + 1) }
         covering = true
         started = clock.now
         currentSince = clock.now
