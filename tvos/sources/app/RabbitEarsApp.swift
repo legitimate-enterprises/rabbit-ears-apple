@@ -31,14 +31,34 @@ struct RootView: View {
     @Environment(AppModel.self) private var model
     let center: SystemNowPlayingCenter
 
+    /// The splash has faded out whole, so what is beneath can take focus.
+    @State private var revealed = false
+
     var body: some View {
-        // The splash fades into whatever the launch opens on.
-        ZStack { screen }.animation(.easeInOut(duration: 0.4), value: model.phase == .starting)
+        let covering = model.launching.covering
+        ZStack {
+            // Disabled, the screen beneath holds no focus, so the remote moves and selects nothing there.
+            // Read from the fade's start: shown in the same update as it takes focus, it never reports focus.
+            screen.disabled(!revealed).accessibilityHidden(covering)
+                .task(id: covering) {
+                    if !covering { try? await Task.sleep(for: .seconds(LaunchPace.fadeOut)) }
+                    if !Task.isCancelled { revealed = !covering }
+                }
+            // Up at once, so the screen beneath never shows half made; its own content fades in.
+            // Faded out in place, then removed, holding focus until the screen beneath can take it.
+            if covering || !revealed {
+                LaunchSplash().id(model.launching.raised)
+                    .opacity(covering ? 1 : 0)
+                    .animation(covering ? nil : .easeOut(duration: LaunchPace.fadeOut), value: covering)
+                    .accessibilityHidden(!covering)
+            }
+        }
     }
 
     @ViewBuilder private var screen: some View {
         switch model.phase {
-        case .starting: Splash()
+        // The splash covers it.
+        case .starting: Theme.ground.ignoresSafeArea()
         case .unreachable:
             AccountPage(name: model.serverName, encrypted: model.serverEncrypted) {
                 VStack(alignment: .leading, spacing: 24) {
@@ -58,36 +78,12 @@ struct RootView: View {
         case .signedOut: SignInFlow()
         case .choosingHousehold: HouseholdChoiceView()
         case .choosingProfile: WhoView()
-        case .browsing: MainView(center: center)
-        }
-    }
-}
-
-/// From launch until the replica holds what this build reads.
-struct Splash: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        VStack(spacing: 40) {
-            RabbitEarsMark().stroke(Theme.amber, style: StrokeStyle(lineWidth: 6, lineCap: .round))
-                .frame(width: 90, height: 104)
-            if model.libraryUpdate == .unreachable {
-                Text("Your library needs an update, and the server can't be reached.")
-                    .font(.system(size: 30)).foregroundStyle(Theme.secondary).multilineTextAlignment(.center)
-                HStack(spacing: 28) {
-                    Button("Try again") { Task { await model.retryLibraryUpdate() } }
-                        .buttonStyle(TVButtonStyle(primary: true))
-                    Button("Sign out") { Task { await model.signOut() } }.buttonStyle(TVButtonStyle())
-                }
+        case .browsing:
+            if model.launching.introduced || !model.launching.covering {
+                MainView(center: center)
             } else {
-                ProgressView()
-                // Said only once an update takes more than a moment.
-                Text("Updating your library…").font(.system(size: 30)).foregroundStyle(Theme.secondary)
-                    .opacity(model.libraryUpdate == .updating ? 1 : 0)
-                    .animation(.easeIn.delay(1), value: model.libraryUpdate)
+                Theme.ground.ignoresSafeArea()
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Theme.ground)
     }
 }

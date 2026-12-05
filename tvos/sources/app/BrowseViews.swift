@@ -147,7 +147,7 @@ struct MainView: View {
             }
         }
         .environment(browser)
-        .modifier(LiveUpdates(catalog: catalog, playlists: playlists, browser: browser))
+        .modifier(LiveUpdates(catalog: catalog, playlists: playlists, browser: browser)).launchReports(catalog)
         // The profile too is read again on return, for a Hide kids' content changed on another device.
         .task(id: "\(model.activeProfile?.id.description ?? "")/\(scenePhase == .active)") {
             guard scenePhase == .active else { return }

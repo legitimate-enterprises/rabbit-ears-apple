@@ -63,7 +63,9 @@ targets:
           NSAllowsLocalNetworking: true
         NSLocalNetworkUsageDescription: Rabbit Ears plays from the media server on your network.
         NSBonjourServices: [_rabbit-ears._tcp]
-        UILaunchScreen: {}
+        # The splash's ground, so the launch screen and the app's first frame are one color.
+        UILaunchScreen:
+          UIColorName: LaunchGround
     dependencies:
       - target: RabbitEarsKit
         embed: true

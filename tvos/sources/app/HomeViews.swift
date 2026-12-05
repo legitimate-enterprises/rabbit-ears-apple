@@ -5,6 +5,7 @@ import SwiftUI
 struct HomeView: View {
     @Environment(CatalogModel.self) private var model
     @Environment(Browser.self) private var browser
+    @Environment(AppModel.self) private var app
     @State private var home = HomeModel()
 
     var body: some View {
@@ -23,6 +24,10 @@ struct HomeView: View {
         .scrollClipDisabled()
         // Again when a player closes, so a video just finished leaves.
         .reloadingHome(home, with: model, also: browser.returns - browser.watchedReturns)
+        // Rows to show, or the answer that there are none, is what the launch's splash waits on.
+        .onChange(of: home.loaded || !home.rows.isEmpty, initial: true) { _, ready in
+            if ready { app.launching.handOff() }
+        }
         .background(alignment: .top) {
             if let hero {
                 HeroTile.art(hero.hero, model.catalog)

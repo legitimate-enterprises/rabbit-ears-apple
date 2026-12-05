@@ -40,6 +40,16 @@ final class PlaybackUITests: XCTestCase {
         select(play, in: app)
         assertPlaybackStarted(in: app)
         assertHoldingRightScans(in: app)
+        assertRelaunch(in: app, demo: demo)
+    }
+
+    /// A relaunch reaches the profiles, then Home with focus on its tab, once the launch's splash has lifted.
+    private func assertRelaunch(in app: XCUIApplication, demo: DemoConfiguration) {
+        app.terminate()
+        app.launch()
+        select(app.buttons[demo.profile], in: app)
+        XCTAssertTrue(app.staticTexts[demo.movie].firstMatch.waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["section-home"].wait(for: \.hasFocus, toEqual: true, timeout: 5))
     }
 
     /// A click moves 10 s; held for 2 s, Right scans several times that.

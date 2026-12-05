@@ -32,6 +32,9 @@
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Rabbit Ears plays from the media server on your network.</string>
 	<key>UILaunchScreen</key>
-	<dict/>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchGround</string>
+	</dict>
 </dict>
 </plist>
