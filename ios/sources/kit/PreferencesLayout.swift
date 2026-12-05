@@ -1,6 +1,6 @@
 /// A page Preferences opens from its own list.
 public enum PreferencesSection: CaseIterable, Sendable {
-    case browsing, playback, downloads, device, friends, account
+    case browsing, playback, downloads, device, friends, account, whatsNew
 
     public var title: String {
         switch self {
@@ -10,6 +10,7 @@ public enum PreferencesSection: CaseIterable, Sendable {
         case .device: "This iPhone"
         case .friends: "Friends"
         case .account: "Account"
+        case .whatsNew: "What\u{2019}s new"
         }
     }
 }
@@ -20,6 +21,7 @@ extension PreferencesLayout {
         [
             [.browsing, .playback] + (downloads ? [.downloads] : []) + [.device],
             (friends ? [.friends] : []) + [.account],
+            [.whatsNew],
         ]
     }
 }

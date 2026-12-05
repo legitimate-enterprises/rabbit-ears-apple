@@ -45,6 +45,7 @@ targets:
     sources:
       - path: sources/app
       - path: resources/Assets.xcassets
+      - path: ../changelog-ios.json
       - path: resources/PrivacyInfo.xcprivacy
     # Written by XcodeGen; GENERATE_INFOPLIST_FILE merges the INFOPLIST_KEY_ values in.
     # The app uses only the system's TLS, which export rules exempt, so no
@@ -113,6 +114,7 @@ targets:
     platform: iOS
     sources:
       - path: tests/unit
+      - path: ../changelog-ios.json
       - path: ../apple/tests/unit
     dependencies:
       - target: RabbitEarsKit

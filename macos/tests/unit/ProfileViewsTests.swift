@@ -69,6 +69,7 @@ final class ProfileViewsTests: XCTestCase {
             (.downloads, ["For Avery", "Prefer downloads", "Quality", "On this Mac, for every profile", "Wi-Fi only"]),
             (.thisMac, ["Remember profile"]),
             (.account, ["Password…", "PIN…", "Admin", "Delete account…"]),
+            (.whatsNew, ["Nothing here yet."]),
         ]
         for (pane, expected) in panes {
             try await show(PreferencesView(pane: pane), height: 900)
@@ -137,9 +138,10 @@ final class ProfileViewsTests: XCTestCase {
     func testOnlyWhatAProfileHasIsListed() {
         XCTAssertEqual(
             PreferencesPane.shown(downloads: true, friends: true),
-            [.browsing, .playback, .downloads, .thisMac, .friends, .account])
+            [.browsing, .playback, .downloads, .thisMac, .friends, .account, .whatsNew])
         XCTAssertEqual(
-            PreferencesPane.shown(downloads: false, friends: false), [.browsing, .playback, .thisMac, .account])
+            PreferencesPane.shown(downloads: false, friends: false),
+            [.browsing, .playback, .thisMac, .account, .whatsNew])
         XCTAssertEqual(PreferencesPane.thisMac.title, "This Mac")
     }
 

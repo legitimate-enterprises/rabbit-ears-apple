@@ -46,6 +46,7 @@ targets:
     sources:
       - path: sources/app
       - path: resources/Assets.xcassets
+      - path: ../changelog-tvos.json
       - path: resources/PrivacyInfo.xcprivacy
     # Written by XcodeGen; GENERATE_INFOPLIST_FILE merges the INFOPLIST_KEY_ values in.
     # Plain http only to local addresses (IPs, .local and dotless names), where
@@ -92,6 +93,7 @@ targets:
     platform: tvOS
     sources:
       - path: tests/unit
+      - path: ../changelog-tvos.json
       - path: ../apple/tests/unit
     dependencies:
       - target: RabbitEarsKit

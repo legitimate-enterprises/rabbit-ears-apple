@@ -58,6 +58,7 @@ struct PreferencesSectionView: View {
             case .browsing: browsing
             case .playback: playback
             case .thisAppleTV: thisAppleTV
+            case .whatsNew: WhatsNewList()
             }
             if let error { Text(error).font(.system(size: 28)).foregroundStyle(Theme.amber) }
         }

@@ -28,7 +28,7 @@ struct ProfileMenu: View {
 
 /// Preferences' sections, listed beside the pane in this order.
 enum PreferencesPane: Hashable, CaseIterable {
-    case browsing, playback, downloads, thisMac, friends, account
+    case browsing, playback, downloads, thisMac, friends, account, whatsNew
 
     var title: String {
         switch self {
@@ -38,6 +38,7 @@ enum PreferencesPane: Hashable, CaseIterable {
         case .thisMac: "This Mac"
         case .friends: "Friends"
         case .account: "Account"
+        case .whatsNew: "What\u{2019}s new"
         }
     }
 
@@ -116,11 +117,13 @@ struct PreferencesView: View {
                             Text("\(received)").font(.system(size: 11, weight: .semibold)).foregroundStyle(.white)
                                 .padding(.horizontal, 6).padding(.vertical, 1).background(Theme.red, in: .capsule)
                         }
+                        if pane == .whatsNew { Text(Changelog.version).foregroundStyle(Theme.secondary) }
                     }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(
                         pane == .friends && received > 0
-                            ? "Friends, \(received) waiting" : pane.title
+                            ? "Friends, \(received) waiting"
+                            : pane == .whatsNew ? "\(pane.title), \(Changelog.version)" : pane.title
                     )
                     .tag(pane)
                 }
@@ -179,6 +182,7 @@ struct PreferencesView: View {
                 Button("Link a TV…") { linkingTV = true }.buttonStyle(SecondaryButtonStyle())
             }
         case .account: account(profile)
+        case .whatsNew: WhatsNewList()
         default: EmptyView()
         }
     }

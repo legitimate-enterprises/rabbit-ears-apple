@@ -57,6 +57,7 @@ targets:
     sources:
       - path: sources/app
       - path: resources/Assets.xcassets
+      - path: ../changelog-macos.json
     # Written by XcodeGen; GENERATE_INFOPLIST_FILE merges the INFOPLIST_KEY_ values in.
     # Plain http only to local addresses (IPs, .local and dotless names), where
     # a household server usually is; anything else needs https.
@@ -105,6 +106,7 @@ targets:
     platform: macOS
     sources:
       - path: tests/unit
+      - path: ../changelog-macos.json
       - path: sources/app
       - path: ../apple/tests/unit
     dependencies:

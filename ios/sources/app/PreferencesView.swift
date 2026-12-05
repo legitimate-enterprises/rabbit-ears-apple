@@ -71,6 +71,12 @@ struct PreferencesView: View {
                 }
                 Text("\(count)").font(.system(size: 15)).foregroundStyle(Theme.secondary)
             }
+        } else if section == .whatsNew {
+            HStack {
+                Text(section.title).font(.system(size: 15, weight: .semibold))
+                Spacer()
+                Text(Changelog.version).font(.system(size: 15)).foregroundStyle(Theme.secondary)
+            }
         } else {
             Text(section.title).font(.system(size: 15, weight: .semibold))
         }
@@ -85,6 +91,7 @@ struct PreferencesView: View {
         case .device: DevicePreferences()
         case .friends: if let friends { FriendsScreen(model: friends) }
         case .account: AccountPreferences()
+        case .whatsNew: WhatsNewPage()
         }
     }
 
