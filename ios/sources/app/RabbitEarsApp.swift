@@ -44,12 +44,15 @@ struct RootView: View {
                     if !Task.isCancelled { revealed = !covering }
                 }
             // Up at once, so the screen beneath never shows half made; its own content fades in.
-            // Always in the tree: a view fading out as it is removed would still take the taps meant for what it bares.
-            LaunchSplash().id(model.launching.raised)
-                .opacity(covering ? 1 : 0)
-                .animation(covering ? nil : .easeOut(duration: LaunchPace.fadeOut), value: covering)
-                .allowsHitTesting(covering)
-                .accessibilityHidden(!covering)
+            // Faded out in place, then removed: a view fading as it is removed would still take
+            // the taps meant for what it bares.
+            if covering || !revealed {
+                LaunchSplash().id(model.launching.raised)
+                    .opacity(covering ? 1 : 0)
+                    .animation(covering ? nil : .easeOut(duration: LaunchPace.fadeOut), value: covering)
+                    .allowsHitTesting(covering)
+                    .accessibilityHidden(!covering)
+            }
         }
     }
 

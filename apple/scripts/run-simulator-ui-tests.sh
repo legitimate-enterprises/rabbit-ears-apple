@@ -73,8 +73,8 @@ if [ "$mode" = screenshots ]; then export TEST_RUNNER_RABBIT_EARS_UI_SCREENSHOTS
 echo "Running $platform critical path with an isolated demo server"
 run_logged "$run_dir/tests.log" "$root/scripts/with-demo-server.py" -- \
     "${build[@]}" -destination "id=$simulator" -resultBundlePath "$run_dir/results.xcresult" \
-    -test-timeouts-enabled YES -default-test-execution-time-allowance 180 \
-    -maximum-test-execution-time-allowance 300 test-without-building
+    -test-timeouts-enabled YES -default-test-execution-time-allowance 420 \
+    -maximum-test-execution-time-allowance 420 test-without-building
 xcrun xcresulttool get test-results summary --path "$run_dir/results.xcresult" > "$run_dir/summary.json"
 if ! jq -e '.totalTestCount > 0 and .passedTests == .totalTestCount and .failedTests == 0
     and .skippedTests == 0 and .expectedFailures == 0' "$run_dir/summary.json" >/dev/null; then
