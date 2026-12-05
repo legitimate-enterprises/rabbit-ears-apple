@@ -51,14 +51,34 @@ struct RootView: View {
     @Environment(AppModel.self) private var model
     let nowPlaying: SystemNowPlayingCenter
 
+    /// The splash has faded out whole, so what is beneath can be read and clicked.
+    @State private var revealed = false
+
     var body: some View {
-        // The splash fades into whatever the launch opens on.
-        ZStack { screen }.animation(.easeInOut(duration: 0.4), value: model.phase == .starting)
+        let covering = model.launching.covering
+        ZStack {
+            screen.accessibilityHidden(!revealed)
+                .task(id: covering) {
+                    if !covering { try? await Task.sleep(for: .seconds(LaunchPace.fadeOut)) }
+                    if !Task.isCancelled { revealed = !covering }
+                }
+            // Up at once, so the screen beneath never shows half made; its own content fades in.
+            // Faded out in place, then removed: a view fading as it is removed would still take
+            // the clicks meant for what it bares.
+            if covering || !revealed {
+                LaunchSplash().id(model.launching.raised)
+                    .opacity(covering ? 1 : 0)
+                    .animation(covering ? nil : .easeOut(duration: LaunchPace.fadeOut), value: covering)
+                    .allowsHitTesting(covering)
+                    .accessibilityHidden(!covering)
+            }
+        }
     }
 
     @ViewBuilder private var screen: some View {
         switch model.phase {
-        case .starting: Splash()
+        // The splash covers it.
+        case .starting: Theme.ground
         case .unreachable:
             ContentUnavailableView {
                 Label("Can't reach the server", systemImage: "wifi.exclamationmark")
@@ -76,34 +96,12 @@ struct RootView: View {
         case .signedOut: SignInFlow()
         case .choosingHousehold: HouseholdChoiceView()
         case .choosingProfile: WhosWatchingView()
-        case .browsing: MainView(nowPlaying: nowPlaying)
-        }
-    }
-}
-
-/// From launch until the replica holds what this build reads.
-struct Splash: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        VStack(spacing: 24) {
-            StationGlyph(size: 56)
-            if model.libraryUpdate == .unreachable {
-                Text("Your library needs an update, and the server can't be reached.")
-                    .font(.system(size: 13)).foregroundStyle(Theme.secondary).multilineTextAlignment(.center)
-                Button("Try again") { Task { await model.retryLibraryUpdate() } }.buttonStyle(SecondaryButtonStyle())
-                Button("Sign out") { Task { await model.signOut() } }.buttonStyle(.plain)
-                    .foregroundStyle(Theme.secondary)
+        case .browsing:
+            if model.launching.introduced || !model.launching.covering {
+                MainView(nowPlaying: nowPlaying)
             } else {
-                ProgressView().controlSize(.small)
-                // Said only once an update takes more than a moment.
-                Text("Updating your library…").font(.system(size: 13)).foregroundStyle(Theme.secondary)
-                    .opacity(model.libraryUpdate == .updating ? 1 : 0)
-                    .animation(.easeIn.delay(1), value: model.libraryUpdate)
+                Theme.ground
             }
         }
-        .padding(32)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Theme.ground)
     }
 }

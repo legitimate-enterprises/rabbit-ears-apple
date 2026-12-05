@@ -121,6 +121,7 @@ struct MainView: View {
         }
         .rescheduleQuestion($browser.rescheduling, stations) { browser.revision += 1 }
         .modifier(LiveUpdates(catalog: catalog, stations: stations, playlists: playlists, browser: browser))
+        .launchReports(catalog)
         .alert(
             browser.alert ?? "",
             isPresented: Binding(get: { browser.alert != nil }, set: { if !$0 { browser.alert = nil } })

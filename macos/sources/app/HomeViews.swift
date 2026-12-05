@@ -5,6 +5,7 @@ import SwiftUI
 struct HomeView: View {
     @Environment(CatalogModel.self) private var model
     @Environment(Browser.self) private var browser
+    @Environment(AppModel.self) private var app
     @State private var home = HomeModel()
 
     var body: some View {
@@ -18,6 +19,10 @@ struct HomeView: View {
             .padding(EdgeInsets(top: 34, leading: 22, bottom: 24, trailing: 22))
         }
         .reloadingHome(home, with: model, also: browser.revision - browser.watchedRises)
+        // Rows to show, or the answer that there are none, is what the launch's splash waits on.
+        .onChange(of: home.loaded || !home.rows.isEmpty, initial: true) { _, ready in
+            if ready { app.launching.handOff() }
+        }
     }
 
     @ViewBuilder
