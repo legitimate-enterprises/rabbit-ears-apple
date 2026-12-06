@@ -1,0 +1,49 @@
+name: app-store
+
+# Runs only when started by hand: submits one version's TestFlight builds
+# to App Store review on all three platforms, or releases the versions App
+# Review has approved on all three. Nothing else starts it.
+on:
+  workflow_dispatch:
+    inputs:
+      command:
+        description: submit a version for review, or release the approved versions
+        type: choice
+        options: [submit, release]
+        required: true
+      version:
+        description: The M.m.N to submit; its v tag must exist. Unused by release.
+        type: string
+      dry-run:
+        description: Read and check everything, and print each write instead of making it.
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  app-store:
+    runs-on: ubuntu-latest
+    env:
+      APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+      APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+      APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+      COMMAND: ${{ inputs.command }}
+      VERSION: ${{ inputs.version }}
+      DRY_RUN: ${{ inputs.dry-run && '1' || '' }}
+    steps:
+      # The tags of the versions on sale, whose changelogs What's New is
+      # measured against.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: App Store Connect secrets must be set
+        run: apple/scripts/require-env.sh APPLE_API_KEY APPLE_API_KEY_ID APPLE_API_ISSUER_ID
+      - name: Run the command
+        run: |
+          if [ "$COMMAND" = submit ]; then
+            apple/scripts/app-store-submit.py submit "$VERSION" ${DRY_RUN:+--dry-run}
+          else
+            apple/scripts/app-store-submit.py release ${DRY_RUN:+--dry-run}
+          fi

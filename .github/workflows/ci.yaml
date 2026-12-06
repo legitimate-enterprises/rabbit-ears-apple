@@ -45,7 +45,8 @@ jobs:
       stack: tvos
       tests: '["test-unit", "test-ui"]'
 
-  # The only job that sees the release secrets.
+  # The only job that sees the signing secrets; besides it, only the
+  # app-store workflow sees the App Store Connect key.
   testflight:
     name: testflight ${{ matrix.app }}
     needs: [apple, macos, ios, tvos]

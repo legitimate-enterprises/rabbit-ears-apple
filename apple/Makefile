@@ -42,6 +42,7 @@ test: test-unit test-integration ## Every tier
 # The kit's tests run in each app's suite.
 test-unit: ## Release and screenshot export script tests
 	scripts/test-release-scripts.sh
+	python3 scripts/test-app-store-submit.py
 	scripts/test-screenshot-export.sh
 	scripts/test-simulator-ui-runner.sh
 
