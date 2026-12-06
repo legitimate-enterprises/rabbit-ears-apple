@@ -58,7 +58,8 @@ jobs:
           echo "$SHELLCHECK_SHA256  /tmp/shellcheck.tar.gz" | sha256sum --check --strict
           tar -xzf /tmp/shellcheck.tar.gz -C /usr/local/bin --strip-components=1 \
             "shellcheck-$SHELLCHECK_VERSION/shellcheck"
-      - run: make -C ${{ inputs.stack }} lint
+      # Swift's package build looks for toolchains in DEVELOPER_DIR when it is set.
+      - run: env --unset=DEVELOPER_DIR make -C ${{ inputs.stack }} lint
 
   build:
     needs: lint
