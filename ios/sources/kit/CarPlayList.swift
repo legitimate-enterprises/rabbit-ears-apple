@@ -173,14 +173,6 @@ public struct CarPlaySection: Equatable, Sendable {
     public let rows: [CarPlayRow]
 }
 
-/// The details header of Artist, Album and a playlist, with Play and Shuffle.
-public struct CarPlayHeader: Equatable, Sendable {
-    public let art: CarPlayRow.Art?
-    public let title: String
-    public let subtitle: String
-    public let play: CarPlayPlayable
-}
-
 /// Songs to hand the music player, and what they play from.
 public struct CarPlayQueue: Equatable, Sendable {
     public let songs: [MusicSong]
@@ -190,7 +182,8 @@ public struct CarPlayQueue: Equatable, Sendable {
 
 public struct CarPlayList: Equatable, Sendable {
     public var title: String?
-    public var header: CarPlayHeader?
+    /// What Play and Shuffle in the title bar start.
+    public var play: CarPlayPlayable?
     public var sections: [CarPlaySection]
     /// Shown when there are no rows.
     public var empty: CarPlayMessage?
@@ -198,11 +191,11 @@ public struct CarPlayList: Equatable, Sendable {
     public var queue: CarPlayQueue?
 
     public init(
-        title: String? = nil, header: CarPlayHeader? = nil, sections: [CarPlaySection], empty: CarPlayMessage? = nil,
+        title: String? = nil, play: CarPlayPlayable? = nil, sections: [CarPlaySection], empty: CarPlayMessage? = nil,
         queue: CarPlayQueue? = nil
     ) {
         self.title = title
-        self.header = header
+        self.play = play
         self.sections = sections
         self.empty = empty
         self.queue = queue

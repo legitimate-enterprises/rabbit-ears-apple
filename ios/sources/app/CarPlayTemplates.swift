@@ -41,16 +41,9 @@ final class CarPlayTemplates {
         return template
     }
 
-    /// A list pushed from a row, shown with a spinner until it loads.
+    /// A list pushed from a row and titled by it, shown with a spinner until it loads.
     func pushed(_ destination: CarPlayDestination, title: String) -> CPListTemplate {
-        let title =
-            switch destination {
-            case .album: "Album"
-            case .artist: "Artist"
-            case .playlist: title
-            case .letter(_, let letter): letter
-            }
-        return list(title, .destination(destination))
+        list(title, .destination(destination))
     }
 
     func source(of template: CPTemplate) -> CarPlaySource? { template.userInfo as? CarPlaySource }
@@ -65,13 +58,8 @@ final class CarPlayTemplates {
                     items: section.rows.map { item($0, in: list) },
                     header: section.header, sectionIndexTitle: section.index)
             })
-        guard let header = list.header else { return }
-        template.listHeader = details(header, placeholder(header.art))
-        guard let art = header.art else { return }
-        Task {
-            guard let image = await image(art) else { return }
-            template.listHeader = details(header, image)
-        }
+        template.trailingNavigationBarButtons =
+            list.play.map { [button("play.fill", $0, shuffled: false), button("shuffle", $0, shuffled: true)] } ?? []
     }
 
     func markPlaying(_ song: MusicSong?) {
@@ -113,18 +101,10 @@ final class CarPlayTemplates {
         return item
     }
 
-    private func details(_ header: CarPlayHeader, _ art: UIImage) -> CPListTemplateDetailsHeader {
-        let play = CPButton(image: UIImage(systemName: "play.fill") ?? UIImage()) { [weak self] _ in
-            Task { await self?.car?.play(header.play, shuffled: false) }
+    private func button(_ symbol: String, _ playable: CarPlayPlayable, shuffled: Bool) -> CPBarButton {
+        CPBarButton(image: UIImage(systemName: symbol) ?? UIImage()) { [weak self] _ in
+            Task { await self?.car?.play(playable, shuffled: shuffled) }
         }
-        play.title = "Play"
-        let shuffle = CPButton(image: UIImage(systemName: "shuffle") ?? UIImage()) { [weak self] _ in
-            Task { await self?.car?.play(header.play, shuffled: true) }
-        }
-        shuffle.title = "Shuffle"
-        return CPListTemplateDetailsHeader(
-            thumbnail: CPThumbnailImage(image: art), title: header.title, subtitle: header.subtitle,
-            actionButtons: [play, shuffle])
     }
 
     /// The album's or artist's poster at the size the car draws it; artists are round.

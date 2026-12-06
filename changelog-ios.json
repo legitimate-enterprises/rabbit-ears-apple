@@ -1,1 +1,8 @@
-[]
+[
+  {
+    "date": "2026-12-06",
+    "changes": [
+      "CarPlay: Play and Shuffle are in the title bar, so an album, artist or playlist shows more of its list."
+    ]
+  }
+]

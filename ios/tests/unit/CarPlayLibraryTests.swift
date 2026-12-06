@@ -265,7 +265,7 @@ final class CarPlayLibraryTests: XCTestCase {
         XCTAssertNil(list.empty)
     }
 
-    func testArtistHasADetailsHeaderAndListsAlbumsOnly() async throws {
+    func testArtistIsTitledByNameAndListsAlbumsOnly() async throws {
         transport.routes["GET /music/songs"] = (.ok, Fixtures.page([Fixtures.song(4, "Weird Fishes / Arpeggi")]))
         library = try carPlay(transport) { db in
             try db.album(50, "In Rainbows", artist: 40, year: 2007)
@@ -273,12 +273,8 @@ final class CarPlayLibraryTests: XCTestCase {
             try db.song(5, "Nude", album: 50)
         }
         let list = try await library.artist(40, roomy)
-        XCTAssertEqual(list.title, "Artist")
-        XCTAssertEqual(
-            list.header,
-            CarPlayHeader(
-                art: .round(40), title: "Radiohead", subtitle: "1 album \u{B7} 2 songs",
-                play: .artist(40, name: "Radiohead")))
+        XCTAssertEqual(list.title, "Radiohead")
+        XCTAssertEqual(list.play, .artist(40, name: "Radiohead"))
         let rows = list.sections.flatMap(\.rows)
         XCTAssertEqual(rows.map(\.text), ["In Rainbows"])
         XCTAssertEqual(rows.first?.detail, "2007")
@@ -292,9 +288,8 @@ final class CarPlayLibraryTests: XCTestCase {
             try db.song(1, "15 Step", album: 50, track: 1)
         }
         let list = try await library.album(50, roomy)
-        XCTAssertEqual(list.title, "Album")
-        XCTAssertEqual(list.header?.subtitle, "Radiohead \u{B7} 2007")
-        XCTAssertEqual(list.header?.play, .album(50))
+        XCTAssertEqual(list.title, "In Rainbows")
+        XCTAssertEqual(list.play, .album(50))
         let rows = list.sections.flatMap(\.rows)
         XCTAssertEqual(rows.map(\.text), ["15 Step", "Bodysnatchers"])
         XCTAssertEqual(rows.map(\.detail), [nil, nil])
@@ -312,7 +307,8 @@ final class CarPlayLibraryTests: XCTestCase {
         XCTAssertEqual(queue.source, "Road trip")
         XCTAssertEqual(queue.playlistId, 3)
         let list = try await library.playlist(3, roomy)
-        XCTAssertEqual(list.header?.subtitle, "2 songs")
+        XCTAssertEqual(list.title, "Road trip")
+        XCTAssertEqual(list.play, .playlist(3))
         XCTAssertEqual(list.sections.flatMap(\.rows).first?.detail, "Radiohead")
         XCTAssertTrue(transport.sent.isEmpty, "the replica holds them")
     }

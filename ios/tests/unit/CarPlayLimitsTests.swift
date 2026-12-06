@@ -55,7 +55,7 @@ final class CarPlayLimitsTests: XCTestCase {
         }
         let list = try await library.artist(40, limits(items: 1))
         XCTAssertEqual(list.sections.flatMap(\.rows).map(\.text), ["In Rainbows"])
-        XCTAssertEqual(list.header?.play, .artist(40, name: "Radiohead"))
+        XCTAssertEqual(list.play, .artist(40, name: "Radiohead"))
     }
 
     func testAnAlbumShowsWhatFitsAndPlaysEverySong() async throws {
