@@ -49,11 +49,13 @@ test-unit: ## Release and screenshot export script tests
 test-integration: server-deps ## The demo server the UI tests use, against a real server at openapi.yaml's version
 	python3 ../scripts/tests/demo-server-test.py
 
+SWIFT_FORMAT := $(if $(shell command -v xcrun),xcrun swift-format,swift-format)
+
 style: ## swift-format in checking mode
-	xcrun swift-format lint --strict --recursive sources tests scripts/export-screenshots.swift $(EXTRA_SWIFT)
+	$(SWIFT_FORMAT) lint --strict --recursive sources tests scripts/export-screenshots.swift $(EXTRA_SWIFT)
 
 format: ## swift-format in place
-	xcrun swift-format format --in-place --recursive sources tests scripts/export-screenshots.swift $(EXTRA_SWIFT)
+	$(SWIFT_FORMAT) format --in-place --recursive sources tests scripts/export-screenshots.swift $(EXTRA_SWIFT)
 
 lint: drift ## SwiftLint and ShellCheck in checking mode, and API package drift
 	swiftlint lint --strict --config .swiftlint.yaml

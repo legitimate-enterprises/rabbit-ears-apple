@@ -56,11 +56,13 @@ test-ui: ## UI test against a running server (GUI session only)
 		$(XCODEBUILD) test -only-testing:RabbitEarsUITests; \
 	else echo "test-ui: no GUI session; skipped"; fi
 
+SWIFT_FORMAT := $(if $(shell command -v xcrun),xcrun swift-format,swift-format)
+
 style: ## swift-format in checking mode
-	xcrun swift-format lint --strict --recursive sources tests scripts
+	$(SWIFT_FORMAT) lint --strict --recursive sources tests scripts
 
 format: ## swift-format in place
-	xcrun swift-format format --in-place --recursive sources tests scripts
+	$(SWIFT_FORMAT) format --in-place --recursive sources tests scripts
 
 lint: ## SwiftLint in checking mode
 	swiftlint lint --strict --config .swiftlint.yaml

@@ -30,11 +30,13 @@ test: ## Every tier, serialized because Xcode shares build products
 test-unit: ## Unit suite on the first available iPhone simulator, headless
 	scripts/run-tests.sh
 
+SWIFT_FORMAT := $(if $(shell command -v xcrun),xcrun swift-format,swift-format)
+
 style: ## swift-format in checking mode
-	xcrun swift-format lint --strict --recursive sources tests
+	$(SWIFT_FORMAT) lint --strict --recursive sources tests
 
 format: ## swift-format in place
-	xcrun swift-format format --in-place --recursive sources tests
+	$(SWIFT_FORMAT) format --in-place --recursive sources tests
 
 lint: ## SwiftLint in checking mode
 	swiftlint lint --strict --config .swiftlint.yaml
