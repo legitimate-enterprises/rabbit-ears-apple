@@ -6,7 +6,6 @@ import SwiftUI
 struct CollectionsGrid: View {
     @Environment(Services.self) private var services
     @Environment(Browser.self) private var browser
-    @Binding var count: String
 
     var body: some View {
         let model = services.collections
@@ -35,8 +34,6 @@ struct CollectionsGrid: View {
             if let error = model.error { Text(error).font(.system(size: 13)).foregroundStyle(Theme.error) }
         }
         .task { await model.load() }
-        .onAppear { count = model.collections.count.formatted() }
-        .onChange(of: model.collections.count) { count = model.collections.count.formatted() }
     }
 }
 

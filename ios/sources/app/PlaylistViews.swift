@@ -7,7 +7,6 @@ struct PlaylistsList: View {
     @Environment(Services.self) private var services
     @Environment(Browser.self) private var browser
     let kind: PlaylistKind
-    @Binding var count: String
     @State private var naming = false
     @State private var name = ""
     @State private var renaming: Playlist?
@@ -93,8 +92,6 @@ struct PlaylistsList: View {
             content: { PlaylistShareSheet(playlists: services.playlists, playlist: $0) }
         )
         .imageSheet($imaging, playlists: services.playlists) { await services.playlists.load() }
-        .onAppear { count = playlists.count.formatted() }
-        .onChange(of: playlists.count) { count = playlists.count.formatted() }
         .sheet(isPresented: $naming, onDismiss: browser.showSmartNext) {
             NewListSheet(
                 title: "New playlist", smartTarget: { .newPlaylist(name: $0, kind: kind) },

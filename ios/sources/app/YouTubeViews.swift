@@ -8,7 +8,6 @@ struct YouTubeView: View {
     @State private var tab = YouTubeTab.videos
     @State private var channels: [YouTubeChannel]?
     @State private var shownVideos: Int?
-    @State private var totalVideos: Int?
     @State private var selection = Selection()
     @Environment(Browser.self) private var browser
     @State private var reloader = Reloader()
@@ -19,7 +18,6 @@ struct YouTubeView: View {
         let shownChannels = channels?.matching(filters)
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                TitleLine(title: LibraryTab.youtube.rawValue, count: caption(list, filters, shownChannels))
                 ControlledTabs(
                     options: YouTubeTab.tabs, title: \.rawValue, selection: $tab,
                     spec: ListSpec(
@@ -35,8 +33,7 @@ struct YouTubeView: View {
             }
             .padding(EdgeInsets(top: 0, leading: 20, bottom: 20, trailing: 20))
         }
-        .collapsedTitle(LibraryTab.youtube.rawValue)
-        .toolbar { BrowseToolbar() }
+        .barTitle(LibraryTab.youtube.rawValue)
         .environment(reloader)
         .pulling {
             async let reading: Void = loadChannels()
@@ -46,17 +43,7 @@ struct YouTubeView: View {
         .selecting(selection, tab == .channels ? .channel : .video)
         .task(id: "\(browser.revision)/\(app.sort(.channels).rawValue)/\(app.reversed(.channels))") {
             await loadChannels()
-            totalVideos = (try? await services.youtube.videoTotal()) ?? totalVideos
         }
-    }
-
-    private func caption(_ list: LibraryList, _ filters: ListFilters, _ shown: [YouTubeChannel]?) -> String {
-        if list == .channels {
-            guard let channels, let shown else { return "" }
-            return list.count(shown.count, of: channels.count, filtered: !filters.isEmpty, noun: false)
-        }
-        guard let shownVideos else { return "" }
-        return list.count(shownVideos, of: totalVideos ?? shownVideos, filtered: !filters.isEmpty, noun: false)
     }
 
     /// Channels the server could not answer stay as shown.

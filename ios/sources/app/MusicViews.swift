@@ -41,7 +41,6 @@ struct MusicView: View {
     @Environment(Services.self) private var services
     @Environment(Browser.self) private var browser
     @State private var tab = MusicTab.albums
-    @State private var count = ""
     @State private var board: MusicBoard?
     @State private var selection = Selection()
     @State private var reloader = Reloader()
@@ -51,7 +50,6 @@ struct MusicView: View {
         let filters = list.map(app.filters) ?? .init()
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                TitleLine(title: LibraryTab.music.rawValue, count: caption(list, filters))
                 ControlledTabs(
                     options: MusicTab.allCases.filter { $0 != .playlists || services.playlists.offersView(.music) },
                     title: \.rawValue, selection: $tab,
@@ -62,9 +60,9 @@ struct MusicView: View {
                 switch tab {
                 case .albums: AlbumsGrid(list: board?.albums, onDevice: onDevice, token: loadKey)
                 case .artists: ArtistsList(list: board?.artists, onDevice: onDevice, token: loadKey)
-                case .playlists: PlaylistsList(kind: .music, count: $count)
+                case .playlists: PlaylistsList(kind: .music)
                 case .songs: SongsList(list: board?.songs, onDevice: onDevice, token: loadKey)
-                case .stations: StationsList(kind: .music, count: $count)
+                case .stations: StationsList(kind: .music)
                 }
             }
             .padding(EdgeInsets(top: 0, leading: 20, bottom: 20, trailing: 20))
@@ -86,14 +84,8 @@ struct MusicView: View {
         .pulling {
             if tab == .playlists { await services.playlists.load() } else { await reloader.action?() }
         }
-        .collapsedTitle(LibraryTab.music.rawValue)
-        .toolbar { BrowseToolbar() }
+        .barTitle(LibraryTab.music.rawValue)
         .selecting(selection, selectKind)
-    }
-
-    private func caption(_ list: LibraryList?, _ filters: ListFilters) -> String {
-        guard list != nil else { return count }
-        return board?.caption(tab, playlists: 0, filtered: !filters.isEmpty, noun: false) ?? ""
     }
 
     /// The albums, artists or songs the filters keep.

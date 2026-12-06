@@ -73,7 +73,6 @@ struct StationsList: View {
     @Environment(AppModel.self) private var app
     @Environment(Browser.self) private var browser
     let kind: PlaylistKind
-    @Binding var count: String
     @State private var list: [Station]?
 
     var body: some View {
@@ -104,7 +103,6 @@ struct StationsList: View {
     private func load() async {
         guard let loaded = await services.stations.list(kind) else { return }
         list = loaded
-        count = loaded.count.formatted()
     }
 
     private func row(_ station: Station) -> some View {

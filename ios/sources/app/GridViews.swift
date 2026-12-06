@@ -8,7 +8,6 @@ struct GridView: View {
     @Environment(Services.self) private var services
     let kind: ItemKind
     @State private var view = GridTab.titles
-    @State private var listCount = ""
     @State private var selection = Selection()
     @State private var reloader = Reloader()
 
@@ -19,14 +18,9 @@ struct GridView: View {
     var body: some View {
         let filters = app.filters(list)
         let items = titles(filters)
-        let total = model.catalog.total(kind, kids: filters.on.contains(.kids))
         let title = (kind == .movie ? LibraryTab.movies : .tv).rawValue
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                TitleLine(
-                    title: title,
-                    count: view == .titles
-                        ? list.count(items.count, of: total, filtered: !filters.isEmpty, noun: false) : listCount)
                 ControlledTabs(
                     options: GridTab.tabs(kind, playlists: services.playlists.offersView(PlaylistKind(holding: kind))),
                     title: { $0.title(kind) },
@@ -36,9 +30,9 @@ struct GridView: View {
                             list: list, choices: model.catalog.genres(kind).map(ListChoice.init), shown: items.count)
                         : nil)
                 switch view {
-                case .playlists: PlaylistsList(kind: PlaylistKind(holding: kind), count: $listCount)
-                case .collections: CollectionsGrid(count: $listCount)
-                case .stations: StationsList(kind: PlaylistKind(holding: kind), count: $listCount)
+                case .playlists: PlaylistsList(kind: PlaylistKind(holding: kind))
+                case .collections: CollectionsGrid()
+                case .stations: StationsList(kind: PlaylistKind(holding: kind))
                 case .titles:
                     if items.isEmpty {
                         Text(emptyText).foregroundStyle(Theme.secondary).frame(maxWidth: .infinity).padding(40)
@@ -52,8 +46,7 @@ struct GridView: View {
         }
         .environment(reloader)
         .pulling { await reload() }
-        .collapsedTitle(title)
-        .toolbar { BrowseToolbar() }
+        .barTitle(title)
         .selecting(selection, view == .titles ? (kind == .movie ? .movie : .show) : nil)
         .onAppear {
             // Every title matching the filters, not only those scrolled in.

@@ -247,11 +247,10 @@ struct MainView: View {
                         } actions: {
                             Button("Try again") { Task { await catalog.load() } }.buttonStyle(SecondaryButtonStyle())
                         }
-                        .navigationTitle(section.rawValue)
-                        .toolbar { BrowseToolbar() }
+                        .barTitle(section.rawValue)
                     } else {
                         switch section {
-                        case .home: HomeView().navigationTitle(section.rawValue).toolbar { BrowseToolbar() }
+                        case .home: HomeView().barTitle(section.rawValue)
                         case .tv: GridView(kind: .show)
                         case .movies: GridView(kind: .movie)
                         case .music: MusicView()
@@ -262,8 +261,7 @@ struct MainView: View {
                 .environment(catalog)
             } else {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .navigationTitle(section.rawValue)
-                    .toolbar { BrowseToolbar() }
+                    .barTitle(section.rawValue)
             }
         }
         .background(Theme.ground)
@@ -297,66 +295,51 @@ struct MainView: View {
     }
 }
 
-/// Search and profile, last in a view's toolbar so they keep their places
+/// Search and profile, each in its own glass, last in a view's toolbar so they keep their places
 /// whatever trailing items the view declares before it.
 struct BrowseToolbar: ToolbarContent {
     var search = true
 
     var body: some ToolbarContent {
-        // Keeps search out of the glass a preceding icon would otherwise share with it.
         ToolbarSpacer(.fixed, placement: .topBarTrailing)
-        ToolbarItemGroup(placement: .topBarTrailing) {
-            if search { SearchButton() }
-            ProfileMenu()
+        if search {
+            ToolbarItem(placement: .topBarTrailing) { SearchButton() }
+            ToolbarSpacer(.fixed, placement: .topBarTrailing)
         }
+        ToolbarItem(placement: .topBarTrailing) { ProfileMenu() }
     }
 }
 
 extension View {
-    /// A library page's bar: the bare title once its `TitleLine` has scrolled under it.
-    func collapsedTitle(_ title: String) -> some View { modifier(CollapsedTitle(title: title)) }
+    /// A library page's bar: its title at the leading edge, then Select where the page selects,
+    /// search and profile.
+    func barTitle(_ title: String) -> some View { modifier(BarTitle(title: title)) }
 }
 
-private struct CollapsedTitle: ViewModifier {
+private struct BarTitle: ViewModifier {
+    @Environment(AppModel.self) private var app
+    @Environment(Selection.self) private var selection: Selection?
+    @Environment(\.selectKind) private var kind
     let title: String
-    @State private var collapsed = false
 
     func body(content: Content) -> some View {
         content
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
-            .onScrollGeometryChange(for: Bool.self) {
-                $0.contentOffset.y + $0.contentInsets.top > 44
-            } action: {
-                collapsed = $1
-            }
+            .toolbar(removing: .title)
             .toolbar {
-                ToolbarItem(placement: .principal) {
-                    Text(title).font(.headline).opacity(collapsed ? 1 : 0).accessibilityHidden(!collapsed)
+                ToolbarItem(placement: .topBarLeading) {
+                    Text(title).font(.largeTitle.bold()).fixedSize().accessibilityAddTraits(.isHeader)
                 }
+                .sharedBackgroundVisibility(.hidden)
+                // Gone while selecting: the selection bar's Done ends it.
+                if let selection, selection.offersSelect(kind, adult: app.activeProfile?.kind == .adult) {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Select", systemImage: "checkmark.circle") { selection.begin() }
+                    }
+                }
+                BrowseToolbar()
             }
-    }
-}
-
-/// A library page's title with its count beside it, small and secondary, and Select at its end
-/// where the page offers it. The page's first row rather than the bar's large title, whose area
-/// takes no touches.
-struct TitleLine: View {
-    let title: String
-    let count: String
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(title).font(.largeTitle.bold())
-                if !count.isEmpty { Text("(\(count))").font(.system(size: 14)).foregroundStyle(Theme.secondary) }
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isHeader)
-            Spacer(minLength: 0)
-            TitleSelectButton()
-        }
-        .frame(height: 41)
     }
 }
 
