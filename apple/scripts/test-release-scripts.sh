@@ -204,14 +204,14 @@ logged xcodebuild "CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=Apple Distribution 
 case "$(cat "$log/key")" in "$jobtmp"/*) ;; *) fail "the API key was written to $(cat "$log/key")" ;; esac
 emptied "a release"
 [ ! -e "$installed" ] || fail "a release left $installed"
-rm "$log"/*
+rm "${log:?}"/*
 # The Mac's export is a package, under the Mac's destination, and names the
 # certificate that signs the package.
 expect 0 env "${faked[@]}" HOME="$home" FAKE_PRODUCT=pkg "${secrets[@]}" "$here/app-store-release.sh" RabbitEars.xcodeproj RabbitEars macOS
 logged xcodebuild "-destination generic/platform=macOS"
 [ "$(plutil -extract installerSigningCertificate raw "$log/options.plist")" = "3rd Party Mac Developer Installer" ] || fail "the Mac export names no installer certificate: $(cat "$log/options.plist")"
 logged xcrun "--upload-package build/release/App.pkg"
-rm "$log"/*
+rm "${log:?}"/*
 # A failed archive uploads nothing and leaves no profile or key behind.
 expect 65 env "${faked[@]}" HOME="$home" FAKE_ARCHIVE_FAIL=1 "${secrets[@]}" "${release[@]}"
 [ ! -e "$log/xcrun.log" ] || fail "a failed archive was uploaded"

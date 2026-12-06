@@ -59,7 +59,7 @@ manifest store-01-profiles.png
 "$tmp/export" ios "$tmp/attachments" "$tmp/output"
 test ! -e "$tmp/output/old.png"
 test -f "$tmp/output/01-profiles.png"
-sips -g hasAlpha "$tmp/output/01-profiles.png" | grep -q 'hasAlpha: no'
+grep -q 'hasAlpha: no' <<< "$(sips -g hasAlpha "$tmp/output/01-profiles.png")"
 # Replacing an existing nonempty directory uses an atomic exchange.
 "$tmp/export" ios "$tmp/attachments" "$tmp/output"
 test -f "$tmp/output/01-profiles.png"
