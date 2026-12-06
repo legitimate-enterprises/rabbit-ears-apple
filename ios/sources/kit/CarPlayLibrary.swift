@@ -60,17 +60,11 @@ public final class CarPlayLibrary {
     /// Albums only, newest first; Play replaces Popular.
     public func artist(_ id: UID, _ limits: CarPlayLimits) async throws -> CarPlayList {
         let detail = try await music.artist(id)
-        let artist = detail.artist
         let rows = detail.albums.map {
             Self.albumRow($0, detail: $0.year.map(String.init), action: .open(.album($0.id)))
         }
         return CarPlayList(
-            title: "Artist",
-            header: CarPlayHeader(
-                art: .round(id), title: artist.name,
-                subtitle:
-                    "\(Format.count(artist.albumCount, "album")) \u{B7} \(Format.count(artist.songCount, "song"))",
-                play: .artist(id, name: artist.name)),
+            title: detail.artist.name, play: .artist(id, name: detail.artist.name),
             sections: [CarPlaySection(header: nil, index: nil, rows: rows)]
         ).capped(limits)
     }
@@ -85,11 +79,7 @@ public final class CarPlayLibrary {
                 marker: .song(song.id))
         }
         return CarPlayList(
-            title: "Album",
-            header: CarPlayHeader(
-                art: .square(id), title: album.title,
-                subtitle: ([album.artistName] + [album.year.map(String.init)].compactMap { $0 }).joined(
-                    separator: " \u{B7} "), play: .album(id)),
+            title: album.title, play: .album(id),
             sections: [CarPlaySection(header: nil, index: nil, rows: rows)],
             queue: CarPlayQueue(songs: detail.songs, source: album.title, playlistId: nil)
         ).capped(limits)
@@ -103,10 +93,7 @@ public final class CarPlayLibrary {
                 action: .playTrack(index), marker: .song(song.id))
         }
         return CarPlayList(
-            title: playlist.name,
-            header: CarPlayHeader(
-                art: Self.art(playlist), title: playlist.name,
-                subtitle: Format.count(playlist.itemCount, "song"), play: .playlist(id)),
+            title: playlist.name, play: .playlist(id),
             sections: [CarPlaySection(header: nil, index: nil, rows: rows)], queue: queue
         ).capped(limits)
     }
