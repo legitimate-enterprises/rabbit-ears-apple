@@ -49,11 +49,13 @@ extension XCTestCase {
     }
 
     func assertPlaybackStarted(in app: XCUIApplication) {
+        // The label exists before the player knows its mode, so the wait is for the mode.
         let quality = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label BEGINSWITH 'Playback quality: '")).firstMatch
-        XCTAssertTrue(quality.waitForExistence(timeout: 30))
-        let mode = quality.label
-        XCTAssertTrue(["Direct play", "Remux", "Audio transcode", "Transcode"].contains { mode.contains($0) }, mode)
+            .matching(
+                NSPredicate(
+                    format: "label MATCHES %@", "Playback quality: .*(Direct play|Remux|Audio transcode|Transcode).*")
+            ).firstMatch
+        XCTAssertTrue(quality.waitForExistence(timeout: 30), "no playback mode was shown")
         let seek = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Seek'")).firstMatch
         let deadline = Date().addingTimeInterval(20)
         while Date() < deadline {
