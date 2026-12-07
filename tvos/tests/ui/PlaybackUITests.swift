@@ -15,8 +15,7 @@ final class PlaybackUITests: XCTestCase {
         XCTAssertTrue(server.waitForExistence(timeout: 10))
         select(server, in: app)
         server.typeText(demo.server + "\n")
-        // The demo server answers plain http only, so its warning comes before the code.
-        select(app.buttons["Connect without encryption"], in: app)
+        // The demo server answers TLS with its own key, so no warning comes before the code.
         select(app.buttons["Sign in with a password instead"], in: app)
         enter(demo.email, into: app.textFields["Email"], in: app)
         enter(demo.password, into: app.secureTextFields["Password"], in: app)

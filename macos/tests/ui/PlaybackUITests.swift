@@ -18,7 +18,7 @@ final class PlaybackUITests: XCTestCase {
         serverField.typeKey("a", modifierFlags: .command)
         serverField.typeText(server)
         app.textFields["Email"].click()
-        // A server that answers plain http only brings its warning once the field is left.
+        // A server older than 0.40.0 answers plain http only and brings its warning once the field is left.
         let connect = app.buttons["Connect without encryption"]
         if connect.waitForExistence(timeout: 10) {
             connect.click()
