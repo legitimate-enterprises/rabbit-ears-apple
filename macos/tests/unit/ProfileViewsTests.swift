@@ -52,8 +52,8 @@ final class ProfileViewsTests: XCTestCase {
         try await show(PreferencesView(), height: 900)
         let text = try await shown().map(\.text)
         for expected in [
-            "Avery", "Color, on every device", "Browsing", "Playback", "Downloads", "This Mac", "Account", "Home",
-            "Next up", "Recently added",
+            "Avery", "Color, on every device", "Browsing", "Playback", "Downloads", "This Mac", "Household",
+            "Account", "Home", "Next up", "Recently added",
         ] {
             XCTAssertTrue(text.contains(expected), "\(expected) in \(text)")
         }
@@ -68,6 +68,7 @@ final class ProfileViewsTests: XCTestCase {
             (.playback, ["Autoplay", "Skip forward", "Skip back", "10 seconds"]),
             (.downloads, ["For Avery", "Prefer downloads", "Quality", "On this Mac, for every profile", "Wi-Fi only"]),
             (.thisMac, ["Remember profile"]),
+            (.household, ["Name", "Rename", "Adults", "Kids", "Robin"]),
             (.account, ["Password…", "PIN…", "Admin", "Delete account…"]),
             (.whatsNew, ["Nothing here yet."]),
         ]
@@ -75,7 +76,7 @@ final class ProfileViewsTests: XCTestCase {
             try await show(PreferencesView(pane: pane), height: 900)
             let text = try await everything()
             for line in expected { XCTAssertTrue(text.contains(line), "\(line) in \(pane): \(text)") }
-            for gone in ["Next up", "Household", "Add a kid…", "Leave this household…"] {
+            for gone in ["Next up", "Add a kid…", "Leave this household…"] {
                 XCTAssertFalse(text.contains(gone), "\(gone) in \(pane): \(text)")
             }
             window?.close()
@@ -108,7 +109,7 @@ final class ProfileViewsTests: XCTestCase {
         XCTAssertGreaterThan(try top("Bea"), try top("Cal"), "then friends")
     }
 
-    func testFriendsListsOffersReceivedAndSentAndSharesAProfile() async throws {
+    func testHouseholdListsOffersReceivedAndSentAndFriendsOnlySharesAProfile() async throws {
         try await model.choose(model.profiles[0])
         let fixture = ReplicaFixture()
         self.fixture = fixture
@@ -121,36 +122,44 @@ final class ProfileViewsTests: XCTestCase {
                 try db.offerIn(60, of: 20, from: 11, to: 1, created: "2026-03-01T00:00:00Z")
                 try db.offerOut(70, of: 2, from: 1, "pat@example.test", created: "2026-03-01T00:00:00Z")
             })
-        try await show(PreferencesView(pane: .friends), height: 900)
+        try await show(PreferencesView(pane: .household), height: 900)
         let lines = try await shown()
         let text = lines.map(\.text)
         for expected in [
-            "Share a Profile…", "Add Friend…", "Offers", "Pip", "Cal offers to share Pip with your household",
-            "Decline", "Accept", "Offers Sent (1)",
+            "Pending offers", "Pip", "Cal offers to share Pip with your household", "Decline", "Accept",
+            "Offers Sent (1)",
         ] {
             // Recognition reads an ellipsis or a disclosure chevron as extra marks.
             XCTAssertTrue(text.contains { $0.contains(expected) }, "\(expected) in \(text)")
         }
         func top(_ line: String) throws -> CGFloat { try XCTUnwrap(lines.first { $0.text.contains(line) }).center.y }
         XCTAssertGreaterThan(try top("Offers Sent (1)"), try top("Pip"), "received first, sent last")
+        // Recognition reads the link's icon as a trailing mark.
+        XCTAssertTrue(text.contains { $0.hasPrefix("Manage your household on the web") }, "\(text)")
+        window?.close()
+        try await show(PreferencesView(pane: .friends), height: 900)
+        let friends = try await shown().map(\.text)
+        XCTAssertTrue(friends.contains { $0.contains("Share a Profile") }, "\(friends)")
+        XCTAssertFalse(friends.contains { $0.contains("offers to share") || $0.contains("Offers Sent") }, "\(friends)")
     }
 
     func testOnlyWhatAProfileHasIsListed() {
         XCTAssertEqual(
-            PreferencesPane.shown(downloads: true, friends: true),
-            [.browsing, .playback, .downloads, .thisMac, .friends, .account, .whatsNew])
+            PreferencesPane.shown(downloads: true, household: true, friends: true),
+            [.browsing, .playback, .downloads, .thisMac, .household, .friends, .account, .whatsNew])
         XCTAssertEqual(
-            PreferencesPane.shown(downloads: false, friends: false),
+            PreferencesPane.shown(downloads: false, household: false, friends: false),
             [.browsing, .playback, .thisMac, .account, .whatsNew])
         XCTAssertEqual(PreferencesPane.thisMac.title, "This Mac")
     }
 
-    func testAKidsPreferencesHaveNoFriends() async throws {
+    func testAKidsPreferencesHaveNoFriendsOrHousehold() async throws {
         try await model.choose(model.profiles[1], pin: "1234")
         try await show(PreferencesView(pane: .playback), height: 900)
         let text = try await shown().map(\.text)
         XCTAssertTrue(text.contains("Autoplay"), "\(text)")
-        XCTAssertFalse(text.contains { $0.contains("Friend") || $0.contains("request") }, "\(text)")
+        XCTAssertFalse(
+            text.contains { $0.contains("Friend") || $0.contains("request") || $0.contains("Household") }, "\(text)")
     }
 
     func testAVisitingAdultWhoIsNotAnAdminMayLeaveButSetsNoPinHere() async throws {

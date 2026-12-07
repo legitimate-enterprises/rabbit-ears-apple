@@ -65,6 +65,7 @@ public enum ServerAction: CaseIterable, Sendable {
     /// The smart-list rule editor: a new list's Smart toggle, Edit rules and Use rules.
     case smartRules
     case friends
+    case renameHousehold
 }
 
 extension AppModel {

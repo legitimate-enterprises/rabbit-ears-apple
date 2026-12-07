@@ -4,24 +4,30 @@ import XCTest
 
 /// Which of Preferences' sections a profile sees, grouped as the page draws them.
 final class PreferencesLayoutTests: XCTestCase {
-    func testWithDownloadsAndFriendsEverySectionShowsInOrder() {
+    func testWithDownloadsHouseholdAndFriendsEverySectionShowsInOrder() {
         XCTAssertEqual(
-            PreferencesLayout.sections(downloads: true, friends: true),
-            [[.browsing, .playback, .downloads, .device], [.friends, .account], [.whatsNew]])
+            PreferencesLayout.sections(downloads: true, household: true, friends: true),
+            [[.browsing, .playback, .downloads, .device], [.household, .friends, .account], [.whatsNew]])
     }
 
-    func testWithoutDownloadsOrFriendsTheirRowsGoAndTheirGroupsStay() {
+    func testWithoutDownloadsHouseholdOrFriendsTheirRowsGoAndTheirGroupsStay() {
         XCTAssertEqual(
-            PreferencesLayout.sections(downloads: false, friends: false),
+            PreferencesLayout.sections(downloads: false, household: false, friends: false),
             [[.browsing, .playback, .device], [.account], [.whatsNew]])
         XCTAssertEqual(
-            PreferencesLayout.sections(downloads: true, friends: false),
+            PreferencesLayout.sections(downloads: true, household: false, friends: false),
             [[.browsing, .playback, .downloads, .device], [.account], [.whatsNew]])
+        XCTAssertEqual(
+            PreferencesLayout.sections(downloads: false, household: true, friends: false),
+            [[.browsing, .playback, .device], [.household, .account], [.whatsNew]])
     }
 
     func testTitlesAreThePagesNames() {
         XCTAssertEqual(
             PreferencesSection.allCases.map(\.title),
-            ["Browsing", "Playback", "Downloads", "This iPhone", "Friends", "Account", "What\u{2019}s new"])
+            [
+                "Browsing", "Playback", "Downloads", "This iPhone", "Household", "Friends", "Account",
+                "What\u{2019}s new",
+            ])
     }
 }

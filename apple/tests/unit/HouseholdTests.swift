@@ -102,3 +102,78 @@ final class OwnProfileTests: XCTestCase {
         XCTAssertNil(ProfilePalette.rgb("blue"))
     }
 }
+
+/// Preferences' Household: who is in it, and the name its own adults change.
+extension OwnProfileTests {
+    private func reload(adding profiles: String, account: String = Fixtures.adult) async {
+        let me = Fixtures.me.replacingOccurrences(of: #"\#(Fixtures.kid)]"#, with: #"\#(Fixtures.kid)\#(profiles)]"#)
+            .replacingOccurrences(of: #""account":\#(Fixtures.adult)"#, with: #""account":\#(account)"#)
+        transport.routes["GET /me"] = (.ok, me)
+        await app.reload()
+    }
+
+    func testHouseholdListsItsOwnAdultsInvitedTooAndKidsNoneRevokedOrVisiting() async throws {
+        let invited = Fixtures.account(3, "Cy").replacingOccurrences(of: #""pending":false"#, with: #""pending":true"#)
+        let revoked = Fixtures.account(4, "Gone").replacingOccurrences(
+            of: #""pending":false"#, with: #""pending":false,"revokedAt":"2026-02-01T00:00:00Z""#)
+        let goneKid = Fixtures.account(6, "Old", kind: "kid").replacingOccurrences(
+            of: #""pending":false"#, with: #""pending":false,"revokedAt":"2026-02-01T00:00:00Z""#)
+        let visitor = Fixtures.shared(Fixtures.account(5, "Jo"), present: true)
+        await reload(adding: ",\(invited),\(revoked),\(goneKid),\(visitor)")
+        let page = try XCTUnwrap(app.householdPage)
+        XCTAssertEqual(page.name, "Avery")
+        XCTAssertEqual(page.adults.map(\.name), ["Avery", "Cy"])
+        XCTAssertEqual(page.adults.map(\.pending), [false, true])
+        XCTAssertEqual(page.kids.map(\.name), ["Robin"])
+        XCTAssertTrue(page.manages)
+    }
+
+    func testAVisitingAdultSeesTheHouseholdButManagesNothing() async throws {
+        let jo = Fixtures.shared(Fixtures.account(1, "Jo"), present: true)
+        let me = Fixtures.me.replacingOccurrences(of: #""account":\#(Fixtures.adult)"#, with: #""account":\#(jo)"#)
+            .replacingOccurrences(of: #""profiles":[\#(Fixtures.adult),"#, with: #""profiles":[\#(jo),"#)
+        transport.routes["GET /me"] = (.ok, me)
+        await app.reload()
+        let page = try XCTUnwrap(app.householdPage)
+        XCTAssertFalse(page.manages)
+        XCTAssertEqual(page.adults.map(\.name), [], "the visitor is not of it")
+        XCTAssertEqual(page.kids.map(\.name), ["Robin"])
+    }
+
+    func testAKidHasNoHouseholdPage() async throws {
+        transport.routes["POST /profiles/\(UID.n(2))/unlock"] = (.noContent, "")
+        try await app.choose(try XCTUnwrap(app.profiles.last), pin: "1234")
+        XCTAssertNil(app.householdPage)
+    }
+
+    func testRenamingSendsTheNameTrimmedAndShowsTheServersEverywhere() async throws {
+        transport.routes["PUT /household"] = (
+            .ok,
+            #"{"id":"\#(UID.n(1))","name":"The Den","adultId":"\#(UID.n(1))","#
+                + #""createdAt":"2026-01-01T00:00:00Z","modifiedAt":"2026-03-01T00:00:00Z"}"#
+        )
+        try await app.renameHousehold("  The Den \n")
+        XCTAssertEqual(transport.json(.put, "/household")?["name"] as? String, "The Den")
+        XCTAssertEqual(app.householdName, "The Den")
+        XCTAssertEqual(app.householdPage?.name, "The Den")
+    }
+
+    func testARenameRefusedSaysTheServersWordsAndKeepsTheName() async throws {
+        transport.routes["PUT /household"] = (.badRequest, Fixtures.error("bad_request", "Name is required."))
+        do {
+            try await app.renameHousehold("   ")
+            XCTFail("expected an error")
+        } catch {
+            XCTAssertEqual(error as? AppError, .server("Name is required."))
+        }
+        XCTAssertEqual(app.householdName, "Avery")
+    }
+
+    func testHouseholdOnTheWebIsAtThePublicAddressElseTheOneConnectedTo() throws {
+        let endpoint = try XCTUnwrap(app.endpoint)
+        let connected = try XCTUnwrap(app.householdOnTheWeb?.absoluteString)
+        XCTAssertTrue(connected.hasSuffix("://rabbit.local/#/preferences/household"), connected)
+        app.publicURLs[endpoint.baseURL] = URL(string: "https://media.example.com/")
+        XCTAssertEqual(app.householdOnTheWeb?.absoluteString, "https://media.example.com/#/preferences/household")
+    }
+}

@@ -28,7 +28,7 @@ struct ProfileMenu: View {
 
 /// Preferences' sections, listed beside the pane in this order.
 enum PreferencesPane: Hashable, CaseIterable {
-    case browsing, playback, downloads, thisMac, friends, account, whatsNew
+    case browsing, playback, downloads, thisMac, household, friends, account, whatsNew
 
     var title: String {
         switch self {
@@ -36,15 +36,19 @@ enum PreferencesPane: Hashable, CaseIterable {
         case .playback: "Playback"
         case .downloads: "Downloads"
         case .thisMac: "This Mac"
+        case .household: "Household"
         case .friends: "Friends"
         case .account: "Account"
         case .whatsNew: "What\u{2019}s new"
         }
     }
 
-    /// Downloads only where this Mac downloads, Friends only once the server offers them.
-    static func shown(downloads: Bool, friends: Bool) -> [PreferencesPane] {
-        allCases.filter { ($0 != .downloads || downloads) && ($0 != .friends || friends) }
+    /// Downloads only where this Mac downloads, Household only for an adult, Friends only once the server
+    /// offers them.
+    static func shown(downloads: Bool, household: Bool, friends: Bool) -> [PreferencesPane] {
+        allCases.filter {
+            ($0 != .downloads || downloads) && ($0 != .household || household) && ($0 != .friends || friends)
+        }
     }
 }
 
@@ -97,7 +101,9 @@ struct PreferencesView: View {
     /// The profile, its color, and the sections to pick from.
     private func sections(_ profile: Account) -> some View {
         let received = friends?.waiting ?? 0
-        let panes = PreferencesPane.shown(downloads: model.downloads != nil, friends: friends?.offered == true)
+        let offers = friends?.householdOffers.count ?? 0
+        let panes = PreferencesPane.shown(
+            downloads: model.downloads != nil, household: model.householdPage != nil, friends: friends?.offered == true)
         return VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 10) {
                 Avatar(account: profile, size: 36)
@@ -113,8 +119,9 @@ struct PreferencesView: View {
                     HStack {
                         Text(pane.title)
                         Spacer()
-                        if pane == .friends, received > 0 {
-                            Text("\(received)").font(.system(size: 11, weight: .semibold)).foregroundStyle(.white)
+                        let count = pane == .friends ? received : pane == .household ? offers : 0
+                        if count > 0 {
+                            Text("\(count)").font(.system(size: 11, weight: .semibold)).foregroundStyle(.white)
                                 .padding(.horizontal, 6).padding(.vertical, 1).background(Theme.red, in: .capsule)
                         }
                         if pane == .whatsNew { Text(Changelog.version).foregroundStyle(Theme.secondary) }
@@ -123,7 +130,9 @@ struct PreferencesView: View {
                     .accessibilityLabel(
                         pane == .friends && received > 0
                             ? "Friends, \(received) waiting"
-                            : pane == .whatsNew ? "\(pane.title), \(Changelog.version)" : pane.title
+                            : pane == .household && offers > 0
+                                ? "Household, \(offers) waiting"
+                                : pane == .whatsNew ? "\(pane.title), \(Changelog.version)" : pane.title
                     )
                     .tag(pane)
                 }
@@ -181,6 +190,7 @@ struct PreferencesView: View {
             SettingRow(title: "Link a TV", detail: "Sign in a TV with the code it shows.") {
                 Button("Link a TV…") { linkingTV = true }.buttonStyle(SecondaryButtonStyle())
             }
+        case .household: HouseholdPane(friends: friends)
         case .account: account(profile)
         case .whatsNew: WhatsNewList()
         default: EmptyView()

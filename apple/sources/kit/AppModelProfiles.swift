@@ -40,3 +40,45 @@ extension AppModel {
     public var visiting: Bool { serverActiveProfile?.present == true }
     public var householdName: String? { me?.household?.name ?? me?.account.name }
 }
+
+/// What Preferences' Household shows an adult, from the kept Me, so offline too.
+public struct HouseholdPage: Equatable, Sendable {
+    public let name: String
+    /// The household's own adults, an invited one too while Me lists it; not one only visiting.
+    public let adults: [Account]
+    public let kids: [Account]
+    /// An adult whose own household this is renames it, answers its offers and opens it on the web.
+    public let manages: Bool
+}
+
+extension AppModel {
+    /// Nil for a kid, or before there is a household.
+    public var householdPage: HouseholdPage? {
+        guard let me, let household = me.household, serverActiveProfile?.kind == .adult else { return nil }
+        let members = me.profiles.filter { $0.revokedAt == nil }
+        return HouseholdPage(
+            name: household.name, adults: members.filter { $0.kind == .adult && $0.present != true },
+            kids: members.filter { $0.kind == .kid }, manages: !visiting)
+    }
+
+    /// The web client's Household, at the server's public address when it named one this launch.
+    public var householdOnTheWeb: URL? {
+        guard let endpoint else { return nil }
+        let base = (publicAddress(of: endpoint) ?? endpoint.baseURL).absoluteString
+        return URL(string: (base.hasSuffix("/") ? String(base.dropLast()) : base) + "/#/preferences/household")
+    }
+
+    /// Online only: the server's answer replaces the name wherever it shows.
+    public func renameHousehold(_ name: String) async throws {
+        let client = try signedInClient()
+        do {
+            let household = try await client.renameHousehold(
+                body: .json(.init(name: name.trimmingCharacters(in: .whitespacesAndNewlines)))
+            ).ok.body.json
+            me?.household = household
+        } catch {
+            throw AppError.from(error, unauthorized: .signedOut)
+        }
+        try? await sync?.engine.catchUp()
+    }
+}

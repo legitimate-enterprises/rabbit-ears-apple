@@ -57,12 +57,13 @@ final class OfflineModeTests: XCTestCase {
     }
 
     func testOfflineDisablesExactlyWhatNeedsTheServer() async {
-        XCTAssertEqual(ServerAction.allCases, [.play, .download, .smartRules, .friends])
+        XCTAssertEqual(ServerAction.allCases, [.play, .download, .smartRules, .friends, .renameHousehold])
         XCTAssertEqual(ServerAction.allCases.filter { store.blocks($0, 30, profile: 1) }, [], "online, nothing")
         await goOffline()
         XCTAssertEqual(ServerAction.allCases.filter { store.blocks($0, 30, profile: 1) }, ServerAction.allCases)
         XCTAssertEqual(
-            ServerAction.allCases.filter { store.blocks($0, 20, profile: 1) }, [.download, .smartRules, .friends],
+            ServerAction.allCases.filter { store.blocks($0, 20, profile: 1) },
+            [.download, .smartRules, .friends, .renameHousehold],
             "a downloaded title still plays")
         XCTAssertTrue(store.blocks(.play, 20, profile: 2), "only for the profile whose download it is")
     }

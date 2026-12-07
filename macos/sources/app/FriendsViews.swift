@@ -2,15 +2,14 @@ import RabbitEarsAPI
 import RabbitEarsKit
 import SwiftUI
 
-/// Preferences' Friends pane: the active adult's requests and offers received, friends, and requests and offers
-/// sent, in one list.
+/// Preferences' Friends pane: the active adult's requests received, friends, and requests sent, in one list;
+/// offers are in Household.
 struct FriendsView: View {
     let model: FriendsModel
     @State private var adding = false
     @State private var sharing = false
     @State private var removing: FriendCard?
     @State private var showingSent = false
-    @State private var showingOffersSent = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -39,25 +38,6 @@ struct FriendsView: View {
                                 Button("Decline") { Task { await model.decline(request) } }
                                     .buttonStyle(SecondaryButtonStyle(height: 28))
                                 Button("Accept") { Task { await model.accept(request) } }
-                                    .buttonStyle(PrimaryButtonStyle(height: 28))
-                            }
-                            .padding(.vertical, 6)
-                        }
-                    }
-                }
-                if !model.offers.isEmpty {
-                    Section("Offers") {
-                        ForEach(model.offers) { offer in
-                            HStack(spacing: 12) {
-                                FriendAvatar(name: offer.profile.name, rgb: offer.profile.rgb)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(offer.profile.name).font(.system(size: 13, weight: .semibold))
-                                    Text(offer.text).font(.system(size: 12)).foregroundStyle(Theme.secondary)
-                                }
-                                Spacer()
-                                Button("Decline") { Task { await model.decline(offer) } }
-                                    .buttonStyle(SecondaryButtonStyle(height: 28))
-                                Button("Accept") { Task { await model.accept(offer) } }
                                     .buttonStyle(PrimaryButtonStyle(height: 28))
                             }
                             .padding(.vertical, 6)
@@ -99,24 +79,6 @@ struct FriendsView: View {
                         }
                     }
                 }
-                if !model.offersSent.isEmpty {
-                    Section {
-                        DisclosureGroup("Offers Sent (\(model.offersSent.count))", isExpanded: $showingOffersSent) {
-                            ForEach(model.offersSent) { sent in
-                                HStack {
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(sent.email).font(.system(size: 13, weight: .semibold))
-                                        Text(sent.dates).font(.system(size: 12)).foregroundStyle(Theme.secondary)
-                                    }
-                                    Spacer()
-                                    More(name: sent.email) { Button("Withdraw") { withdraw(sent) } }
-                                }
-                                .padding(.vertical, 6)
-                                .contextMenu { Button("Withdraw") { withdraw(sent) } }
-                            }
-                        }
-                    }
-                }
             }
             .listStyle(.inset)
             .scrollContentBackground(.hidden)
@@ -138,11 +100,10 @@ struct FriendsView: View {
     }
 
     private func withdraw(_ sent: SentFriendRequest) { Task { await model.withdraw(sent) } }
-    private func withdraw(_ sent: SentProfileOffer) { Task { await model.withdraw(sent) } }
 }
 
 /// A row's trailing "…" menu.
-private struct More<Items: View>: View {
+struct More<Items: View>: View {
     let name: String
     @ViewBuilder var items: Items
 

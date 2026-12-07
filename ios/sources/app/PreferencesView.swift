@@ -29,7 +29,8 @@ struct PreferencesView: View {
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: 6, leading: 4, bottom: 6, trailing: 4))
                 let sections = PreferencesLayout.sections(
-                    downloads: model.downloads != nil, friends: friends?.offered == true)
+                    downloads: model.downloads != nil, household: model.householdPage != nil,
+                    friends: friends?.offered == true)
                 ForEach(sections, id: \.self) { group in
                     Section {
                         ForEach(group, id: \.self) { section in link(section, profile) }
@@ -57,28 +58,23 @@ struct PreferencesView: View {
         if section == .friends { link.needsServer(.friends) } else { link }
     }
 
-    @ViewBuilder
     private func label(_ section: PreferencesSection) -> some View {
-        if section == .friends, let friends {
-            let (count, received) = (friends.friends.count, friends.waiting)
-            HStack {
-                Text(section.title).font(.system(size: 15, weight: .semibold))
-                Spacer()
+        HStack {
+            Text(section.title).font(.system(size: 15, weight: .semibold))
+            Spacer()
+            if let friends, section == .friends || section == .household {
+                let received = section == .friends ? friends.waiting : friends.householdOffers.count
                 if received > 0 {
                     Text("\(received)").font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
                         .padding(.horizontal, 7).padding(.vertical, 2).background(Theme.error, in: .capsule)
                         .accessibilityLabel("\(received) waiting")
                 }
-                Text("\(count)").font(.system(size: 15)).foregroundStyle(Theme.secondary)
-            }
-        } else if section == .whatsNew {
-            HStack {
-                Text(section.title).font(.system(size: 15, weight: .semibold))
-                Spacer()
+                if section == .friends {
+                    Text("\(friends.friends.count)").font(.system(size: 15)).foregroundStyle(Theme.secondary)
+                }
+            } else if section == .whatsNew {
                 Text(Changelog.version).font(.system(size: 15)).foregroundStyle(Theme.secondary)
             }
-        } else {
-            Text(section.title).font(.system(size: 15, weight: .semibold))
         }
     }
 
@@ -89,6 +85,7 @@ struct PreferencesView: View {
         case .playback: PlaybackPreferences()
         case .downloads: if let store = model.downloads { DownloadsPreferences(store: store, profile: profile) }
         case .device: DevicePreferences()
+        case .household: HouseholdPreferences(friends: friends)
         case .friends: if let friends { FriendsScreen(model: friends) }
         case .account: AccountPreferences()
         case .whatsNew: WhatsNewPage()

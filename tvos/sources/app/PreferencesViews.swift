@@ -20,7 +20,9 @@ struct PreferencesView: View {
                 Text("\(profile.name), on every device").font(.system(size: 28)).foregroundStyle(Theme.secondary)
             }
         } rows: {
-            ForEach(PreferencesSection.allCases, id: \.self) { section in
+            // Household is an adult's only.
+            let sections = PreferencesSection.allCases.filter { $0 != .household || model.householdPage != nil }
+            ForEach(sections, id: \.self) { section in
                 Button {
                     opened = section
                     browser.open(.preferencesSection(section))
@@ -28,7 +30,10 @@ struct PreferencesView: View {
                     HStack(spacing: 16) {
                         Text(section.title)
                         Spacer()
-                        if let summary = section.summary(of: model.activeProfile, memory: model.profileMemory) {
+                        if let summary = section == .household
+                            ? model.householdPage?.name
+                            : section.summary(of: model.activeProfile, memory: model.profileMemory)
+                        {
                             Text(summary).fontWeight(.regular).foregroundStyle(Theme.secondary)
                         }
                         Image(systemName: "chevron.right").foregroundStyle(Theme.secondary)
@@ -58,6 +63,7 @@ struct PreferencesSectionView: View {
             case .browsing: browsing
             case .playback: playback
             case .thisAppleTV: thisAppleTV
+            case .household: household
             case .whatsNew: WhatsNewList()
             }
             if let error { Text(error).font(.system(size: 28)).foregroundStyle(Theme.amber) }
@@ -101,6 +107,31 @@ struct PreferencesSectionView: View {
             setting(
                 "Skip PIN", "Don\u{2019}t ask for that profile\u{2019}s PIN when Rabbit Ears opens.",
                 $model.profileMemory.skipPin)
+        }
+    }
+
+    /// Who is in it, read only; it is renamed and managed on a phone, a Mac or the web.
+    @ViewBuilder private var household: some View {
+        if let page = model.householdPage {
+            Text(page.name).font(.system(size: 40, weight: .bold))
+            members("Adults", page.adults)
+            members("Kids", page.kids)
+        }
+    }
+
+    @ViewBuilder
+    private func members(_ title: String, _ members: [Account]) -> some View {
+        if !members.isEmpty {
+            Text(title).font(.system(size: 28)).foregroundStyle(Theme.secondary)
+            ForEach(members, id: \.id) { member in
+                HStack(spacing: 24) {
+                    Avatar(account: member, size: 80)
+                    Text(member.name).font(.system(size: 32, weight: .semibold))
+                    Spacer()
+                    if member.pending { Text("Invited").font(.system(size: 28)).foregroundStyle(Theme.secondary) }
+                }
+                .accessibilityElement(children: .combine)
+            }
         }
     }
 

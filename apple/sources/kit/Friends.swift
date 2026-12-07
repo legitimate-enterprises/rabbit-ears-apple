@@ -219,8 +219,10 @@ public final class FriendsModel {
     public var friends: [FriendCard] { lists.friends }
     public var offers: [ReceivedProfileOffer] { lists.offers.filter { !gone.contains($0.id) } }
     public var offersSent: [SentProfileOffer] { manages ? lists.offersSent : [] }
-    /// Requests and offers waiting on the adult.
-    public var waiting: Int { received.count + offers.count }
+    /// The offers Household shows: none while the adult only visits.
+    public var householdOffers: [ReceivedProfileOffer] { manages ? offers : [] }
+    /// Requests waiting on the adult; offers wait in Household.
+    public var waiting: Int { received.count }
     /// The profiles the adult may offer: kids, themself, and adults whose own household this is.
     public var shareable: [Account] { manages ? app.profiles.filter { $0.kind == .kid || $0.present != true } : [] }
 

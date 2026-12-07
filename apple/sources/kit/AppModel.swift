@@ -36,7 +36,7 @@ public final class AppModel {
     /// The signed-in adult's households, their own first, while `choosingHousehold`.
     public private(set) var households: [Components.Schemas.HouseholdChoice] = []
     /// Kept as it changes, for the next launch to open with before the server answers.
-    public private(set) var me: Components.Schemas.Me? {
+    public internal(set) var me: Components.Schemas.Me? {
         didSet {
             // A report held for want of a profile to act as can go now.
             if let sync { Task { await sync.reporter.send() } }

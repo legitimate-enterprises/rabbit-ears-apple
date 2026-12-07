@@ -7,9 +7,10 @@ final class PreferencesSectionTests: XCTestCase {
     private let off = ProfileMemory(remember: false, skipPin: false)
 
     func testTheSectionsInOrder() {
-        XCTAssertEqual(PreferencesSection.allCases, [.browsing, .playback, .thisAppleTV, .whatsNew])
+        XCTAssertEqual(PreferencesSection.allCases, [.browsing, .playback, .thisAppleTV, .household, .whatsNew])
         XCTAssertEqual(
-            PreferencesSection.allCases.map(\.title), ["Browsing", "Playback", "This Apple TV", "What\u{2019}s new"])
+            PreferencesSection.allCases.map(\.title),
+            ["Browsing", "Playback", "This Apple TV", "Household", "What\u{2019}s new"])
     }
 
     func testBrowsingSaysWhetherKidsContentIsHiddenForAnAdult() {

@@ -2,13 +2,14 @@ import RabbitEarsAPI
 
 /// A page of Preferences, in the order its top level lists them.
 public enum PreferencesSection: CaseIterable, Hashable, Sendable {
-    case browsing, playback, thisAppleTV, whatsNew
+    case browsing, playback, thisAppleTV, household, whatsNew
 
     public var title: String {
         switch self {
         case .browsing: "Browsing"
         case .playback: "Playback"
         case .thisAppleTV: "This Apple TV"
+        case .household: "Household"
         case .whatsNew: "What\u{2019}s new"
         }
     }
@@ -19,6 +20,7 @@ public enum PreferencesSection: CaseIterable, Hashable, Sendable {
         case .browsing: "What you browse, and which rows Home shows in what order."
         case .playback: "Autoplay, and how far a click on the remote jumps."
         case .thisAppleTV: "For every profile on this Apple TV."
+        case .household: "The adults and kids of this household."
         case .whatsNew: "What each update of Rabbit Ears changed on Apple TV."
         }
     }
@@ -34,6 +36,8 @@ public enum PreferencesSection: CaseIterable, Hashable, Sendable {
             return profile.map { "\($0.skipForward.rawValue) s ahead, \($0.skipBack.rawValue) s back" }
         case .thisAppleTV:
             return "Remember profile \(memory.remember ? "on" : "off")"
+        case .household:
+            return nil
         case .whatsNew:
             return Changelog.version
         }

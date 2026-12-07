@@ -2,14 +2,13 @@ import RabbitEarsAPI
 import RabbitEarsKit
 import SwiftUI
 
-/// The active adult's requests and offers received, friends, and requests and offers sent, in one list.
+/// The active adult's requests received, friends, and requests sent, in one list; offers are in Household.
 struct FriendsScreen: View {
     let model: FriendsModel
     @State private var adding = false
     @State private var sharing = false
     @State private var removing: FriendCard?
     @State private var showingSent = false
-    @State private var showingOffersSent = false
 
     var body: some View {
         List {
@@ -29,25 +28,6 @@ struct FriendsScreen: View {
                             Button("Decline") { Task { await model.decline(request) } }
                                 .buttonStyle(.bordered)
                             Button("Accept") { Task { await model.accept(request) } }
-                                .buttonStyle(.borderedProminent).tint(Theme.amber)
-                        }
-                        .listRowBackground(Theme.raised)
-                    }
-                }
-            }
-            if !model.offers.isEmpty {
-                Section("Offers") {
-                    ForEach(model.offers) { offer in
-                        HStack(spacing: 12) {
-                            FriendAvatar(name: offer.profile.name, rgb: offer.profile.rgb)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(offer.profile.name).font(.system(size: 15, weight: .semibold))
-                                Text(offer.text).font(.system(size: 12)).foregroundStyle(Theme.secondary)
-                            }
-                            Spacer()
-                            Button("Decline") { Task { await model.decline(offer) } }
-                                .buttonStyle(.bordered)
-                            Button("Accept") { Task { await model.accept(offer) } }
                                 .buttonStyle(.borderedProminent).tint(Theme.amber)
                         }
                         .listRowBackground(Theme.raised)
@@ -74,22 +54,6 @@ struct FriendsScreen: View {
                 Section {
                     DisclosureGroup("Sent (\(model.sent.count))", isExpanded: $showingSent) {
                         ForEach(model.sent) { sent in
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(sent.email).font(.system(size: 15, weight: .semibold))
-                                Text(sent.dates).font(.system(size: 12)).foregroundStyle(Theme.secondary)
-                            }
-                            .swipeActions {
-                                Button("Withdraw") { Task { await model.withdraw(sent) } }
-                            }
-                        }
-                    }
-                    .listRowBackground(Theme.raised)
-                }
-            }
-            if !model.offersSent.isEmpty {
-                Section {
-                    DisclosureGroup("Offers Sent (\(model.offersSent.count))", isExpanded: $showingOffersSent) {
-                        ForEach(model.offersSent) { sent in
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(sent.email).font(.system(size: 15, weight: .semibold))
                                 Text(sent.dates).font(.system(size: 12)).foregroundStyle(Theme.secondary)

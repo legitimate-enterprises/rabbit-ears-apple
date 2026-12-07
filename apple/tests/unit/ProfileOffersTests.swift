@@ -91,7 +91,8 @@ final class ProfileOffersTests: XCTestCase {
             ["Fay offers to share Quinn with your household", "Dana offers to share Pip with your household"])
         XCTAssertEqual(model.offers.first?.profile.rgb, 0x2E6B5B, "the profile offered wears its own color")
         XCTAssertEqual(model.offers.last?.profile.rgb, ProfilePalette.placeholder(20))
-        XCTAssertEqual(model.waiting, 4, "two friend requests and two offers")
+        XCTAssertEqual(model.householdOffers, model.offers, "Household shows them to an adult of it")
+        XCTAssertEqual(model.waiting, 2, "the two friend requests; offers wait in Household")
     }
 
     func testOffersSentAreTheHouseholdsUnexpiredOnesNewestFirstWithTheirProfile() async throws {
@@ -127,6 +128,7 @@ final class ProfileOffersTests: XCTestCase {
         app.routes.routes["GET /me"] = (.ok, me)
         let model = try await loaded()
         XCTAssertEqual(model.offers.map(\.id), [60])
+        XCTAssertEqual(model.householdOffers, [], "Household shows a visitor none")
         XCTAssertEqual(model.offersSent, [])
         XCTAssertEqual(model.shareable, [])
     }
