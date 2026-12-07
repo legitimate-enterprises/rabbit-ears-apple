@@ -1,5 +1,17 @@
 [
   {
+    "date": "2026-12-07",
+    "changes": [
+      "Connections to a server on your network are encrypted, with nothing to set up.",
+      "When your server's address on your network changes, or the internet is down, the app finds it again on its own.",
+      "Subtitles follow the caption style set in your system settings.",
+      "rabbit-ears:// links open a title, or start playing it.",
+      "Preferences has a Household section: see who's in it, rename it, answer and withdraw profile offers, and open the household on the web.",
+      "Friends show their email and how long you've been friends.",
+      "The color picker is hidden for a profile that shows a Gravatar."
+    ]
+  },
+  {
     "date": "2026-12-06",
     "changes": [
       "CarPlay: Play and Shuffle are in the title bar, so an album, artist or playlist shows more of its list.",

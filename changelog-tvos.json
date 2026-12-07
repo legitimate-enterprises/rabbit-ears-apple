@@ -1,5 +1,16 @@
 [
   {
+    "date": "2026-12-07",
+    "changes": [
+      "Connections to a server on your network are encrypted, with nothing to set up.",
+      "When your server's address on your network changes, or the internet is down, the app finds it again on its own.",
+      "Subtitles follow the caption style set in your system settings.",
+      "rabbit-ears:// links open a title, or start playing it.",
+      "Continue Watching and Up Next are on the Top Shelf.",
+      "Preferences has a Household section that shows who's in it."
+    ]
+  },
+  {
     "date": "2026-12-06",
     "changes": [
       "Watch Together is a lobby that anyone you watch with can join, before or after it starts. Play Together starts it for everyone in it.",
