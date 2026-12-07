@@ -314,6 +314,40 @@ class AppStoreSubmitTests(unittest.TestCase):
         ])
         self.assertFails("MAC_OS", "add an entry to changelog-macos.json")
 
+    def rehistory(self, ios_tags):
+        """Replaces the repo with one whose iOS changelog is ios_tags, {tag: entries}; macOS and tvOS keep the defaults."""
+        subprocess.run(["rm", "-rf", str(self.repo)], check=True, timeout=30)
+        default = {"v1.0.5": [FIRST], "v1.0.10": [SECOND, FIRST], "v1.0.20": [THIRD, SECOND, FIRST]}
+        self.history([(tag, {"ios": ios_tags.get(tag, []), "macos": default[tag], "tvos": default[tag]}) for tag in default])
+
+    def ios_notes(self):
+        result = self.run_script("submit", VERSION)
+        self.assertEqual(result.returncode, 0, self.output)
+        return next(w[2]["data"]["attributes"]["whatsNew"] for w in self.fake.writes if w[1] == "/appStoreVersionLocalizations/v-IOS-en-US")
+
+    def test_whats_new_without_a_cutoff_takes_every_day(self):
+        self.rehistory({"v1.0.20": [THIRD, SECOND, FIRST]})
+        self.assertEqual(self.ios_notes(), "• Third a\n• Third b\n• Second\n• First")
+
+    def test_whats_new_excludes_the_cutoff_day_even_when_its_changes_differ(self):
+        self.rehistory({"v1.0.10": [SECOND, FIRST],
+                        "v1.0.20": [THIRD, {"date": SECOND["date"], "changes": ["Second, reworded"]}, FIRST]})
+        self.assertEqual(self.ios_notes(), "• Third a\n• Third b")
+
+    def test_whats_new_stops_at_the_limit_without_pulling_in_older_days(self):
+        big = lambda date: {"date": date, "changes": [date[-2:] * 750]}
+        small = {"date": "2026-02-27", "changes": ["small"]}
+        self.rehistory({"v1.0.20": [big("2026-03-30"), big("2026-03-29"), big("2026-03-28"), small]})
+        self.assertEqual(self.ios_notes(), "• " + "30" * 750 + "\n• " + "29" * 750)
+
+    def test_whats_new_fails_when_the_newest_day_alone_exceeds_the_limit(self):
+        self.rehistory({"v1.0.20": [{"date": "2026-03-30", "changes": ["x" * 3999]}, SECOND]})
+        self.assertFails("IOS", "newest day in changelog-ios.json, 2026-03-30", "4001 characters", "4000")
+
+    def test_whats_new_fails_when_nothing_is_newer_than_the_cutoff(self):
+        self.rehistory({"v1.0.10": [SECOND, FIRST], "v1.0.20": [SECOND, FIRST]})
+        self.assertFails("IOS", "no entry newer than 2026-02-01", "add an entry to changelog-ios.json")
+
     def test_dry_run_reads_everything_and_writes_nothing(self):
         result = self.run_script("submit", VERSION, "--dry-run")
         self.assertEqual(result.returncode, 0, self.output)

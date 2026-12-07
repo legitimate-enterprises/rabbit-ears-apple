@@ -9,8 +9,9 @@ Reads APPLE_API_KEY (the .p8 text), APPLE_API_KEY_ID and APPLE_API_ISSUER_ID.
 `submit` reads and checks everything before its first write, so a refusal
 changes nothing; a rerun completes what an earlier run left undone. Each
 version releases by hand, so only `release` puts it live. Run `submit` from
-the repository: each platform's What's New is the changelog entries added
-since the tag of the version on sale. --dry-run prints each write instead.
+the repository: each platform's What's New is the changelog days newer than
+the newest day at the tag of the version on sale, newest first, whole days up
+to Apple's limit. --dry-run prints each write instead.
 """
 import argparse
 import base64
@@ -130,14 +131,22 @@ def changelog(platform, tag):
 
 
 def whats_new(platform, version, live):
-    seen = {(e["date"], tuple(e["changes"])) for e in changelog(platform, f"v{live}")}
-    new = [e for e in changelog(platform, f"v{version}") if (e["date"], tuple(e["changes"])) not in seen]
     path = f"changelog-{PLATFORMS[platform]}.json"
-    if not new:
-        fail(f"{platform}: {path} has no entry since v{live}, the version on sale; add an entry to {path}")
-    text = "\n".join(f"• {change}" for e in new for change in e["changes"])
-    if len(text) > WHATS_NEW_LIMIT:
-        fail(f"{platform}: What's New from {path} is {len(text)} characters; Apple allows {WHATS_NEW_LIMIT}")
+    cutoff = max((e["date"] for e in changelog(platform, f"v{live}")), default=None) if live else None
+    newer = [e for e in changelog(platform, f"v{version}") if cutoff is None or e["date"] > cutoff]
+    if not newer:
+        since = f"newer than {cutoff}, the newest at v{live}, the version on sale" if cutoff else "at all"
+        fail(f"{platform}: {path} has no entry {since}; add an entry to {path}")
+    text = None
+    for entry in newer:
+        day = "\n".join(f"• {change}" for change in entry["changes"])
+        grown = day if text is None else f"{text}\n{day}"
+        # A day is whole or absent: an overflowing day ends the text, even if an older day would fit.
+        if len(grown) > WHATS_NEW_LIMIT:
+            break
+        text = grown
+    if text is None:
+        fail(f"{platform}: the newest day in {path}, {newer[0]['date']}, is {len(grown)} characters; Apple allows {WHATS_NEW_LIMIT}")
     return text
 
 
