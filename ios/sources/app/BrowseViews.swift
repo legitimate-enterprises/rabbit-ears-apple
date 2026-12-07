@@ -196,6 +196,11 @@ struct MainView: View {
             browser.section = LibraryTab(LibrarySection.selection(browser.section.section, in: model.librarySections))
         }
         .modifier(LiveUpdates(catalog: catalog, services: services, browser: browser)).launchReports(catalog)
+        // A link's details replace a player that covers them.
+        .followingLinks(catalog, browser: browser) { item in
+            (browser.playing, browser.tuning) = (nil, nil)
+            browser.open(item)
+        }
         .downloadPrompt(prompt, store: model.downloads)
         .onDisappear { Task { await services?.stop() } }
     }

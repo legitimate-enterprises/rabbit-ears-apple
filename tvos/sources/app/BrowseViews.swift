@@ -158,6 +158,11 @@ struct MainView: View {
         }
         .environment(browser)
         .modifier(LiveUpdates(catalog: catalog, playlists: playlists, browser: browser)).launchReports(catalog)
+        // A link's details replace a player that covers them.
+        .followingLinks(catalog, browser: browser) { item in
+            (browser.playing, browser.tuning) = (nil, nil)
+            browser.open(item)
+        }
         // The profile too is read again on return, for a Hide kids' content changed on another device.
         .task(id: "\(model.activeProfile?.id.description ?? "")/\(scenePhase == .active)") {
             guard scenePhase == .active else { return }

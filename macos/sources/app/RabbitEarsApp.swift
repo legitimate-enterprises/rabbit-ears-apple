@@ -36,6 +36,7 @@ struct RabbitEarsApp: App {
                 .background(Theme.ground)
                 .preferredColorScheme(.dark)
                 .tint(Theme.amber)
+                .onOpenURL { url in Task { await model.open(url) } }
         }
         .defaultSize(width: 1200, height: 760)
         .commands {

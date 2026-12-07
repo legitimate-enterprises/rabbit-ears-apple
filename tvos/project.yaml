@@ -60,6 +60,10 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         ITSAppUsesNonExemptEncryption: false
+        # rabbit-ears://item/<itemId> and rabbit-ears://play/<itemId>; see the kit's DeepLink.
+        CFBundleURLTypes:
+          - CFBundleURLName: enterprises.legitimate.rabbit-ears
+            CFBundleURLSchemes: [rabbit-ears]
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         NSLocalNetworkUsageDescription: Rabbit Ears plays from the media server on your network.

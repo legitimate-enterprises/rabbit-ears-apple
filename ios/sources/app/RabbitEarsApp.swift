@@ -13,6 +13,7 @@ struct RabbitEarsApp: App {
                 .preferredColorScheme(.dark)
                 .tint(Theme.amber)
                 .task { await AppContext.shared.start() }
+                .onOpenURL { url in Task { await AppContext.shared.model.open(url) } }
         }
     }
 }

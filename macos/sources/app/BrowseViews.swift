@@ -122,6 +122,11 @@ struct MainView: View {
         }
         .rescheduleQuestion($browser.rescheduling, stations) { browser.revision += 1 }
         .modifier(LiveUpdates(catalog: catalog, stations: stations, playlists: playlists, browser: browser))
+        // A link's details replace a player that covers them.
+        .followingLinks(catalog, browser: browser) { item in
+            (browser.playing, browser.tuning) = (nil, nil)
+            browser.open(item)
+        }
         .launchReports(catalog)
         .alert(
             browser.alert ?? "",

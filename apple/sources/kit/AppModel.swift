@@ -56,6 +56,8 @@ public final class AppModel {
     public private(set) var artwork: ArtworkStore?
     /// The remembered profile whose PIN a launch asks for at Who's watching, until a profile is picked.
     public private(set) var pinPrompt: Account?
+    /// A link from outside the app, held until a profile is browsing; see `open(_:)`.
+    public internal(set) var pendingLink: DeepLink?
     /// What has changed, for what is on screen to load again.
     public let live: LiveFeed
     public let togetherBanner = WatchTogetherBanner()
@@ -250,6 +252,7 @@ public final class AppModel {
         }
         households = []
         if me?.locked != true { await lock() }
+        if await chooseLinkedProfile() { return }
         phase = .choosingProfile
     }
 
@@ -340,6 +343,7 @@ public final class AppModel {
             phase = .choosingHousehold
             return
         }
+        if await chooseLinkedProfile() { return }
         if launching, await resumeRememberedProfile() { return }
         phase = .choosingProfile
         if self.me?.locked != true { await lock() }

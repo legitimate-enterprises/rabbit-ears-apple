@@ -23,6 +23,7 @@ struct RabbitEarsApp: App {
                 .preferredColorScheme(.dark)
                 .tint(Theme.amber)
                 .task { await model.restore() }
+                .onOpenURL { url in Task { await model.open(url) } }
         }
     }
 }
