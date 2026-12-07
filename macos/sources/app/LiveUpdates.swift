@@ -17,6 +17,9 @@ struct LiveUpdates: ViewModifier {
             .task(id: "\(catalog.map { ObjectIdentifier($0).hashValue } ?? 0)/\(scenePhase == .background)") {
                 await model.followLive(catalog, inView: scenePhase != .background)
             }
+            .task(id: "\(model.activeProfile?.id.description ?? "")/\(scenePhase == .background)") {
+                await model.followWatchTogethers(inView: scenePhase != .background)
+            }
             .onChange(of: model.live.watched) {
                 browser.revision += 1
                 browser.watchedRises += 1

@@ -57,6 +57,8 @@ struct PlayerSurface: View {
     @AppStorage(Volume.key) private var volume = Volume.initial
     @FocusState private var focused: Bool
     @State private var upNext: UpNextModel?
+    /// What the Leaving the player alert says while it is up.
+    @State private var stillWatching: String?
 
     var body: some View {
         ZStack {
@@ -73,6 +75,9 @@ struct PlayerSurface: View {
                     }
                     if !controlsGone { controls(now: now).opacity(showControls ? 1 : 0) }
                 }
+            }
+            if let together = request.together {
+                TogetherNotice(together: together).offset(y: -76).allowsHitTesting(false)
             }
             if let error = model.error {
                 VStack(spacing: 12) {
@@ -100,7 +105,8 @@ struct PlayerSurface: View {
         }
         .onChange(of: browser.pictureInPicture) { focused = !browser.pictureInPicture }
         // The replaced player's disappearance ends its session, so there is nothing for `finish` to do.
-        .modifier(PlayerLive(request: request, model: model, browser: browser, leave: leave, finish: {}))
+        .modifier(PlayerLive(request: request, model: model, browser: browser, leave: { endPlayback() }, finish: {}))
+        .leavingAlert($stillWatching, leave: { endPlayback() }, endForAll: { endPlayback(endingForAll: true) })
         .task(id: lastActivity) {
             guard await ControlsFade.idle(output.player, for: ControlsFade.delay) else { return }
             if !reduceMotion { withAnimation(ControlsFade.animation) { showControls = false } }
@@ -113,10 +119,7 @@ struct PlayerSurface: View {
         VStack {
             header
             Spacer()
-            VStack(spacing: 18) {
-                if let notice = request.together?.pausedNotice { TogetherNotice(text: notice) }
-                center
-            }
+            center
             Spacer()
             footer(now: now)
         }
@@ -198,13 +201,8 @@ struct PlayerSurface: View {
                     Spacer()
                     SubtitlesMenu(
                         model: model, offersTracks: request.item.kind == .movie || request.item.kind == .episode)
-                    if request.queue?.isShuffle == true {
-                        if let next = request.shuffleNext(in: catalog.catalog) {
-                            PlayerButton(icon: "forward.end.fill", label: "Next") { playNext(next) }
-                        }
-                    } else if let next = catalog.catalog.nextEpisode(after: request.item) {
-                        PlayerButton(icon: "forward.end.fill", label: "Next episode") { playNext(next) }
-                    }
+                    // Another title would take this device out of its Watch Together.
+                    if request.together?.inSync != true { nextButton }
                     PlayerButton(icon: "arrow.up.left.and.arrow.down.right", label: "Full screen") {
                         NSApp.keyWindow?.toggleFullScreen(nil)
                     }
@@ -216,13 +214,23 @@ struct PlayerSurface: View {
         .padding(EdgeInsets(top: 0, leading: 20, bottom: 16, trailing: 20))
     }
 
+    @ViewBuilder private var nextButton: some View {
+        if request.queue?.isShuffle == true {
+            if let next = request.shuffleNext(in: catalog.catalog) {
+                PlayerButton(icon: "forward.end.fill", label: "Next") { playNext(next) }
+            }
+        } else if let next = catalog.catalog.nextEpisode(after: request.item) {
+            PlayerButton(icon: "forward.end.fill", label: "Next episode") { playNext(next) }
+        }
+    }
+
     private func poke() {
         (showControls, controlsGone) = (true, false)
         lastActivity = Date()
     }
 
     /// While in sync, play, pause and seek go through Watch together so
-    /// both sides apply them; otherwise straight to the player.
+    /// every member applies them; otherwise straight to the player.
     private var together: WatchTogetherModel? {
         request.together?.inSync == true ? request.together : nil
     }
@@ -264,11 +272,14 @@ struct PlayerSurface: View {
         }
     }
 
-    /// Leaving the player leaves a Watch together that is in sync, or the
-    /// details page behind would open the player again at the next poll.
-    /// The leave has a task of its own, so the player stops without waiting
-    /// on the server's answer to it.
-    private func endPlayback() {
+    /// Closing takes this device out of its Watch Together, or ends it for
+    /// all, or the details page behind would open the player again at the
+    /// next poll. The leave has a task of its own, so the player stops
+    /// without waiting on the server's answer to it.
+    private func endPlayback(endingForAll: Bool = false) {
+        if let together = request.together {
+            Task { endingForAll ? await together.endForAll() : await together.leave() }
+        }
         finishPlayback()
         close()
     }
@@ -276,7 +287,6 @@ struct PlayerSurface: View {
     private func finishPlayback() {
         let id = request.item.id
         let together = request.together
-        if together?.inSync == true { Task { await together?.leave() } }
         Task {
             together?.detach()
             await model.stop()
@@ -285,7 +295,10 @@ struct PlayerSurface: View {
         }
     }
 
-    private func leave() { endPlayback() }
+    /// Asks first while other members watch on.
+    private func leave() {
+        if let text = request.together?.stillWatching { stillWatching = text } else { endPlayback() }
+    }
 
     private func playNext(_ next: Item) {
         endPlayback()
@@ -298,8 +311,10 @@ struct PlayerSurface: View {
         browser.playing = next
     }
 
+    /// A Watch Together is left at the title's end without asking, as `PlayerExit.ended` has it.
     private func ended() {
         guard upNext == nil else { return }
+        if request.together?.inSync == true { return endPlayback() }
         guard let replica = app.sync?.replica, let profile = app.activeProfile else { return leave() }
         Task {
             if let next = await UpNextModel.load(after: request, replica: replica, profile: profile) {

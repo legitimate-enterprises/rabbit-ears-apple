@@ -30,29 +30,29 @@ extension View {
     }
 }
 
+/// The details row's Watch Together control: Leave in the lobby, the
+/// in-sync chip once it plays, Join, or Watch together to open a lobby.
 struct TogetherControl: View {
     let together: WatchTogetherModel?
 
     var body: some View {
         if let together {
-            TimelineView(.periodic(from: .now, by: 1)) { context in
-                if together.inSync {
-                    chip("In sync with \(together.partnerName ?? "them")", tint: Theme.green, icon: "person.2") {
+            Group {
+                if together.inLobby {
+                    Button("Leave") { Task { await together.leave() } }.buttonStyle(SecondaryButtonStyle())
+                } else if let label = together.syncLabel {
+                    HStack(spacing: 8) {
+                        Image(systemName: "person.2")
+                        Text(label)
                         Button("Leave") { Task { await together.leave() } }
                             .buttonStyle(.plain).font(.system(size: 11, weight: .semibold))
-                            .padding(.horizontal, 8).padding(.vertical, 2).background(
-                                .white.opacity(0.14), in: .capsule)
+                            .foregroundStyle(Theme.primary).padding(.horizontal, 8).padding(.vertical, 2)
+                            .background(.white.opacity(0.14), in: .capsule)
                     }
-                } else if let label = together.waitingLabel(at: context.date) {
-                    chip(label, tint: Theme.amber, icon: nil) {
-                        Button {
-                            Task { await together.leave() }
-                        } label: {
-                            Image(systemName: "xmark")
-                        }
-                        .buttonStyle(.plain).accessibilityLabel("Stop waiting")
-                    }
-                } else if let label = together.joinLabel(at: context.date) {
+                    .font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.green)
+                    .padding(.horizontal, 14).frame(height: 32)
+                    .background(Theme.green.opacity(0.16), in: .rect(cornerRadius: 8))
+                } else if let label = together.joinLabel {
                     Button {
                         Task { await together.join() }
                     } label: {
@@ -73,63 +73,63 @@ struct TogetherControl: View {
             .fixedSize()
         }
     }
+}
 
-    private func chip<Trailing: View>(
-        _ text: String, tint: Color, icon: String?, @ViewBuilder trailing: () -> Trailing
-    ) -> some View {
-        HStack(spacing: 8) {
-            if let icon { Image(systemName: icon) } else { Circle().fill(tint).frame(width: 8, height: 8) }
-            Text(text)
-            trailing().foregroundStyle(tint == Theme.green ? Theme.primary : tint)
+/// Who is in the lobby while nobody has pressed play.
+struct TogetherLobby: View {
+    let together: WatchTogetherModel?
+
+    var body: some View {
+        if let together, together.inLobby, let heading = together.lobbyHeading {
+            VStack(alignment: .leading, spacing: 10) {
+                Label(heading, systemImage: "person.2").font(.system(size: 14, weight: .bold))
+                Flow {
+                    ForEach(Array(together.lobbyNames.enumerated()), id: \.offset) { _, name in
+                        Text(name).font(.system(size: 13, weight: .semibold))
+                            .padding(.horizontal, 12).frame(height: 26)
+                            .background(.white.opacity(0.1), in: .capsule)
+                    }
+                }
+                Text("The lobby will stay open until someone presses play.")
+                    .font(.system(size: 13)).foregroundStyle(Theme.secondary)
+            }
+            .padding(14)
+            .frame(maxWidth: 560, alignment: .leading)
+            .background(Theme.card, in: .rect(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.amber.opacity(0.5), lineWidth: 1))
         }
-        .font(.system(size: 13, weight: .semibold)).foregroundStyle(tint)
-        .padding(.horizontal, 14).frame(height: 32)
-        .background(tint.opacity(0.16), in: .rect(cornerRadius: 8))
     }
 }
 
-struct TogetherHint: View {
-    let together: WatchTogetherModel?
-    let title: String
+/// Across the top of the window: the newest open Watch Together this device
+/// is not in, with Join, which opens the title's details, and Dismiss.
+struct TogetherBanner: View {
+    @Environment(AppModel.self) private var app
+    @Environment(Browser.self) private var browser
 
     var body: some View {
-        if let together {
-            TimelineView(.periodic(from: .now, by: 1)) { context in
-                if let text = text(together, at: context.date) {
-                    Text(text).font(.system(size: 13)).foregroundStyle(Theme.secondary)
-                        .frame(maxWidth: 560, alignment: .leading)
-                }
+        let banner = app.togetherBanner
+        if browser.playing == nil, let text = banner.text {
+            HStack(spacing: 12) {
+                Image(systemName: "person.2.fill").foregroundStyle(Theme.amber)
+                Text(text).font(.system(size: 13)).lineLimit(2)
+                Spacer(minLength: 0)
+                Button("Join") { join(banner) }.buttonStyle(PrimaryButtonStyle())
+                Button("Dismiss", action: banner.dismiss).buttonStyle(SecondaryButtonStyle())
             }
+            .padding(.horizontal, 20).padding(.vertical, 10)
+            .background(Theme.raised)
+            .overlay(alignment: .bottom) { Theme.hairline.frame(height: 1) }
         }
     }
 
-    private func text(_ together: WatchTogetherModel, at date: Date) -> String? {
-        if together.inSync {
-            let partner = together.current?.members.first { $0.name == together.partnerName }
-            let device = partner.map { " is on \(Self.device($0.platform))" } ?? ""
-            return "Pause and play on either device apply to both. \(together.partnerName ?? "They")\(device)."
-        }
-        if together.waitingLabel(at: date) != nil {
-            return "Someone else who opens \(title) and taps Watch together in the next 5 minutes will play in sync "
-                + "with you. Pause and play on either device apply to both."
-        }
-        if let label = together.joinLabel(at: date), let invite = together.invite,
-            let host = invite.members.first(where: { $0.role == .host })
-        {
-            let time = label.split(separator: "·").last.map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
-            return "\(host.name) wants to watch this together. Join in the next \(time) to play in sync."
-        }
-        return nil
-    }
-
-    private static func device(_ platform: Components.Schemas.Platform) -> String {
-        switch platform {
-        case .web: "the web"
-        case .macos: "a Mac"
-        case .ios: "an iPhone or iPad"
-        case .tvos: "Apple TV"
-        case .roku: "a Roku"
-        case .android: "Android"
+    private func join(_ banner: WatchTogetherBanner) {
+        guard let client = app.client else { return }
+        Task {
+            guard let joined = await banner.join(client) else {
+                return app.live.say(banner.error ?? "Couldn't join the Watch Together.")
+            }
+            browser.open(joined.kind == .video ? .video(joined.itemId) : .item(joined.itemId))
         }
     }
 }
@@ -138,10 +138,10 @@ struct TogetherPlayerChip: View {
     let together: WatchTogetherModel
 
     var body: some View {
-        if together.inSync {
+        if let label = together.syncLabel {
             HStack(spacing: 8) {
                 Image(systemName: "person.2")
-                Text("In sync with \(together.partnerName ?? "them")")
+                Text(label)
                 Button("Leave") { Task { await together.leave() } }
                     .buttonStyle(.plain).foregroundStyle(Theme.primary)
                     .padding(.horizontal, 8).padding(.vertical, 2).background(.white.opacity(0.14), in: .capsule)
@@ -153,13 +153,37 @@ struct TogetherPlayerChip: View {
     }
 }
 
+/// "Helga paused" or "Jason left", over the video whether or not the controls show.
 struct TogetherNotice: View {
-    let text: String
+    let together: WatchTogetherModel
 
     var body: some View {
-        Label(text, systemImage: "pause.fill")
-            .font(.system(size: 13, weight: .semibold))
-            .padding(.horizontal, 14).frame(height: 32)
-            .background(.black.opacity(0.6), in: .capsule)
+        if let text = together.leftNotice ?? together.pausedNotice {
+            Label(text, systemImage: together.leftNotice == nil ? "pause.fill" : "person.2")
+                .font(.system(size: 13, weight: .semibold))
+                .padding(.horizontal, 14).frame(height: 32)
+                .background(.black.opacity(0.6), in: .capsule)
+        }
+    }
+}
+
+extension View {
+    /// Leaving the player while others watch on: Keep Watching, the
+    /// default, Leave Watch Together, or End for All.
+    func leavingAlert(
+        _ stillWatching: Binding<String?>, leave: @escaping () -> Void, endForAll: @escaping () -> Void
+    ) -> some View {
+        alert(
+            "Leaving the player",
+            isPresented: Binding(
+                get: { stillWatching.wrappedValue != nil }, set: { if !$0 { stillWatching.wrappedValue = nil } }),
+            presenting: stillWatching.wrappedValue
+        ) { _ in
+            Button("Keep Watching", role: .cancel) {}.keyboardShortcut(.defaultAction)
+            Button("Leave Watch Together", action: leave)
+            Button("End for All", role: .destructive, action: endForAll)
+        } message: { text in
+            Text(text)
+        }
     }
 }

@@ -21,10 +21,20 @@ public struct PlayerExit {
         self.close = close
     }
 
-    /// Closing leaves a Watch together in sync, which ends it for both
-    /// members: no player would follow it.
+    /// Closing takes this device out of its Watch Together; the other
+    /// members watch on.
     public func leave() {
-        if let together = request.together, together.inSync { Task { await together.leave() } }
+        if let together = request.together { Task { await together.leave() } }
+        finish()
+        close()
+    }
+
+    /// Closing asks first while others watch on: what the dialog says, or nil to close at once.
+    public var stillWatching: String? { request.together?.stillWatching }
+
+    /// End for All: closes every member's player.
+    public func endForAll() {
+        if let together = request.together { Task { await together.endForAll() } }
         finish()
         close()
     }
@@ -36,8 +46,10 @@ public struct PlayerExit {
     }
 
     /// At a title's end: what Up next offers, or nil once the player has
-    /// closed for want of it. An answer that comes after the viewer moved on
-    /// to another player does nothing to that player.
+    /// closed for want of it. A Watch Together offers nothing, so this device
+    /// leaves it; every member's player reaches the end by itself. An answer
+    /// that comes after the viewer moved on to another player does nothing
+    /// to that player.
     public func ended(client: Client?, profile: Account?) async -> UpNextModel? {
         guard client != nil, let profile else {
             leave()

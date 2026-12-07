@@ -51,31 +51,41 @@ final class Browser: VideoBrowser {
 }
 
 /// Follows the server's live events while the app is in view, loads again
-/// what each says has changed, and shows the app's brief notices.
+/// what each says has changed, and shows the app's brief notices and the
+/// Watch Together banner over the screens.
 struct LiveUpdates: ViewModifier {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
+    @Namespace private var focusScope
     let catalog: CatalogModel?
     let playlists: PlaylistsModel?
     let browser: Browser
 
     func body(content: Content) -> some View {
-        content
-            .task(id: "\(catalog.map { ObjectIdentifier($0).hashValue } ?? 0)/\(scenePhase == .background)") {
-                await model.followLive(catalog, inView: scenePhase != .background)
+        VStack(spacing: 0) {
+            // Shown with the screens, which the focus prefers, so the banner never takes it unasked.
+            if catalog != nil { TogetherBanner(browser: browser) }
+            content.prefersDefaultFocus(in: focusScope)
+        }
+        .focusScope(focusScope)
+        .task(id: "\(catalog.map { ObjectIdentifier($0).hashValue } ?? 0)/\(scenePhase == .background)") {
+            await model.followLive(catalog, inView: scenePhase != .background)
+        }
+        .task(id: "\(model.activeProfile?.id.description ?? "")/\(scenePhase == .background)") {
+            await model.followWatchTogethers(inView: scenePhase != .background)
+        }
+        .onChange(of: model.live.watched) { browser.watchedChanged() }
+        .onChange(of: model.live.stations) { browser.changed() }
+        .onChange(of: model.live.playlists) {
+            browser.changed()
+            Task { await playlists?.load() }
+        }
+        .overlay(alignment: .bottom) {
+            if let notice = model.live.notice {
+                Text(notice).font(.system(size: 29, weight: .semibold)).padding(.horizontal, 32)
+                    .frame(height: 72).background(.black.opacity(0.8), in: .capsule).padding(.bottom, 80)
             }
-            .onChange(of: model.live.watched) { browser.watchedChanged() }
-            .onChange(of: model.live.stations) { browser.changed() }
-            .onChange(of: model.live.playlists) {
-                browser.changed()
-                Task { await playlists?.load() }
-            }
-            .overlay(alignment: .bottom) {
-                if let notice = model.live.notice {
-                    Text(notice).font(.system(size: 29, weight: .semibold)).padding(.horizontal, 32)
-                        .frame(height: 72).background(.black.opacity(0.8), in: .capsule).padding(.bottom, 80)
-                }
-            }
+        }
     }
 }
 

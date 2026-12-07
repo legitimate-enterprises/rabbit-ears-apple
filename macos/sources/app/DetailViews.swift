@@ -108,9 +108,10 @@ struct PlayableDetail: View {
                 if !episode { GenreTags(item: item) }
                 if item.kind == .movie { InCollections(movieId: item.id) }
                 if let verdict { PlayabilityLine(verdict: verdict) }
+                TogetherLobby(together: together)
                 Flow {
                     Button {
-                        // Plays for both; each side's player opens as the shared state turns to playing.
+                        // Plays for every member; each side's player opens as the shared state turns to playing.
                         if let together, together.inSync {
                             Task { await together.playTogether() }
                         } else {
@@ -141,7 +142,6 @@ struct PlayableDetail: View {
                     DetailMoreMenu(item: item, editionId: cuts.sent(together: false) ?? nil)
                 }
                 NeighborButtons(related: related)
-                TogetherHint(together: together, title: Catalog.title(item))
                 if let overview = item.metadata?.overview {
                     Text(overview).font(.system(size: 13)).foregroundStyle(Theme.synopsis).frame(
                         maxWidth: 560, alignment: .leading)

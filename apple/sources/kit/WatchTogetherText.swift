@@ -1,0 +1,52 @@
+import Foundation
+import RabbitEarsAPI
+
+/// What the details page and the player say of a Watch Together.
+extension WatchTogetherModel {
+    /// The other members, earliest first, as in "In sync with Helga and Jason".
+    public var others: [String] {
+        current?.members.filter { !isThisDevice($0) }.map(name) ?? []
+    }
+
+    /// "In sync with Helga and Jason", or "Watch Together" alone in it.
+    public var syncLabel: String? {
+        guard current != nil else { return nil }
+        return others.isEmpty ? "Watch Together" : "In sync with \(Self.names(others))"
+    }
+
+    /// "Watch Together · 3 here", over the lobby.
+    public var lobbyHeading: String? {
+        current.map { "Watch Together · \($0.members.count) here" }
+    }
+
+    /// Each member, earliest first, this device's as "You".
+    public var lobbyNames: [String] {
+        current?.members.map { isThisDevice($0) ? "You" : name($0) } ?? []
+    }
+
+    /// What closing the player says while others watch on: "Helga and Jason are
+    /// still watching Dune."; nil alone, which closes without asking.
+    public var stillWatching: String? {
+        guard let current, !others.isEmpty else { return nil }
+        return "\(Self.names(others)) \(others.count == 1 ? "is" : "are") still watching \(current.title)."
+    }
+
+    /// "Helga paused", while another member's pause holds.
+    public var pausedNotice: String? {
+        guard let current, !current.playing, current.pausedById != profileId, let name = current.pausedByName
+        else { return nil }
+        return "\(name) paused"
+    }
+
+    /// "Join Helga", naming the earliest member, while one on this title is open to join.
+    public var joinLabel: String? {
+        guard current == nil, let first = invite?.members.first else { return nil }
+        return "Join \(name(first))"
+    }
+
+    /// "Helga", "Helga and Jason", "Helga, Jason and Wren".
+    public static func names(_ names: [String]) -> String {
+        guard let last = names.last, names.count > 1 else { return names.first ?? "" }
+        return names.dropLast().joined(separator: ", ") + " and " + last
+    }
+}

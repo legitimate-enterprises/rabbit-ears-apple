@@ -3,7 +3,10 @@
     "date": "2026-12-06",
     "changes": [
       "CarPlay: Play and Shuffle are in the title bar, so an album, artist or playlist shows more of its list.",
-      "YouTube video details keep their button labels whole on narrow phones: Play has its own row."
+      "YouTube video details keep their button labels whole on narrow phones: Play has its own row.",
+      "Watch Together is a lobby that anyone you watch with can join, before or after it starts. Play Together starts it for everyone in it.",
+      "A banner at the top says when someone starts a Watch Together, with Join and Dismiss.",
+      "Closing the player while others still watch asks whether to keep watching, leave, or end it for everyone."
     ]
   }
 ]

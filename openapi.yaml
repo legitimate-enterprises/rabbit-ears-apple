@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Rabbit Ears API
-  version: 0.34.0
+  version: 0.38.0
   description: |
     REST API of the Rabbit Ears media server. This document's version is the
     server's. A breaking change takes a new path; additive changes bump the
@@ -3576,6 +3576,7 @@ paths:
     delete:
       operationId: deleteDevice
       tags: [admin]
+      summary: Signs a device out and removes it; the sessions it played stay in listSessions.
       security:
         - device: [admin]
       responses:
@@ -3809,13 +3810,75 @@ paths:
     delete:
       operationId: deleteSession
       tags: [admin]
+      summary: Stops a session as endSession does, without a message; the record is kept.
+      description: An ended session is left as it is.
       security:
         - device: [admin]
       responses:
-        "204": { description: Deleted. }
+        "204": { description: "Ended, or already over." }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+
+  /sessions/{sessionId}/end:
+    parameters:
+      - $ref: "#/components/parameters/SessionId"
+    post:
+      operationId: endSession
+      tags: [admin]
+      summary: Stops a session, optionally saying why to its viewer.
+      description: |
+        The session ends with endReason admin and the message, its encoder
+        stops and its stream URLs stop working. Its device hears a
+        `playback` event with change `ended`, whatever the session plays,
+        and reads endReason and endMessage through getPlaybackSession. The
+        record is kept. A session already over answers 409.
+      security:
+        - device: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SessionEnd" }
+      responses:
+        "200":
+          description: Ended.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Session" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /session-events:
+    get:
+      operationId: listSessionEvents
+      tags: [admin]
+      summary: Live updates of every playback session, held until one changes.
+      description: |
+        Long polling as listEvents does, over every session of the server:
+        started, paused, resumed, stalled, moved and ended, a song's and a
+        station's too. An event names its session only; the caller reads
+        it with getSession. The cursor and `resync` work as listEvents',
+        whose events this stream shares the last 512 of.
+      security:
+        - device: [admin]
+      parameters:
+        - name: after
+          in: query
+          description: The `cursor` of the last answer; opaque.
+          schema: { type: string, maxLength: 64 }
+      responses:
+        "200":
+          description: Events.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SessionEventPage" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
 
   /client-errors:
     post:
@@ -5196,9 +5259,9 @@ paths:
       tags: [playlists]
       summary: Who the adult may share a playlist with, by name.
       description: |
-        The people the adult sees on the calling device: whoever has
+        The people the adult sees: whoever has
         joined, and is not revoked, of every household the adult is in,
-        their kids included, and, off a TV, their friends. A kid's profile, or any while a
+        their kids included, and their friends. A kid's profile, or any while a
         kid is active, answers 403.
       parameters:
         - $ref: "#/components/parameters/Limit"
@@ -5305,13 +5368,16 @@ paths:
       operationId: openWatchTogether
       x-no-api-key: true
       tags: [together]
-      summary: Watch together. The active profile opens a 5-minute window on a movie, episode or YouTube video.
+      summary: Watch together. The active profile opens a lobby on a movie, episode or YouTube video.
       description: |
-        Another profile of the device household, adult or kid, who may see
-        the title and opens it in the window sees Join and may join. The
-        opener is the host. Opening again ends any Watch together the
-        active profile is in. Another kind of item answers 400; one the
-        profile may not see, as a kid's filters decide, 404.
+        Every profile that finds it, as listWatchTogethers has it, hears a
+        watch_together event and may join, in any number and at any time
+        until it ends. Members have no roles. The lobby stays open until a
+        member plays, which starts it for every member; it ends when a
+        member ends it for all, its last member leaves, or no member has
+        polled for 60 seconds. Opening takes the active profile out of any
+        other Watch together it is in. Another kind of item answers 400;
+        one the profile may not see, as a kid's filters decide, 404.
       requestBody:
         required: true
         content:
@@ -5319,7 +5385,7 @@ paths:
             schema: { $ref: "#/components/schemas/WatchTogetherInput" }
       responses:
         "201":
-          description: Waiting for someone to join.
+          description: The lobby, with the opener in it.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/WatchTogether" }
@@ -5331,17 +5397,18 @@ paths:
     get:
       operationId: listWatchTogethers
       tags: [together]
-      summary: Open Watch togethers the active profile finds, newest first, for Join on a details screen.
+      summary: Open Watch togethers the active profile finds, newest first, for the Join banner and a details screen.
       description: |
-        Those of the device household, and those opened by someone the
-        active profile sees (off a TV, a friend; a member of another household of a
-        shared kid), that are still waiting or that the active profile is
-        in, and have not ended. Others answer 404 throughout Watch
-        together. Only titles the active profile may see count: a kid is
-        never told of one on a title their filters keep from them. A
-        details screen asks with its `itemId` when it opens and every 5
-        seconds while shown; a waiting one hosted by someone else shows
-        "Join <host name> · m:ss" from `joinMsLeft`.
+        Those of the device household, and those whose earliest member the
+        active profile sees (a friend; a member of another household of a
+        shared kid), that have not ended, started or not. Others answer
+        404 throughout Watch together. Only titles the active profile may
+        see count: a kid is never told of one on a title their filters
+        keep from them. A client asks when it hears a watch_together
+        event, and shows a banner with Join and Dismiss on every screen
+        for each one this device is not a member of; Join opens the
+        title's details. A details screen asks with its `itemId` when it
+        opens.
       parameters:
         - name: itemId
           in: query
@@ -5374,7 +5441,7 @@ paths:
         not present, and a Watch together none of whose members has polled
         for 60 seconds ends.
 
-        Every play, pause and seek takes effect on both members at one
+        Every play, pause and seek takes effect on every member at one
         instant, `effectiveAtMs`, a lead after it was sent: from then the
         player is at `effectivePositionMs`, advancing while `playing`. The
         lead is what the slowest present member needs to hear of the change
@@ -5393,9 +5460,11 @@ paths:
         the shared position seeks to it. A member who is not in the player
         opens it, and starts its own playback session at the shared
         position, when `playing` turns true. `version` rises with every
-        change. Only the household's profiles that may see its title see
-        it; others get 404. A member who may no longer see the title gets
-        404 too, and it ends for the other.
+        change, a member joining or leaving included. A member that reads
+        `ended` closes its player: someone ended it for all, as
+        `endedByName` says. Only the profiles that find it and may see its
+        title see it; others get 404. A member who may no longer see the
+        title gets 404 too, and has left it.
       parameters:
         - name: after
           in: query
@@ -5416,9 +5485,20 @@ paths:
     delete:
       operationId: leaveWatchTogether
       tags: [together]
-      summary: Leave, or cancel while waiting. It ends for both; the other's next poll reads ended and plays on alone.
+      summary: Leave on this device, or end it for all.
+      description: |
+        With `scope=self` the calling device leaves and the rest go on in
+        sync; the last member to leave ends it. With `scope=everyone`, the
+        default and all that a client written before lobbies knows, it
+        ends for every member, whose next poll reads ended. A player that
+        reaches the end of the title leaves with `scope=self`, as every
+        member's does.
+      parameters:
+        - name: scope
+          in: query
+          schema: { type: string, enum: [self, everyone], default: everyone }
       responses:
-        "204": { description: Ended. }
+        "204": { description: "Left, or ended." }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -5431,12 +5511,14 @@ paths:
       operationId: joinWatchTogether
       x-no-api-key: true
       tags: [together]
-      summary: The second profile joins on this device.
+      summary: The active profile joins on this device.
       description: |
-        Two profiles at most: one that is already joined, ended or past its
-        window answers 409, as does the host's device joining its own. The
-        host's profile on another device may join. One on a title the
-        active profile may not see answers 404.
+        Any number may join, in the lobby or once it plays; a member who
+        joins one that plays opens its player at the shared position. One
+        that has ended answers 409, as does a device that is already a
+        member. A member's profile on another device may join. Joining
+        takes the active profile out of any other Watch together it is in.
+        One on a title the active profile may not see answers 404.
       responses:
         "200":
           description: Joined.
@@ -5455,13 +5537,14 @@ paths:
     put:
       operationId: setWatchTogetherState
       tags: [together]
-      summary: Play, pause or seek from either side; it applies to both.
+      summary: Play, pause or seek from any member; it applies to all.
       description: |
         A member sends this the moment its viewer plays, pauses or seeks,
         with its own position; the answer is the new shared state, which
         takes effect at its `effectiveAtMs`. Play together on details sends
-        a play at the shared position. Pausing records who paused. A member that is not joined, or one that has
-        ended, answers 409; a household profile that is not a member, 403.
+        a play at the shared position, and the first play starts it, with
+        one member or many. Pausing records who paused. One that has
+        ended answers 409; a profile that is not a member, 403.
       parameters:
         - $ref: "#/components/parameters/WatchTogetherRttMs"
         - $ref: "#/components/parameters/WatchTogetherFloorMs"
@@ -6381,15 +6464,19 @@ paths:
         request it names would run, with the same validation, permissions
         and rules, as `actingProfileId`, which must be a profile of the
         device's household that is not revoked, with that profile's
-        permissions at the time of the replay. A profile's PIN is not asked,
-        and a device locked at Who's watching replays too and stays locked.
+        permissions at the time of the replay. A device locked at Who's
+        watching replays too and stays locked. An `actingProfileId` with a
+        PIN is refused unless it is the device's active profile and the
+        device is not locked, so a client sends a PIN profile's queue before
+        switching away from it or locking.
 
         Each action the server answers gets one result: `accepted` when the
         operation succeeded, `rejected` with the operation's Error `code`
         when it answered 4xx. An operation not marked `x-replayable`, or a
         `path` and `method` that are not `operationId`'s, is rejected with
         `not_replayable`; an `actingProfileId` outside the household, or
-        revoked, with `not_found`. When an operation fails on the server, a 5xx, the
+        revoked, with `not_found`; one refused for its PIN with
+        `pin_required`. When an operation fails on the server, a 5xx, the
         batch stops there: that action and every later one are absent from
         `results`, and the client sends them again later. The client
         removes from its queue only the actions answered.
@@ -6826,6 +6913,11 @@ components:
             those, from the API or its replica, in this zone rather than
             the device's. Absent when the server's zone has no name, as
             when /etc/localtime is a copy rather than a link.
+        serverId:
+          $ref: "#/components/schemas/Id"
+          description: >-
+            This server, the same across restarts, upgrades, renames and
+            address changes; absent before first run.
 
     Attribution:
       type: object
@@ -8789,14 +8881,58 @@ components:
 
     Session:
       type: object
-      required: [id, deviceId, accountId, itemId, mediaFileId, positionMs, currentEntry, plan, encoder, startedAt, modifiedAt, createdAt]
+      description: |
+        A playback session as admins see it. The facts a device reports
+        (clientIp, paused, the telemetry fields) are its latest report; the
+        telemetry fields are absent once the session has ended. The stream
+        fields describe the plan entry in use and are absent when none is
+        left.
+      required: [id, deviceId, deviceAccountId, deviceName, platform, accountId, itemId, mediaFileId, positionMs, paused, playing, currentEntry, plan, encoder, startedAt, modifiedAt, createdAt]
       properties:
         id: { $ref: "#/components/schemas/Id" }
         deviceId: { $ref: "#/components/schemas/Id" }
-        accountId: { $ref: "#/components/schemas/Id" }
-        itemId: { $ref: "#/components/schemas/Id" }
+        deviceAccountId:
+          $ref: "#/components/schemas/Id"
+          description: The adult signed in on the device (Device.accountId); accountId is the profile playing, which may be another.
+        deviceName: { type: string }
+        platform: { $ref: "#/components/schemas/Platform" }
+        deviceModel: { type: string, description: "The device's hardware (Device.model), as it last reported it; absent when never reported." }
+        appVersion: { type: string, description: "The device's app version (Device.appVersion), as it last reported it; absent when never reported." }
+        accountId: { $ref: "#/components/schemas/Id", description: The profile playing. }
+        itemId: { $ref: "#/components/schemas/Id", description: "What plays: on a station, the program on air." }
         mediaFileId: { $ref: "#/components/schemas/Id" }
+        playing: { $ref: "#/components/schemas/SessionPlaying" }
         positionMs: { type: integer, format: int64 }
+        durationMs: { type: integer, format: int64, description: The file's length; absent when unknown. }
+        clientIp:
+          type: string
+          description: >-
+            The address the device last reached the server from, as the
+            same-network rule reads it: behind a reverse proxy on the
+            server's host, the address the proxy forwarded for. Absent for
+            a session started before the server recorded it.
+        local:
+          type: boolean
+          description: >-
+            The server treats the device as on its own network, as decided
+            when the session started or its network path last changed.
+            Absent for a session started before the server recorded it.
+        paused: { type: boolean, description: "As the device's last position report said; false until one says paused." }
+        pauseChangedAt:
+          type: string
+          format: date-time
+          description: When a position report last changed paused; absent while it never has.
+        measuredBitrateBps: { type: integer, format: int64, description: "Telemetry: the throughput the player measured, bits per second." }
+        bufferMs: { type: integer, format: int64, description: "Telemetry: how far ahead the player holds." }
+        stallCount: { type: integer, description: "Telemetry: the stalls the player counted in this session." }
+        rungHeight: { type: integer, description: "Telemetry: the height of the variant the player is on." }
+        rungBitrateBps: { type: integer, format: int64, description: "Telemetry: that variant's bits per second." }
+        telemetryAt: { type: string, format: date-time, description: When the latest telemetry arrived. }
+        videoWidth: { type: integer, description: The best rung of the entry in use; absent for audio. }
+        videoHeight: { type: integer, description: The best rung of the entry in use; absent for audio. }
+        videoCodec: { type: string, description: "ffprobe name of the video codec delivered, such as h264 or hevc; absent for audio." }
+        audioCodec: { type: string, description: "ffprobe name of the audio codec delivered, such as aac or eac3; absent without audio." }
+        bitrateBps: { type: integer, format: int64, description: "The best rung's bits per second, as planned; absent when unknown." }
         currentEntry: { type: integer, description: Position of the plan entry in use. }
         plan:
           type: array
@@ -8812,6 +8948,66 @@ components:
         createdAt: { type: string, format: date-time }
         modifiedAt: { type: string, format: date-time }
         endedAt: { type: string, format: date-time }
+        endReason: { $ref: "#/components/schemas/SessionEndReason" }
+        endMessage: { type: string, description: What the admin who ended it said to its viewer. }
+
+    SessionEvent:
+      type: object
+      required: [sessionId, change]
+      properties:
+        sessionId: { $ref: "#/components/schemas/Id" }
+        change:
+          type: string
+          enum: [started, paused, resumed, stalled, moved, ended]
+          description: >-
+            paused and resumed follow the device's position reports;
+            stalled, a stall it reported; moved, Move here took the title
+            to another device; ended, every other end, an admin's stop
+            included.
+
+    SessionEventPage:
+      type: object
+      required: [cursor, resync, events]
+      properties:
+        cursor: { type: string, description: Where the next poll continues from. }
+        resync: { type: boolean, description: "`after` could not be continued; reload the sessions." }
+        events:
+          type: array
+          items: { $ref: "#/components/schemas/SessionEvent" }
+
+    SessionEndReason:
+      type: string
+      description: "Why a session ended, when the server records it: admin, an admin stopped it. Absent for every other end."
+      enum: [admin]
+
+    SessionEnd:
+      type: object
+      properties:
+        message: { type: string, minLength: 1, maxLength: 200, description: "Shown to the viewer, as Stopped by the server's admin: <message>." }
+
+    SessionPlaying:
+      type: object
+      description: >-
+        What a session plays, named as the server shows it. The ids are of
+        the item's show, album, artist or channel, and of the station tuned
+        in to; each is absent where it does not apply.
+      required: [kind, title]
+      properties:
+        kind: { type: string, enum: [movie, episode, song, video, station], description: "video is a YouTube video; station, any program on a station." }
+        title: { type: string, description: "The item's title: on a station, the program's." }
+        year: { type: integer }
+        showId: { $ref: "#/components/schemas/Id" }
+        showTitle: { type: string }
+        seasonNumber: { type: integer, description: 0 for specials. }
+        episodeNumber: { type: integer }
+        albumId: { $ref: "#/components/schemas/Id" }
+        albumTitle: { type: string }
+        artistId: { $ref: "#/components/schemas/Id" }
+        artistName: { type: string }
+        channelId: { $ref: "#/components/schemas/Id" }
+        channelTitle: { type: string }
+        stationId: { $ref: "#/components/schemas/Id" }
+        stationName: { type: string }
 
     Settings:
       type: object
@@ -10096,14 +10292,21 @@ components:
     WatchTogetherStatus:
       type: string
       description: |
-        waiting until a second profile joins or the 5-minute window passes;
-        joined once one has; ended when either leaves, the window passes
-        unjoined, or no member has polled for 60 seconds.
+        waiting with one member; joined with two or more; ended when a
+        member ends it for all, its last member leaves, or no member has
+        polled for 60 seconds. Whether it plays yet is `started`.
       enum: [waiting, joined, ended]
 
     WatchTogetherRole:
       type: string
+      deprecated: true
+      description: Members have no roles. host is the earliest member and guest every other, for clients written before lobbies.
       enum: [host, guest]
+
+    WatchTogetherKind:
+      type: string
+      description: What the title is, for opening its details.
+      enum: [movie, episode, video]
 
     WatchTogetherMember:
       type: object
@@ -10119,36 +10322,46 @@ components:
         thisDevice:
           type: boolean
           description: >-
-            The member is on the calling device. One profile may be both
-            members, on two devices; the other is then named by its
+            The member is on the calling device. One profile may be a
+            member on several devices; its others are then named by their
             `deviceName`.
 
     WatchTogether:
       type: object
-      required: [id, itemId, status, members, joinBy, joinMsLeft, playing, positionMs, version, serverTime, openedAt, serverTimeMs,
-        effectiveAtMs, effectivePositionMs]
+      required: [id, itemId, kind, title, status, started, members, joinBy, joinMsLeft, playing, positionMs, version, serverTime,
+        openedAt, serverTimeMs, effectiveAtMs, effectivePositionMs]
       properties:
         id: { $ref: "#/components/schemas/Id" }
         itemId: { $ref: "#/components/schemas/Id" }
+        kind: { $ref: "#/components/schemas/WatchTogetherKind" }
+        title: { type: string, description: "The title's name, as Dune in Helga started a Watch Together for Dune." }
         status: { $ref: "#/components/schemas/WatchTogetherStatus" }
+        started: { type: boolean, description: A member has played. Until then it is a lobby. }
         members:
           type: array
-          description: The host, then the guest once joined.
+          description: Every member, the earliest to join first.
           items: { $ref: "#/components/schemas/WatchTogetherMember" }
-        joinBy: { type: string, format: date-time, description: The end of the 5-minute window to join. }
+        joinBy:
+          type: string
+          format: date-time
+          deprecated: true
+          description: Five minutes after it opened. Nothing ends then; kept for clients written before lobbies.
         joinMsLeft:
           type: integer
           format: int64
           minimum: 0
-          description: Milliseconds of the window left at serverTime, for the m:ss countdown without trusting the client's clock.
+          deprecated: true
+          description: Milliseconds to joinBy at serverTime while waiting, else 0.
         playing: { type: boolean }
         positionMs: { type: integer, format: int64, minimum: 0, description: The shared position at serverTime. }
         pausedById: { $ref: "#/components/schemas/Id", description: "Who paused last, while paused, as Helga paused." }
         pausedByName: { type: string }
-        version: { type: integer, minimum: 1, description: "Rises on every join, play, pause, seek and end." }
+        version: { type: integer, minimum: 1, description: "Rises on every join, leave, play, pause, seek and end." }
         serverTime: { type: string, format: date-time, description: When the server answered. }
         openedAt: { type: string, format: date-time }
         endedAt: { type: string, format: date-time }
+        endedById: { $ref: "#/components/schemas/Id", description: "The member who ended it for all, as Helga ended Watch Together." }
+        endedByName: { type: string }
         serverTimeMs: { type: integer, format: int64, description: "serverTime in Unix milliseconds, for estimating the offset from the server's clock." }
         effectiveAtMs:
           type: integer
@@ -10545,7 +10758,8 @@ components:
         watch_state: the profile's position or watched mark on `itemId`
         changed, by hand, by a video's first position report, seek or end.
         playback: a video session of the profile `started`, `ended` or was
-        `moved` to another device. station: `stationId`'s settings,
+        `moved` to another device; any session of it an admin stopped
+        `ended`. station: `stationId`'s settings,
         schedule or program on air changed; without `stationId`, the
         stations the profile sees. watch_together: one it finds was
         `opened`, `joined` or `ended`. playlist: `playlistId` or its
@@ -10565,7 +10779,7 @@ components:
           type: string
           description: >-
             What happened. On a playback event: started, moved or ended. On
-            a watch_together event: opened, joined or ended.
+            a watch_together event: opened, joined, left or ended.
         itemId: { $ref: "#/components/schemas/Id" }
         sessionId:
           $ref: "#/components/schemas/Id"
@@ -10733,8 +10947,8 @@ components:
           type: string
           description: >-
             With rejected, an Error code the operation answered, or
-            not_replayable or unsupported_version, as replaySyncActions
-            describes. Not an enum, so a later server may add codes.
+            not_replayable, pin_required or unsupported_version, as
+            replaySyncActions describes. Not an enum, so a later server may add codes.
         message: { type: string, description: "With rejected, the Error message." }
 
     SyncActionResults:
@@ -10760,6 +10974,8 @@ components:
         createdAt: { type: string, format: date-time }
         modifiedAt: { type: string, format: date-time, description: When the device last reported. }
         endedAt: { type: string, format: date-time }
+        endReason: { $ref: "#/components/schemas/SessionEndReason" }
+        endMessage: { type: string, description: What the admin who ended it said to its viewer. }
         movedToDeviceName:
           type: string
           description: The device Move here took it to, as Moved to Kitchen iPad; set only on a session ended that way.

@@ -77,6 +77,65 @@ final class PlayerExitTests: XCTestCase {
         XCTAssertNil(cover.playing)
     }
 
+    /// The pilot in a Watch Together with Helga and, with `more`, others.
+    private func together(_ more: [(UID, String)] = []) async -> PlayRequest {
+        transport.routes["POST /watch-together"] = (
+            .created, Fixtures.together(status: "joined", joined: true, more: more)
+        )
+        transport.routes["DELETE /watch-together/\(UID.n(5))"] = (.noContent, "")
+        let model = WatchTogetherModel(client: client, profileId: 1, itemId: 21)
+        await model.open()
+        let request = PlayRequest(id: pilot.id, item: pilot.item, together: model)
+        cover.playing = request
+        return request
+    }
+
+    private func left() async throws -> [String] {
+        for _ in 0..<300 where transport.queries(.delete, "/watch-together/\(UID.n(5))").isEmpty {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        return transport.queries(.delete, "/watch-together/\(UID.n(5))")
+    }
+
+    func testClosingAskedWhileOthersWatchOnLeavesOnlyThisDevice() async throws {
+        let request = await together([(4, "Jason")])
+        let exit = exit(request)
+        XCTAssertEqual(exit.stillWatching, "Helga and Jason are still watching Dune.")
+        exit.leave()
+        XCTAssertEqual(closed, 1)
+        let scopes = try await left()
+        XCTAssertEqual(scopes, ["scope=self"])
+    }
+
+    func testEndForAllEndsItForEveryMember() async throws {
+        exit(await together()).endForAll()
+        XCTAssertEqual(closed, 1)
+        let scopes = try await left()
+        XCTAssertEqual(scopes, ["scope=everyone"])
+    }
+
+    func testAMemberAloneClosesWithoutAskingAndLeaves() async throws {
+        let request = await together()
+        transport.routes["GET /watch-together/\(UID.n(5))"] = (
+            .ok, Fixtures.together(host: (1, "Avery"), version: 2)
+        )
+        await request.together?.poll()
+        let exit = exit(request)
+        XCTAssertNil(exit.stillWatching)
+        exit.leave()
+        let scopes = try await left()
+        XCTAssertEqual(scopes, ["scope=self"])
+    }
+
+    func testTheEndOfTheTitleLeavesAWatchTogetherAndOffersNothing() async throws {
+        try answerSecond()
+        let next = await exit(await together([(4, "Jason")])).ended(client: client, profile: avery)
+        XCTAssertNil(next)
+        XCTAssertEqual(closed, 1, "closes without asking")
+        let scopes = try await left()
+        XCTAssertEqual(scopes, ["scope=self"], "each member's player reaches the end by itself")
+    }
+
     func testUpNextPlaysInTheSameCover() {
         let next = PlayRequest(
             id: pilot.id, item: Fixtures.decode(Fixtures.item(22, "episode", "Second"), as: Item.self))

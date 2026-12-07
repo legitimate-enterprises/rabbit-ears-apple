@@ -5,27 +5,31 @@ import XCTest
 @testable import RabbitEarsKit
 
 extension Fixtures {
-    static func member(_ id: UID, _ name: String, role: String) -> String {
-        #"{"accountId":"\#(id)","name":"\#(name)","role":"\#(role)","deviceName":"Living room","#
-            + #""platform":"tvos","present":true,"joinedAt":"2026-11-14T20:00:00Z"}"#
+    static func member(_ id: UID, _ name: String, role: String, thisDevice: Bool? = nil) -> String {
+        let here = thisDevice.map { #","thisDevice":\#($0)"# } ?? ""
+        return #"{"accountId":"\#(id)","name":"\#(name)","role":"\#(role)","deviceName":"Living room","#
+            + #""platform":"tvos","present":true,"joinedAt":"2026-11-14T20:00:00Z"\#(here)}"#
     }
 
-    /// Helga (3) hosts; Avery (1), the signed-in adult, is the guest once joined. The
-    /// server's clock matches the tests' and the state is in effect from now.
+    /// Helga (3) opened it on Dune; Avery (1), the signed-in adult, is in it once joined, then each of `more`. The
+    /// server's clock matches the tests' and the state is in effect from now. It has started once it plays.
     static func together(
         _ id: UID = 5, status: String = "waiting", host: (UID, String) = (3, "Helga"), joined: Bool = false,
-        playing: Bool = false, position: Int64 = 0, version: Int = 1, msLeft: Int64 = 252_000,
-        pausedBy: (UID, String)? = nil, effectiveAt: Int64 = 1_000_000_000, serverTime: Int64 = 1_000_000_000
+        more: [(UID, String)] = [], started: Bool? = nil, playing: Bool = false, position: Int64 = 0,
+        version: Int = 1, pausedBy: (UID, String)? = nil, endedBy: (UID, String)? = nil,
+        effectiveAt: Int64 = 1_000_000_000, serverTime: Int64 = 1_000_000_000
     ) -> String {
         var members = [member(host.0, host.1, role: "host")]
         if joined { members.append(member(host.0 == 1 ? 3 : 1, host.0 == 1 ? "Helga" : "Avery", role: "guest")) }
+        members += more.map { member($0.0, $0.1, role: "guest") }
         let paused = pausedBy.map { #","pausedById":"\#($0.0)","pausedByName":"\#($0.1)""# } ?? ""
-        return #"{"id":"\#(id)","itemId":"\#(UID.n(20))","status":"\#(status)","#
-            + #""members":[\#(members.joined(separator: ","))],"#
-            + #""joinBy":"2026-11-14T20:05:00Z","joinMsLeft":\#(msLeft),"playing":\#(playing),"#
+        let ended = endedBy.map { #","endedById":"\#($0.0)","endedByName":"\#($0.1)""# } ?? ""
+        return #"{"id":"\#(id)","itemId":"\#(UID.n(20))","kind":"movie","title":"Dune","status":"\#(status)","#
+            + #""started":\#(started ?? playing),"members":[\#(members.joined(separator: ","))],"#
+            + #""joinBy":"2026-11-14T20:05:00Z","joinMsLeft":0,"playing":\#(playing),"#
             + #""positionMs":\#(position),"version":\#(version),"serverTime":"2026-11-14T20:00:48Z","#
             + #""openedAt":"2026-11-14T20:00:00Z","serverTimeMs":\#(serverTime),"effectiveAtMs":\#(effectiveAt),"#
-            + #""effectivePositionMs":\#(position)\#(paused)}"#
+            + #""effectivePositionMs":\#(position)\#(paused)\#(ended)}"#
     }
 }
 
@@ -44,47 +48,13 @@ final class WatchTogetherModelTests: XCTestCase {
             profileId: 1, itemId: 20, now: { [unowned self] in clock })
     }
 
-    func testAnotherAdultsWaitingOneOffersJoinWithACountdown() async {
-        transport.routes["GET /watch-together"] = (.ok, Fixtures.page([Fixtures.together()]))
-        await model.refresh()
-        XCTAssertEqual(transport.queries(.get, "/watch-together"), ["itemId=\(UID.n(20))"])
-        XCTAssertNil(model.current)
-        XCTAssertEqual(model.joinLabel(at: clock), "Join Helga · 4:12")
-        XCTAssertEqual(model.joinLabel(at: clock.addingTimeInterval(12)), "Join Helga · 4:00")
-        XCTAssertNil(model.joinLabel(at: clock.addingTimeInterval(300)))
-        XCTAssertNil(model.waitingLabel(at: clock))
-    }
-
-    func testOpeningWaitsForSomeoneToJoin() async {
-        transport.routes["POST /watch-together"] = (.created, Fixtures.together(host: (1, "Avery"), msLeft: 272_000))
-        await model.open()
-        XCTAssertEqual(transport.json(.post, "/watch-together")?["itemId"] as? String, "\(UID.n(20))")
-        XCTAssertEqual(model.current?.id, 5)
-        XCTAssertEqual(model.waitingLabel(at: clock), "Waiting for someone to join · 4:32")
-        XCTAssertNil(model.joinLabel(at: clock))
-        XCTAssertNil(model.partnerName)
-    }
-
     func testMyOwnOpenOneIsCurrentAfterARefresh() async {
         transport.routes["GET /watch-together"] = (
             .ok, Fixtures.page([Fixtures.together(9, host: (1, "Avery")), Fixtures.together(5)])
         )
         await model.refresh()
         XCTAssertEqual(model.current?.id, 9)
-        XCTAssertNil(model.joinLabel(at: clock))
-    }
-
-    func testJoiningMakesItCurrentAndNamesThePartner() async {
-        transport.routes["GET /watch-together"] = (.ok, Fixtures.page([Fixtures.together()]))
-        transport.routes["POST /watch-together/\(UID.n(5))/join"] = (
-            .ok, Fixtures.together(status: "joined", joined: true)
-        )
-        await model.refresh()
-        await model.join()
-        XCTAssertEqual(transport.paths(.post), ["/watch-together/\(UID.n(5))/join"])
-        XCTAssertEqual(model.current?.status, .joined)
-        XCTAssertEqual(model.partnerName, "Helga")
-        XCTAssertNil(model.joinLabel(at: clock))
+        XCTAssertNil(model.joinLabel)
     }
 
     func testAMemberOutsideThePlayerStartsItWhenPlayingTurnsTrue() async {
@@ -194,24 +164,6 @@ final class WatchTogetherModelTests: XCTestCase {
         XCTAssertEqual(transport.json(.put, "/watch-together/\(UID.n(5))/state")?["playing"] as? Bool, true)
     }
 
-    func testLeavingEndsItAndTheOtherSidePlaysOnAlone() async {
-        await joined()
-        model.attach(output)
-        output.isPaused = false
-        transport.routes["GET /watch-together/\(UID.n(5))"] = (
-            .ok, Fixtures.together(status: "ended", joined: true, version: 9)
-        )
-        await model.poll()
-        XCTAssertNil(model.current)
-        XCTAssertFalse(output.isPaused)
-
-        await joined()
-        transport.routes["DELETE /watch-together/\(UID.n(5))"] = (.noContent, "")
-        await model.leave()
-        XCTAssertEqual(transport.paths(.delete), ["/watch-together/\(UID.n(5))"])
-        XCTAssertNil(model.current)
-    }
-
     func testOneLeftIsNotTakenBackByALaterRefresh() async {
         await joined()
         transport.routes["DELETE /watch-together/\(UID.n(5))"] = (.internalServerError, Fixtures.error("internal"))
@@ -221,7 +173,7 @@ final class WatchTogetherModelTests: XCTestCase {
         )
         await model.refresh()
         XCTAssertNil(model.current)
-        XCTAssertNil(model.joinLabel(at: clock))
+        XCTAssertNil(model.joinLabel)
     }
 
     func testAPollAnsweredAfterLeavingDoesNotReopenThePlayer() async {
@@ -249,12 +201,7 @@ final class WatchTogetherModelTests: XCTestCase {
         XCTAssertEqual(started, [])
     }
 
-    func testAGoneOneIsDroppedAndAForbiddenOpenShowsTheMessage() async {
-        await joined()
-        transport.routes["GET /watch-together/\(UID.n(5))"] = (.notFound, Fixtures.error("not_found"))
-        await model.poll()
-        XCTAssertNil(model.current)
-
+    func testAForbiddenOpenShowsTheMessage() async {
         transport.routes["POST /watch-together"] = (
             .forbidden, Fixtures.error("forbidden", "Kids can't watch together.")
         )
@@ -312,7 +259,7 @@ final class WatchTogetherModelTests: XCTestCase {
         XCTAssertEqual(transport.queries(.get, "/watch-together/\(UID.n(5))"), ["", "after=2&rttMs=0"])
     }
 
-    func testPlayTogetherOnDetailsPlaysForBothAndOpensThePlayer() async {
+    func testPlayTogetherOnDetailsPlaysForAllAndOpensThePlayer() async {
         await joined()
         var started: [Int64] = []
         model.onStart = { started.append($0) }
@@ -340,8 +287,7 @@ final class WatchTogetherModelTests: XCTestCase {
 final class WatchTogetherProfileTests: XCTestCase {
     func testAKidWatchesTogetherAsAnAdultDoes() async throws {
         let waiting = Fixtures.together()
-        let joined = waiting.replacingOccurrences(of: "waiting", with: "joined").replacingOccurrences(
-            of: "]", with: ",\(Fixtures.member(2, "Robin", role: "guest"))]")
+        let joined = Fixtures.together(status: "joined", more: [(2, "Robin")])
         let transport = RoutingTransport([
             "POST /auth/sign-in": (.created, Fixtures.signedIn),
             "POST /profiles/\(UID.n(2))/unlock": (.noContent, ""),
@@ -361,6 +307,6 @@ final class WatchTogetherProfileTests: XCTestCase {
         XCTAssertEqual(together.invite?.id, 5)
         await together.join()
         XCTAssertTrue(together.inSync)
-        XCTAssertEqual(together.partnerName, "Helga")
+        XCTAssertEqual(together.others, ["Helga"])
     }
 }

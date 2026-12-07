@@ -221,7 +221,7 @@ struct PlayableDetail: View {
     @ViewBuilder
     private var togetherNotice: some View {
         if together?.current == nil { EditionPicker(cuts: cuts) }
-        if let together { TogetherNotice(model: together, title: Catalog.title(item)) }
+        if let together { TogetherNotice(model: together) }
     }
 
     @ViewBuilder
@@ -229,18 +229,21 @@ struct PlayableDetail: View {
         let inProgress = cuts.resumes(catalog.watch[item.id])
         let shared = together?.inSync == true ? together : nil
         let sent = cuts.sent(together: together?.current != nil)
-        Button {
-            // Plays for both; each side's player opens as the shared state turns to playing.
-            if let shared {
-                Task { await shared.playTogether() }
-            } else {
-                browser.play(item, in: catalog, audioTrackId: audioTrackId, edition: sent)
+        // The lobby card has Play Together.
+        if together?.inLobby != true {
+            Button {
+                // Plays for every member; each player opens as the shared state turns to playing.
+                if let shared {
+                    Task { await shared.playTogether() }
+                } else {
+                    browser.play(item, in: catalog, audioTrackId: audioTrackId, edition: sent)
+                }
+            } label: {
+                Label(shared != nil ? "Play together" : inProgress ? "Resume" : "Play", systemImage: "play.fill")
+                    .frame(maxWidth: .infinity)
             }
-        } label: {
-            Label(shared != nil ? "Play together" : inProgress ? "Resume" : "Play", systemImage: "play.fill")
-                .frame(maxWidth: .infinity)
+            .buttonStyle(PrimaryButtonStyle(fullWidth: true)).needsServer(.play, item.id)
         }
-        .buttonStyle(PrimaryButtonStyle(fullWidth: true)).needsServer(.play, item.id)
         HStack(spacing: 10) {
             if inProgress && shared == nil {
                 Button {

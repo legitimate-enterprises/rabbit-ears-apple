@@ -126,6 +126,10 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/Health/timeZone`.
             public var timeZone: Swift.String?
+            /// This server, the same across restarts, upgrades, renames and address changes; absent before first run.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Health/serverId`.
+            public var serverId: Components.Schemas.Id?
             /// Creates a new `Health`.
             ///
             /// - Parameters:
@@ -137,6 +141,7 @@ extension Components {
             ///   - passwordReset: Whether requestPasswordReset mails links: the server sends email and has a publicUrl to link to.
             ///   - publicUrl: The address the server is reached at from outside its network: a scheme and host, with a port unless it is the scheme's own, and no path. RABBIT_EARS_URL sets it at start-up; absent when that is unset.
             ///   - timeZone: The IANA name of the time zone the server keeps local time in: station schedules and days, and scan hours. A client draws those, from the API or its replica, in this zone rather than the device's. Absent when the server's zone has no name, as when /etc/localtime is a copy rather than a link.
+            ///   - serverId: This server, the same across restarts, upgrades, renames and address changes; absent before first run.
             public init(
                 status: Components.Schemas.Health.StatusPayload,
                 version: Swift.String,
@@ -145,7 +150,8 @@ extension Components {
                 serverName: Swift.String? = nil,
                 passwordReset: Swift.Bool,
                 publicUrl: Swift.String? = nil,
-                timeZone: Swift.String? = nil
+                timeZone: Swift.String? = nil,
+                serverId: Components.Schemas.Id? = nil
             ) {
                 self.status = status
                 self.version = version
@@ -155,6 +161,7 @@ extension Components {
                 self.passwordReset = passwordReset
                 self.publicUrl = publicUrl
                 self.timeZone = timeZone
+                self.serverId = serverId
             }
             public enum CodingKeys: String, CodingKey {
                 case status
@@ -165,6 +172,7 @@ extension Components {
                 case passwordReset
                 case publicUrl
                 case timeZone
+                case serverId
             }
         }
         /// - Remark: Generated from `#/components/schemas/Attribution`.
@@ -6110,20 +6118,113 @@ extension Components {
                 case nextOffset
             }
         }
+        /// A playback session as admins see it. The facts a device reports
+        /// (clientIp, paused, the telemetry fields) are its latest report; the
+        /// telemetry fields are absent once the session has ended. The stream
+        /// fields describe the plan entry in use and are absent when none is
+        /// left.
+        ///
+        ///
         /// - Remark: Generated from `#/components/schemas/Session`.
         public struct Session: Codable, Hashable, Sendable {
             /// - Remark: Generated from `#/components/schemas/Session/id`.
             public var id: Components.Schemas.Id
             /// - Remark: Generated from `#/components/schemas/Session/deviceId`.
             public var deviceId: Components.Schemas.Id
+            /// The adult signed in on the device (Device.accountId); accountId is the profile playing, which may be another.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Session/deviceAccountId`.
+            public var deviceAccountId: Components.Schemas.Id
+            /// - Remark: Generated from `#/components/schemas/Session/deviceName`.
+            public var deviceName: Swift.String
+            /// - Remark: Generated from `#/components/schemas/Session/platform`.
+            public var platform: Components.Schemas.Platform
+            /// The device's hardware (Device.model), as it last reported it; absent when never reported.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Session/deviceModel`.
+            public var deviceModel: Swift.String?
+            /// The device's app version (Device.appVersion), as it last reported it; absent when never reported.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Session/appVersion`.
+            public var appVersion: Swift.String?
+            /// The profile playing.
+            ///
             /// - Remark: Generated from `#/components/schemas/Session/accountId`.
             public var accountId: Components.Schemas.Id
+            /// What plays: on a station, the program on air.
+            ///
             /// - Remark: Generated from `#/components/schemas/Session/itemId`.
             public var itemId: Components.Schemas.Id
             /// - Remark: Generated from `#/components/schemas/Session/mediaFileId`.
             public var mediaFileId: Components.Schemas.Id
+            /// - Remark: Generated from `#/components/schemas/Session/playing`.
+            public var playing: Components.Schemas.SessionPlaying
             /// - Remark: Generated from `#/components/schemas/Session/positionMs`.
             public var positionMs: Swift.Int64
+            /// The file's length; absent when unknown.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Session/durationMs`.
+            public var durationMs: Swift.Int64?
+            /// The address the device last reached the server from, as the same-network rule reads it: behind a reverse proxy on the server's host, the address the proxy forwarded for. Absent for a session started before the server recorded it.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Session/clientIp`.
+            public var clientIp: Swift.String?
+            /// The server treats the device as on its own network, as decided when the session started or its network path last changed. Absent for a session started before the server recorded it.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Session/local`.
+            public var local: Swift.Bool?
+            /// As the device's last position report said; false until one says paused.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Session/paused`.
+            public var paused: Swift.Bool
+            /// When a position report last changed paused; absent while it never has.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Session/pauseChangedAt`.
+            public var pauseChangedAt: Foundation.Date?
+            /// Telemetry: the throughput the player measured, bits per second.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Session/measuredBitrateBps`.
+            public var measuredBitrateBps: Swift.Int64?
+            /// Telemetry: how far ahead the player holds.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Session/bufferMs`.
+            public var bufferMs: Swift.Int64?
+            /// Telemetry: the stalls the player counted in this session.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Session/stallCount`.
+            public var stallCount: Swift.Int?
+            /// Telemetry: the height of the variant the player is on.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Session/rungHeight`.
+            public var rungHeight: Swift.Int?
+            /// Telemetry: that variant's bits per second.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Session/rungBitrateBps`.
+            public var rungBitrateBps: Swift.Int64?
+            /// When the latest telemetry arrived.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Session/telemetryAt`.
+            public var telemetryAt: Foundation.Date?
+            /// The best rung of the entry in use; absent for audio.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Session/videoWidth`.
+            public var videoWidth: Swift.Int?
+            /// The best rung of the entry in use; absent for audio.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Session/videoHeight`.
+            public var videoHeight: Swift.Int?
+            /// ffprobe name of the video codec delivered, such as h264 or hevc; absent for audio.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Session/videoCodec`.
+            public var videoCodec: Swift.String?
+            /// ffprobe name of the audio codec delivered, such as aac or eac3; absent without audio.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Session/audioCodec`.
+            public var audioCodec: Swift.String?
+            /// The best rung's bits per second, as planned; absent when unknown.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Session/bitrateBps`.
+            public var bitrateBps: Swift.Int64?
             /// Position of the plan entry in use.
             ///
             /// - Remark: Generated from `#/components/schemas/Session/currentEntry`.
@@ -6154,15 +6255,43 @@ extension Components {
             public var modifiedAt: Foundation.Date
             /// - Remark: Generated from `#/components/schemas/Session/endedAt`.
             public var endedAt: Foundation.Date?
+            /// - Remark: Generated from `#/components/schemas/Session/endReason`.
+            public var endReason: Components.Schemas.SessionEndReason?
+            /// What the admin who ended it said to its viewer.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Session/endMessage`.
+            public var endMessage: Swift.String?
             /// Creates a new `Session`.
             ///
             /// - Parameters:
             ///   - id:
             ///   - deviceId:
-            ///   - accountId:
-            ///   - itemId:
+            ///   - deviceAccountId: The adult signed in on the device (Device.accountId); accountId is the profile playing, which may be another.
+            ///   - deviceName:
+            ///   - platform:
+            ///   - deviceModel: The device's hardware (Device.model), as it last reported it; absent when never reported.
+            ///   - appVersion: The device's app version (Device.appVersion), as it last reported it; absent when never reported.
+            ///   - accountId: The profile playing.
+            ///   - itemId: What plays: on a station, the program on air.
             ///   - mediaFileId:
+            ///   - playing:
             ///   - positionMs:
+            ///   - durationMs: The file's length; absent when unknown.
+            ///   - clientIp: The address the device last reached the server from, as the same-network rule reads it: behind a reverse proxy on the server's host, the address the proxy forwarded for. Absent for a session started before the server recorded it.
+            ///   - local: The server treats the device as on its own network, as decided when the session started or its network path last changed. Absent for a session started before the server recorded it.
+            ///   - paused: As the device's last position report said; false until one says paused.
+            ///   - pauseChangedAt: When a position report last changed paused; absent while it never has.
+            ///   - measuredBitrateBps: Telemetry: the throughput the player measured, bits per second.
+            ///   - bufferMs: Telemetry: how far ahead the player holds.
+            ///   - stallCount: Telemetry: the stalls the player counted in this session.
+            ///   - rungHeight: Telemetry: the height of the variant the player is on.
+            ///   - rungBitrateBps: Telemetry: that variant's bits per second.
+            ///   - telemetryAt: When the latest telemetry arrived.
+            ///   - videoWidth: The best rung of the entry in use; absent for audio.
+            ///   - videoHeight: The best rung of the entry in use; absent for audio.
+            ///   - videoCodec: ffprobe name of the video codec delivered, such as h264 or hevc; absent for audio.
+            ///   - audioCodec: ffprobe name of the audio codec delivered, such as aac or eac3; absent without audio.
+            ///   - bitrateBps: The best rung's bits per second, as planned; absent when unknown.
             ///   - currentEntry: Position of the plan entry in use.
             ///   - plan:
             ///   - encoder: Video encoder of the entry in use; none for direct play and copied video.
@@ -6171,13 +6300,37 @@ extension Components {
             ///   - createdAt:
             ///   - modifiedAt:
             ///   - endedAt:
+            ///   - endReason:
+            ///   - endMessage: What the admin who ended it said to its viewer.
             public init(
                 id: Components.Schemas.Id,
                 deviceId: Components.Schemas.Id,
+                deviceAccountId: Components.Schemas.Id,
+                deviceName: Swift.String,
+                platform: Components.Schemas.Platform,
+                deviceModel: Swift.String? = nil,
+                appVersion: Swift.String? = nil,
                 accountId: Components.Schemas.Id,
                 itemId: Components.Schemas.Id,
                 mediaFileId: Components.Schemas.Id,
+                playing: Components.Schemas.SessionPlaying,
                 positionMs: Swift.Int64,
+                durationMs: Swift.Int64? = nil,
+                clientIp: Swift.String? = nil,
+                local: Swift.Bool? = nil,
+                paused: Swift.Bool,
+                pauseChangedAt: Foundation.Date? = nil,
+                measuredBitrateBps: Swift.Int64? = nil,
+                bufferMs: Swift.Int64? = nil,
+                stallCount: Swift.Int? = nil,
+                rungHeight: Swift.Int? = nil,
+                rungBitrateBps: Swift.Int64? = nil,
+                telemetryAt: Foundation.Date? = nil,
+                videoWidth: Swift.Int? = nil,
+                videoHeight: Swift.Int? = nil,
+                videoCodec: Swift.String? = nil,
+                audioCodec: Swift.String? = nil,
+                bitrateBps: Swift.Int64? = nil,
                 currentEntry: Swift.Int,
                 plan: [Components.Schemas.PlanEntry],
                 encoder: Components.Schemas.Session.EncoderPayload,
@@ -6185,14 +6338,38 @@ extension Components {
                 startedAt: Foundation.Date,
                 createdAt: Foundation.Date,
                 modifiedAt: Foundation.Date,
-                endedAt: Foundation.Date? = nil
+                endedAt: Foundation.Date? = nil,
+                endReason: Components.Schemas.SessionEndReason? = nil,
+                endMessage: Swift.String? = nil
             ) {
                 self.id = id
                 self.deviceId = deviceId
+                self.deviceAccountId = deviceAccountId
+                self.deviceName = deviceName
+                self.platform = platform
+                self.deviceModel = deviceModel
+                self.appVersion = appVersion
                 self.accountId = accountId
                 self.itemId = itemId
                 self.mediaFileId = mediaFileId
+                self.playing = playing
                 self.positionMs = positionMs
+                self.durationMs = durationMs
+                self.clientIp = clientIp
+                self.local = local
+                self.paused = paused
+                self.pauseChangedAt = pauseChangedAt
+                self.measuredBitrateBps = measuredBitrateBps
+                self.bufferMs = bufferMs
+                self.stallCount = stallCount
+                self.rungHeight = rungHeight
+                self.rungBitrateBps = rungBitrateBps
+                self.telemetryAt = telemetryAt
+                self.videoWidth = videoWidth
+                self.videoHeight = videoHeight
+                self.videoCodec = videoCodec
+                self.audioCodec = audioCodec
+                self.bitrateBps = bitrateBps
                 self.currentEntry = currentEntry
                 self.plan = plan
                 self.encoder = encoder
@@ -6201,14 +6378,38 @@ extension Components {
                 self.createdAt = createdAt
                 self.modifiedAt = modifiedAt
                 self.endedAt = endedAt
+                self.endReason = endReason
+                self.endMessage = endMessage
             }
             public enum CodingKeys: String, CodingKey {
                 case id
                 case deviceId
+                case deviceAccountId
+                case deviceName
+                case platform
+                case deviceModel
+                case appVersion
                 case accountId
                 case itemId
                 case mediaFileId
+                case playing
                 case positionMs
+                case durationMs
+                case clientIp
+                case local
+                case paused
+                case pauseChangedAt
+                case measuredBitrateBps
+                case bufferMs
+                case stallCount
+                case rungHeight
+                case rungBitrateBps
+                case telemetryAt
+                case videoWidth
+                case videoHeight
+                case videoCodec
+                case audioCodec
+                case bitrateBps
                 case currentEntry
                 case plan
                 case encoder
@@ -6217,6 +6418,219 @@ extension Components {
                 case createdAt
                 case modifiedAt
                 case endedAt
+                case endReason
+                case endMessage
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/SessionEvent`.
+        public struct SessionEvent: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/SessionEvent/sessionId`.
+            public var sessionId: Components.Schemas.Id
+            /// paused and resumed follow the device's position reports; stalled, a stall it reported; moved, Move here took the title to another device; ended, every other end, an admin's stop included.
+            ///
+            /// - Remark: Generated from `#/components/schemas/SessionEvent/change`.
+            @frozen public enum ChangePayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case started = "started"
+                case paused = "paused"
+                case resumed = "resumed"
+                case stalled = "stalled"
+                case moved = "moved"
+                case ended = "ended"
+            }
+            /// paused and resumed follow the device's position reports; stalled, a stall it reported; moved, Move here took the title to another device; ended, every other end, an admin's stop included.
+            ///
+            /// - Remark: Generated from `#/components/schemas/SessionEvent/change`.
+            public var change: Components.Schemas.SessionEvent.ChangePayload
+            /// Creates a new `SessionEvent`.
+            ///
+            /// - Parameters:
+            ///   - sessionId:
+            ///   - change: paused and resumed follow the device's position reports; stalled, a stall it reported; moved, Move here took the title to another device; ended, every other end, an admin's stop included.
+            public init(
+                sessionId: Components.Schemas.Id,
+                change: Components.Schemas.SessionEvent.ChangePayload
+            ) {
+                self.sessionId = sessionId
+                self.change = change
+            }
+            public enum CodingKeys: String, CodingKey {
+                case sessionId
+                case change
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/SessionEventPage`.
+        public struct SessionEventPage: Codable, Hashable, Sendable {
+            /// Where the next poll continues from.
+            ///
+            /// - Remark: Generated from `#/components/schemas/SessionEventPage/cursor`.
+            public var cursor: Swift.String
+            /// `after` could not be continued; reload the sessions.
+            ///
+            /// - Remark: Generated from `#/components/schemas/SessionEventPage/resync`.
+            public var resync: Swift.Bool
+            /// - Remark: Generated from `#/components/schemas/SessionEventPage/events`.
+            public var events: [Components.Schemas.SessionEvent]
+            /// Creates a new `SessionEventPage`.
+            ///
+            /// - Parameters:
+            ///   - cursor: Where the next poll continues from.
+            ///   - resync: `after` could not be continued; reload the sessions.
+            ///   - events:
+            public init(
+                cursor: Swift.String,
+                resync: Swift.Bool,
+                events: [Components.Schemas.SessionEvent]
+            ) {
+                self.cursor = cursor
+                self.resync = resync
+                self.events = events
+            }
+            public enum CodingKeys: String, CodingKey {
+                case cursor
+                case resync
+                case events
+            }
+        }
+        /// Why a session ended, when the server records it: admin, an admin stopped it. Absent for every other end.
+        ///
+        /// - Remark: Generated from `#/components/schemas/SessionEndReason`.
+        @frozen public enum SessionEndReason: String, Codable, Hashable, Sendable, CaseIterable {
+            case admin = "admin"
+        }
+        /// - Remark: Generated from `#/components/schemas/SessionEnd`.
+        public struct SessionEnd: Codable, Hashable, Sendable {
+            /// Shown to the viewer, as Stopped by the server's admin: <message>.
+            ///
+            /// - Remark: Generated from `#/components/schemas/SessionEnd/message`.
+            public var message: Swift.String?
+            /// Creates a new `SessionEnd`.
+            ///
+            /// - Parameters:
+            ///   - message: Shown to the viewer, as Stopped by the server's admin: <message>.
+            public init(message: Swift.String? = nil) {
+                self.message = message
+            }
+            public enum CodingKeys: String, CodingKey {
+                case message
+            }
+        }
+        /// What a session plays, named as the server shows it. The ids are of the item's show, album, artist or channel, and of the station tuned in to; each is absent where it does not apply.
+        ///
+        /// - Remark: Generated from `#/components/schemas/SessionPlaying`.
+        public struct SessionPlaying: Codable, Hashable, Sendable {
+            /// video is a YouTube video; station, any program on a station.
+            ///
+            /// - Remark: Generated from `#/components/schemas/SessionPlaying/kind`.
+            @frozen public enum KindPayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case movie = "movie"
+                case episode = "episode"
+                case song = "song"
+                case video = "video"
+                case station = "station"
+            }
+            /// video is a YouTube video; station, any program on a station.
+            ///
+            /// - Remark: Generated from `#/components/schemas/SessionPlaying/kind`.
+            public var kind: Components.Schemas.SessionPlaying.KindPayload
+            /// The item's title: on a station, the program's.
+            ///
+            /// - Remark: Generated from `#/components/schemas/SessionPlaying/title`.
+            public var title: Swift.String
+            /// - Remark: Generated from `#/components/schemas/SessionPlaying/year`.
+            public var year: Swift.Int?
+            /// - Remark: Generated from `#/components/schemas/SessionPlaying/showId`.
+            public var showId: Components.Schemas.Id?
+            /// - Remark: Generated from `#/components/schemas/SessionPlaying/showTitle`.
+            public var showTitle: Swift.String?
+            /// 0 for specials.
+            ///
+            /// - Remark: Generated from `#/components/schemas/SessionPlaying/seasonNumber`.
+            public var seasonNumber: Swift.Int?
+            /// - Remark: Generated from `#/components/schemas/SessionPlaying/episodeNumber`.
+            public var episodeNumber: Swift.Int?
+            /// - Remark: Generated from `#/components/schemas/SessionPlaying/albumId`.
+            public var albumId: Components.Schemas.Id?
+            /// - Remark: Generated from `#/components/schemas/SessionPlaying/albumTitle`.
+            public var albumTitle: Swift.String?
+            /// - Remark: Generated from `#/components/schemas/SessionPlaying/artistId`.
+            public var artistId: Components.Schemas.Id?
+            /// - Remark: Generated from `#/components/schemas/SessionPlaying/artistName`.
+            public var artistName: Swift.String?
+            /// - Remark: Generated from `#/components/schemas/SessionPlaying/channelId`.
+            public var channelId: Components.Schemas.Id?
+            /// - Remark: Generated from `#/components/schemas/SessionPlaying/channelTitle`.
+            public var channelTitle: Swift.String?
+            /// - Remark: Generated from `#/components/schemas/SessionPlaying/stationId`.
+            public var stationId: Components.Schemas.Id?
+            /// - Remark: Generated from `#/components/schemas/SessionPlaying/stationName`.
+            public var stationName: Swift.String?
+            /// Creates a new `SessionPlaying`.
+            ///
+            /// - Parameters:
+            ///   - kind: video is a YouTube video; station, any program on a station.
+            ///   - title: The item's title: on a station, the program's.
+            ///   - year:
+            ///   - showId:
+            ///   - showTitle:
+            ///   - seasonNumber: 0 for specials.
+            ///   - episodeNumber:
+            ///   - albumId:
+            ///   - albumTitle:
+            ///   - artistId:
+            ///   - artistName:
+            ///   - channelId:
+            ///   - channelTitle:
+            ///   - stationId:
+            ///   - stationName:
+            public init(
+                kind: Components.Schemas.SessionPlaying.KindPayload,
+                title: Swift.String,
+                year: Swift.Int? = nil,
+                showId: Components.Schemas.Id? = nil,
+                showTitle: Swift.String? = nil,
+                seasonNumber: Swift.Int? = nil,
+                episodeNumber: Swift.Int? = nil,
+                albumId: Components.Schemas.Id? = nil,
+                albumTitle: Swift.String? = nil,
+                artistId: Components.Schemas.Id? = nil,
+                artistName: Swift.String? = nil,
+                channelId: Components.Schemas.Id? = nil,
+                channelTitle: Swift.String? = nil,
+                stationId: Components.Schemas.Id? = nil,
+                stationName: Swift.String? = nil
+            ) {
+                self.kind = kind
+                self.title = title
+                self.year = year
+                self.showId = showId
+                self.showTitle = showTitle
+                self.seasonNumber = seasonNumber
+                self.episodeNumber = episodeNumber
+                self.albumId = albumId
+                self.albumTitle = albumTitle
+                self.artistId = artistId
+                self.artistName = artistName
+                self.channelId = channelId
+                self.channelTitle = channelTitle
+                self.stationId = stationId
+                self.stationName = stationName
+            }
+            public enum CodingKeys: String, CodingKey {
+                case kind
+                case title
+                case year
+                case showId
+                case showTitle
+                case seasonNumber
+                case episodeNumber
+                case albumId
+                case albumTitle
+                case artistId
+                case artistName
+                case channelId
+                case channelTitle
+                case stationId
+                case stationName
             }
         }
         /// Server settings. Only serverName, tasksPaused, gravatar, the
@@ -10185,9 +10599,9 @@ extension Components {
                 case items
             }
         }
-        /// waiting until a second profile joins or the 5-minute window passes;
-        /// joined once one has; ended when either leaves, the window passes
-        /// unjoined, or no member has polled for 60 seconds.
+        /// waiting with one member; joined with two or more; ended when a
+        /// member ends it for all, its last member leaves, or no member has
+        /// polled for 60 seconds. Whether it plays yet is `started`.
         ///
         ///
         /// - Remark: Generated from `#/components/schemas/WatchTogetherStatus`.
@@ -10196,10 +10610,20 @@ extension Components {
             case joined = "joined"
             case ended = "ended"
         }
+        /// Members have no roles. host is the earliest member and guest every other, for clients written before lobbies.
+        ///
         /// - Remark: Generated from `#/components/schemas/WatchTogetherRole`.
         @frozen public enum WatchTogetherRole: String, Codable, Hashable, Sendable, CaseIterable {
             case host = "host"
             case guest = "guest"
+        }
+        /// What the title is, for opening its details.
+        ///
+        /// - Remark: Generated from `#/components/schemas/WatchTogetherKind`.
+        @frozen public enum WatchTogetherKind: String, Codable, Hashable, Sendable, CaseIterable {
+            case movie = "movie"
+            case episode = "episode"
+            case video = "video"
         }
         /// - Remark: Generated from `#/components/schemas/WatchTogetherMember`.
         public struct WatchTogetherMember: Codable, Hashable, Sendable {
@@ -10223,7 +10647,7 @@ extension Components {
             public var present: Swift.Bool
             /// - Remark: Generated from `#/components/schemas/WatchTogetherMember/joinedAt`.
             public var joinedAt: Foundation.Date
-            /// The member is on the calling device. One profile may be both members, on two devices; the other is then named by its `deviceName`.
+            /// The member is on the calling device. One profile may be a member on several devices; its others are then named by their `deviceName`.
             ///
             /// - Remark: Generated from `#/components/schemas/WatchTogetherMember/thisDevice`.
             public var thisDevice: Swift.Bool?
@@ -10237,7 +10661,7 @@ extension Components {
             ///   - platform:
             ///   - present: Polled within the last 30 seconds.
             ///   - joinedAt:
-            ///   - thisDevice: The member is on the calling device. One profile may be both members, on two devices; the other is then named by its `deviceName`.
+            ///   - thisDevice: The member is on the calling device. One profile may be a member on several devices; its others are then named by their `deviceName`.
             public init(
                 accountId: Components.Schemas.Id,
                 name: Swift.String,
@@ -10274,19 +10698,31 @@ extension Components {
             public var id: Components.Schemas.Id
             /// - Remark: Generated from `#/components/schemas/WatchTogether/itemId`.
             public var itemId: Components.Schemas.Id
+            /// - Remark: Generated from `#/components/schemas/WatchTogether/kind`.
+            public var kind: Components.Schemas.WatchTogetherKind
+            /// The title's name, as Dune in Helga started a Watch Together for Dune.
+            ///
+            /// - Remark: Generated from `#/components/schemas/WatchTogether/title`.
+            public var title: Swift.String
             /// - Remark: Generated from `#/components/schemas/WatchTogether/status`.
             public var status: Components.Schemas.WatchTogetherStatus
-            /// The host, then the guest once joined.
+            /// A member has played. Until then it is a lobby.
+            ///
+            /// - Remark: Generated from `#/components/schemas/WatchTogether/started`.
+            public var started: Swift.Bool
+            /// Every member, the earliest to join first.
             ///
             /// - Remark: Generated from `#/components/schemas/WatchTogether/members`.
             public var members: [Components.Schemas.WatchTogetherMember]
-            /// The end of the 5-minute window to join.
+            /// Five minutes after it opened. Nothing ends then; kept for clients written before lobbies.
             ///
             /// - Remark: Generated from `#/components/schemas/WatchTogether/joinBy`.
+            @available(*, deprecated)
             public var joinBy: Foundation.Date
-            /// Milliseconds of the window left at serverTime, for the m:ss countdown without trusting the client's clock.
+            /// Milliseconds to joinBy at serverTime while waiting, else 0.
             ///
             /// - Remark: Generated from `#/components/schemas/WatchTogether/joinMsLeft`.
+            @available(*, deprecated)
             public var joinMsLeft: Swift.Int64
             /// - Remark: Generated from `#/components/schemas/WatchTogether/playing`.
             public var playing: Swift.Bool
@@ -10300,7 +10736,7 @@ extension Components {
             public var pausedById: Components.Schemas.Id?
             /// - Remark: Generated from `#/components/schemas/WatchTogether/pausedByName`.
             public var pausedByName: Swift.String?
-            /// Rises on every join, play, pause, seek and end.
+            /// Rises on every join, leave, play, pause, seek and end.
             ///
             /// - Remark: Generated from `#/components/schemas/WatchTogether/version`.
             public var version: Swift.Int
@@ -10312,6 +10748,12 @@ extension Components {
             public var openedAt: Foundation.Date
             /// - Remark: Generated from `#/components/schemas/WatchTogether/endedAt`.
             public var endedAt: Foundation.Date?
+            /// The member who ended it for all, as Helga ended Watch Together.
+            ///
+            /// - Remark: Generated from `#/components/schemas/WatchTogether/endedById`.
+            public var endedById: Components.Schemas.Id?
+            /// - Remark: Generated from `#/components/schemas/WatchTogether/endedByName`.
+            public var endedByName: Swift.String?
             /// serverTime in Unix milliseconds, for estimating the offset from the server's clock.
             ///
             /// - Remark: Generated from `#/components/schemas/WatchTogether/serverTimeMs`.
@@ -10329,25 +10771,33 @@ extension Components {
             /// - Parameters:
             ///   - id:
             ///   - itemId:
+            ///   - kind:
+            ///   - title: The title's name, as Dune in Helga started a Watch Together for Dune.
             ///   - status:
-            ///   - members: The host, then the guest once joined.
-            ///   - joinBy: The end of the 5-minute window to join.
-            ///   - joinMsLeft: Milliseconds of the window left at serverTime, for the m:ss countdown without trusting the client's clock.
+            ///   - started: A member has played. Until then it is a lobby.
+            ///   - members: Every member, the earliest to join first.
+            ///   - joinBy: Five minutes after it opened. Nothing ends then; kept for clients written before lobbies.
+            ///   - joinMsLeft: Milliseconds to joinBy at serverTime while waiting, else 0.
             ///   - playing:
             ///   - positionMs: The shared position at serverTime.
             ///   - pausedById: Who paused last, while paused, as Helga paused.
             ///   - pausedByName:
-            ///   - version: Rises on every join, play, pause, seek and end.
+            ///   - version: Rises on every join, leave, play, pause, seek and end.
             ///   - serverTime: When the server answered.
             ///   - openedAt:
             ///   - endedAt:
+            ///   - endedById: The member who ended it for all, as Helga ended Watch Together.
+            ///   - endedByName:
             ///   - serverTimeMs: serverTime in Unix milliseconds, for estimating the offset from the server's clock.
             ///   - effectiveAtMs: When `playing` and `effectivePositionMs` take effect on every member, in Unix milliseconds on the server's clock. It may be ahead of serverTimeMs.
             ///   - effectivePositionMs: The shared position at effectiveAtMs.
             public init(
                 id: Components.Schemas.Id,
                 itemId: Components.Schemas.Id,
+                kind: Components.Schemas.WatchTogetherKind,
+                title: Swift.String,
                 status: Components.Schemas.WatchTogetherStatus,
+                started: Swift.Bool,
                 members: [Components.Schemas.WatchTogetherMember],
                 joinBy: Foundation.Date,
                 joinMsLeft: Swift.Int64,
@@ -10359,13 +10809,18 @@ extension Components {
                 serverTime: Foundation.Date,
                 openedAt: Foundation.Date,
                 endedAt: Foundation.Date? = nil,
+                endedById: Components.Schemas.Id? = nil,
+                endedByName: Swift.String? = nil,
                 serverTimeMs: Swift.Int64,
                 effectiveAtMs: Swift.Int64,
                 effectivePositionMs: Swift.Int64
             ) {
                 self.id = id
                 self.itemId = itemId
+                self.kind = kind
+                self.title = title
                 self.status = status
+                self.started = started
                 self.members = members
                 self.joinBy = joinBy
                 self.joinMsLeft = joinMsLeft
@@ -10377,6 +10832,8 @@ extension Components {
                 self.serverTime = serverTime
                 self.openedAt = openedAt
                 self.endedAt = endedAt
+                self.endedById = endedById
+                self.endedByName = endedByName
                 self.serverTimeMs = serverTimeMs
                 self.effectiveAtMs = effectiveAtMs
                 self.effectivePositionMs = effectivePositionMs
@@ -10384,7 +10841,10 @@ extension Components {
             public enum CodingKeys: String, CodingKey {
                 case id
                 case itemId
+                case kind
+                case title
                 case status
+                case started
                 case members
                 case joinBy
                 case joinMsLeft
@@ -10396,6 +10856,8 @@ extension Components {
                 case serverTime
                 case openedAt
                 case endedAt
+                case endedById
+                case endedByName
                 case serverTimeMs
                 case effectiveAtMs
                 case effectivePositionMs
@@ -11380,7 +11842,8 @@ extension Components {
         /// watch_state: the profile's position or watched mark on `itemId`
         /// changed, by hand, by a video's first position report, seek or end.
         /// playback: a video session of the profile `started`, `ended` or was
-        /// `moved` to another device. station: `stationId`'s settings,
+        /// `moved` to another device; any session of it an admin stopped
+        /// `ended`. station: `stationId`'s settings,
         /// schedule or program on air changed; without `stationId`, the
         /// stations the profile sees. watch_together: one it finds was
         /// `opened`, `joined` or `ended`. playlist: `playlistId` or its
@@ -11405,7 +11868,7 @@ extension Components {
         public struct Event: Codable, Hashable, Sendable {
             /// - Remark: Generated from `#/components/schemas/Event/kind`.
             public var kind: Components.Schemas.EventKind
-            /// What happened. On a playback event: started, moved or ended. On a watch_together event: opened, joined or ended.
+            /// What happened. On a playback event: started, moved or ended. On a watch_together event: opened, joined, left or ended.
             ///
             /// - Remark: Generated from `#/components/schemas/Event/change`.
             public var change: Swift.String?
@@ -11431,7 +11894,7 @@ extension Components {
             ///
             /// - Parameters:
             ///   - kind:
-            ///   - change: What happened. On a playback event: started, moved or ended. On a watch_together event: opened, joined or ended.
+            ///   - change: What happened. On a playback event: started, moved or ended. On a watch_together event: opened, joined, left or ended.
             ///   - itemId:
             ///   - sessionId: The playback session of a playback event. On a watch_together `opened`, the session it was opened from: the device playing that session joins at once and plays, as Watch together in "Playing on" asks.
             ///   - deviceId: The device of a playback event's session.
@@ -11844,7 +12307,7 @@ extension Components {
             }
             /// - Remark: Generated from `#/components/schemas/SyncActionResult/result`.
             public var result: Components.Schemas.SyncActionResult.ResultPayload
-            /// With rejected, an Error code the operation answered, or not_replayable or unsupported_version, as replaySyncActions describes. Not an enum, so a later server may add codes.
+            /// With rejected, an Error code the operation answered, or not_replayable, pin_required or unsupported_version, as replaySyncActions describes. Not an enum, so a later server may add codes.
             ///
             /// - Remark: Generated from `#/components/schemas/SyncActionResult/code`.
             public var code: Swift.String?
@@ -11857,7 +12320,7 @@ extension Components {
             /// - Parameters:
             ///   - id:
             ///   - result:
-            ///   - code: With rejected, an Error code the operation answered, or not_replayable or unsupported_version, as replaySyncActions describes. Not an enum, so a later server may add codes.
+            ///   - code: With rejected, an Error code the operation answered, or not_replayable, pin_required or unsupported_version, as replaySyncActions describes. Not an enum, so a later server may add codes.
             ///   - message: With rejected, the Error message.
             public init(
                 id: Swift.String,
@@ -11924,6 +12387,12 @@ extension Components {
             public var modifiedAt: Foundation.Date
             /// - Remark: Generated from `#/components/schemas/PlaybackSession/endedAt`.
             public var endedAt: Foundation.Date?
+            /// - Remark: Generated from `#/components/schemas/PlaybackSession/endReason`.
+            public var endReason: Components.Schemas.SessionEndReason?
+            /// What the admin who ended it said to its viewer.
+            ///
+            /// - Remark: Generated from `#/components/schemas/PlaybackSession/endMessage`.
+            public var endMessage: Swift.String?
             /// The device Move here took it to, as Moved to Kitchen iPad; set only on a session ended that way.
             ///
             /// - Remark: Generated from `#/components/schemas/PlaybackSession/movedToDeviceName`.
@@ -11941,6 +12410,8 @@ extension Components {
             ///   - createdAt:
             ///   - modifiedAt: When the device last reported.
             ///   - endedAt:
+            ///   - endReason:
+            ///   - endMessage: What the admin who ended it said to its viewer.
             ///   - movedToDeviceName: The device Move here took it to, as Moved to Kitchen iPad; set only on a session ended that way.
             public init(
                 id: Components.Schemas.Id,
@@ -11953,6 +12424,8 @@ extension Components {
                 createdAt: Foundation.Date,
                 modifiedAt: Foundation.Date,
                 endedAt: Foundation.Date? = nil,
+                endReason: Components.Schemas.SessionEndReason? = nil,
+                endMessage: Swift.String? = nil,
                 movedToDeviceName: Swift.String? = nil
             ) {
                 self.id = id
@@ -11965,6 +12438,8 @@ extension Components {
                 self.createdAt = createdAt
                 self.modifiedAt = modifiedAt
                 self.endedAt = endedAt
+                self.endReason = endReason
+                self.endMessage = endMessage
                 self.movedToDeviceName = movedToDeviceName
             }
             public enum CodingKeys: String, CodingKey {
@@ -11978,6 +12453,8 @@ extension Components {
                 case createdAt
                 case modifiedAt
                 case endedAt
+                case endReason
+                case endMessage
                 case movedToDeviceName
             }
         }

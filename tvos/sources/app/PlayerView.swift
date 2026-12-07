@@ -5,13 +5,6 @@ import SwiftUI
 
 /// Focus rests on an invisible surface standing for the seek bar.
 struct PlayerSurface: View {
-    enum Popup { case quality, subtitles }
-    enum Focus: Hashable {
-        case surface, pill, subtitles, next
-        case option(Int)
-        case chapter(Int)
-    }
-
     @Environment(AppModel.self) private var app
     @Environment(CatalogModel.self) private var catalog
     @Environment(Browser.self) private var browser
@@ -30,6 +23,7 @@ struct PlayerSurface: View {
     @State private var scan: Task<Void, Never>?
     @State private var popup: Popup?
     @State private var strip = false
+    @State private var leaving: String?
     @FocusState private var focus: Focus?
 
     var body: some View {
@@ -40,7 +34,7 @@ struct PlayerSurface: View {
             Button(action: select) { Color.clear }
                 .buttonStyle(BareButtonStyle())
                 .focused($focus, equals: .surface)
-                .disabled(strip)
+                .disabled(strip || leaving != nil)
                 .onMoveCommand(perform: move)
             TimelineView(.periodic(from: .now, by: 0.25)) { _ in
                 let now = output.player.currentTime().seconds
@@ -57,16 +51,17 @@ struct PlayerSurface: View {
                     if !controlsGone || scrubbing != nil {
                         controls(position: scrubbing ?? position, playing: position, next: next)
                             .opacity(showControls || scrubbing != nil ? 1 : 0)
+                            .disabled(leaving != nil)
                     }
                 }
             }
-            if let notice = request.together?.pausedNotice, let name = request.together?.partnerName {
-                PausedNotice(text: notice, name: name).allowsHitTesting(false)
+            if let notice = request.together?.leftNotice ?? request.together?.pausedNotice {
+                MemberNotice(text: notice).allowsHitTesting(false)
             }
             if let error = model.error {
                 VStack(spacing: 30) {
                     Text(error).font(.system(size: 34, weight: .semibold)).multilineTextAlignment(.center)
-                    Button("Back", action: leave).buttonStyle(TVButtonStyle())
+                    Button("Back", action: backOut).buttonStyle(TVButtonStyle())
                 }
                 .padding(60).background(Theme.card, in: .rect(cornerRadius: 28))
             }
@@ -75,6 +70,7 @@ struct PlayerSurface: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                     .padding(Theme.safeArea)
             }
+            if let leaving { LeaveDialog(text: leaving, keep: keepWatching, exits: exits) }
         }
         .foregroundStyle(Theme.light)
         .background { ArrowPresses(began: pressBegan, ended: pressEnded) }
@@ -88,7 +84,7 @@ struct PlayerSurface: View {
         .modifier(PlayerLive(request: request, model: model, browser: browser, leave: leave, finish: finish))
         .task(id: lastActivity) {
             guard await ControlsFade.idle(output.player, for: ControlsFade.remoteDelay), popup == nil, scrubbing == nil,
-                !strip
+                !strip, leaving == nil
             else { return }
             if !reduceMotion { withAnimation(ControlsFade.animation) { showControls = false } }
             try? await Task.sleep(for: .seconds(ControlsFade.fade))
@@ -155,7 +151,7 @@ struct PlayerSurface: View {
             HStack(spacing: 20) {
                 Text(catalog.catalog.playerTitle(request.item, edition: request.queue?.editionName))
                     .font(.system(size: 52, weight: .bold)).lineLimit(1)
-                if let together, let name = together.partnerName { SyncChip(name: name) }
+                if let label = together?.syncLabel { SyncChip(text: label) }
                 if output.player.timeControlStatus == .paused || scrubbing != nil { Tag(text: "Paused") }
             }
             let lines = strip ? [] : [Catalog.playerSubtitle(request.item), chapter].compactMap { $0 }
@@ -180,14 +176,15 @@ struct PlayerSurface: View {
                 Label("Subtitles", systemImage: "captions.bubble")
             }
             .focused($focus, equals: .subtitles)
-            if let next {
+            // A Watch Together plays one title for every member.
+            if let next, together == nil {
                 Button {
                     playNext(next)
                 } label: {
                     Label("Next episode", systemImage: "forward.end.fill")
                 }
                 .focused($focus, equals: .next)
-            } else if let next = request.shuffleNext(in: catalog.catalog) {
+            } else if together == nil, let next = request.shuffleNext(in: catalog.catalog) {
                 Button {
                     playNext(next)
                 } label: {
@@ -238,7 +235,9 @@ struct PlayerSurface: View {
     }
 
     private func back() {
-        if upNext != nil {
+        if leaving != nil {
+            keepWatching()
+        } else if upNext != nil {
             leave()
         } else if let open = popup {
             close(open == .quality ? .pill : .subtitles)
@@ -252,8 +251,17 @@ struct PlayerSurface: View {
             focus = .surface
             poke()
         } else {
-            leave()
+            backOut()
         }
+    }
+
+    private func backOut() { if let text = exits.stillWatching { leaving = text } else { leave() } }
+
+    private func keepWatching() {
+        leaving = nil
+        poke()
+        // Focus moves once the surface is enabled again.
+        Task { focus = .surface }
     }
 
     private func open(_ menu: Popup) {

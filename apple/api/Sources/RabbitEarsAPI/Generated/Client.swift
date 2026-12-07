@@ -21747,6 +21747,8 @@ public struct Client: APIProtocol {
             }
         )
     }
+    /// Signs a device out and removes it; the sessions it played stay in listSessions.
+    ///
     /// - Remark: HTTP `DELETE /devices/{deviceId}`.
     /// - Remark: Generated from `#/paths//devices/{deviceId}/delete(deleteDevice)`.
     public func deleteDevice(_ input: Operations.DeleteDevice.Input) async throws -> Operations.DeleteDevice.Output {
@@ -23365,6 +23367,10 @@ public struct Client: APIProtocol {
             }
         )
     }
+    /// Stops a session as endSession does, without a message; the record is kept.
+    ///
+    /// An ended session is left as it is.
+    ///
     /// - Remark: HTTP `DELETE /sessions/{sessionId}`.
     /// - Remark: Generated from `#/paths//sessions/{sessionId}/delete(deleteSession)`.
     public func deleteSession(_ input: Operations.DeleteSession.Input) async throws -> Operations.DeleteSession.Output {
@@ -23459,6 +23465,334 @@ public struct Client: APIProtocol {
                         preconditionFailure("bestContentType chose an invalid content type.")
                     }
                     return .notFound(.init(body: body))
+                default:
+                    return .undocumented(
+                        statusCode: response.status.code,
+                        .init(
+                            headerFields: response.headerFields,
+                            body: responseBody
+                        )
+                    )
+                }
+            }
+        )
+    }
+    /// Stops a session, optionally saying why to its viewer.
+    ///
+    /// The session ends with endReason admin and the message, its encoder
+    /// stops and its stream URLs stop working. Its device hears a
+    /// `playback` event with change `ended`, whatever the session plays,
+    /// and reads endReason and endMessage through getPlaybackSession. The
+    /// record is kept. A session already over answers 409.
+    ///
+    ///
+    /// - Remark: HTTP `POST /sessions/{sessionId}/end`.
+    /// - Remark: Generated from `#/paths//sessions/{sessionId}/end/post(endSession)`.
+    public func endSession(_ input: Operations.EndSession.Input) async throws -> Operations.EndSession.Output {
+        try await client.send(
+            input: input,
+            forOperation: Operations.EndSession.id,
+            serializer: { input in
+                let path = try converter.renderedPath(
+                    template: "/sessions/{}/end",
+                    parameters: [
+                        input.path.sessionId
+                    ]
+                )
+                var request: HTTPTypes.HTTPRequest = .init(
+                    soar_path: path,
+                    method: .post
+                )
+                suppressMutabilityWarning(&request)
+                converter.setAcceptHeader(
+                    in: &request.headerFields,
+                    contentTypes: input.headers.accept
+                )
+                let body: OpenAPIRuntime.HTTPBody?
+                switch input.body {
+                case let .json(value):
+                    body = try converter.setRequiredRequestBodyAsJSON(
+                        value,
+                        headerFields: &request.headerFields,
+                        contentType: "application/json; charset=utf-8"
+                    )
+                }
+                return (request, body)
+            },
+            deserializer: { response, responseBody in
+                switch response.status.code {
+                case 200:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.EndSession.Output.Ok.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.Session.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .ok(.init(body: body))
+                case 400:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Components.Responses.BadRequest.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas._Error.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .badRequest(.init(body: body))
+                case 401:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Components.Responses.Unauthorized.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas._Error.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .unauthorized(.init(body: body))
+                case 403:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Components.Responses.Forbidden.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas._Error.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .forbidden(.init(body: body))
+                case 404:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Components.Responses.NotFound.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas._Error.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .notFound(.init(body: body))
+                case 409:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Components.Responses.Conflict.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas._Error.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .conflict(.init(body: body))
+                default:
+                    return .undocumented(
+                        statusCode: response.status.code,
+                        .init(
+                            headerFields: response.headerFields,
+                            body: responseBody
+                        )
+                    )
+                }
+            }
+        )
+    }
+    /// Live updates of every playback session, held until one changes.
+    ///
+    /// Long polling as listEvents does, over every session of the server:
+    /// started, paused, resumed, stalled, moved and ended, a song's and a
+    /// station's too. An event names its session only; the caller reads
+    /// it with getSession. The cursor and `resync` work as listEvents',
+    /// whose events this stream shares the last 512 of.
+    ///
+    ///
+    /// - Remark: HTTP `GET /session-events`.
+    /// - Remark: Generated from `#/paths//session-events/get(listSessionEvents)`.
+    public func listSessionEvents(_ input: Operations.ListSessionEvents.Input) async throws -> Operations.ListSessionEvents.Output {
+        try await client.send(
+            input: input,
+            forOperation: Operations.ListSessionEvents.id,
+            serializer: { input in
+                let path = try converter.renderedPath(
+                    template: "/session-events",
+                    parameters: []
+                )
+                var request: HTTPTypes.HTTPRequest = .init(
+                    soar_path: path,
+                    method: .get
+                )
+                suppressMutabilityWarning(&request)
+                try converter.setQueryItemAsURI(
+                    in: &request,
+                    style: .form,
+                    explode: true,
+                    name: "after",
+                    value: input.query.after
+                )
+                converter.setAcceptHeader(
+                    in: &request.headerFields,
+                    contentTypes: input.headers.accept
+                )
+                return (request, nil)
+            },
+            deserializer: { response, responseBody in
+                switch response.status.code {
+                case 200:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.ListSessionEvents.Output.Ok.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.SessionEventPage.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .ok(.init(body: body))
+                case 400:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Components.Responses.BadRequest.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas._Error.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .badRequest(.init(body: body))
+                case 401:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Components.Responses.Unauthorized.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas._Error.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .unauthorized(.init(body: body))
+                case 403:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Components.Responses.Forbidden.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas._Error.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .forbidden(.init(body: body))
                 default:
                     return .undocumented(
                         statusCode: response.status.code,
@@ -32812,9 +33146,9 @@ public struct Client: APIProtocol {
     }
     /// Who the adult may share a playlist with, by name.
     ///
-    /// The people the adult sees on the calling device: whoever has
+    /// The people the adult sees: whoever has
     /// joined, and is not revoked, of every household the adult is in,
-    /// their kids included, and, off a TV, their friends. A kid's profile, or any while a
+    /// their kids included, and their friends. A kid's profile, or any while a
     /// kid is active, answers 403.
     ///
     ///
@@ -33600,17 +33934,18 @@ public struct Client: APIProtocol {
             }
         )
     }
-    /// Open Watch togethers the active profile finds, newest first, for Join on a details screen.
+    /// Open Watch togethers the active profile finds, newest first, for the Join banner and a details screen.
     ///
-    /// Those of the device household, and those opened by someone the
-    /// active profile sees (off a TV, a friend; a member of another household of a
-    /// shared kid), that are still waiting or that the active profile is
-    /// in, and have not ended. Others answer 404 throughout Watch
-    /// together. Only titles the active profile may see count: a kid is
-    /// never told of one on a title their filters keep from them. A
-    /// details screen asks with its `itemId` when it opens and every 5
-    /// seconds while shown; a waiting one hosted by someone else shows
-    /// "Join <host name> · m:ss" from `joinMsLeft`.
+    /// Those of the device household, and those whose earliest member the
+    /// active profile sees (a friend; a member of another household of a
+    /// shared kid), that have not ended, started or not. Others answer
+    /// 404 throughout Watch together. Only titles the active profile may
+    /// see count: a kid is never told of one on a title their filters
+    /// keep from them. A client asks when it hears a watch_together
+    /// event, and shows a banner with Join and Dismiss on every screen
+    /// for each one this device is not a member of; Join opens the
+    /// title's details. A details screen asks with its `itemId` when it
+    /// opens.
     ///
     ///
     /// - Remark: HTTP `GET /watch-together`.
@@ -33758,13 +34093,16 @@ public struct Client: APIProtocol {
             }
         )
     }
-    /// Watch together. The active profile opens a 5-minute window on a movie, episode or YouTube video.
+    /// Watch together. The active profile opens a lobby on a movie, episode or YouTube video.
     ///
-    /// Another profile of the device household, adult or kid, who may see
-    /// the title and opens it in the window sees Join and may join. The
-    /// opener is the host. Opening again ends any Watch together the
-    /// active profile is in. Another kind of item answers 400; one the
-    /// profile may not see, as a kid's filters decide, 404.
+    /// Every profile that finds it, as listWatchTogethers has it, hears a
+    /// watch_together event and may join, in any number and at any time
+    /// until it ends. Members have no roles. The lobby stays open until a
+    /// member plays, which starts it for every member; it ends when a
+    /// member ends it for all, its last member leaves, or no member has
+    /// polled for 60 seconds. Opening takes the active profile out of any
+    /// other Watch together it is in. Another kind of item answers 400;
+    /// one the profile may not see, as a kid's filters decide, 404.
     ///
     ///
     /// - Remark: HTTP `POST /watch-together`.
@@ -33954,7 +34292,7 @@ public struct Client: APIProtocol {
     /// not present, and a Watch together none of whose members has polled
     /// for 60 seconds ends.
     ///
-    /// Every play, pause and seek takes effect on both members at one
+    /// Every play, pause and seek takes effect on every member at one
     /// instant, `effectiveAtMs`, a lead after it was sent: from then the
     /// player is at `effectivePositionMs`, advancing while `playing`. The
     /// lead is what the slowest present member needs to hear of the change
@@ -33973,9 +34311,11 @@ public struct Client: APIProtocol {
     /// the shared position seeks to it. A member who is not in the player
     /// opens it, and starts its own playback session at the shared
     /// position, when `playing` turns true. `version` rises with every
-    /// change. Only the household's profiles that may see its title see
-    /// it; others get 404. A member who may no longer see the title gets
-    /// 404 too, and it ends for the other.
+    /// change, a member joining or leaving included. A member that reads
+    /// `ended` closes its player: someone ended it for all, as
+    /// `endedByName` says. Only the profiles that find it and may see its
+    /// title see it; others get 404. A member who may no longer see the
+    /// title gets 404 too, and has left it.
     ///
     ///
     /// - Remark: HTTP `GET /watch-together/{watchTogetherId}`.
@@ -34147,7 +34487,15 @@ public struct Client: APIProtocol {
             }
         )
     }
-    /// Leave, or cancel while waiting. It ends for both; the other's next poll reads ended and plays on alone.
+    /// Leave on this device, or end it for all.
+    ///
+    /// With `scope=self` the calling device leaves and the rest go on in
+    /// sync; the last member to leave ends it. With `scope=everyone`, the
+    /// default and all that a client written before lobbies knows, it
+    /// ends for every member, whose next poll reads ended. A player that
+    /// reaches the end of the title leaves with `scope=self`, as every
+    /// member's does.
+    ///
     ///
     /// - Remark: HTTP `DELETE /watch-together/{watchTogetherId}`.
     /// - Remark: Generated from `#/paths//watch-together/{watchTogetherId}/delete(leaveWatchTogether)`.
@@ -34167,6 +34515,13 @@ public struct Client: APIProtocol {
                     method: .delete
                 )
                 suppressMutabilityWarning(&request)
+                try converter.setQueryItemAsURI(
+                    in: &request,
+                    style: .form,
+                    explode: true,
+                    name: "scope",
+                    value: input.query.scope
+                )
                 converter.setAcceptHeader(
                     in: &request.headerFields,
                     contentTypes: input.headers.accept
@@ -34277,12 +34632,14 @@ public struct Client: APIProtocol {
             }
         )
     }
-    /// The second profile joins on this device.
+    /// The active profile joins on this device.
     ///
-    /// Two profiles at most: one that is already joined, ended or past its
-    /// window answers 409, as does the host's device joining its own. The
-    /// host's profile on another device may join. One on a title the
-    /// active profile may not see answers 404.
+    /// Any number may join, in the lobby or once it plays; a member who
+    /// joins one that plays opens its player at the shared position. One
+    /// that has ended answers 409, as does a device that is already a
+    /// member. A member's profile on another device may join. Joining
+    /// takes the active profile out of any other Watch together it is in.
+    /// One on a title the active profile may not see answers 404.
     ///
     ///
     /// - Remark: HTTP `POST /watch-together/{watchTogetherId}/join`.
@@ -34455,13 +34812,14 @@ public struct Client: APIProtocol {
             }
         )
     }
-    /// Play, pause or seek from either side; it applies to both.
+    /// Play, pause or seek from any member; it applies to all.
     ///
     /// A member sends this the moment its viewer plays, pauses or seeks,
     /// with its own position; the answer is the new shared state, which
     /// takes effect at its `effectiveAtMs`. Play together on details sends
-    /// a play at the shared position. Pausing records who paused. A member that is not joined, or one that has
-    /// ended, answers 409; a household profile that is not a member, 403.
+    /// a play at the shared position, and the first play starts it, with
+    /// one member or many. Pausing records who paused. One that has
+    /// ended answers 409; a profile that is not a member, 403.
     ///
     ///
     /// - Remark: HTTP `PUT /watch-together/{watchTogetherId}/state`.
@@ -39231,15 +39589,19 @@ public struct Client: APIProtocol {
     /// request it names would run, with the same validation, permissions
     /// and rules, as `actingProfileId`, which must be a profile of the
     /// device's household that is not revoked, with that profile's
-    /// permissions at the time of the replay. A profile's PIN is not asked,
-    /// and a device locked at Who's watching replays too and stays locked.
+    /// permissions at the time of the replay. A device locked at Who's
+    /// watching replays too and stays locked. An `actingProfileId` with a
+    /// PIN is refused unless it is the device's active profile and the
+    /// device is not locked, so a client sends a PIN profile's queue before
+    /// switching away from it or locking.
     ///
     /// Each action the server answers gets one result: `accepted` when the
     /// operation succeeded, `rejected` with the operation's Error `code`
     /// when it answered 4xx. An operation not marked `x-replayable`, or a
     /// `path` and `method` that are not `operationId`'s, is rejected with
     /// `not_replayable`; an `actingProfileId` outside the household, or
-    /// revoked, with `not_found`. When an operation fails on the server, a 5xx, the
+    /// revoked, with `not_found`; one refused for its PIN with
+    /// `pin_required`. When an operation fails on the server, a 5xx, the
     /// batch stops there: that action and every later one are absent from
     /// `results`, and the client sends them again later. The client
     /// removes from its queue only the actions answered.

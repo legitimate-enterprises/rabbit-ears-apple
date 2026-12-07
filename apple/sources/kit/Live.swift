@@ -6,7 +6,8 @@ public typealias LiveEvent = Components.Schemas.Event
 public typealias PlaybackSession = Components.Schemas.PlaybackSession
 
 /// What has changed while this device is signed in: the replica's commits,
-/// counted by group, and the server's player events while a player is open.
+/// counted by group, and the server's events while the app is in view or a
+/// player is open.
 @MainActor
 @Observable
 public final class LiveFeed {
@@ -27,6 +28,9 @@ public final class LiveFeed {
     @ObservationIgnored private var listeners: [UUID: AsyncStream<[LiveEvent]>.Continuation] = [:]
     @ObservationIgnored private var watchers: [UUID: AsyncStream<Replica.Group>.Continuation] = [:]
     @ObservationIgnored private var noticeEnds: Task<Void, Never>?
+    /// The one poll of the server's events, which `start` and `stop` share.
+    @ObservationIgnored private var polling: Task<Void, Never>?
+    @ObservationIgnored private var pollers = 0
 
     public init() {}
 
@@ -73,8 +77,27 @@ public final class LiveFeed {
         for listener in listeners.values { listener.yield(batch) }
     }
 
-    /// Follows the server's player events until cancelled, as while a
-    /// player is open; the catalog follows the replica instead. A failed
+    /// Polls the server's events for the first caller; `stop` ends the poll with the last.
+    func start(_ client: Client) {
+        pollers += 1
+        guard polling == nil else { return }
+        polling = Task {
+            await follow(client)
+            // Refused or unsupported: the next caller tries again.
+            if !Task.isCancelled { polling = nil }
+        }
+    }
+
+    func stop() {
+        pollers -= 1
+        guard pollers == 0 else { return }
+        polling?.cancel()
+        polling = nil
+    }
+
+    /// Follows the server's events until cancelled; the catalog follows the
+    /// replica instead. A resync is told as an empty batch, since what it
+    /// missed is unknown. A failed
     /// poll is tried again after a growing wait; a server without the
     /// stream, or a device signed out or locked, is not asked again. True
     /// says the server no longer knows this device.
@@ -87,7 +110,7 @@ public final class LiveFeed {
         while !Task.isCancelled {
             do {
                 let page = try await client.listEvents(query: .init(after: cursor)).ok.body.json
-                if !page.events.isEmpty { tell(page.events) }
+                if !page.events.isEmpty || page.resync { tell(page.events) }
                 cursor = page.cursor
                 wait = .seconds(1)
             } catch {
@@ -204,12 +227,9 @@ public final class PlayerHandoff {
     /// Follows the server's player events while the player is open.
     public func follow(_ live: LiveFeed) async {
         let events = live.events()
-        await withTaskGroup(of: Void.self) { group in
-            group.addTask { [client] in await live.follow(client) }
-            group.addTask { for await batch in events { await self.heard(batch) } }
-            await group.next()
-            group.cancelAll()
-        }
+        live.start(client)
+        defer { live.stop() }
+        for await batch in events { await heard(batch) }
     }
 
     public func heard(_ batch: [LiveEvent]) async {

@@ -3,6 +3,7 @@ import Observation
 import RabbitEarsAPI
 
 public typealias WatchTogether = Components.Schemas.WatchTogether
+public typealias WatchTogetherMember = Components.Schemas.WatchTogetherMember
 
 extension AppModel {
     /// Watch together on one title as the active profile, adult or kid: the
@@ -31,11 +32,16 @@ public final class WatchTogetherModel {
     static let settle: TimeInterval = 3
 
     public let itemId: UID
-    /// The one this profile is in, waiting or joined.
+    /// The one this device is a member of, in its lobby or started.
     public private(set) var current: WatchTogether?
-    /// Someone else's waiting one on this title, for Join.
+    /// An open one on this title this device is not in, for Join.
     public private(set) var invite: WatchTogether?
     public private(set) var error: String?
+    /// Set when it ends without this device leaving, as someone ending it
+    /// for all: an open player closes, then says `notice` if there is one.
+    public private(set) var ending: Ending?
+    /// "Helga left", for a few seconds after members leave one that goes on.
+    public private(set) var leftNotice: String?
     /// Opens the player at a position. Called once when playing turns true
     /// while no player is attached, as for a member still on details.
     @ObservationIgnored public var onStart: ((Int64) -> Void)?
@@ -43,9 +49,8 @@ public final class WatchTogetherModel {
     @ObservationIgnored public private(set) var offsetMs: Int64 = 0
 
     private let client: Client
-    private let profileId: UID
+    let profileId: UID
     private let now: () -> Date
-    private var receivedAt: Date
     @ObservationIgnored private weak var output: (any VideoOutput)?
     @ObservationIgnored private var startRequested = false
     @ObservationIgnored private var running = false
@@ -59,45 +64,25 @@ public final class WatchTogetherModel {
     /// The shared state's change still waiting for its instant.
     @ObservationIgnored private var due: Task<Void, Never>?
     @ObservationIgnored private var settledAt = Date.distantPast
+    @ObservationIgnored private var leftNoticeEnds: Task<Void, Never>?
+
+    public struct Ending: Equatable, Sendable {
+        /// "Helga ended Watch Together", when another profile ended it for all.
+        public let notice: String?
+    }
 
     public init(client: Client, profileId: UID, itemId: UID, now: @escaping () -> Date = Date.init) {
         self.client = client
         self.profileId = profileId
         self.itemId = itemId
         self.now = now
-        receivedAt = now()
     }
 
-    /// Joined: play, pause and seek go through this model.
-    public var inSync: Bool { current?.status == .joined }
+    /// A member, alone or not: play, pause and seek go through this model.
+    public var inSync: Bool { current != nil }
 
-    /// The other member, as in "In sync with Helga"; the profile's own other device by that device's name.
-    public var partnerName: String? {
-        current?.members.first { $0.accountId != profileId }?.name
-            ?? current?.members.first { $0.thisDevice == false }?.deviceName
-    }
-
-    /// "Helga paused", while the other member's pause holds.
-    public var pausedNotice: String? {
-        guard let current, current.status == .joined, !current.playing, current.pausedById != profileId,
-            let name = current.pausedByName
-        else { return nil }
-        return "\(name) paused"
-    }
-
-    /// "Join Helga · 4:12" while someone else's window is open.
-    public func joinLabel(at date: Date) -> String? {
-        guard current == nil, let invite, let host = invite.members.first(where: { $0.role == .host }),
-            let left = countdown(invite, at: date)
-        else { return nil }
-        return "Join \(host.accountId == profileId ? host.deviceName : host.name) · \(left)"
-    }
-
-    /// "Waiting for someone to join · 4:32" while this profile's window is open.
-    public func waitingLabel(at date: Date) -> String? {
-        guard let current, current.status == .waiting, let left = countdown(current, at: date) else { return nil }
-        return "Waiting for someone to join · \(left)"
-    }
+    /// A member of one nobody has played yet.
+    public var inLobby: Bool { current?.started == false }
 
     /// The shared position at a moment on this device's clock: as of the
     /// latest change, run on from its instant while playing.
@@ -140,8 +125,7 @@ public final class WatchTogetherModel {
         guard let page = try? await client.listWatchTogethers(query: .init(itemId: itemId)).ok.body.json else { return }
         let open = page.items.filter { $0.status != .ended && !left.contains($0.id) }
         if let mine = open.first(where: isMember) { receive(mine) }
-        receivedAt = now()
-        invite = current == nil ? open.first { $0.status == .waiting && !isMember($0) } : nil
+        invite = current == nil ? open.first { !isMember($0) } : nil
     }
 
     public func open() async {
@@ -175,13 +159,19 @@ public final class WatchTogetherModel {
         }
     }
 
-    /// Ends it for both; this player plays on alone. A failed request still
-    /// leaves, since the server ends it once no member polls.
-    public func leave() async {
+    /// Takes this device out; the rest go on, and the last to leave ends it.
+    /// A failed request still leaves, since the server drops a member that stops polling.
+    public func leave() async { await leave(._self) }
+
+    /// Ends it for every member, whose players close.
+    public func endForAll() async { await leave(.everyone) }
+
+    private func leave(_ scope: Operations.LeaveWatchTogether.Input.Query.ScopePayload) async {
         guard let id = current?.id else { return }
         left.insert(id)
         end()
-        _ = try? await client.leaveWatchTogether(path: .init(watchTogetherId: id)).noContent
+        _ = try? await client.leaveWatchTogether(path: .init(watchTogetherId: id), query: .init(scope: scope))
+            .noContent
     }
 
     /// A quick poll samples the clock; a held one waits for the next change.
@@ -200,7 +190,10 @@ public final class WatchTogetherModel {
             return true
         } catch {
             // Gone means ended; any other failure waits for the next poll.
-            if APIError.from(error)?.status == 404 { end() }
+            if APIError.from(error)?.status == 404, !left.contains(id) {
+                end()
+                ending = Ending(notice: nil)
+            }
             return false
         }
     }
@@ -216,14 +209,14 @@ public final class WatchTogetherModel {
         due?.cancel()
     }
 
-    /// Play together: both start at the shared position, each opening its
-    /// player if it has none.
+    /// Play together: every member starts at the shared position, each
+    /// opening its player if it has none.
     public func playTogether() async { await send(playing: true, positionMs: sharedPositionMs(at: now())) }
 
-    /// Plays for both; this player waits for the instant they start at.
+    /// Plays for every member; this player waits for the instant they start at.
     public func play() async { await send(playing: true, positionMs: position) }
 
-    /// Pauses here at once and for the other at the instant it takes effect.
+    /// Pauses here at once and for the others at the instant it takes effect.
     public func pause() async {
         let at = position
         output?.pause()
@@ -238,7 +231,7 @@ public final class WatchTogetherModel {
     private var position: Int64 { output?.positionMs ?? sharedPositionMs(at: now()) }
 
     private func send(playing: Bool, positionMs: Int64) async {
-        guard let id = current?.id, inSync else { return }
+        guard let id = current?.id else { return }
         let sent = now()
         await act {
             let next = try await client.setWatchTogetherState(
@@ -278,16 +271,36 @@ public final class WatchTogetherModel {
     private func receive(_ next: WatchTogether) {
         if left.contains(next.id) { return }
         if let current, current.id == next.id, next.version < current.version { return }
-        receivedAt = now()
-        guard next.status != .ended else { return end() }
+        guard next.status != .ended else {
+            end()
+            let notice = next.endedById == profileId ? nil : next.endedByName.map { "\($0) ended Watch Together" }
+            ending = Ending(notice: notice)
+            return
+        }
+        if let current, current.id == next.id { heardLeaving(from: current, to: next) }
         current = next
         invite = nil
+        ending = nil
         follow(next)
+    }
+
+    /// Members gone from one that goes on, named for a few seconds.
+    private func heardLeaving(from before: WatchTogether, to after: WatchTogether) {
+        let gone = before.members.filter { member in
+            !isThisDevice(member)
+                && !after.members.contains { $0.accountId == member.accountId && $0.joinedAt == member.joinedAt }
+        }
+        guard !gone.isEmpty else { return }
+        leftNotice = "\(Self.names(gone.map(name))) left"
+        leftNoticeEnds?.cancel()
+        leftNoticeEnds = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(4))
+            if !Task.isCancelled { self?.leftNotice = nil }
+        }
     }
 
     /// Applies the state at its instant, or at once if that has passed.
     private func follow(_ state: WatchTogether) {
-        guard state.status == .joined else { return }
         if !state.playing { startRequested = false }
         guard let output else {
             if state.playing && !startRequested {
@@ -324,7 +337,7 @@ public final class WatchTogetherModel {
     /// Never while buffering: the shared position runs on during a seek, so
     /// seeking again then would never let the player catch up.
     private func correct(_ output: any VideoOutput, force: Bool = false) {
-        guard let current, current.status == .joined, due == nil, !output.isBuffering else { return }
+        guard let current, due == nil, !output.isBuffering else { return }
         if !force && (!current.playing || output.isPaused || now() < settledAt) { return }
         let shared = sharedPositionMs(at: now())
         guard abs(output.positionMs - shared) > Self.driftMs else { return }
@@ -347,16 +360,15 @@ public final class WatchTogetherModel {
     }
 
     /// Whether this device takes part: the profile's other device may, in one this device is not in.
-    private func isMember(_ together: WatchTogether) -> Bool {
-        together.members.contains { $0.accountId == profileId && $0.thisDevice != false }
+    private func isMember(_ together: WatchTogether) -> Bool { together.members.contains(where: isThisDevice) }
+
+    func isThisDevice(_ member: WatchTogetherMember) -> Bool {
+        member.accountId == profileId && member.thisDevice != false
     }
 
-    /// m:ss of the window left, counted from the server's figure so the
-    /// device clock does not matter; nil once it has run out.
-    private func countdown(_ together: WatchTogether, at date: Date) -> String? {
-        let left = together.joinMsLeft - milliseconds(since: receivedAt, at: date)
-        guard left > 0 else { return nil }
-        return Format.clock(seconds: Double((left + 999) / 1000))
+    /// The profile's own other device goes by that device's name.
+    func name(_ member: WatchTogetherMember) -> String {
+        member.accountId == profileId ? member.deviceName : member.name
     }
 
     private func milliseconds(since start: Date, at date: Date) -> Int64 {

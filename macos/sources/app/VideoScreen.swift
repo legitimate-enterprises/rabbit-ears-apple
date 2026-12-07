@@ -83,8 +83,8 @@ struct VideoScreen: View {
                     ], tags: video.height.map { [Format.resolution(height: $0)] } ?? [],
                     left: inProgress ? Format.remaining(ms: max(0, (video.durationMs ?? 0) - video.positionMs)) : nil)
                 if let verdict { PlayabilityLine(verdict: verdict) }
+                TogetherLobby(together: together)
                 buttons(video, inProgress: inProgress)
-                TogetherHint(together: together, title: video.title)
                 if let overview = video.overview {
                     Text(overview).font(.system(size: 13)).foregroundStyle(Theme.synopsis)
                         .frame(maxWidth: 560, alignment: .leading)

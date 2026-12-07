@@ -79,6 +79,29 @@ final class LiveFeedTests: XCTestCase {
         XCTAssertEqual(transport.queries(.get, "/events").filter { $0 == "after=c0" }.count, 4)
     }
 
+    func testCallersShareOnePollAndAResyncIsToldAsAnEmptyBatch() async throws {
+        var left = [(HTTPResponse.Status.ok, Fixtures.events("c0", resync: true))]
+        transport.respond = { sent in
+            guard sent.path == "/events" else { return nil }
+            return left.isEmpty ? (.notFound, Fixtures.error("not_found")) : left.removeFirst()
+        }
+        let heard = Task { [feed] () -> [LiveEvent]? in
+            for await batch in feed!.events() { return batch }
+            return nil
+        }
+        await Task.yield()
+        feed.start(client)
+        feed.start(client)
+        let batch = await heard.value
+        XCTAssertEqual(batch?.isEmpty, true)
+        for _ in 0..<300 where transport.queries(.get, "/events").count < 2 {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        feed.stop()
+        feed.stop()
+        XCTAssertEqual(transport.queries(.get, "/events"), ["", "after=c0"], "one poll for both")
+    }
+
     func testALockedDeviceIsNotAskedAgain() async {
         await follow([(.forbidden, Fixtures.error("device_locked")), (.ok, Fixtures.events("c0"))])
         XCTAssertEqual(transport.queries(.get, "/events").count, 1)
@@ -249,11 +272,11 @@ final class HandoffTests: XCTestCase {
         transport.routes["GET /watch-together"] = (.ok, Fixtures.page([state([there], "waiting")]))
         await model.refresh()
         XCTAssertNil(model.current)
-        XCTAssertEqual(model.joinLabel(at: Date())?.hasPrefix("Join Living Room"), true)
+        XCTAssertEqual(model.joinLabel, "Join Living Room")
         transport.routes["GET /watch-together"] = (.ok, Fixtures.page([state([there, here], "joined")]))
         await model.refresh()
         XCTAssertEqual(model.current?.id, 5)
-        XCTAssertEqual(model.partnerName, "Living Room")
+        XCTAssertEqual(model.others, ["Living Room"])
     }
 }
 

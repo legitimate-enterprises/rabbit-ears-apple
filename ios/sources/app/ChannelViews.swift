@@ -238,7 +238,7 @@ struct VideoView: View {
                 .font(.system(size: 13)).foregroundStyle(Theme.secondary)
             }
             actions(video)
-            if let together { TogetherNotice(model: together, title: video.title) }
+            if let together { TogetherNotice(model: together) }
             if let overview = video.overview, !overview.isEmpty {
                 Text(overview).font(.system(size: 14)).foregroundStyle(Theme.synopsis)
             }
@@ -251,20 +251,23 @@ struct VideoView: View {
         let stand = Item(video: video)
         let shared = together?.inSync == true ? together : nil
         return VStack(spacing: 10) {
-            Button {
-                if let shared {
-                    Task { await shared.playTogether() }
-                } else {
-                    browser.play(stand, in: catalog.catalog)
+            // The lobby card has Play Together.
+            if together?.inLobby != true {
+                Button {
+                    if let shared {
+                        Task { await shared.playTogether() }
+                    } else {
+                        browser.play(stand, in: catalog.catalog)
+                    }
+                } label: {
+                    Label(
+                        shared != nil ? "Play together" : resuming(video) ? "Resume" : "Play", systemImage: "play.fill"
+                    )
+                    .frame(maxWidth: .infinity)
                 }
-            } label: {
-                Label(
-                    shared != nil ? "Play together" : resuming(video) ? "Resume" : "Play", systemImage: "play.fill"
-                )
-                .frame(maxWidth: .infinity)
+                .buttonStyle(PrimaryButtonStyle(fullWidth: true))
+                .needsServer(.play, video.id)
             }
-            .buttonStyle(PrimaryButtonStyle(fullWidth: true))
-            .needsServer(.play, video.id)
             HStack(spacing: 10) {
                 Button {
                     Task {

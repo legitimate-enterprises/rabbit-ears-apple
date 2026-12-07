@@ -64,7 +64,8 @@ public struct HandoffGate<Player: View>: View {
 }
 
 /// Carries out what `PlayerHandoff` asks of an open player, saying where a
-/// moved session went.
+/// moved session went, and closes the player when its Watch Together ends
+/// without this device leaving, saying who ended it.
 public struct PlayerLive: ViewModifier {
     let request: PlayRequest
     let model: PlayerModel
@@ -102,6 +103,11 @@ public struct PlayerLive: ViewModifier {
                 guard let device = handoff?.movedTo else { return }
                 app.live.say("Moved to \(device)")
                 leave()
+            }
+            .onChange(of: request.together?.ending) {
+                guard let ending = request.together?.ending else { return }
+                leave()
+                if let notice = ending.notice { app.live.say(notice) }
             }
             .onChange(of: handoff?.asked.map(ObjectIdentifier.init)) {
                 guard let asked = handoff?.asked else { return }

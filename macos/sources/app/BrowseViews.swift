@@ -70,6 +70,7 @@ struct MainView: View {
                     }
                 }
             }
+            .safeAreaInset(edge: .top, spacing: 0) { TogetherBanner() }
             .searchable(text: $search, placement: .toolbar, prompt: "Search")
             .searchFocused($searchFocused)
             .toolbar(browser.playerShown ? .hidden : .automatic, for: .windowToolbar)

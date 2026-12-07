@@ -58,6 +58,7 @@ public final class AppModel {
     public private(set) var pinPrompt: Account?
     /// What has changed, for what is on screen to load again.
     public let live: LiveFeed
+    public let togetherBanner = WatchTogetherBanner()
     public let lists = ListControls()
     public internal(set) var sync: SyncSession?
     /// The last session's end, a sign-out's flush and wipe among them, which the next one waits on.

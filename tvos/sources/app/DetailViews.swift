@@ -110,9 +110,10 @@ struct PlayableDetail: View {
                         Text(episode ? "\(item.episodeNumber ?? 0). \(Catalog.title(item))" : Catalog.title(item))
                             .font(.system(size: 80, weight: .bold)).lineLimit(2).minimumScaleFactor(0.6)
                         meta.padding(.top, 12)
-                        HStack(spacing: 24) { actions(catalog) }.padding(.top, 32).focusSection()
+                        TogetherActions(together: together) {
+                            HStack(spacing: 24) { actions(catalog) }.padding(.top, 32).focusSection()
+                        }
                         NeighborButtons(related: related)
-                        if let together { TogetherNote(together: together, title: Catalog.title(item)) }
                         if let overview = item.metadata?.overview {
                             Text(overview).font(.system(size: 28)).foregroundStyle(Theme.synopsis).lineLimit(4)
                                 .padding(.top, 30)
@@ -162,7 +163,7 @@ struct PlayableDetail: View {
         // Opening or inside Watch together, which plays the default edition.
         let sharing = together?.current != nil
         Button {
-            // Plays for both; each side's player opens as the shared state turns to playing.
+            // Plays for every member; each one's player opens as the shared state turns to playing.
             if synced, let together {
                 Task { await together.playTogether() }
             } else {
@@ -190,7 +191,6 @@ struct PlayableDetail: View {
         .buttonStyle(TVButtonStyle())
         DismissButton(item: item)
         FavoriteButton(id: item.id)
-        if let together { TogetherButtons(together: together) }
     }
 
     /// The tracks of the chosen edition's first copy.

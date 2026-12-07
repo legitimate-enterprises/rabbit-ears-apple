@@ -63,13 +63,15 @@ struct PlayerSurface: View {
     @State private var scrubbing: Double?
     @State private var popup: Popup?
     @State private var upNext: UpNextModel?
+    /// What the Leaving the player dialog says, while it is up.
+    @State private var asking: String?
 
     var body: some View {
         // Read once per render, not on every tick of the timeline below.
         let next = request.queue?.isShuffle == true ? nil : catalog.catalog.nextEpisode(after: request.item)
         ZStack {
             Color.black.ignoresSafeArea()
-            VideoSurface(pip: pip, close: leave).ignoresSafeArea()
+            VideoSurface(pip: pip, close: back).ignoresSafeArea()
                 .contentShape(.rect)
                 .onTapGesture { showControls ? hide() : poke() }
             TimelineView(.periodic(from: .now, by: 0.25)) { _ in
@@ -85,8 +87,9 @@ struct PlayerSurface: View {
                     if !controlsGone { controls(now: now, next: next).opacity(showControls ? 1 : 0) }
                 }
             }
-            if let notice = request.together?.pausedNotice {
-                Label(notice, systemImage: "pause.fill").font(.system(size: 14, weight: .semibold))
+            if let notice = request.together?.leftNotice ?? request.together?.pausedNotice {
+                Label(notice, systemImage: request.together?.leftNotice == nil ? "pause.fill" : "person.fill.xmark")
+                    .font(.system(size: 14, weight: .semibold))
                     .padding(.horizontal, 14).padding(.vertical, 8)
                     .background(Theme.ground.opacity(0.92), in: .rect(cornerRadius: 10))
                     .frame(maxHeight: .infinity, alignment: .center).offset(y: -76)
@@ -95,7 +98,7 @@ struct PlayerSurface: View {
             if let error = model.error {
                 VStack(spacing: 12) {
                     Text(error).font(.system(size: 15, weight: .semibold)).multilineTextAlignment(.center)
-                    Button("Back", action: leave).buttonStyle(SecondaryButtonStyle())
+                    Button("Back", action: back).buttonStyle(SecondaryButtonStyle())
                 }
                 .padding(24).background(Theme.card, in: .rect(cornerRadius: 14)).padding(24)
             }
@@ -115,6 +118,13 @@ struct PlayerSurface: View {
             if !Task.isCancelled { (showControls, controlsGone) = (false, true) }
         }
         .onChange(of: request.together?.pausedNotice) { poke() }
+        .alert("Leaving the player", isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } })) {
+            Button("Keep Watching") {}.keyboardShortcut(.defaultAction)
+            Button("Leave Watch Together") { exits.leave() }
+            Button("End for All", role: .destructive) { exits.endForAll() }
+        } message: {
+            Text(asking ?? "")
+        }
         // A menu holds the fade, so closing one, however it closes, is activity.
         .onChange(of: popup) { poke() }
         .onAppear { output.onEnd = ended }
@@ -149,7 +159,7 @@ struct PlayerSurface: View {
 
     private var header: some View {
         HStack(spacing: 12) {
-            PlayerButton(icon: "chevron.left", label: "Back", action: leave)
+            PlayerButton(icon: "chevron.left", label: "Back", action: back)
             VStack(alignment: .leading, spacing: 2) {
                 Text(catalog.catalog.playerTitle(request.item, edition: request.queue?.editionName))
                     .font(.system(size: 18, weight: .bold)).lineLimit(1).minimumScaleFactor(0.8)
@@ -158,8 +168,8 @@ struct PlayerSurface: View {
                 }
             }
             Spacer(minLength: 0)
-            if let together = request.together, together.inSync, let partner = together.partnerName {
-                SyncChip(partner: partner) { Task { await together.leave() } }.scaleEffect(0.85)
+            if let together = request.together, let label = together.syncLabel {
+                SyncChip(label: label) { Task { await together.leave() } }.scaleEffect(0.85)
             }
             if pip.controller != nil {
                 PlayerButton(icon: "pip.enter", label: "Picture in picture") { pip.start() }
@@ -216,7 +226,9 @@ struct PlayerSurface: View {
                                     .offset(y: -52).fixedSize()
                             }
                         }
-                    if let next {
+                    if request.together?.inSync == true {
+                        EmptyView()
+                    } else if let next {
                         PlayerButton(icon: "forward.end.fill", label: "Next episode") { playNext(next) }
                     } else if let next = request.shuffleNext(in: catalog.catalog) {
                         PlayerButton(icon: "forward.end.fill", label: "Next") { playNext(next) }
@@ -313,6 +325,11 @@ struct PlayerSurface: View {
     }
 
     private func leave() { exits.leave() }
+
+    /// A viewer's own Back or close asks first while others watch on.
+    private func back() {
+        if let text = exits.stillWatching { asking = text } else { exits.leave() }
+    }
 
     /// The cover stays up; the browser swaps the player inside it.
     private func playNext(_ next: Item) {

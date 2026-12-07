@@ -80,10 +80,11 @@ struct VideoDetailView: View {
                     ], tags: video.height.map { ["\($0)p"] } ?? []
                 )
                 .padding(.top, 12)
-                actions(video, started: started, synced: synced)
-                    .padding(.top, 32)
-                    .focusSection()
-                if let together { TogetherNote(together: together, title: video.title) }
+                TogetherActions(together: together) {
+                    actions(video, started: started, synced: synced)
+                        .padding(.top, 32)
+                        .focusSection()
+                }
                 if let overview = video.overview {
                     Text(overview).font(.system(size: 28)).foregroundStyle(Theme.synopsis).lineLimit(4).padding(
                         .top, 30)
@@ -145,7 +146,6 @@ struct VideoDetailView: View {
                 .buttonStyle(TVButtonStyle())
             }
             FavoriteButton(id: video.id)
-            if let together { TogetherButtons(together: together) }
         }
     }
 }

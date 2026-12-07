@@ -36,6 +36,13 @@ struct PlayerScreen: View {
 }
 
 extension PlayerSurface {
+    enum Popup { case quality, subtitles }
+    enum Focus: Hashable {
+        case surface, pill, subtitles, next
+        case option(Int)
+        case chapter(Int)
+    }
+
     /// While in sync, play, pause and seek go to the other member too, and the model applies them here.
     var together: WatchTogetherModel? { request.together?.inSync == true ? request.together : nil }
 

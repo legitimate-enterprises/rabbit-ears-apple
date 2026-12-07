@@ -128,6 +128,9 @@ struct LiveUpdates: ViewModifier {
                 guard scenePhase == .active, let profile = model.activeProfile?.id else { return }
                 await model.downloads?.sync(profile: profile)
             }
+            .task(id: "\(model.activeProfile?.id.description ?? "")/\(scenePhase == .background)") {
+                await model.followWatchTogethers(inView: scenePhase != .background)
+            }
             .onChange(of: model.live.watched) {
                 browser.revision += 1
                 browser.watchedRises += 1
@@ -158,6 +161,9 @@ struct MainView: View {
         Group {
             if let catalog, let services {
                 tabs(catalog, services).smartRulesSheet(browser: browser, services: services)
+                    .safeAreaInset(edge: .top, spacing: 0) {
+                        if browser.playing == nil { TogetherBannerView(browser: browser) }
+                    }
             } else {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }

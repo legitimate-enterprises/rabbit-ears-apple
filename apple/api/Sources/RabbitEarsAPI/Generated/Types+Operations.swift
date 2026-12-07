@@ -32431,6 +32431,8 @@ public enum Operations {
             }
         }
     }
+    /// Signs a device out and removes it; the sessions it played stay in listSessions.
+    ///
     /// - Remark: HTTP `DELETE /devices/{deviceId}`.
     /// - Remark: Generated from `#/paths//devices/{deviceId}/delete(deleteDevice)`.
     public enum DeleteDevice {
@@ -34848,6 +34850,10 @@ public enum Operations {
             }
         }
     }
+    /// Stops a session as endSession does, without a message; the record is kept.
+    ///
+    /// An ended session is left as it is.
+    ///
     /// - Remark: HTTP `DELETE /sessions/{sessionId}`.
     /// - Remark: Generated from `#/paths//sessions/{sessionId}/delete(deleteSession)`.
     public enum DeleteSession {
@@ -34896,13 +34902,13 @@ public enum Operations {
                 /// Creates a new `NoContent`.
                 public init() {}
             }
-            /// Deleted.
+            /// Ended, or already over.
             ///
             /// - Remark: Generated from `#/paths//sessions/{sessionId}/delete(deleteSession)/responses/204`.
             ///
             /// HTTP response code: `204 noContent`.
             case noContent(Operations.DeleteSession.Output.NoContent)
-            /// Deleted.
+            /// Ended, or already over.
             ///
             /// - Remark: Generated from `#/paths//sessions/{sessionId}/delete(deleteSession)/responses/204`.
             ///
@@ -34991,6 +34997,471 @@ public enum Operations {
                     default:
                         try throwUnexpectedResponseStatus(
                             expectedStatus: "notFound",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Undocumented response.
+            ///
+            /// A response with a code that is not documented in the OpenAPI document.
+            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
+        }
+        @frozen public enum AcceptableContentType: AcceptableProtocol {
+            case json
+            case other(Swift.String)
+            public init?(rawValue: Swift.String) {
+                switch rawValue.lowercased() {
+                case "application/json":
+                    self = .json
+                default:
+                    self = .other(rawValue)
+                }
+            }
+            public var rawValue: Swift.String {
+                switch self {
+                case let .other(string):
+                    return string
+                case .json:
+                    return "application/json"
+                }
+            }
+            public static var allCases: [Self] {
+                [
+                    .json
+                ]
+            }
+        }
+    }
+    /// Stops a session, optionally saying why to its viewer.
+    ///
+    /// The session ends with endReason admin and the message, its encoder
+    /// stops and its stream URLs stop working. Its device hears a
+    /// `playback` event with change `ended`, whatever the session plays,
+    /// and reads endReason and endMessage through getPlaybackSession. The
+    /// record is kept. A session already over answers 409.
+    ///
+    ///
+    /// - Remark: HTTP `POST /sessions/{sessionId}/end`.
+    /// - Remark: Generated from `#/paths//sessions/{sessionId}/end/post(endSession)`.
+    public enum EndSession {
+        public static let id: Swift.String = "endSession"
+        public struct Input: Sendable, Hashable {
+            /// - Remark: Generated from `#/paths/sessions/{sessionId}/end/POST/path`.
+            public struct Path: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/sessions/{sessionId}/end/POST/path/sessionId`.
+                public var sessionId: Components.Parameters.SessionId
+                /// Creates a new `Path`.
+                ///
+                /// - Parameters:
+                ///   - sessionId:
+                public init(sessionId: Components.Parameters.SessionId) {
+                    self.sessionId = sessionId
+                }
+            }
+            public var path: Operations.EndSession.Input.Path
+            /// - Remark: Generated from `#/paths/sessions/{sessionId}/end/POST/header`.
+            public struct Headers: Sendable, Hashable {
+                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.EndSession.AcceptableContentType>]
+                /// Creates a new `Headers`.
+                ///
+                /// - Parameters:
+                ///   - accept:
+                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.EndSession.AcceptableContentType>] = .defaultValues()) {
+                    self.accept = accept
+                }
+            }
+            public var headers: Operations.EndSession.Input.Headers
+            /// - Remark: Generated from `#/paths/sessions/{sessionId}/end/POST/requestBody`.
+            @frozen public enum Body: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/sessions/{sessionId}/end/POST/requestBody/content/application\/json`.
+                case json(Components.Schemas.SessionEnd)
+            }
+            public var body: Operations.EndSession.Input.Body
+            /// Creates a new `Input`.
+            ///
+            /// - Parameters:
+            ///   - path:
+            ///   - headers:
+            ///   - body:
+            public init(
+                path: Operations.EndSession.Input.Path,
+                headers: Operations.EndSession.Input.Headers = .init(),
+                body: Operations.EndSession.Input.Body
+            ) {
+                self.path = path
+                self.headers = headers
+                self.body = body
+            }
+        }
+        @frozen public enum Output: Sendable, Hashable {
+            public struct Ok: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/sessions/{sessionId}/end/POST/responses/200/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/sessions/{sessionId}/end/POST/responses/200/content/application\/json`.
+                    case json(Components.Schemas.Session)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.Session {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.EndSession.Output.Ok.Body
+                /// Creates a new `Ok`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.EndSession.Output.Ok.Body) {
+                    self.body = body
+                }
+            }
+            /// Ended.
+            ///
+            /// - Remark: Generated from `#/paths//sessions/{sessionId}/end/post(endSession)/responses/200`.
+            ///
+            /// HTTP response code: `200 ok`.
+            case ok(Operations.EndSession.Output.Ok)
+            /// The associated value of the enum case if `self` is `.ok`.
+            ///
+            /// - Throws: An error if `self` is not `.ok`.
+            /// - SeeAlso: `.ok`.
+            public var ok: Operations.EndSession.Output.Ok {
+                get throws {
+                    switch self {
+                    case let .ok(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "ok",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// The request failed validation.
+            ///
+            /// - Remark: Generated from `#/paths//sessions/{sessionId}/end/post(endSession)/responses/400`.
+            ///
+            /// HTTP response code: `400 badRequest`.
+            case badRequest(Components.Responses.BadRequest)
+            /// The associated value of the enum case if `self` is `.badRequest`.
+            ///
+            /// - Throws: An error if `self` is not `.badRequest`.
+            /// - SeeAlso: `.badRequest`.
+            public var badRequest: Components.Responses.BadRequest {
+                get throws {
+                    switch self {
+                    case let .badRequest(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "badRequest",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Missing, unknown or revoked device token, or bad credentials.
+            ///
+            /// - Remark: Generated from `#/paths//sessions/{sessionId}/end/post(endSession)/responses/401`.
+            ///
+            /// HTTP response code: `401 unauthorized`.
+            case unauthorized(Components.Responses.Unauthorized)
+            /// The associated value of the enum case if `self` is `.unauthorized`.
+            ///
+            /// - Throws: An error if `self` is not `.unauthorized`.
+            /// - SeeAlso: `.unauthorized`.
+            public var unauthorized: Components.Responses.Unauthorized {
+                get throws {
+                    switch self {
+                    case let .unauthorized(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Authenticated but not allowed, such as a non-admin on an admin operation.
+            ///
+            /// - Remark: Generated from `#/paths//sessions/{sessionId}/end/post(endSession)/responses/403`.
+            ///
+            /// HTTP response code: `403 forbidden`.
+            case forbidden(Components.Responses.Forbidden)
+            /// The associated value of the enum case if `self` is `.forbidden`.
+            ///
+            /// - Throws: An error if `self` is not `.forbidden`.
+            /// - SeeAlso: `.forbidden`.
+            public var forbidden: Components.Responses.Forbidden {
+                get throws {
+                    switch self {
+                    case let .forbidden(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "forbidden",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// No such resource visible to this device.
+            ///
+            /// - Remark: Generated from `#/paths//sessions/{sessionId}/end/post(endSession)/responses/404`.
+            ///
+            /// HTTP response code: `404 notFound`.
+            case notFound(Components.Responses.NotFound)
+            /// The associated value of the enum case if `self` is `.notFound`.
+            ///
+            /// - Throws: An error if `self` is not `.notFound`.
+            /// - SeeAlso: `.notFound`.
+            public var notFound: Components.Responses.NotFound {
+                get throws {
+                    switch self {
+                    case let .notFound(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "notFound",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// The write collides with existing state.
+            ///
+            /// - Remark: Generated from `#/paths//sessions/{sessionId}/end/post(endSession)/responses/409`.
+            ///
+            /// HTTP response code: `409 conflict`.
+            case conflict(Components.Responses.Conflict)
+            /// The associated value of the enum case if `self` is `.conflict`.
+            ///
+            /// - Throws: An error if `self` is not `.conflict`.
+            /// - SeeAlso: `.conflict`.
+            public var conflict: Components.Responses.Conflict {
+                get throws {
+                    switch self {
+                    case let .conflict(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "conflict",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Undocumented response.
+            ///
+            /// A response with a code that is not documented in the OpenAPI document.
+            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
+        }
+        @frozen public enum AcceptableContentType: AcceptableProtocol {
+            case json
+            case other(Swift.String)
+            public init?(rawValue: Swift.String) {
+                switch rawValue.lowercased() {
+                case "application/json":
+                    self = .json
+                default:
+                    self = .other(rawValue)
+                }
+            }
+            public var rawValue: Swift.String {
+                switch self {
+                case let .other(string):
+                    return string
+                case .json:
+                    return "application/json"
+                }
+            }
+            public static var allCases: [Self] {
+                [
+                    .json
+                ]
+            }
+        }
+    }
+    /// Live updates of every playback session, held until one changes.
+    ///
+    /// Long polling as listEvents does, over every session of the server:
+    /// started, paused, resumed, stalled, moved and ended, a song's and a
+    /// station's too. An event names its session only; the caller reads
+    /// it with getSession. The cursor and `resync` work as listEvents',
+    /// whose events this stream shares the last 512 of.
+    ///
+    ///
+    /// - Remark: HTTP `GET /session-events`.
+    /// - Remark: Generated from `#/paths//session-events/get(listSessionEvents)`.
+    public enum ListSessionEvents {
+        public static let id: Swift.String = "listSessionEvents"
+        public struct Input: Sendable, Hashable {
+            /// - Remark: Generated from `#/paths/session-events/GET/query`.
+            public struct Query: Sendable, Hashable {
+                /// The `cursor` of the last answer; opaque.
+                ///
+                /// - Remark: Generated from `#/paths/session-events/GET/query/after`.
+                public var after: Swift.String?
+                /// Creates a new `Query`.
+                ///
+                /// - Parameters:
+                ///   - after: The `cursor` of the last answer; opaque.
+                public init(after: Swift.String? = nil) {
+                    self.after = after
+                }
+            }
+            public var query: Operations.ListSessionEvents.Input.Query
+            /// - Remark: Generated from `#/paths/session-events/GET/header`.
+            public struct Headers: Sendable, Hashable {
+                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.ListSessionEvents.AcceptableContentType>]
+                /// Creates a new `Headers`.
+                ///
+                /// - Parameters:
+                ///   - accept:
+                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.ListSessionEvents.AcceptableContentType>] = .defaultValues()) {
+                    self.accept = accept
+                }
+            }
+            public var headers: Operations.ListSessionEvents.Input.Headers
+            /// Creates a new `Input`.
+            ///
+            /// - Parameters:
+            ///   - query:
+            ///   - headers:
+            public init(
+                query: Operations.ListSessionEvents.Input.Query = .init(),
+                headers: Operations.ListSessionEvents.Input.Headers = .init()
+            ) {
+                self.query = query
+                self.headers = headers
+            }
+        }
+        @frozen public enum Output: Sendable, Hashable {
+            public struct Ok: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/session-events/GET/responses/200/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/session-events/GET/responses/200/content/application\/json`.
+                    case json(Components.Schemas.SessionEventPage)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.SessionEventPage {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.ListSessionEvents.Output.Ok.Body
+                /// Creates a new `Ok`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.ListSessionEvents.Output.Ok.Body) {
+                    self.body = body
+                }
+            }
+            /// Events.
+            ///
+            /// - Remark: Generated from `#/paths//session-events/get(listSessionEvents)/responses/200`.
+            ///
+            /// HTTP response code: `200 ok`.
+            case ok(Operations.ListSessionEvents.Output.Ok)
+            /// The associated value of the enum case if `self` is `.ok`.
+            ///
+            /// - Throws: An error if `self` is not `.ok`.
+            /// - SeeAlso: `.ok`.
+            public var ok: Operations.ListSessionEvents.Output.Ok {
+                get throws {
+                    switch self {
+                    case let .ok(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "ok",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// The request failed validation.
+            ///
+            /// - Remark: Generated from `#/paths//session-events/get(listSessionEvents)/responses/400`.
+            ///
+            /// HTTP response code: `400 badRequest`.
+            case badRequest(Components.Responses.BadRequest)
+            /// The associated value of the enum case if `self` is `.badRequest`.
+            ///
+            /// - Throws: An error if `self` is not `.badRequest`.
+            /// - SeeAlso: `.badRequest`.
+            public var badRequest: Components.Responses.BadRequest {
+                get throws {
+                    switch self {
+                    case let .badRequest(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "badRequest",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Missing, unknown or revoked device token, or bad credentials.
+            ///
+            /// - Remark: Generated from `#/paths//session-events/get(listSessionEvents)/responses/401`.
+            ///
+            /// HTTP response code: `401 unauthorized`.
+            case unauthorized(Components.Responses.Unauthorized)
+            /// The associated value of the enum case if `self` is `.unauthorized`.
+            ///
+            /// - Throws: An error if `self` is not `.unauthorized`.
+            /// - SeeAlso: `.unauthorized`.
+            public var unauthorized: Components.Responses.Unauthorized {
+                get throws {
+                    switch self {
+                    case let .unauthorized(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Authenticated but not allowed, such as a non-admin on an admin operation.
+            ///
+            /// - Remark: Generated from `#/paths//session-events/get(listSessionEvents)/responses/403`.
+            ///
+            /// HTTP response code: `403 forbidden`.
+            case forbidden(Components.Responses.Forbidden)
+            /// The associated value of the enum case if `self` is `.forbidden`.
+            ///
+            /// - Throws: An error if `self` is not `.forbidden`.
+            /// - SeeAlso: `.forbidden`.
+            public var forbidden: Components.Responses.Forbidden {
+                get throws {
+                    switch self {
+                    case let .forbidden(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "forbidden",
                             response: self
                         )
                     }
@@ -48585,9 +49056,9 @@ public enum Operations {
     }
     /// Who the adult may share a playlist with, by name.
     ///
-    /// The people the adult sees on the calling device: whoever has
+    /// The people the adult sees: whoever has
     /// joined, and is not revoked, of every household the adult is in,
-    /// their kids included, and, off a TV, their friends. A kid's profile, or any while a
+    /// their kids included, and their friends. A kid's profile, or any while a
     /// kid is active, answers 403.
     ///
     ///
@@ -49735,17 +50206,18 @@ public enum Operations {
             }
         }
     }
-    /// Open Watch togethers the active profile finds, newest first, for Join on a details screen.
+    /// Open Watch togethers the active profile finds, newest first, for the Join banner and a details screen.
     ///
-    /// Those of the device household, and those opened by someone the
-    /// active profile sees (off a TV, a friend; a member of another household of a
-    /// shared kid), that are still waiting or that the active profile is
-    /// in, and have not ended. Others answer 404 throughout Watch
-    /// together. Only titles the active profile may see count: a kid is
-    /// never told of one on a title their filters keep from them. A
-    /// details screen asks with its `itemId` when it opens and every 5
-    /// seconds while shown; a waiting one hosted by someone else shows
-    /// "Join <host name> · m:ss" from `joinMsLeft`.
+    /// Those of the device household, and those whose earliest member the
+    /// active profile sees (a friend; a member of another household of a
+    /// shared kid), that have not ended, started or not. Others answer
+    /// 404 throughout Watch together. Only titles the active profile may
+    /// see count: a kid is never told of one on a title their filters
+    /// keep from them. A client asks when it hears a watch_together
+    /// event, and shows a banner with Join and Dismiss on every screen
+    /// for each one this device is not a member of; Join opens the
+    /// title's details. A details screen asks with its `itemId` when it
+    /// opens.
     ///
     ///
     /// - Remark: HTTP `GET /watch-together`.
@@ -49955,13 +50427,16 @@ public enum Operations {
             }
         }
     }
-    /// Watch together. The active profile opens a 5-minute window on a movie, episode or YouTube video.
+    /// Watch together. The active profile opens a lobby on a movie, episode or YouTube video.
     ///
-    /// Another profile of the device household, adult or kid, who may see
-    /// the title and opens it in the window sees Join and may join. The
-    /// opener is the host. Opening again ends any Watch together the
-    /// active profile is in. Another kind of item answers 400; one the
-    /// profile may not see, as a kid's filters decide, 404.
+    /// Every profile that finds it, as listWatchTogethers has it, hears a
+    /// watch_together event and may join, in any number and at any time
+    /// until it ends. Members have no roles. The lobby stays open until a
+    /// member plays, which starts it for every member; it ends when a
+    /// member ends it for all, its last member leaves, or no member has
+    /// polled for 60 seconds. Opening takes the active profile out of any
+    /// other Watch together it is in. Another kind of item answers 400;
+    /// one the profile may not see, as a kid's filters decide, 404.
     ///
     ///
     /// - Remark: HTTP `POST /watch-together`.
@@ -50029,7 +50504,7 @@ public enum Operations {
                     self.body = body
                 }
             }
-            /// Waiting for someone to join.
+            /// The lobby, with the opener in it.
             ///
             /// - Remark: Generated from `#/paths//watch-together/post(openWatchTogether)/responses/201`.
             ///
@@ -50208,7 +50683,7 @@ public enum Operations {
     /// not present, and a Watch together none of whose members has polled
     /// for 60 seconds ends.
     ///
-    /// Every play, pause and seek takes effect on both members at one
+    /// Every play, pause and seek takes effect on every member at one
     /// instant, `effectiveAtMs`, a lead after it was sent: from then the
     /// player is at `effectivePositionMs`, advancing while `playing`. The
     /// lead is what the slowest present member needs to hear of the change
@@ -50227,9 +50702,11 @@ public enum Operations {
     /// the shared position seeks to it. A member who is not in the player
     /// opens it, and starts its own playback session at the shared
     /// position, when `playing` turns true. `version` rises with every
-    /// change. Only the household's profiles that may see its title see
-    /// it; others get 404. A member who may no longer see the title gets
-    /// 404 too, and it ends for the other.
+    /// change, a member joining or leaving included. A member that reads
+    /// `ended` closes its player: someone ended it for all, as
+    /// `endedByName` says. Only the profiles that find it and may see its
+    /// title see it; others get 404. A member who may no longer see the
+    /// title gets 404 too, and has left it.
     ///
     ///
     /// - Remark: HTTP `GET /watch-together/{watchTogetherId}`.
@@ -50484,7 +50961,15 @@ public enum Operations {
             }
         }
     }
-    /// Leave, or cancel while waiting. It ends for both; the other's next poll reads ended and plays on alone.
+    /// Leave on this device, or end it for all.
+    ///
+    /// With `scope=self` the calling device leaves and the rest go on in
+    /// sync; the last member to leave ends it. With `scope=everyone`, the
+    /// default and all that a client written before lobbies knows, it
+    /// ends for every member, whose next poll reads ended. A player that
+    /// reaches the end of the title leaves with `scope=self`, as every
+    /// member's does.
+    ///
     ///
     /// - Remark: HTTP `DELETE /watch-together/{watchTogetherId}`.
     /// - Remark: Generated from `#/paths//watch-together/{watchTogetherId}/delete(leaveWatchTogether)`.
@@ -50504,6 +50989,24 @@ public enum Operations {
                 }
             }
             public var path: Operations.LeaveWatchTogether.Input.Path
+            /// - Remark: Generated from `#/paths/watch-together/{watchTogetherId}/DELETE/query`.
+            public struct Query: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/watch-together/{watchTogetherId}/DELETE/query/scope`.
+                @frozen public enum ScopePayload: String, Codable, Hashable, Sendable, CaseIterable {
+                    case _self = "self"
+                    case everyone = "everyone"
+                }
+                /// - Remark: Generated from `#/paths/watch-together/{watchTogetherId}/DELETE/query/scope`.
+                public var scope: Operations.LeaveWatchTogether.Input.Query.ScopePayload?
+                /// Creates a new `Query`.
+                ///
+                /// - Parameters:
+                ///   - scope:
+                public init(scope: Operations.LeaveWatchTogether.Input.Query.ScopePayload? = nil) {
+                    self.scope = scope
+                }
+            }
+            public var query: Operations.LeaveWatchTogether.Input.Query
             /// - Remark: Generated from `#/paths/watch-together/{watchTogetherId}/DELETE/header`.
             public struct Headers: Sendable, Hashable {
                 public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.LeaveWatchTogether.AcceptableContentType>]
@@ -50520,12 +51023,15 @@ public enum Operations {
             ///
             /// - Parameters:
             ///   - path:
+            ///   - query:
             ///   - headers:
             public init(
                 path: Operations.LeaveWatchTogether.Input.Path,
+                query: Operations.LeaveWatchTogether.Input.Query = .init(),
                 headers: Operations.LeaveWatchTogether.Input.Headers = .init()
             ) {
                 self.path = path
+                self.query = query
                 self.headers = headers
             }
         }
@@ -50534,13 +51040,13 @@ public enum Operations {
                 /// Creates a new `NoContent`.
                 public init() {}
             }
-            /// Ended.
+            /// Left, or ended.
             ///
             /// - Remark: Generated from `#/paths//watch-together/{watchTogetherId}/delete(leaveWatchTogether)/responses/204`.
             ///
             /// HTTP response code: `204 noContent`.
             case noContent(Operations.LeaveWatchTogether.Output.NoContent)
-            /// Ended.
+            /// Left, or ended.
             ///
             /// - Remark: Generated from `#/paths//watch-together/{watchTogetherId}/delete(leaveWatchTogether)/responses/204`.
             ///
@@ -50688,12 +51194,14 @@ public enum Operations {
             }
         }
     }
-    /// The second profile joins on this device.
+    /// The active profile joins on this device.
     ///
-    /// Two profiles at most: one that is already joined, ended or past its
-    /// window answers 409, as does the host's device joining its own. The
-    /// host's profile on another device may join. One on a title the
-    /// active profile may not see answers 404.
+    /// Any number may join, in the lobby or once it plays; a member who
+    /// joins one that plays opens its player at the shared position. One
+    /// that has ended answers 409, as does a device that is already a
+    /// member. A member's profile on another device may join. Joining
+    /// takes the active profile out of any other Watch together it is in.
+    /// One on a title the active profile may not see answers 404.
     ///
     ///
     /// - Remark: HTTP `POST /watch-together/{watchTogetherId}/join`.
@@ -50937,13 +51445,14 @@ public enum Operations {
             }
         }
     }
-    /// Play, pause or seek from either side; it applies to both.
+    /// Play, pause or seek from any member; it applies to all.
     ///
     /// A member sends this the moment its viewer plays, pauses or seeks,
     /// with its own position; the answer is the new shared state, which
     /// takes effect at its `effectiveAtMs`. Play together on details sends
-    /// a play at the shared position. Pausing records who paused. A member that is not joined, or one that has
-    /// ended, answers 409; a household profile that is not a member, 403.
+    /// a play at the shared position, and the first play starts it, with
+    /// one member or many. Pausing records who paused. One that has
+    /// ended answers 409; a profile that is not a member, 403.
     ///
     ///
     /// - Remark: HTTP `PUT /watch-together/{watchTogetherId}/state`.
@@ -57919,15 +58428,19 @@ public enum Operations {
     /// request it names would run, with the same validation, permissions
     /// and rules, as `actingProfileId`, which must be a profile of the
     /// device's household that is not revoked, with that profile's
-    /// permissions at the time of the replay. A profile's PIN is not asked,
-    /// and a device locked at Who's watching replays too and stays locked.
+    /// permissions at the time of the replay. A device locked at Who's
+    /// watching replays too and stays locked. An `actingProfileId` with a
+    /// PIN is refused unless it is the device's active profile and the
+    /// device is not locked, so a client sends a PIN profile's queue before
+    /// switching away from it or locking.
     ///
     /// Each action the server answers gets one result: `accepted` when the
     /// operation succeeded, `rejected` with the operation's Error `code`
     /// when it answered 4xx. An operation not marked `x-replayable`, or a
     /// `path` and `method` that are not `operationId`'s, is rejected with
     /// `not_replayable`; an `actingProfileId` outside the household, or
-    /// revoked, with `not_found`. When an operation fails on the server, a 5xx, the
+    /// revoked, with `not_found`; one refused for its PIN with
+    /// `pin_required`. When an operation fails on the server, a 5xx, the
     /// batch stops there: that action and every later one are absent from
     /// `results`, and the client sends them again later. The client
     /// removes from its queue only the actions answered.
