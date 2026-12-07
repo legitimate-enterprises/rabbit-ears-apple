@@ -41,9 +41,7 @@ struct PlayerSurface: View {
                 let position = now.isFinite ? now : 0
                 ZStack {
                     if let cue = model.cue(at: position) {
-                        Text(cue).font(.system(size: 44, weight: .semibold)).multilineTextAlignment(.center)
-                            .padding(.horizontal, 20).padding(.vertical, 8)
-                            .background(.black.opacity(0.6), in: .rect(cornerRadius: 8))
+                        CaptionText(cue, size: 44)
                             .frame(maxHeight: .infinity, alignment: .bottom)
                             .padding(.bottom, showControls || scrubbing != nil ? 300 : 90)
                             .allowsHitTesting(false)

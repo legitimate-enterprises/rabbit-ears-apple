@@ -106,9 +106,7 @@ struct StationSurface: View {
                 ZStack {
                     let seconds = output.player.currentTime().seconds
                     if let cue = model.cue(at: seconds.isFinite ? seconds : 0) {
-                        Text(cue).font(.system(size: 22, weight: .semibold)).multilineTextAlignment(.center)
-                            .padding(.horizontal, 10).padding(.vertical, 4)
-                            .background(.black.opacity(0.6), in: .rect(cornerRadius: 4))
+                        CaptionText(cue, size: 22)
                             .frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, showControls ? 120 : 40)
                     }
                     if !controlsGone || tuner.offAir {

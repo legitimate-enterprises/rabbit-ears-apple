@@ -115,9 +115,7 @@ struct StationSurface: View {
                     let seconds = output.player.currentTime().seconds
                     ZStack {
                         if let cue = model.cue(at: seconds.isFinite ? seconds : 0) {
-                            Text(cue).font(.system(size: 44, weight: .semibold)).multilineTextAlignment(.center)
-                                .padding(.horizontal, 20).padding(.vertical, 8)
-                                .background(.black.opacity(0.6), in: .rect(cornerRadius: 8))
+                            CaptionText(cue, size: 44)
                                 .frame(maxHeight: .infinity, alignment: .bottom)
                                 .padding(.bottom, showControls ? 300 : 90)
                                 .allowsHitTesting(false)
