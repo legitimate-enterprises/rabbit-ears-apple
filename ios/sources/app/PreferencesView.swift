@@ -20,9 +20,11 @@ struct PreferencesView: View {
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isHeader)
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("Color").font(.system(size: 13)).foregroundStyle(Theme.secondary)
-                        ColorSwatches(selected: profile.color) { save(profile, color: $0) }
+                    if profile.avatarUrl == nil {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("Color").font(.system(size: 13)).foregroundStyle(Theme.secondary)
+                            ColorSwatches(selected: profile.color) { save(profile, color: $0) }
+                        }
                     }
                     if let error { Text(error).font(.system(size: 13)).foregroundStyle(Theme.error) }
                 }

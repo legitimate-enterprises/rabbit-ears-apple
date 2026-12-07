@@ -16,9 +16,6 @@ struct PreferencesView: View {
                 Avatar(account: profile, size: 300)
             }
             Text("Preferences").font(.system(size: 72, weight: .bold))
-            if let profile = model.activeProfile {
-                Text("\(profile.name), on every device").font(.system(size: 28)).foregroundStyle(Theme.secondary)
-            }
         } rows: {
             // Household is an adult's only.
             let sections = PreferencesSection.allCases.filter { $0 != .household || model.householdPage != nil }

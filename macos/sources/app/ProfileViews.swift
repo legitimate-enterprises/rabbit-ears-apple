@@ -107,13 +107,13 @@ struct PreferencesView: View {
         return VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 10) {
                 Avatar(account: profile, size: 36)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(profile.name).font(.system(size: 14, weight: .semibold)).lineLimit(1)
-                    Text("Color, on every device").font(.system(size: 11)).foregroundStyle(Theme.secondary)
-                }
+                Text(profile.name).font(.system(size: 14, weight: .semibold)).lineLimit(1)
             }
             .accessibilityElement(children: .combine)
-            ColorSwatches(selection: Binding(get: { profile.color }, set: { save(profile, color: $0) }))
+            // A Gravatar picture covers the color, so it is not offered.
+            if profile.avatarUrl == nil {
+                ColorSwatches(selection: Binding(get: { profile.color }, set: { save(profile, color: $0) }))
+            }
             List(selection: $pane) {
                 ForEach(panes, id: \.self) { pane in
                     HStack {

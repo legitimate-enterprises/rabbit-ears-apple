@@ -52,12 +52,15 @@ final class ProfileViewsTests: XCTestCase {
         try await show(PreferencesView(), height: 900)
         let text = try await shown().map(\.text)
         for expected in [
-            "Avery", "Color, on every device", "Browsing", "Playback", "Downloads", "This Mac", "Household",
-            "Account", "Home", "Next up", "Recently added",
+            "Avery", "Browsing", "Playback", "Downloads", "This Mac", "Household", "Account", "Home", "Next up",
+            "Recently added",
         ] {
             XCTAssertTrue(text.contains(expected), "\(expected) in \(text)")
         }
-        for gone in ["Done", "Save", "Cancel", "Continue watching", "Autoplay", "Prefer downloads", "Password…"] {
+        for gone in [
+            "Done", "Save", "Cancel", "Continue watching", "Autoplay", "Prefer downloads", "Password…",
+            "on every device",
+        ] {
             XCTAssertFalse(text.contains(gone), "\(gone) in \(text)")
         }
     }
