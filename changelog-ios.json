@@ -8,5 +8,57 @@
       "A banner at the top says when someone starts a Watch Together, with Join and Dismiss.",
       "Closing the player while others still watch asks whether to keep watching, leave, or end it for everyone."
     ]
+  },
+  {
+    "date": "2026-12-05",
+    "changes": [
+      "The page title and Select are in the top bar.",
+      "What's new is in Preferences."
+    ]
+  },
+  {
+    "date": "2026-12-04",
+    "changes": [
+      "A splash shows progress while the app launches."
+    ]
+  },
+  {
+    "date": "2026-12-03",
+    "changes": [
+      "Offer a profile by email, beside friend requests."
+    ]
+  },
+  {
+    "date": "2026-12-01",
+    "changes": [
+      "Video keeps playing in picture in picture while you browse.",
+      "Preferences is a page with sections.",
+      "Every list sorts in either direction.",
+      "Tap a row's artwork to play, or the rest of the row for details."
+    ]
+  },
+  {
+    "date": "2026-11-30",
+    "changes": [
+      "Each profile can turn Home's rows off and order them.",
+      "Station days and hours read in the server's time zone."
+    ]
+  },
+  {
+    "date": "2026-11-29",
+    "changes": [
+      "Sort and filter each list from the tab line.",
+      "Household and kid management moved to the web."
+    ]
+  },
+  {
+    "date": "2026-11-28",
+    "changes": [
+      "Chapters are marked on the seek bar, with steps between them and a list.",
+      "Skip by each profile's own amounts.",
+      "The server address is checked before sign-in, and an unencrypted connection is marked.",
+      "Offline, what needs the server is dimmed, and grids have a Downloaded filter.",
+      "Smart lists, favorites, Friends, and dismissing a title from in progress."
+    ]
   }
 ]

@@ -6,5 +6,47 @@
       "A banner at the top says when someone starts a Watch Together, with Join and Dismiss.",
       "Closing the player while others still watch asks whether to keep watching, leave, or end it for everyone."
     ]
+  },
+  {
+    "date": "2026-12-05",
+    "changes": [
+      "What's new is in Preferences."
+    ]
+  },
+  {
+    "date": "2026-12-04",
+    "changes": [
+      "A splash shows progress while the app launches."
+    ]
+  },
+  {
+    "date": "2026-12-01",
+    "changes": [
+      "Preferences is a page with sections.",
+      "Every list sorts in either direction."
+    ]
+  },
+  {
+    "date": "2026-11-30",
+    "changes": [
+      "Clear Up next, or remove a song from it.",
+      "Each profile can turn Home's rows off and order them."
+    ]
+  },
+  {
+    "date": "2026-11-29",
+    "changes": [
+      "Go from a title to its show, artist or channel.",
+      "Filter and Sort are on the tab line; Favorites is a filter."
+    ]
+  },
+  {
+    "date": "2026-11-28",
+    "changes": [
+      "Chapters are marked on the bar, with a strip under it to move by chapter.",
+      "Scrubbing speeds up with quick clicks and while held.",
+      "Skip by each profile's own amounts.",
+      "Favorites, and dismissing a title from in progress."
+    ]
   }
 ]
