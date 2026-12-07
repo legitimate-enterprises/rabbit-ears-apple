@@ -250,7 +250,7 @@ struct VideoView: View {
     private func actions(_ video: YouTubeVideo) -> some View {
         let stand = Item(video: video)
         let shared = together?.inSync == true ? together : nil
-        return HStack(spacing: 10) {
+        return VStack(spacing: 10) {
             Button {
                 if let shared {
                     Task { await shared.playTogether() }
@@ -258,33 +258,37 @@ struct VideoView: View {
                     browser.play(stand, in: catalog.catalog)
                 }
             } label: {
-                Label(shared != nil ? "Play together" : resuming(video) ? "Resume" : "Play", systemImage: "play.fill")
-                    .frame(maxWidth: .infinity)
+                Label(
+                    shared != nil ? "Play together" : resuming(video) ? "Resume" : "Play", systemImage: "play.fill"
+                )
+                .frame(maxWidth: .infinity)
             }
             .buttonStyle(PrimaryButtonStyle(fullWidth: true))
             .needsServer(.play, video.id)
-            Button {
-                Task {
-                    await catalog.setWatched(!video.watched, for: stand)
-                    await load()
-                }
-            } label: {
-                Label(video.watched ? "Unwatched" : "Watched", systemImage: "checkmark")
-            }
-            .buttonStyle(SecondaryButtonStyle(fullWidth: true))
-            .accessibilityLabel(video.watched ? "Mark unwatched" : "Mark watched")
-            if video.positionMs > 0 {
+            HStack(spacing: 10) {
                 Button {
                     Task {
-                        await catalog.dismiss(stand)
+                        await catalog.setWatched(!video.watched, for: stand)
                         await load()
                     }
                 } label: {
-                    Label("Dismiss", systemImage: "xmark").frame(maxWidth: .infinity)
+                    Label(video.watched ? "Unwatched" : "Watched", systemImage: "checkmark")
                 }
                 .buttonStyle(SecondaryButtonStyle(fullWidth: true))
+                .accessibilityLabel(video.watched ? "Mark unwatched" : "Mark watched")
+                if video.positionMs > 0 {
+                    Button {
+                        Task {
+                            await catalog.dismiss(stand)
+                            await load()
+                        }
+                    } label: {
+                        Label("Dismiss", systemImage: "xmark").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(SecondaryButtonStyle(fullWidth: true))
+                }
+                if let together { TogetherButton(model: together) }
             }
-            if let together { TogetherButton(model: together) }
         }
     }
 

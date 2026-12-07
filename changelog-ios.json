@@ -2,7 +2,8 @@
   {
     "date": "2026-12-06",
     "changes": [
-      "CarPlay: Play and Shuffle are in the title bar, so an album, artist or playlist shows more of its list."
+      "CarPlay: Play and Shuffle are in the title bar, so an album, artist or playlist shows more of its list.",
+      "YouTube video details keep their button labels whole on narrow phones: Play has its own row."
     ]
   }
 ]
