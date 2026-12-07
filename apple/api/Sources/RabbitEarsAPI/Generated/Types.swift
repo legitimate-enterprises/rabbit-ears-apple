@@ -232,6 +232,11 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `POST /link/{code}/deny`.
     /// - Remark: Generated from `#/paths//link/{code}/deny/post(denyDeviceLink)`.
     func denyDeviceLink(_ input: Operations.DenyDeviceLink.Input) async throws -> Operations.DenyDeviceLink.Output
+    /// An adult of the device household, not only present there, renames it. Kids get 403.
+    ///
+    /// - Remark: HTTP `PUT /household`.
+    /// - Remark: Generated from `#/paths//household/put(renameHousehold)`.
+    func renameHousehold(_ input: Operations.RenameHousehold.Input) async throws -> Operations.RenameHousehold.Output
     /// The household's owner adds an adult to it. They join with the code, then sign in to this household with their email and password.
     ///
     /// - Remark: HTTP `POST /household/adults`.
@@ -269,7 +274,7 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `POST /household/offers/{offerId}/accept`.
     /// - Remark: Generated from `#/paths//household/offers/{offerId}/accept/post(acceptProfileOffer)`.
     func acceptProfileOffer(_ input: Operations.AcceptProfileOffer.Input) async throws -> Operations.AcceptProfileOffer.Output
-    /// The active adult's friends, by name. Friends offer each other as share and Watch together targets off TVs, and are never in each other's households. Kids get 403. `email` and `householdId` are left out.
+    /// The active adult's friends, by name. Friends offer each other as share and Watch together targets off TVs, and are never in each other's households. Kids get 403. Each friend carries `email` and `friendsSince`; `householdId` is left out.
     ///
     /// - Remark: HTTP `GET /friends`.
     /// - Remark: Generated from `#/paths//friends/get(listFriends)`.
@@ -316,7 +321,7 @@ public protocol APIProtocol: Sendable {
     /// other than themselves, and makes a kid an adult. No adult is ever
     /// made a kid. A kid may do none of it, and neither may a present
     /// adult: every operation that changes another profile, the
-    /// household's adults and invites, its device links, its profile
+    /// household's name, adults and invites, its device links, its profile
     /// offers answers them 403, while their own
     /// PIN, preferences, watch state and playlists stay theirs.
     ///
@@ -2556,6 +2561,19 @@ extension APIProtocol {
             headers: headers
         ))
     }
+    /// An adult of the device household, not only present there, renames it. Kids get 403.
+    ///
+    /// - Remark: HTTP `PUT /household`.
+    /// - Remark: Generated from `#/paths//household/put(renameHousehold)`.
+    public func renameHousehold(
+        headers: Operations.RenameHousehold.Input.Headers = .init(),
+        body: Operations.RenameHousehold.Input.Body
+    ) async throws -> Operations.RenameHousehold.Output {
+        try await renameHousehold(Operations.RenameHousehold.Input(
+            headers: headers,
+            body: body
+        ))
+    }
     /// The household's owner adds an adult to it. They join with the code, then sign in to this household with their email and password.
     ///
     /// - Remark: HTTP `POST /household/adults`.
@@ -2643,7 +2661,7 @@ extension APIProtocol {
             headers: headers
         ))
     }
-    /// The active adult's friends, by name. Friends offer each other as share and Watch together targets off TVs, and are never in each other's households. Kids get 403. `email` and `householdId` are left out.
+    /// The active adult's friends, by name. Friends offer each other as share and Watch together targets off TVs, and are never in each other's households. Kids get 403. Each friend carries `email` and `friendsSince`; `householdId` is left out.
     ///
     /// - Remark: HTTP `GET /friends`.
     /// - Remark: Generated from `#/paths//friends/get(listFriends)`.
@@ -2732,7 +2750,7 @@ extension APIProtocol {
     /// other than themselves, and makes a kid an adult. No adult is ever
     /// made a kid. A kid may do none of it, and neither may a present
     /// adult: every operation that changes another profile, the
-    /// household's adults and invites, its device links, its profile
+    /// household's name, adults and invites, its device links, its profile
     /// offers answers them 403, while their own
     /// PIN, preferences, watch state and playlists stay theirs.
     ///

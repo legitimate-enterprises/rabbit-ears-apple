@@ -39,7 +39,11 @@ import HTTPTypes
 /// `limit` and `offset`; a page carries `nextOffset` only when more follow.
 /// A request body over 1 MiB, or 16 MiB on an operation marked `x-upload`,
 /// answers 413 with code `payload_too_large`. A request body's member sent
-/// as null is taken as absent.
+/// as null is taken as absent. A string property marked `x-trim` is a name
+/// or label: the server removes its leading and trailing Unicode whitespace
+/// before validating it, so one of only whitespace answers 400, the length
+/// limits apply to what is left, and what is left is stored. This holds
+/// for a call replayed through replaySyncActions too.
 ///
 /// Every id is an Id: a UUIDv7 in canonical lowercase form. A malformed id
 /// in a path, query or body answers 400. A create whose input has an
@@ -3570,6 +3574,141 @@ public struct Client: APIProtocol {
             }
         )
     }
+    /// An adult of the device household, not only present there, renames it. Kids get 403.
+    ///
+    /// - Remark: HTTP `PUT /household`.
+    /// - Remark: Generated from `#/paths//household/put(renameHousehold)`.
+    public func renameHousehold(_ input: Operations.RenameHousehold.Input) async throws -> Operations.RenameHousehold.Output {
+        try await client.send(
+            input: input,
+            forOperation: Operations.RenameHousehold.id,
+            serializer: { input in
+                let path = try converter.renderedPath(
+                    template: "/household",
+                    parameters: []
+                )
+                var request: HTTPTypes.HTTPRequest = .init(
+                    soar_path: path,
+                    method: .put
+                )
+                suppressMutabilityWarning(&request)
+                converter.setAcceptHeader(
+                    in: &request.headerFields,
+                    contentTypes: input.headers.accept
+                )
+                let body: OpenAPIRuntime.HTTPBody?
+                switch input.body {
+                case let .json(value):
+                    body = try converter.setRequiredRequestBodyAsJSON(
+                        value,
+                        headerFields: &request.headerFields,
+                        contentType: "application/json; charset=utf-8"
+                    )
+                }
+                return (request, body)
+            },
+            deserializer: { response, responseBody in
+                switch response.status.code {
+                case 200:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.RenameHousehold.Output.Ok.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.Household.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .ok(.init(body: body))
+                case 400:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Components.Responses.BadRequest.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas._Error.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .badRequest(.init(body: body))
+                case 401:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Components.Responses.Unauthorized.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas._Error.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .unauthorized(.init(body: body))
+                case 403:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Components.Responses.Forbidden.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas._Error.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .forbidden(.init(body: body))
+                default:
+                    return .undocumented(
+                        statusCode: response.status.code,
+                        .init(
+                            headerFields: response.headerFields,
+                            body: responseBody
+                        )
+                    )
+                }
+            }
+        )
+    }
     /// The household's owner adds an adult to it. They join with the code, then sign in to this household with their email and password.
     ///
     /// - Remark: HTTP `POST /household/adults`.
@@ -4528,7 +4667,7 @@ public struct Client: APIProtocol {
             }
         )
     }
-    /// The active adult's friends, by name. Friends offer each other as share and Watch together targets off TVs, and are never in each other's households. Kids get 403. `email` and `householdId` are left out.
+    /// The active adult's friends, by name. Friends offer each other as share and Watch together targets off TVs, and are never in each other's households. Kids get 403. Each friend carries `email` and `friendsSince`; `householdId` is left out.
     ///
     /// - Remark: HTTP `GET /friends`.
     /// - Remark: Generated from `#/paths//friends/get(listFriends)`.
@@ -5322,7 +5461,7 @@ public struct Client: APIProtocol {
     /// other than themselves, and makes a kid an adult. No adult is ever
     /// made a kid. A kid may do none of it, and neither may a present
     /// adult: every operation that changes another profile, the
-    /// household's adults and invites, its device links, its profile
+    /// household's name, adults and invites, its device links, its profile
     /// offers answers them 403, while their own
     /// PIN, preferences, watch state and playlists stay theirs.
     ///

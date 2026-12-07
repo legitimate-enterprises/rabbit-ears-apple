@@ -29,6 +29,7 @@ enum ReplicaSchema {
         CREATE TABLE household (id BLOB, name TEXT, adult_id BLOB, created_at INTEGER, modified_at INTEGER, created_by BLOB, modified_by BLOB, PRIMARY KEY (id));
         CREATE TABLE account (id BLOB, kind TEXT, email TEXT COLLATE NOCASE, name TEXT, is_admin INTEGER, household_id BLOB, birthday TEXT, filter_mode TEXT, movie_ceiling TEXT, tv_ceiling TEXT, revoked_at INTEGER, created_at INTEGER, modified_at INTEGER, created_by BLOB, modified_by BLOB, hide_kids_content INTEGER, color TEXT, no_autoplay INTEGER, skip_forward_seconds INTEGER, skip_back_seconds INTEGER, has_pin, pending, PRIMARY KEY (id));
         CREATE TABLE account_card (id BLOB, name TEXT, kind TEXT, color TEXT, household_id BLOB, revoked_at INTEGER, pending, PRIMARY KEY (id));
+        CREATE TABLE friend_card (id BLOB, email TEXT COLLATE NOCASE, PRIMARY KEY (id));
         CREATE TABLE household_member (household_id BLOB, account_id BLOB, PRIMARY KEY (household_id, account_id));
         CREATE TABLE adult_link (a_id BLOB, b_id BLOB, tv INTEGER, created_at INTEGER, PRIMARY KEY (a_id, b_id));
         CREATE TABLE friendship (a_id BLOB, b_id BLOB, created_at INTEGER, PRIMARY KEY (a_id, b_id));

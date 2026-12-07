@@ -757,7 +757,7 @@ extension Components {
             public var id: Components.Schemas.Id
             /// - Remark: Generated from `#/components/schemas/Account/kind`.
             public var kind: Components.Schemas.AccountKind
-            /// Adults only.
+            /// Adults only. On listFriends, every friend's.
             ///
             /// - Remark: Generated from `#/components/schemas/Account/email`.
             public var email: Swift.String?
@@ -793,6 +793,10 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/Account/pending`.
             public var pending: Swift.Bool
+            /// On listFriends only, always present there: when the friendship with the active adult was confirmed. Absent everywhere else.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Account/friendsSince`.
+            public var friendsSince: Foundation.Date?
             /// When a pending adult's usable join code expires, in the owner's profile list only; absent when none is usable.
             ///
             /// - Remark: Generated from `#/components/schemas/Account/inviteExpiresAt`.
@@ -850,7 +854,7 @@ extension Components {
             /// - Parameters:
             ///   - id:
             ///   - kind:
-            ///   - email: Adults only.
+            ///   - email: Adults only. On listFriends, every friend's.
             ///   - name:
             ///   - isAdmin:
             ///   - householdId: An adult's own household, where they are an adult; one of a kid's households, which stands no differently from the others.
@@ -861,6 +865,7 @@ extension Components {
             ///   - hasPin:
             ///   - pinLocked: Locked after five failed PIN attempts.
             ///   - pending: An adult who has not accepted a join link yet.
+            ///   - friendsSince: On listFriends only, always present there: when the friendship with the active adult was confirmed. Absent everywhere else.
             ///   - inviteExpiresAt: When a pending adult's usable join code expires, in the owner's profile list only; absent when none is usable.
             ///   - filterMode:
             ///   - movieCeiling:
@@ -891,6 +896,7 @@ extension Components {
                 hasPin: Swift.Bool,
                 pinLocked: Swift.Bool,
                 pending: Swift.Bool,
+                friendsSince: Foundation.Date? = nil,
                 inviteExpiresAt: Foundation.Date? = nil,
                 filterMode: Components.Schemas.FilterMode,
                 movieCeiling: Components.Schemas.MovieRating? = nil,
@@ -921,6 +927,7 @@ extension Components {
                 self.hasPin = hasPin
                 self.pinLocked = pinLocked
                 self.pending = pending
+                self.friendsSince = friendsSince
                 self.inviteExpiresAt = inviteExpiresAt
                 self.filterMode = filterMode
                 self.movieCeiling = movieCeiling
@@ -952,6 +959,7 @@ extension Components {
                 case hasPin
                 case pinLocked
                 case pending
+                case friendsSince
                 case inviteExpiresAt
                 case filterMode
                 case movieCeiling
@@ -1435,6 +1443,21 @@ extension Components {
                 case id
                 case name
                 case adultId
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/HouseholdNameInput`.
+        public struct HouseholdNameInput: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/HouseholdNameInput/name`.
+            public var name: Swift.String
+            /// Creates a new `HouseholdNameInput`.
+            ///
+            /// - Parameters:
+            ///   - name:
+            public init(name: Swift.String) {
+                self.name = name
+            }
+            public enum CodingKeys: String, CodingKey {
+                case name
             }
         }
         /// - Remark: Generated from `#/components/schemas/ProfileOfferInput`.
