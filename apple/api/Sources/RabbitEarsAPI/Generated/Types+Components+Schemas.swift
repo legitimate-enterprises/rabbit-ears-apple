@@ -624,6 +624,10 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/Me/locked`.
             public var locked: Swift.Bool?
+            /// On every Me from 0.40.0.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Me/serverKey`.
+            public var serverKey: Components.Schemas.ServerKey?
             /// Creates a new `Me`.
             ///
             /// - Parameters:
@@ -633,13 +637,15 @@ extension Components {
             ///   - household:
             ///   - profiles: The household's adults and kids, owner first. Pending adults
             ///   - locked: Whether this device is locked at Who's watching, waiting for a profile to be unlocked.
+            ///   - serverKey: On every Me from 0.40.0.
             public init(
                 device: Components.Schemas.Device,
                 account: Components.Schemas.Account,
                 activeProfileId: Components.Schemas.Id,
                 household: Components.Schemas.Household? = nil,
                 profiles: [Components.Schemas.Account],
-                locked: Swift.Bool? = nil
+                locked: Swift.Bool? = nil,
+                serverKey: Components.Schemas.ServerKey? = nil
             ) {
                 self.device = device
                 self.account = account
@@ -647,6 +653,7 @@ extension Components {
                 self.household = household
                 self.profiles = profiles
                 self.locked = locked
+                self.serverKey = serverKey
             }
             public enum CodingKeys: String, CodingKey {
                 case device
@@ -655,6 +662,44 @@ extension Components {
                 case household
                 case profiles
                 case locked
+                case serverKey
+            }
+        }
+        /// The server's identity and TLS key, the same for the server's lifetime. The server's one port takes TLS with this certificate as well as plain HTTP. A client keeps this at sign in, trusts only this key over TLS, and finds the server again on the local network by serverId: Bonjour's TXT record id, then Health.serverId over a connection with this key.
+        ///
+        /// - Remark: Generated from `#/components/schemas/ServerKey`.
+        public struct ServerKey: Codable, Hashable, Sendable {
+            /// Health.serverId.
+            ///
+            /// - Remark: Generated from `#/components/schemas/ServerKey/serverId`.
+            public var serverId: Components.Schemas.Id
+            /// Lowercase hex SHA-256 of the certificate's SubjectPublicKeyInfo DER, the pin.
+            ///
+            /// - Remark: Generated from `#/components/schemas/ServerKey/spkiSha256`.
+            public var spkiSha256: Swift.String
+            /// The self-signed certificate, PEM. It names no host or address and is its own certificate authority.
+            ///
+            /// - Remark: Generated from `#/components/schemas/ServerKey/certificate`.
+            public var certificate: Swift.String
+            /// Creates a new `ServerKey`.
+            ///
+            /// - Parameters:
+            ///   - serverId: Health.serverId.
+            ///   - spkiSha256: Lowercase hex SHA-256 of the certificate's SubjectPublicKeyInfo DER, the pin.
+            ///   - certificate: The self-signed certificate, PEM. It names no host or address and is its own certificate authority.
+            public init(
+                serverId: Components.Schemas.Id,
+                spkiSha256: Swift.String,
+                certificate: Swift.String
+            ) {
+                self.serverId = serverId
+                self.spkiSha256 = spkiSha256
+                self.certificate = certificate
+            }
+            public enum CodingKeys: String, CodingKey {
+                case serverId
+                case spkiSha256
+                case certificate
             }
         }
         /// - Remark: Generated from `#/components/schemas/PinRequest`.
