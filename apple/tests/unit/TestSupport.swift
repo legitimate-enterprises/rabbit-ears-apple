@@ -36,6 +36,7 @@ func pagedIDs(_ read: (Int) async throws -> ([UID], Int?)) async rethrows -> [UI
 
 final class MemoryCredentialStore: CredentialStore {
     var server: URL?
+    var serverKey: ServerPin?
     var insecureServers: Set<URL> = []
     var serverName: String?
     var serverTimeZone: String?

@@ -26,15 +26,15 @@ public final class HomeLink: Sendable {
     /// The server's base URL on its own network; nil when the last check found none.
     public var localURL: URL? { state.withLock { $0.found } }
 
-    /// Whether the last check found another address than the stream now
-    /// playing was resolved at, which then has to be loaded again.
-    public var moved: Bool { state.withLock { $0.streaming != $0.found } }
+    /// Whether the stream now playing was resolved at another address than
+    /// the last check found, or than `fallback` without one.
+    func moved(else fallback: URL) -> Bool { state.withLock { $0.streaming != ($0.found ?? fallback) } }
 
     /// The address a stream is fetched at, remembered for `moved`.
-    func stream() -> URL? {
+    func stream(else fallback: URL) -> URL {
         state.withLock {
-            $0.streaming = $0.found
-            return $0.found
+            $0.streaming = $0.found ?? fallback
+            return $0.found ?? fallback
         }
     }
 

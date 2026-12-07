@@ -173,12 +173,12 @@ final class HomeLinkTests: XCTestCase {
     func testAStreamHasMovedOnceACheckFindsAnotherAddressThanItWasResolvedAt() async {
         await check()
         _ = server.resolveStream(stream)
-        XCTAssertFalse(server.home.moved)
+        XCTAssertFalse(server.streamMoved)
         transport.serveLocalChecks(addresses: [])
         await check(force: true)
-        XCTAssertTrue(server.home.moved)
+        XCTAssertTrue(server.streamMoved)
         _ = server.resolveStream(stream)
-        XCTAssertFalse(server.home.moved)
+        XCTAssertFalse(server.streamMoved)
     }
 
     func testACheckStandsTenMinutesOnItsPathUnlessForced() async {

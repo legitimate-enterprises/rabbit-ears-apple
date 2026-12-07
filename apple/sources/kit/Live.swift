@@ -130,6 +130,8 @@ extension AppModel {
     /// the session's one sync loop, which ends with the last of them.
     public func followLive(_ catalog: CatalogModel?, inView: Bool) async {
         guard inView, let sync else { return }
+        // Back in view, a server reached locally for now may answer at its public address again.
+        if let route = endpoint?.route { Task { await route.recheckPublic() } }
         let changes = live.changes()
         sync.follow()
         defer { sync.unfollow() }

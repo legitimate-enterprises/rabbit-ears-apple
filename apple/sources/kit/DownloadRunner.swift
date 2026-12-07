@@ -346,7 +346,7 @@ extension DownloadStore {
     /// Low Data Mode never carries a transfer, and a metered path only
     /// with Wi-Fi only off; a transfer keeps the setting it started with.
     private func fileRequest(_ path: String, _ link: Link) -> URLRequest {
-        var request = URLRequest(url: link.endpoint.resolve(path))
+        var request = URLRequest(url: link.endpoint.resolveAPI(path))
         request.setValue("Bearer \(link.token)", forHTTPHeaderField: "Authorization")
         for (name, value) in DeviceHeaders.fields { request.setValue(value, forHTTPHeaderField: name) }
         request.allowsExpensiveNetworkAccess = !ledger.wifiOnly

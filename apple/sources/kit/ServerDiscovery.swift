@@ -1,15 +1,20 @@
 import Foundation
 import Network
 import Observation
+import RabbitEarsAPI
 
-/// A server found on the local network: its advertised name and where it answers.
+/// A server found on the local network: its advertised name, where it
+/// answers, and the id it advertises, which an older server or one not
+/// yet set up does not.
 public struct FoundServer: Equatable, Hashable, Sendable {
     public let name: String
     public let endpoint: ServerEndpoint
+    public let id: UID?
 
-    public init(name: String, endpoint: ServerEndpoint) {
+    public init(name: String, endpoint: ServerEndpoint, id: UID? = nil) {
         self.name = name
         self.endpoint = endpoint
+        self.id = id
     }
 }
 
@@ -70,17 +75,19 @@ public final class BonjourBrowser: ServerBrowser {
     private var browser: NWBrowser?
     private var resolving: [NWEndpoint: NWConnection] = [:]
     private var found: [NWEndpoint: FoundServer] = [:]
+    /// Each service's TXT id.
+    private var ids: [NWEndpoint: UID] = [:]
 
     public init() {}
 
     public func start() {
         stop()
-        let browser = NWBrowser(for: .bonjour(type: Self.serviceType, domain: nil), using: .tcp)
+        let browser = NWBrowser(for: .bonjourWithTXTRecord(type: Self.serviceType, domain: nil), using: .tcp)
         browser.stateUpdateHandler = { [weak self] state in
             MainActor.assumeIsolated { self?.changed(state) }
         }
         browser.browseResultsChangedHandler = { [weak self] results, _ in
-            MainActor.assumeIsolated { self?.update(Set(results.map(\.endpoint))) }
+            MainActor.assumeIsolated { self?.update(results) }
         }
         browser.start(queue: .main)
         self.browser = browser
@@ -92,6 +99,7 @@ public final class BonjourBrowser: ServerBrowser {
         for connection in resolving.values { connection.cancel() }
         resolving = [:]
         found = [:]
+        ids = [:]
     }
 
     private func changed(_ state: NWBrowser.State) {
@@ -103,7 +111,11 @@ public final class BonjourBrowser: ServerBrowser {
         }
     }
 
-    private func update(_ endpoints: Set<NWEndpoint>) {
+    private func update(_ results: Set<NWBrowser.Result>) {
+        let endpoints = Set(results.map(\.endpoint))
+        for result in results {
+            if case .bonjour(let record) = result.metadata { ids[result.endpoint] = record["id"].flatMap(UID.init) }
+        }
         for endpoint in found.keys where !endpoints.contains(endpoint) { found[endpoint] = nil }
         for endpoint in resolving.keys where !endpoints.contains(endpoint) {
             resolving.removeValue(forKey: endpoint)?.cancel()
@@ -135,13 +147,35 @@ public final class BonjourBrowser: ServerBrowser {
             if case .hostPort(.ipv4(let address), let port) = connection.currentPath?.remoteEndpoint,
                 let url = URL(string: "http://\(address):\(port.rawValue)")
             {
-                found[service] = FoundServer(name: name, endpoint: ServerEndpoint(baseURL: url))
+                found[service] = FoundServer(name: name, endpoint: ServerEndpoint(baseURL: url), id: ids[service])
                 onChange?(Array(found.values))
             }
             connection.cancel()
         case .failed, .waiting: connection.cancel()
         case .cancelled: if resolving[service] === connection { resolving[service] = nil }
         default: break
+        }
+    }
+}
+
+extension BonjourBrowser {
+    /// Each server Bonjour resolves within `window`, once, as it is resolved.
+    static func candidates(for window: Duration) -> AsyncStream<FoundServer> {
+        AsyncStream { continuation in
+            let browser = BonjourBrowser()
+            var seen = Set<FoundServer>()
+            browser.onChange = { found in
+                for server in found where seen.insert(server).inserted { continuation.yield(server) }
+            }
+            let ending = Task {
+                try? await Task.sleep(for: window)
+                continuation.finish()
+            }
+            continuation.onTermination = { _ in
+                ending.cancel()
+                Task { @MainActor in browser.stop() }
+            }
+            browser.start()
         }
     }
 }

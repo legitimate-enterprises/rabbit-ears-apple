@@ -100,7 +100,7 @@ public struct OfflineMiddleware: ClientMiddleware {
 
 extension DownloadStore {
     /// Seconds an unanswered call keeps later ones from waiting on the network.
-    static let offlineGrace: TimeInterval = 15
+    nonisolated static let offlineGrace: TimeInterval = 15
 
     /// A local session, or a title to play from its file; while the server
     /// was just found unreachable, what `offline` answers. Offline a kept

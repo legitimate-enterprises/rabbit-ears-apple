@@ -40,6 +40,7 @@ public final class AppModel {
         didSet {
             // A report held for want of a profile to act as can go now.
             if let sync { Task { await sync.reporter.send() } }
+            keepKey(me?.serverKey)
             guard let me, let endpoint, let sync, store.token != nil,
                 let kept = try? DownloadStore.encoder.encode(me)
             else { return }
@@ -78,20 +79,27 @@ public final class AppModel {
     var checked: [ServerEndpoint: ServerEndpoint] = [:]
     /// How long a check waits on an address before it counts as not answering.
     var checkTimeout = Duration.seconds(5)
+    /// Moves when the route of the server signed in at changes, for what shows whether it is encrypted.
+    var routeRevision = 0
 
     let store: any CredentialStore
     let deviceName: String
     let platform: Components.Schemas.Platform
     let transport: (any ClientTransport)?
+    let network: LocalNetwork
     let rememberProfileByDefault: Bool
 
     /// `rememberProfileByDefault` is Remember profile and Skip PIN for an adult who has set neither on this device.
     /// `replicaDirectory` holds the signed-in server's replica, as `Replica.defaultDirectory`.
+    /// A test's `transport` reaches no real network, so its `network` finds
+    /// nothing and completes no handshake unless the test gives one.
     public init(
         store: any CredentialStore, deviceName: String, platform: Components.Schemas.Platform = .macos,
         rememberProfileByDefault: Bool = true, transport: (any ClientTransport)? = nil,
-        downloads: DownloadStore? = nil, replicaDirectory: URL
+        network: LocalNetwork? = nil, downloads: DownloadStore? = nil, replicaDirectory: URL
     ) {
+        Self.trustStoredKey(store)
+        self.network = network ?? (transport == nil ? .system : .none)
         self.downloads = downloads
         self.replicaDirectory = replicaDirectory
         live = LiveFeed()
@@ -110,7 +118,7 @@ public final class AppModel {
     /// server's when it comes.
     public func restore() async {
         guard let server = store.server, let token = store.token,
-            let endpoint = try? secure(ServerEndpoint(baseURL: server))
+            let endpoint = try? secure(prepare(Self.stored(server, store.serverKey)))
         else {
             launching.start([])
             phase = .signedOut
@@ -309,6 +317,7 @@ public final class AppModel {
         _ endpoint: ServerEndpoint, _ result: Components.Schemas.SignInResult,
         households: [Components.Schemas.HouseholdChoice] = []
     ) async throws {
+        try await verifyKey(endpoint, result)
         if store.server != endpoint.baseURL {
             store.serverName = serverNames[endpoint.baseURL]
             keepTimeZone(nil)
@@ -319,6 +328,7 @@ public final class AppModel {
             _ = try? await endpoint.client(token: result.token, transport: transport).signOut().noContent
             throw AppError.server("This device couldn't keep the sign-in. Try again.")
         }
+        keepKey(of: endpoint, result.me.serverKey)
         await enter(
             endpoint, await connect(endpoint, token: result.token, fresh: true), result.me, households: households)
     }

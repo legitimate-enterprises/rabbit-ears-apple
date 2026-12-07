@@ -12,6 +12,8 @@ public enum AppError: Error, Equatable, LocalizedError {
     case notAnswering(String)
     case badCertificate(String)
     case notRabbitEars(String)
+    /// The server signed in at named another key than the one its address presented.
+    case keyChanged(String)
     case wrongCredentials
     case inviteInvalid
     case wrongPin
@@ -33,6 +35,8 @@ public enum AppError: Error, Equatable, LocalizedError {
         case .badCertificate(let host):
             "The security certificate for \(host) isn't valid, so this connection can't be trusted. Nothing was sent."
         case .notRabbitEars(let host): "Something answered at \(host), but it isn't a Rabbit Ears server."
+        case .keyChanged(let host):
+            "\(host) couldn't prove it's the server this device first reached, so the sign-in wasn't kept."
         case .wrongCredentials: "Email or password is wrong."
         case .inviteInvalid: "This invite is no longer valid. Ask for a new one."
         case .wrongPin: "Wrong PIN."

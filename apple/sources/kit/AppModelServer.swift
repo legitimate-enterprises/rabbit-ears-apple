@@ -13,9 +13,14 @@ extension AppModel {
         name(of: endpoint?.baseURL ?? store.server)
     }
 
-    /// Whether the server this device signs in at is reached over https; one
-    /// agreed to over plain http is marked Not encrypted wherever it shows.
-    public var serverEncrypted: Bool { (endpoint?.baseURL ?? store.server)?.scheme != "http" }
+    /// Whether the server this device signs in at is reached over https or
+    /// over TLS with its pinned key; one agreed to over plain http is
+    /// marked Not encrypted wherever it shows.
+    public var serverEncrypted: Bool {
+        _ = routeRevision
+        if let endpoint { return endpoint.encrypted }
+        return store.server?.scheme != "http" || store.serverKey != nil
+    }
 
     /// The name of a server checked or picked before signing in.
     public func serverName(at server: ServerEndpoint?) -> String { name(of: server?.baseURL) }
@@ -36,11 +41,13 @@ extension AppModel {
 
     /// Where the server at a typed, pasted or found address answers, having
     /// sent it nothing but requests for its Health. https is asked first.
-    /// A host on the local network that https found but got no Health from
-    /// is then asked over plain http, unless this device last signed in to
-    /// it over https; one that answers there and names an https public
-    /// address is reached at that address once its own Health answers over
-    /// https. Throws why https failed.
+    /// Without an answer there, a TLS handshake at the host and the
+    /// server's port pins whatever key it presents, and Health must then
+    /// answer with that key. Only when that handshake fails is a host on
+    /// the local network asked over plain http, unless this device last
+    /// signed in to it over https; one that answers there and names an
+    /// https public address is reached at that address once its own Health
+    /// answers over https. Throws why https failed.
     public func check(_ address: String) async throws -> ServerEndpoint {
         guard let secure = ServerEndpoint(userInput: address) else { throw AppError.badServer }
         if let answered = checked[secure] { return answered }
@@ -48,11 +55,17 @@ extension AppModel {
         do {
             try await health(secure)
         } catch {
-            let signedInSecurely = store.server?.scheme == "https" && store.server?.host() == secure.baseURL.host()
-            guard secure.isLocalNetwork, error as? AppError != .notFound(secure.display), !signedInSecurely,
-                (try? await health(secure.plain)) != nil
-            else { throw error }
-            answered = await verifiedPublic(of: secure.plain) ?? secure.plain
+            guard error as? AppError != .notFound(secure.display) else { throw error }
+            if let pinned = try await trustOnFirstUse(secure.plain) {
+                answered = pinned
+            } else {
+                let signedInSecurely =
+                    store.server?.scheme == "https" && store.server?.host() == secure.baseURL.host()
+                guard secure.isLocalNetwork, !signedInSecurely, (try? await health(secure.plain)) != nil else {
+                    throw error
+                }
+                answered = await verifiedPublic(of: secure.plain) ?? secure.plain
+            }
         }
         checked[secure] = answered
         // What the field shows afterwards hides the server's own port, and must lead back here.
@@ -90,21 +103,29 @@ extension AppModel {
         return endpoint
     }
 
+    /// `plain`'s host and port over TLS with the key its handshake
+    /// presents pinned, once Health answers there; nil when the handshake
+    /// fails, as an older server's or one not yet set up does. Throws why
+    /// Health did not answer after a handshake.
+    private func trustOnFirstUse(_ plain: ServerEndpoint) async throws -> ServerEndpoint? {
+        guard let host = plain.baseURL.host(percentEncoded: false), let port = plain.baseURL.port else { return nil }
+        let network = network
+        guard let pin = try? await ServerRoute.within(checkTimeout, { try await network.presentedKey(host, port) })
+        else { return nil }
+        let pinned = ServerEndpoint(baseURL: plain.baseURL)
+        pinned.route.adopt(pin: pin, serverId: nil)
+        pinned.route.learn(serverId: try await health(pinned).serverId)
+        return pinned
+    }
+
     /// Asks `server` for its Health, waiting `checkTimeout`, and keeps the
     /// name and public address it gives. Throws why none came, as `AppError.unchecked`.
-    private func health(_ server: ServerEndpoint) async throws {
+    @discardableResult
+    private func health(_ server: ServerEndpoint) async throws -> Components.Schemas.Health {
         let client = server.client(token: nil, transport: transport)
         let health: Components.Schemas.Health
         do {
-            health = try await withThrowingTaskGroup(of: Components.Schemas.Health.self) { [checkTimeout] group in
-                defer { group.cancelAll() }
-                group.addTask { try await client.getHealth().ok.body.json }
-                group.addTask {
-                    try await Task.sleep(for: checkTimeout)
-                    throw URLError(.timedOut)
-                }
-                return try await group.next()!
-            }
+            health = try await ServerRoute.within(checkTimeout) { try await client.getHealth().ok.body.json }
         } catch {
             throw AppError.unchecked(error, host: server.display)
         }
@@ -112,9 +133,75 @@ extension AppModel {
         publicURLs[server.baseURL] = health.publicUrl.flatMap(URL.init(string:)).flatMap {
             ["http", "https"].contains($0.scheme) && $0.host() != nil ? $0 : nil
         }
-        guard let name = health.serverName, !name.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+        guard let name = health.serverName, !name.trimmingCharacters(in: .whitespaces).isEmpty else { return health }
         serverNames[server.baseURL] = name
         if server.baseURL == store.server { store.serverName = name }
+        return health
+    }
+
+    /// The stored server, reached by its kept key and address hint when it has them.
+    static func stored(_ server: URL, _ key: ServerPin?) -> ServerEndpoint {
+        let endpoint = ServerEndpoint(baseURL: server)
+        if let key { endpoint.route.adopt(pin: key.spkiSha256, serverId: key.serverId, hint: key.address) }
+        return endpoint
+    }
+
+    /// Pins the stored server's key before anything connects, as a
+    /// background relaunch's downloads do as soon as their session exists.
+    public static func trustStoredKey(_ store: any CredentialStore) {
+        if let server = store.server { _ = stored(server, store.serverKey) }
+    }
+
+    /// Gives a session's route what it rediscovers with, and what it found to keep.
+    @discardableResult
+    func prepare(_ endpoint: ServerEndpoint) -> ServerEndpoint {
+        let route = endpoint.route
+        route.use(network: network, transport: transport) { [weak self] change in
+            Task { @MainActor in await self?.routeChanged(change, of: route) }
+        }
+        return endpoint
+    }
+
+    /// A server only its own network reaches keeps the address it was found
+    /// at; one signed in to at its public address takes Me again once back there.
+    private func routeChanged(_ change: ServerRoute.Change, of route: ServerRoute) async {
+        guard let endpoint, endpoint.route === route else { return }
+        routeRevision += 1
+        switch change {
+        case .moved(let address): store.serverKey?.address = address
+        case .local: break
+        case .returned: await reload()
+        }
+    }
+
+    /// The key a first handshake was trusted with must be the one the
+    /// server signed in at says it has; otherwise its token is signed out.
+    func verifyKey(_ endpoint: ServerEndpoint, _ result: Components.Schemas.SignInResult) async throws {
+        guard let pin = endpoint.route.pin, result.me.serverKey?.spkiSha256 != pin else { return }
+        _ = try? await endpoint.client(token: result.token, transport: transport).signOut().noContent
+        throw AppError.keyChanged(endpoint.display)
+    }
+
+    /// What a sign-in keeps of the server's key, for `endpoint`'s route from now on.
+    func keepKey(of endpoint: ServerEndpoint, _ key: Components.Schemas.ServerKey?) {
+        store.serverKey = key.map {
+            ServerPin(serverId: $0.serverId, spkiSha256: $0.spkiSha256, address: endpoint.baseURL)
+        }
+        if let key { endpoint.route.adopt(pin: key.spkiSha256, serverId: key.serverId) }
+        if endpoint.route.pinned { store.insecureServers.remove(endpoint.baseURL) }
+        prepare(endpoint)
+    }
+
+    /// For a session signed in before its server had a key: the first Me
+    /// that carries one keeps it, and a plain http session moves
+    /// to TLS with it, its opt-in no longer needed.
+    func keepKey(_ key: Components.Schemas.ServerKey?) {
+        guard let key, let endpoint, store.token != nil, store.server == endpoint.baseURL, store.serverKey == nil
+        else { return }
+        store.serverKey = ServerPin(serverId: key.serverId, spkiSha256: key.spkiSha256, address: endpoint.baseURL)
+        endpoint.route.adopt(pin: key.spkiSha256, serverId: key.serverId)
+        if endpoint.route.pinned { store.insecureServers.remove(endpoint.baseURL) }
+        routeRevision += 1
     }
 
     func keepTimeZone(_ zone: String?) {

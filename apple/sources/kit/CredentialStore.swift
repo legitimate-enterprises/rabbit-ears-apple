@@ -2,11 +2,14 @@ import Foundation
 import RabbitEarsAPI
 import Security
 
-/// Where the device token, the last server and its name, the servers agreed
-/// to without encryption, and each adult's profile memory live between
-/// launches.
+/// Where the device token, the last server and its name and key, the
+/// servers agreed to without encryption, and each adult's profile memory
+/// live between launches.
 public protocol CredentialStore: AnyObject {
+    /// The address signed in at, which names the session's replica, downloads and profile memory.
     var server: URL? { get set }
+    /// `server`'s id, key and address hint, once a Me has carried them; nil from an older server.
+    var serverKey: ServerPin? { get set }
     /// The plain http addresses a person has said to connect to anyway.
     var insecureServers: Set<URL> { get set }
     /// What `server` last said it is called.
@@ -45,6 +48,11 @@ public final class KeychainCredentialStore: CredentialStore {
     public var server: URL? {
         get { defaults.url(forKey: "server") }
         set { defaults.set(newValue, forKey: "server") }
+    }
+
+    public var serverKey: ServerPin? {
+        get { defaults.data(forKey: "serverKey").flatMap { try? JSONDecoder().decode(ServerPin.self, from: $0) } }
+        set { defaults.set(newValue.flatMap { try? JSONEncoder().encode($0) }, forKey: "serverKey") }
     }
 
     public var insecureServers: Set<URL> {

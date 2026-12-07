@@ -232,7 +232,7 @@ public final class MusicPlayer {
             let update = try await client.reportPlaybackEvent(path: .init(sessionId: session), body: .json(event))
                 .ok.body.json
             guard stream?.sessionId == session else { return }
-            if update.action == .restart || endpoint.home.moved { load(update.stream) } else { stream = update.stream }
+            if update.action == .restart || endpoint.streamMoved { load(update.stream) } else { stream = update.stream }
         } catch {
             guard stream?.sessionId == session else { return }
             if station != nil {

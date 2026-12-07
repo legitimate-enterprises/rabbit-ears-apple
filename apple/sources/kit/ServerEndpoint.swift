@@ -2,7 +2,9 @@ import Foundation
 import OpenAPIRuntime
 import RabbitEarsAPI
 
-/// Where the Rabbit Ears server is reached; 8477 is the server's own port, which answers plain http.
+/// The address a Rabbit Ears server is signed in at, which stays the
+/// session's identity, and `route`, where it is reached now. 8477 is the
+/// server's own port, which answers TLS and plain http.
 public struct ServerEndpoint: Equatable, Hashable, Sendable {
     public static let defaultPort = 8477
     public static let `default` = ServerEndpoint(baseURL: URL(string: "http://localhost:8477")!)
@@ -11,12 +13,16 @@ public struct ServerEndpoint: Equatable, Hashable, Sendable {
     /// What the last local check found. Every copy shares it, and it is no
     /// part of the endpoint's identity.
     public let home = HomeLink()
+    /// Where the server is reached now. Every copy shares it, and it is no
+    /// part of the endpoint's identity.
+    public let route: ServerRoute
 
     public static func == (lhs: ServerEndpoint, rhs: ServerEndpoint) -> Bool { lhs.baseURL == rhs.baseURL }
     public func hash(into hasher: inout Hasher) { hasher.combine(baseURL) }
 
     public init(baseURL: URL) {
         self.baseURL = baseURL
+        route = ServerRoute(address: baseURL)
     }
 
     /// Reads what a person types or pastes in the Server field, a host, host
@@ -41,7 +47,8 @@ public struct ServerEndpoint: Equatable, Hashable, Sendable {
         self.init(baseURL: url)
     }
 
-    public var encrypted: Bool { baseURL.scheme == "https" }
+    /// Over https, or over TLS with the server's pinned key.
+    public var encrypted: Bool { baseURL.scheme == "https" || route.pinned }
 
     /// The plain http address a check falls back to: this one's port when
     /// it names one, else the server's own.
@@ -58,20 +65,32 @@ public struct ServerEndpoint: Equatable, Hashable, Sendable {
     public var display: String {
         var host = baseURL.host(percentEncoded: false) ?? ""
         if host.contains(":") { host = "[\(host)]" }
-        let port = baseURL.port ?? (encrypted ? 443 : 80)
-        return port == (encrypted ? 443 : Self.defaultPort) ? host : "\(host):\(port)"
+        let https = baseURL.scheme == "https"
+        let port = baseURL.port ?? (https ? 443 : 80)
+        return port == (https ? 443 : Self.defaultPort) ? host : "\(host):\(port)"
     }
 
-    /// A server-relative path from the API, such as a subtitle sidecar, as an absolute URL.
+    /// A server-relative path that carries no token, such as a subtitle
+    /// sidecar or the admin pages, as an absolute URL where the server is
+    /// reached now; plain http on its own network.
     public func resolve(_ path: String) -> URL {
-        URL(string: path, relativeTo: baseURL)?.absoluteURL ?? baseURL
+        URL(string: path, relativeTo: route.mediaBase)?.absoluteURL ?? baseURL
+    }
+
+    /// A path that is fetched with the token, at the route's base.
+    func resolveAPI(_ path: String) -> URL {
+        URL(string: path, relativeTo: route.apiBase)?.absoluteURL ?? baseURL
     }
 
     /// A stream's path as an absolute URL, at the server's own network
-    /// address once a local check has confirmed one.
+    /// address once a local check has confirmed one, else where it is reached now.
     public func resolveStream(_ path: String) -> URL {
-        URL(string: path, relativeTo: home.stream() ?? baseURL)?.absoluteURL ?? baseURL
+        URL(string: path, relativeTo: home.stream(else: route.mediaBase))?.absoluteURL ?? baseURL
     }
+
+    /// Whether the stream now playing was resolved at another address than
+    /// a stream would be now, and so has to be loaded again.
+    public var streamMoved: Bool { home.moved(else: route.mediaBase) }
 
     /// Whether the server's address is one only a local network reaches.
     public var isLocalNetwork: Bool {
@@ -129,7 +148,9 @@ extension ServerEndpoint {
         locked: (@MainActor @Sendable () -> Void)? = nil
     ) -> Client {
         let middlewares: [any ClientMiddleware] =
-            (offline.map { [OfflineMiddleware(store: $0)] } ?? []) + [ErrorMiddleware(locked: locked)]
+            (offline.map { [OfflineMiddleware(store: $0)] } ?? []) + [
+                RouteMiddleware(route: route), ErrorMiddleware(locked: locked),
+            ]
         return Client.connect(
             to: baseURL, token: token, transport: transport ?? Client.sharedTransport, middlewares: middlewares)
     }

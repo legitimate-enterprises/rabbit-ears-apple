@@ -16,7 +16,7 @@ final class AppContext {
     /// One for the process: a new one knows no network path until its monitor first reports.
     let capabilities: SystemCapabilities
     /// Downloads go on in a background session, so they finish with the app suspended.
-    let downloader = URLSessionDownloader(background: "enterprises.legitimate.rabbit-ears.downloads")
+    let downloader: URLSessionDownloader
     private(set) var services: Services?
     /// AppModel makes a new ArtworkStore for every sign-in, so services made for an older one are never reused.
     private var servicesSignIn: ObjectIdentifier?
@@ -25,12 +25,16 @@ final class AppContext {
     private init() {
         // Artwork revalidates by ETag from here across launches; the default is too small to hold a library.
         URLCache.shared = URLCache(memoryCapacity: 32 << 20, diskCapacity: 512 << 20)
+        let store = KeychainCredentialStore()
+        // A relaunch for background downloads asks for the server's key as soon as their session exists.
+        AppModel.trustStoredKey(store)
+        downloader = URLSessionDownloader(background: "enterprises.legitimate.rabbit-ears.downloads")
         // No audio session here: opening the app must not interrupt other audio. Music and video start theirs at play.
         let capabilities = SystemCapabilities()
         self.capabilities = capabilities
         let downloads = DownloadStore(downloader: downloader, facts: { capabilities.facts() })
         let model = AppModel(
-            store: KeychainCredentialStore(), deviceName: UIDevice.current.name, platform: .ios, downloads: downloads,
+            store: store, deviceName: UIDevice.current.name, platform: .ios, downloads: downloads,
             replicaDirectory: Replica.defaultDirectory)
         self.model = model
         center = SystemNowPlayingCenter(artwork: { await model.artwork?.data($0, .poster) })

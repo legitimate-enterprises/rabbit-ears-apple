@@ -1,4 +1,5 @@
 import Foundation
+import RabbitEarsAPI
 
 /// Fetches one file of a download to the device. The app's goes through
 /// URLSession, in the background on iOS; tests pass their own.
@@ -167,6 +168,24 @@ public final class URLSessionDownloader: NSObject, Downloader, URLSessionDownloa
         again.taskDescription = path
         if delay > 0 { again.earliestBeginDate = Date().addingTimeInterval(delay) }
         again.resume()
+    }
+
+    /// A pinned server's key is checked here too, a background session's
+    /// after a relaunch as well, once the app has pinned it at launch.
+    public func urlSession(
+        _ session: URLSession, didReceive challenge: URLAuthenticationChallenge,
+        completionHandler: @escaping @Sendable (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
+    ) {
+        let (disposition, credential) = ServerTrust.shared.handle(challenge)
+        completionHandler(disposition, credential)
+    }
+
+    public func urlSession(
+        _ session: URLSession, task: URLSessionTask, didReceive challenge: URLAuthenticationChallenge,
+        completionHandler: @escaping @Sendable (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
+    ) {
+        let (disposition, credential) = ServerTrust.shared.handle(challenge)
+        completionHandler(disposition, credential)
     }
 
     public func urlSessionDidFinishEvents(forBackgroundURLSession session: URLSession) {

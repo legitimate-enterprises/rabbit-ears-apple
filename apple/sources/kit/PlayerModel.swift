@@ -325,7 +325,7 @@ public final class PlayerModel {
             let update = try await send(client)
             // An answer that lands after close must not bring the player back.
             guard !stopped else { return true }
-            if update.action == .restart || endpoint.home.moved {
+            if update.action == .restart || endpoint.streamMoved {
                 await load(update.stream)
             } else {
                 stream = update.stream

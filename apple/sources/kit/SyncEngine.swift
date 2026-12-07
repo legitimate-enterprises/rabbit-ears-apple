@@ -28,6 +28,7 @@ public final class SyncEngine {
 
     private let replica: Replica
     private let client: Client
+    private let route: ServerRoute
     private let flush: @Sendable () async throws -> Void
     private let signOut: @MainActor () async -> Void
     @ObservationIgnored private var pass: Task<Void, any Error>?
@@ -42,6 +43,7 @@ public final class SyncEngine {
     ) {
         self.replica = replica
         client = endpoint.client(token: token, transport: transport)
+        route = endpoint.route
         self.flush = flush
         self.signOut = signOut
     }
@@ -81,9 +83,11 @@ public final class SyncEngine {
     /// and a device locked again leaves the views that follow.
     public func follow(sleep: @escaping @Sendable (Duration) async -> Void = { try? await Task.sleep(for: $0) }) async {
         let monitor = NWPathMonitor()
+        let route = route
         monitor.pathUpdateHandler = { [weak self] path in
             guard path.status == .satisfied else { return }
             Task { @MainActor in self?.wake() }
+            Task { await route.recheckPublic() }
         }
         monitor.start(queue: .main)
         defer { monitor.cancel() }
