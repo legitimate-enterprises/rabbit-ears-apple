@@ -1,38 +1,39 @@
 import Foundation
 
-/// Self-signed certificates shaped as a server's (CN "Rabbit Ears", CA, no subject
-/// alternative name), with the pin Go's RawSubjectPublicKeyInfo gives each, and
-/// their private keys as PKCS #12 under the password "test".
+/// Self-signed certificates shaped as a server's (CN "Rabbit Ears", CA, no
+/// subject alternative name; the P-384 one, the server's key type, signed
+/// with SHA-384 and for server use), with the pin Go's
+/// RawSubjectPublicKeyInfo gives each, and their private keys as PKCS #12
+/// under the password "test".
 enum TLSFixture: CaseIterable {
-    case p521, rsa2048
+    case p384, rsa2048
 
     var certificate: Data {
-        let pem = self == .p521 ? Self.p521PEM : Self.rsaPEM
+        let pem = self == .p384 ? Self.p384PEM : Self.rsaPEM
         let body = pem.split(separator: "\n").filter { !$0.hasPrefix("-----") }.joined()
         return Data(base64Encoded: body)!
     }
 
     var pin: String {
-        self == .p521
-            ? "2afbf542ce91cd4f7039993358a3a68fe95b7488999d3fd6c8f6825cdc79d0cb"
+        self == .p384
+            ? "f32849f8d490cc1471d0ead7494cd63aff26dafd861601075974deb11e400056"
             : "c065297cf97579fbfed9529ea3bc7b54b0f7b090033e3d537508ad5dd4d33725"
     }
 
-    var pkcs12: Data { Data(base64Encoded: self == .p521 ? Self.p521P12 : Self.rsaP12)! }
+    var pkcs12: Data { Data(base64Encoded: self == .p384 ? Self.p384P12 : Self.rsaP12)! }
 
-    private static let p521PEM = """
+    private static let p384PEM = """
         -----BEGIN CERTIFICATE-----
-        MIIB+jCCAVugAwIBAgIUEvLx+RkXvQxQCpi3MI/bFuNK73EwCgYIKoZIzj0EAwQw
-        FjEUMBIGA1UEAwwLUmFiYml0IEVhcnMwIBcNMjYxMjA3MTkwMzU2WhgPMjEyNjEx
-        MTMxOTAzNTZaMBYxFDASBgNVBAMMC1JhYmJpdCBFYXJzMIGbMBAGByqGSM49AgEG
-        BSuBBAAjA4GGAAQBaMuc/++84WSIXtaBLEAkOUipJKP3zdYbpbGinbRN+QvYuzO0
-        Eg34XvLn6P4RR63R9Z2Jtse+01fnFFSsQ8prQZoA/jL1O9juzICygOhB6uRXVt1I
-        SvHOA/wpH3ekXeUHAf4hU34riC0zFTgQce8TkVSog/Tk8zDecblGT7C6ticq/HOj
-        QjBAMB0GA1UdDgQWBBQrvNM0J98ly4mM21ZLwRt+IUwzcDAPBgNVHRMBAf8EBTAD
-        AQH/MA4GA1UdDwEB/wQEAwIChDAKBggqhkjOPQQDBAOBjAAwgYgCQgFftDatFmvB
-        sWSi4iJ2Grr9FP6TtLilxq+O04BZxHmSYaTYcnMUQMEItnJYfBPu9W27qykCez0f
-        WyxQksbsK9a0UAJCAfXzqpYgz5r+R/5rit0KvrdJALVEYn8XrfCa55t00+9yZYo5
-        OXV4yNu7j51ScI6oHudRak3NYhGYvjzUb3K9USZS
+        MIIBxDCCAUqgAwIBAgIUacMqsKsh527wMeMSQSxKb55SG/YwCgYIKoZIzj0EAwMw
+        FjEUMBIGA1UEAwwLUmFiYml0IEVhcnMwIBcNMjYxMjA3MTkzMzA0WhgPMjEyNjEx
+        MTMxOTMzMDRaMBYxFDASBgNVBAMMC1JhYmJpdCBFYXJzMHYwEAYHKoZIzj0CAQYF
+        K4EEACIDYgAEJNz5XuZhJKaUPLSh2M0twX89ZwiRamPDV52hqyYLlHv+o56InmS/
+        h+C+Kg7HI6/K9zq1ilGo8hT70zLdMigZtr6Jge9TBAIs9e2ucIq00MmyBqAO8d9Z
+        SwokK7i7Sp/po1cwVTAdBgNVHQ4EFgQUuh9J86/RJjIMVK4FmfAaAU5Sh8swDwYD
+        VR0TAQH/BAUwAwEB/zAOBgNVHQ8BAf8EBAMCAoQwEwYDVR0lBAwwCgYIKwYBBQUH
+        AwEwCgYIKoZIzj0EAwMDaAAwZQIxAMe8PALWEFTxlV25THFQ0ZYDgwCWOj7Vr1BB
+        +oVky6c1sj71gDET++Q9niBd2fPh7gIwSlv+zDajYLrTLpE0RNxF3WrUqTrAUe1M
+        Fw5jAsv8YccLDaBcVPHHThq6MP+YYUHo
         -----END CERTIFICATE-----
         """
     private static let rsaPEM = """
@@ -56,25 +57,23 @@ enum TLSFixture: CaseIterable {
         YSs=
         -----END CERTIFICATE-----
         """
-    private static let p521P12 = """
-        MIIFFwIBAzCCBMUGCSqGSIb3DQEHAaCCBLYEggSyMIIErjCCAuoGCSqGSIb3DQEHBqCCAtswggLXAgEAMIIC0AYJKoZIhvcNAQcB
-        MF8GCSqGSIb3DQEFDTBSMDEGCSqGSIb3DQEFDDAkBBAg//F8YqU3E/8/9VzLznmwAgIIADAMBggqhkiG9w0CCQUAMB0GCWCGSAFl
-        AwQBKgQQ9unpZuhUzrC4I0vG4XWRgoCCAmBBCc3rV4KEfW7ZvuFVuuctZ+FKg7Yn6GrQML23OmQpP6bxKzV7KiaUf2foRQbrIeGN
-        Essk569Yvz1zr25hohn8Ffv0h0R+0UX2DswKEmcSveTklnsWtwtqfmKj8Od4xNN+5SCjX1MHDDcPvlHh4hni9J3avK3VkjMM51lb
-        /ks4hR6gmbL7W1/SAq4lVxJLCNW7bunvUWdXNkOMuGUGE4JXu0zEJ1Cxggbs1bqS893Trh3LvGE+x+kPPP3vXrACfBObJOKCeCDa
-        zvRTIB9p/W+10xrzSsEEYUnxqUU/BymMkfNDyFvI4pw+yTVM7kzNcZG7KXCLdbembaiuMzUB5CTH9mTXxH4eO0yvlACskzWlu2Tn
-        TLx6IpXZ0sPxhugJkOym6CdkZpN5bO46V9MKM5atbYGV+gImuF9ueTHA1KciSqQA981Bu7DpObAvCAuBBqZ5ebLZY7RACutLDfaJ
-        EcKSnMcnrLzlNSw4TwvHZtBG9977YVWVAtrP86b/+IsjywQfPKerQ1sX+LuewVIVLRSRObQ452AWMLIuICTmn0MJz4OQlROYkEO6
-        QmtoWtC+yNZY4S8Ldi9z0NxSUdTytY1bkYP8DjRYXNmSTLQFYLT/z9RuVJOXrPIwTn7406+dYL+VHyf+cmC0ROEIa/Z6V6j/+Uu6
-        2cN9uNQBpzhXK4kP54fD4jgJZBLLxygQf6qI8RzBTR/lzX7WM0XlwQo0NloehCOGxGy+wINGMQ8edv9vJOFNQMpdBtG9KSF20tLn
-        3PUUbgVW4Y0p3gV60wg02ExVmjiz4D4Z8t0DuEVSDPiuWDCCAbwGCSqGSIb3DQEHAaCCAa0EggGpMIIBpTCCAaEGCyqGSIb3DQEM
-        CgECoIIBaTCCAWUwXwYJKoZIhvcNAQUNMFIwMQYJKoZIhvcNAQUMMCQEEMRM0FmTOWeR/krFQDuoEx8CAggAMAwGCCqGSIb3DQIJ
-        BQAwHQYJYIZIAWUDBAEqBBDH+NaAUk8nLoSq4B/RO+kvBIIBAKmuGRU0O6/3mQN1FEUlPtk1U2gA1PBpqnZbkhyI2tCRRfgHzGKQ
-        IRKeV5uhQcgJai4ScCTuyY6gvYXfcUw6astfDB2Jt0HIBEE61b4kN6j0kCJk3gHhgyOmdKXHmucfwJB3I8sPWvmzeRgdfkVtRaQ4
-        y0OIrEyuPq+XhkxvVVpC7BIyKefDsnbvoRPVhk5jZVziWP2hSAOdGj7seXRzsc+HsT8ZEiAkcH2y5YP7MuM4x+Ive75ntjILOca9
-        wtpRrrvjhx6YNNNgtKKFY+AyY24buHmPg239uZkEKn+WICXyqHVDcoNd5YMCvLUxBJ9xCI2ZmTPu/Z7QVbc1MkIRubkxJTAjBgkq
-        hkiG9w0BCRUxFgQUoL7NVSlpcqlGPxy+ThMVT25BPrgwSTAxMA0GCWCGSAFlAwQCAQUABCC5BGGI4MtG/tLT8esaH2oRhdzno7In
-        JH7PiJj9OMSYOQQQ8qonJrFlRfEhfn0G0nT13wICCAA=
+    private static let p384P12 = """
+        MIIEpgIBAzCCBFQGCSqGSIb3DQEHAaCCBEUEggRBMIIEPTCCAroGCSqGSIb3DQEHBqCCAqswggKnAgEAMIICoAYJKoZIhvcNAQcB
+        MF8GCSqGSIb3DQEFDTBSMDEGCSqGSIb3DQEFDDAkBBA9aV/bKjKtPxUD2B+ASl6yAgIIADAMBggqhkiG9w0CCQUAMB0GCWCGSAFl
+        AwQBKgQQu06olQlJ1Bgx+C1MhstvAICCAjBCzGJCnrmkHjtiTmLP4x3Bgrpr+l21yK4SPRLwGDO5gop6GaLxjldaaxBxYilHKVv8
+        wsuq9LUC0PrVez24aQbRsfZMj6dYAVliS4uLeeAHv9fwIVSvrYhtuTZbYbTdbb8DUZ9mg82zgd5RSuPF4b46MZW+itHd4RFNY8h8
+        dCFAPF18IoubgsNq4vDrxO1+3VuRqQ01z2iy6risVM1+9zWQdRYuLRXeff6IgAbzWN6YbKaFNkeP/c1hVOMrl4OR6l9c3zGLUNCt
+        0egN2OtPzgVHHniXma8xthvhCYOlm0//a2XBdOkuPdhRNTHX+PnRtyaPZ9OmSceorA18oT8zwvJUrAFbu/2Zr1ttTE369ZUc8dkj
+        Kbp8G+XqiILwXXNCgIgkLztWao/K8BdymC5XdKp1Ql3OhLh3SZjnNQ/ZtCeLzPovnNsQpQpZQdSekq7tmF5AdD+pXP1rPOTByoj9
+        V8bv4Bm9wgX+7KhpENxiWZ+CW843XhfUdxAFRVFc86I5HWa1Ht6I/5wai04PnCt3OGC2/eGbC1XLmOr96pKida1+rKS96Pid+i9Q
+        cav4DVDg8YDhxSuQFGnEQ5bp/OhhcwWwHMru+xz+5JGi0L7UPk1zSpLXe7gLBMhOkGXTXIPdjn56q2qgq/edj9QbNl+ASyfdYqAh
+        nqj+MYvEIivXlS+6jxmt8/TL+SUlo556q7lkZBRyqS+o6r9gVoPcfbCGpYSzCsIXyonZc+npxFGBKdK1GTCCAXsGCSqGSIb3DQEH
+        AaCCAWwEggFoMIIBZDCCAWAGCyqGSIb3DQEMCgECoIIBKDCCASQwXwYJKoZIhvcNAQUNMFIwMQYJKoZIhvcNAQUMMCQEEBqeeF8f
+        p5B0B6ZRUSqBAz0CAggAMAwGCCqGSIb3DQIJBQAwHQYJYIZIAWUDBAEqBBCkC7nYCrehSdYO2Ybze+YqBIHA2ZrmxKkZ4EJM+78C
+        alXH8hRGi7G54AeWIrg+GWKQpFDDUvNW0ZDbq1otmKyzjwC5WbgnLHdC2euPNpHNpExJM1ijytdwzibqs8MIDGV5iLxc6WG04lyc
+        enTf+QWtIh1MEh1phUh+pAM/nrIURMa4t8TIUH/4l94c99v2GTYAi3D46KlgjAwz6Beq5edenN9Ph979KM3lOeYkQgtLMEdcH//0
+        8DMnDMd8kNWtDR75tomEnHZwuiyNBO0xoEJq+p39MSUwIwYJKoZIhvcNAQkVMRYEFHMgsVVMIgzEoEqKyLlrHvkyGv7AMEkwMTAN
+        BglghkgBZQMEAgEFAAQgMbhEG1PlmzSghtE1ybBTf9zPFlkUWoQB1Yc5UtpSlvkEEFYYj2/ayBBTk9T0H+wIhwMCAggA
         """.replacingOccurrences(of: "\n", with: "")
     private static let rsaP12 = """
         MIIJ5wIBAzCCCZUGCSqGSIb3DQEHAaCCCYYEggmCMIIJfjCCA+oGCSqGSIb3DQEHBqCCA9swggPXAgEAMIID0AYJKoZIhvcNAQcB

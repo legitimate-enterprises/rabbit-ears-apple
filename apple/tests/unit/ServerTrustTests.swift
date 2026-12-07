@@ -68,7 +68,7 @@ final class ServerTrustTests: XCTestCase {
             XCTAssertEqual(ServerTrust.spkiSha256(certificate: fixture.certificate), fixture.pin, "\(fixture)")
         }
         XCTAssertNil(ServerTrust.spkiSha256(certificate: Data([0x30, 0x03, 0x02, 0x01])))
-        XCTAssertNil(ServerTrust.spkiSha256(certificate: TLSFixture.p521.certificate.prefix(120)))
+        XCTAssertNil(ServerTrust.spkiSha256(certificate: TLSFixture.p384.certificate.prefix(120)))
     }
 
     func testOnlyAPinnedAddressIsDecidedAndOnlyItsPinIsTrusted() throws {
@@ -85,19 +85,9 @@ final class ServerTrustTests: XCTestCase {
         XCTAssertEqual(trust.decide(host: "media.example.com", port: 443, spkiSha256: KeyFixture.pin), .systemDefault)
     }
 
-    func testARealHandshakeWithAnRSAKeyReportsItAndTheAppSessionTrustsOnlyItsPin() async throws {
+    func testARealHandshakeWithEachKeyTypeReportsItAndTheAppSessionTrustsOnlyItsPin() async throws {
+        try await handshake(.p384, wrongPin: KeyFixture.otherPin)
         try await handshake(.rsa2048, wrongPin: KeyFixture.pin)
-    }
-
-    /// The server's own key type. Apple's TLS 1.3 client offers no
-    /// ecdsa_secp521r1_sha512 signature scheme, so no handshake with a P-521
-    /// certificate completes; once one does, this key type joins the test above.
-    func testAP521KeyFailsTheHandshake() async throws {
-        let server = try await LoopbackTLSServer(.p521)
-        do {
-            _ = try await TLSProbe.presentedKey(host: "127.0.0.1", port: server.port)
-            XCTFail("a P-521 handshake completed")
-        } catch {}
     }
 
     /// The probe, then the app's own session and route against a real TLS

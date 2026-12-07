@@ -47,7 +47,7 @@ final class FakeNetwork: @unchecked Sendable {
 
 enum KeyFixture {
     static let serverId = UID.n(77)
-    static let pin = TLSFixture.p521.pin
+    static let pin = TLSFixture.p384.pin
     static let otherPin = TLSFixture.rsa2048.pin
 
     static func health(_ id: UID?) -> String {
