@@ -61,6 +61,9 @@ final class FriendsTests: XCTestCase {
             // Stored either way round.
             try db.friendship(1, 10)
             try db.friendship(11, 1)
+            try db.execute(
+                sql: "UPDATE friendship SET created_at = 1767225600000 WHERE a_id = ?", arguments: [UID.n(11)])
+            try db.execute(sql: "INSERT INTO friend_card VALUES (?, 'bea@example.test')", arguments: [UID.n(11)])
             try db.friendship(1, 12)
             try db.friendship(13, 1)
             try db.friendship(3, 18)
@@ -115,6 +118,26 @@ final class FriendsTests: XCTestCase {
         XCTAssertEqual(model.friends.map(\.name), ["Bea", "zed"])
         XCTAssertEqual(model.friends.last?.rgb, 0x2E6B5B)
         XCTAssertEqual(model.friends.first?.rgb, ProfilePalette.placeholder(11))
+    }
+
+    func testAFriendCarriesTheirEmailAndWhenTheFriendshipBeganEitherWayRound() async throws {
+        let model = try await loaded()
+        XCTAssertEqual(model.friends.map(\.email), ["bea@example.test", nil], "no friend_card row, no email")
+        XCTAssertEqual(
+            model.friends.map(\.since), [Date(timeIntervalSince1970: 1_767_225_600), Date(timeIntervalSince1970: 1)])
+    }
+
+    func testFriendshipAgeIsWholeDaysThenWholeYears() {
+        let since = Date(timeIntervalSince1970: 1_000_000)
+        func age(_ days: Double) -> String { Format.friendship(since: since, now: since + days * 86_400) }
+        XCTAssertEqual(age(0), "Friends today")
+        XCTAssertEqual(age(0.99), "Friends today")
+        XCTAssertEqual(age(1), "Friends 1d")
+        XCTAssertEqual(age(38.5), "Friends 38d")
+        XCTAssertEqual(age(364), "Friends 364d")
+        XCTAssertEqual(age(365), "Friends 1y")
+        XCTAssertEqual(age(800), "Friends 2y")
+        XCTAssertEqual(age(-3), "Friends today", "a date ahead of now counts as none")
     }
 
     func testAKidHasNoFriendsRequestsOrCounts() async throws {

@@ -51,8 +51,19 @@ struct FriendsView: View {
                     ForEach(model.friends) { friend in
                         HStack(spacing: 12) {
                             FriendAvatar(name: friend.name, rgb: friend.rgb)
-                            Text(friend.name).font(.system(size: 13, weight: .semibold))
-                            Spacer()
+                            VStack(alignment: .leading, spacing: 2) {
+                                HStack {
+                                    Text(friend.name).font(.system(size: 13, weight: .semibold))
+                                    Spacer()
+                                    if let since = friend.since {
+                                        Text(Format.friendship(since: since)).font(.system(size: 12))
+                                            .foregroundStyle(Theme.secondary)
+                                    }
+                                }
+                                if let email = friend.email {
+                                    Text(email).font(.system(size: 12)).foregroundStyle(Theme.secondary)
+                                }
+                            }
                             More(name: friend.name) {
                                 Button("Remove Friend", role: .destructive) { removing = friend }
                             }

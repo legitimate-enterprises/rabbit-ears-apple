@@ -34,17 +34,21 @@ public enum FriendsText {
     }
 }
 
-/// A friend, or the sender of a request: their name and color only.
+/// A friend, or the sender of a request: their name and color, and a friend's email and when they became one.
 public struct FriendCard: Identifiable, Hashable, Sendable {
     public let id: UID
     public let name: String
     /// 0xRRGGBB; one with no color of its own wears the palette's for its id, as the server shows it.
     public let rgb: UInt32
+    public let email: String?
+    public let since: Date?
 
-    init(id: UID, name: String, color: String?) {
+    init(id: UID, name: String, color: String?, email: String? = nil, since: Date? = nil) {
         self.id = id
         self.name = name
         rgb = color.flatMap(ProfilePalette.rgb) ?? ProfilePalette.placeholder(id)
+        self.email = email
+        self.since = since
     }
 }
 
@@ -138,12 +142,17 @@ public struct FriendLists: Sendable, Equatable {
         lists.friends = try Row.fetchAll(
             db,
             sql: """
-                SELECT c.id, c.name, c.color FROM friendship f
+                SELECT c.id, c.name, c.color, e.email, f.created_at FROM friendship f
                 JOIN account_card c ON c.id = CASE WHEN f.a_id = ?1 THEN f.b_id ELSE f.a_id END
+                LEFT JOIN friend_card e ON e.id = c.id
                 WHERE (f.a_id = ?1 OR f.b_id = ?1) AND c.revoked_at IS NULL AND NOT COALESCE(c.pending, 0)
                 ORDER BY c.name COLLATE NOCASE, c.id
                 """, arguments: [me]
-        ).map { .init(id: $0["id"], name: $0["name"], color: $0["color"]) }
+        ).map {
+            .init(
+                id: $0["id"], name: $0["name"], color: $0["color"], email: $0["email"],
+                since: ($0["created_at"] as Int64?).map(Self.date))
+        }
         try readOffers(db, for: me, at: at, into: &lists)
         return lists
     }

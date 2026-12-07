@@ -9,6 +9,16 @@ public enum Format {
         return rest == 0 ? "\(hours)h" : "\(hours)h \(rest)m"
     }
 
+    /// "Friends today", "Friends 38d" or "Friends 2y": whole days since `since`, none before it, in years from 365.
+    public static func friendship(since: Date, now: Date = Date()) -> String {
+        let days = max(0, Int((now.timeIntervalSince(since) / 86_400).rounded(.down)))
+        return switch days {
+        case 0: "Friends today"
+        case ..<365: "Friends \(days)d"
+        default: "Friends \(days / 365)y"
+        }
+    }
+
     public static func remaining(ms: Int64) -> String {
         "\(runtime(minutes: Int((ms + 30_000) / 60_000))) left"
     }
