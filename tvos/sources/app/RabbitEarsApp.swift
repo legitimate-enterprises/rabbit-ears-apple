@@ -1,3 +1,4 @@
+import RabbitEarsAPI
 import RabbitEarsKit
 import SwiftUI
 
@@ -54,6 +55,14 @@ struct RootView: View {
                     .accessibilityHidden(!covering)
             }
         }
+        // A PIN, a sign-out, another profile or household clears the Top Shelf at once.
+        .onChange(of: shelfOwner, initial: true) { TopShelfStore.shared.keep(only: shelfOwner) }
+    }
+
+    private var shelfOwner: UID? {
+        TopShelf.owner(
+            phase: model.phase, active: model.activeProfile, profiles: model.profiles,
+            shown: TopShelfStore.shared.shown)
     }
 
     @ViewBuilder private var screen: some View {

@@ -68,6 +68,14 @@ expect 0 env HOME="$home" PROVISIONING_PROFILE="$mac" "$here/provisioning-profil
 expect 1 env -u PROVISIONING_PROFILE HOME="$home" "$here/provisioning-profile.sh" install
 said "PROVISIONING_PROFILE is not set"
 expect 64 env HOME="$home" PROVISIONING_PROFILE="$good" "$here/provisioning-profile.sh" list
+expect 64 env HOME="$home" PROVISIONING_PROFILE="$good" "$here/provisioning-profile.sh" install HOME
+# The Top Shelf extension's profile comes from a variable of its own.
+expect 1 env -u TOP_SHELF_PROVISIONING_PROFILE HOME="$home" PROVISIONING_PROFILE="$good" "$here/provisioning-profile.sh" install TOP_SHELF_PROVISIONING_PROFILE
+said "TOP_SHELF_PROVISIONING_PROFILE is not set"
+expect 0 env -u PROVISIONING_PROFILE HOME="$home" TOP_SHELF_PROVISIONING_PROFILE="$good" "$here/provisioning-profile.sh" install TOP_SHELF_PROVISIONING_PROFILE
+[ "$(cat "$tmp/out")" = "$uuid" ] || fail "install of the Top Shelf's printed '$(cat "$tmp/out")', want $uuid"
+expect 0 env -u PROVISIONING_PROFILE HOME="$home" TOP_SHELF_PROVISIONING_PROFILE="$good" "$here/provisioning-profile.sh" remove TOP_SHELF_PROVISIONING_PROFILE
+[ ! -e "$installed" ] || fail "remove of the Top Shelf's left $installed"
 expect 1 env HOME="$home" PROVISIONING_PROFILE="$(printf 'not a profile' | base64)" "$here/provisioning-profile.sh" install
 said "not a base64-encoded .mobileprovision"
 # A UUID that is a path would let remove delete outside the folder.
@@ -93,7 +101,7 @@ FAKE
 cat > "$fakes/xcodebuild" << 'FAKE'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >> "$FAKE_LOG/xcodebuild.log"
-! env | grep -qE '^(APPLE_API_KEY|PROVISIONING_PROFILE|[A-Z_]+_P12|[A-Z_]+_PASSWORD)=' || exit 96
+! env | grep -qE '^(APPLE_API_KEY|([A-Z_]+_)?PROVISIONING_PROFILE|[A-Z_]+_P12|[A-Z_]+_PASSWORD)=' || exit 96
 [ -z "${FAKE_ARCHIVE_FAIL:-}" ] || exit 65
 args=("$@")
 for ((i = 0; i < $#; i++)); do
@@ -211,6 +219,28 @@ expect 0 env "${faked[@]}" HOME="$home" FAKE_PRODUCT=pkg "${secrets[@]}" "$here/
 logged xcodebuild "-destination generic/platform=macOS"
 [ "$(plutil -extract installerSigningCertificate raw "$log/options.plist")" = "3rd Party Mac Developer Installer" ] || fail "the Mac export names no installer certificate: $(cat "$log/options.plist")"
 logged xcrun "--upload-package build/release/App.pkg"
+rm "${log:?}"/*
+# Apple TV also needs the Top Shelf extension's profile, archives with it
+# named by a setting only the extension reads, exports with it for the
+# extension's id, and leaves neither profile behind.
+top_uuid=1A2B3C4D-5E6F-7081-92A3-B4C5D6E7F809
+top="$(profile_with_uuid "$top_uuid")"
+top_installed="${installed%/*}/$top_uuid.mobileprovision"
+tv=("$here/app-store-release.sh" RabbitEars.xcodeproj RabbitEars tvOS)
+expect 1 env -u TOP_SHELF_PROVISIONING_PROFILE "${faked[@]}" HOME="$home" "${secrets[@]}" "${tv[@]}"
+said "TOP_SHELF_PROVISIONING_PROFILE is not set"
+[ ! -e "$log/xcodebuild.log" ] || fail "a refused Apple TV release called xcodebuild"
+expect 0 env "${faked[@]}" HOME="$home" FAKE_PRODUCT=ipa "${secrets[@]}" TOP_SHELF_PROVISIONING_PROFILE="$top" "${tv[@]}"
+logged xcodebuild "APP_STORE_PROFILE=$uuid CURRENT_PROJECT_VERSION=2 TOP_SHELF_PROFILE=$top_uuid"
+[ "$(plutil -extract provisioningProfiles.test\\.bundle raw "$log/options.plist")" = "$uuid" ] || fail "the Apple TV export names no profile for the app: $(cat "$log/options.plist")"
+[ "$(plutil -extract provisioningProfiles.test\\.bundle\\.top-shelf raw "$log/options.plist")" = "$top_uuid" ] || fail "the export names no profile for the Top Shelf: $(cat "$log/options.plist")"
+[ ! -e "$installed" ] && [ ! -e "$top_installed" ] || fail "an Apple TV release left a profile installed"
+emptied "an Apple TV release"
+rm "${log:?}"/*
+# Only Apple TV names the Top Shelf's.
+expect 0 env "${faked[@]}" HOME="$home" FAKE_PRODUCT=ipa "${secrets[@]}" TOP_SHELF_PROVISIONING_PROFILE="$top" "${release[@]}"
+! grep -q "TOP_SHELF_PROFILE" "$log/xcodebuild.log" || fail "an iOS release named the Top Shelf's profile"
+! plutil -extract provisioningProfiles.test\\.bundle\\.top-shelf raw "$log/options.plist" > /dev/null 2>&1 || fail "an iOS export names a Top Shelf profile"
 rm "${log:?}"/*
 # A failed archive uploads nothing and leaves no profile or key behind.
 expect 65 env "${faked[@]}" HOME="$home" FAKE_ARCHIVE_FAIL=1 "${secrets[@]}" "${release[@]}"

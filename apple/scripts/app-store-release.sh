@@ -5,8 +5,9 @@
 #   ../apple/scripts/app-store-release.sh <project> <scheme> <iOS|tvOS|macOS>
 #
 # Run from the app's directory by its `make release`, after
-# signing-keychain.sh. APP_STORE_PROFILE reaches only the app target; see
-# its project.yaml.
+# signing-keychain.sh. APP_STORE_PROFILE reaches only the app target and,
+# on Apple TV, TOP_SHELF_PROFILE only its Top Shelf extension, whose profile
+# is TOP_SHELF_PROVISIONING_PROFILE; see the project.yaml.
 set -euo pipefail
 
 usage="usage: app-store-release.sh <project> <scheme> <iOS|tvOS|macOS>"
@@ -23,7 +24,10 @@ if [ -z "${CI:-}" ]; then
     echo "error: releases are produced by CI only, from a green run on main" >&2
     exit 1
 fi
-"$here/require-env.sh" APPLE_TEAM_ID APPLE_API_KEY APPLE_API_KEY_ID APPLE_API_ISSUER_ID PROVISIONING_PROFILE
+# Apple TV embeds the Top Shelf extension, signed with its own profile.
+profiles=(PROVISIONING_PROFILE)
+[ "$platform" != tvOS ] || profiles+=(TOP_SHELF_PROVISIONING_PROFILE)
+"$here/require-env.sh" APPLE_TEAM_ID APPLE_API_KEY APPLE_API_KEY_ID APPLE_API_ISSUER_ID "${profiles[@]}"
 # A shallow clone counts only the commits it holds, so every release would
 # carry the same build number and App Store Connect would refuse the second.
 shallow="$(git rev-parse --is-shallow-repository)"
@@ -35,8 +39,15 @@ fi
 # Under TMPDIR, the job's own folder: a bare mktemp uses the per-user
 # folder, which outlives the job.
 work="$(mktemp -d "${TMPDIR:-/tmp}/release.XXXXXX")"
-trap '"$here/provisioning-profile.sh" remove; rm -rf "$work"' EXIT
+remove_profiles() {
+    local variable
+    for variable in "${profiles[@]}"; do "$here/provisioning-profile.sh" remove "$variable"; done
+    rm -rf "$work"
+}
+trap remove_profiles EXIT
 profile="$("$here/provisioning-profile.sh" install)"
+top_shelf=""
+[ "$platform" != tvOS ] || top_shelf="$("$here/provisioning-profile.sh" install TOP_SHELF_PROVISIONING_PROFILE)"
 
 out=build/release
 archive="$out/$scheme.xcarchive"
@@ -46,7 +57,7 @@ rm -rf "$out"
 
 # The build and the export need none of the secrets: signing-keychain.sh has
 # already imported the certificates.
-unset_secrets=(env -u APPLE_API_KEY -u PROVISIONING_PROFILE
+unset_secrets=(env -u APPLE_API_KEY -u PROVISIONING_PROFILE -u TOP_SHELF_PROVISIONING_PROFILE
     -u APPLE_DISTRIBUTION_CERT_P12 -u APPLE_DISTRIBUTION_CERT_PASSWORD
     -u MAC_INSTALLER_CERT_P12 -u MAC_INSTALLER_CERT_PASSWORD)
 "${unset_secrets[@]}" xcodebuild -project "$project" -scheme "$scheme" -derivedDataPath build \
@@ -54,7 +65,7 @@ unset_secrets=(env -u APPLE_API_KEY -u PROVISIONING_PROFILE
     -archivePath "$archive" archive \
     CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Apple Distribution" \
     DEVELOPMENT_TEAM="$APPLE_TEAM_ID" APP_STORE_PROFILE="$profile" \
-    CURRENT_PROJECT_VERSION="$(git rev-list --count HEAD)"
+    CURRENT_PROJECT_VERSION="$(git rev-list --count HEAD)" ${top_shelf:+TOP_SHELF_PROFILE="$top_shelf"}
 
 bundle_id="$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleIdentifier' "$archive/Info.plist")"
 options="$work/export-options.plist"
@@ -66,7 +77,9 @@ plutil -insert signingCertificate -string "Apple Distribution" "$options"
 # export signs the app with that one too, which the profile does not hold.
 [ "$platform" != macOS ] || plutil -insert installerSigningCertificate -string "3rd Party Mac Developer Installer" "$options"
 plutil -insert teamID -string "$APPLE_TEAM_ID" "$options"
-plutil -insert provisioningProfiles -json "{\"$bundle_id\": \"$profile\"}" "$options"
+# The extension's id is the app's with .top-shelf, as its project.yaml has it.
+plutil -insert provisioningProfiles -json \
+    "{\"$bundle_id\": \"$profile\"${top_shelf:+, \"$bundle_id.top-shelf\": \"$top_shelf\"}}" "$options"
 # The build number stays the one stamped above.
 plutil -insert manageAppVersionAndBuildNumber -bool NO "$options"
 # The export copies with /usr/bin/rsync, which starts the first rsync on

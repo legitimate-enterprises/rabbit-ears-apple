@@ -54,8 +54,9 @@ lint: ## SwiftLint in checking mode
 release: ## Sign and upload to App Store Connect (CI only, in a green run on main)
 	../apple/scripts/app-store-release.sh $(PROJECT) $(SCHEME) tvOS
 
-release-clean: ## Remove the provisioning profile a release installed
+release-clean: ## Remove the provisioning profiles a release installed
 	../apple/scripts/provisioning-profile.sh remove
+	../apple/scripts/provisioning-profile.sh remove TOP_SHELF_PROVISIONING_PROFILE
 
 clean: ## Remove the generated project and build products
 	rm -rf build $(PROJECT)

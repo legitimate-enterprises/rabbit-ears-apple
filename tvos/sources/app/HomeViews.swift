@@ -28,6 +28,10 @@ struct HomeView: View {
         .onChange(of: home.loaded || !home.rows.isEmpty, initial: true) { _, ready in
             if ready { app.launching.handOff() }
         }
+        .task(id: shelf) {
+            guard let shelf else { return }
+            await TopShelfStore.shared.publish(shelf) { await app.artwork?.data($0, $1) }
+        }
         .background(alignment: .top) {
             if let hero {
                 HeroTile.art(hero.hero, model.catalog)
@@ -42,6 +46,13 @@ struct HomeView: View {
                     .accessibilityHidden(true)
             }
         }
+    }
+
+    /// The Top Shelf's rows, once Home has rows to show or knows it has none.
+    private var shelf: TopShelfSnapshot? {
+        guard home.loaded || !home.rows.isEmpty, let profile = app.activeProfile, profile.id == model.profileId
+        else { return nil }
+        return TopShelf.snapshot(home.rows, model.catalog, profile: profile)
     }
 
     @ViewBuilder

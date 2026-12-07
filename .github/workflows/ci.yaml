@@ -76,6 +76,8 @@ jobs:
         ${{ matrix.app == 'macos' && secrets.MACOS_PROVISIONING_PROFILE ||
             matrix.app == 'ios' && secrets.IOS_PROVISIONING_PROFILE ||
             secrets.TVOS_PROVISIONING_PROFILE }}
+      # Apple TV's Top Shelf extension is signed with a profile of its own.
+      TOP_SHELF_PROVISIONING_PROFILE: ${{ matrix.app == 'tvos' && secrets.TVOS_TOP_SHELF_PROVISIONING_PROFILE || '' }}
       COMPONENT: ${{ matrix.app }}
       PLATFORM: ${{ matrix.platform }}
     steps:
@@ -92,6 +94,7 @@ jobs:
           APPLE_API_ISSUER_ID APPLE_DISTRIBUTION_CERT_P12 APPLE_DISTRIBUTION_CERT_PASSWORD
           PROVISIONING_PROFILE
           ${{ matrix.app == 'macos' && 'MAC_INSTALLER_CERT_P12 MAC_INSTALLER_CERT_PASSWORD' || '' }}
+          ${{ matrix.app == 'tvos' && 'TOP_SHELF_PROVISIONING_PROFILE' || '' }}
       - run: apple/scripts/signing-keychain.sh "$PLATFORM"
       - run: make -C "$COMPONENT" deps
       - run: make -C "$COMPONENT" release
