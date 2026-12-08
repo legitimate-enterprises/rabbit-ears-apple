@@ -1,8 +1,8 @@
 name: stack
 
-# One stack's gates, each job one `make` target on a GitHub-hosted runner.
-# `style` and `lint` need no Apple SDK, so they run on Linux in the Swift
-# image below; the rest run on macOS. No test reads what `build` makes, so
+# One stack's gates, each job one `make` target. `style` and `lint` need no
+# Apple SDK, so they run on Linux in the Swift image below; the rest run on
+# macOS, GitHub-hosted but for the tests in `m4-tests`. No test reads what `build` makes, so
 # neither waits for the other.
 #
 # The runner image's default Xcode trails the one the apps are built with,
@@ -18,6 +18,10 @@ on:
         description: The stack's test targets as a JSON list, in the order they run; '[]' for none.
         type: string
         default: '["test-unit"]'
+      m4-tests:
+        description: The test targets that run on the organization's own Mac, as a JSON list.
+        type: string
+        default: '[]'
 
 # The Linux jobs must format and lint exactly as a Mac with this Xcode
 # does: the Swift image is the release that Xcode's `xcrun swift --version`
@@ -75,23 +79,30 @@ jobs:
     name: ${{ matrix.target }}
     needs: lint
     if: inputs.tests != '[]'
-    runs-on: xcode-27
+    runs-on: ${{ contains(fromJSON(inputs.m4-tests), matrix.target) && fromJSON('["self-hosted", "macOS", "m4"]') || 'xcode-27' }}
+    # That Mac has the one Xcode, at its usual path.
+    env:
+      DEVELOPER_DIR: ${{ contains(fromJSON(inputs.m4-tests), matrix.target) && '/Applications/Xcode.app/Contents/Developer' || '/Applications/Xcode_27.2.app/Contents/Developer' }}
     strategy:
       max-parallel: 1
       matrix:
         target: ${{ fromJSON(inputs.tests) }}
     steps:
       - uses: actions/checkout@v7
+      # A self-hosted runner's launchd PATH is bare.
+      - if: runner.environment == 'self-hosted'
+        run: echo "/opt/homebrew/bin" >> "$GITHUB_PATH"
       - run: make -C ${{ inputs.stack }} deps
       - run: make -C ${{ inputs.stack }} ${{ matrix.target }}
       # The result bundles and crash reports say why a test process died.
+      # Only a hosted runner's home folder holds nothing but this job's.
       - if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: ${{ inputs.stack }}-${{ matrix.target }}-diagnostics
           path: |
             ${{ inputs.stack }}/build/**/*.xcresult
-            ~/Library/Developer/Xcode/DerivedData/*/Logs/Test/*.xcresult
-            ~/Library/Logs/DiagnosticReports/
+            ${{ runner.environment == 'github-hosted' && '~/Library/Developer/Xcode/DerivedData/*/Logs/Test/*.xcresult' || '' }}
+            ${{ runner.environment == 'github-hosted' && '~/Library/Logs/DiagnosticReports/' || '' }}
           if-no-files-found: ignore
           retention-days: 7
