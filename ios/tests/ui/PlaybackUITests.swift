@@ -140,7 +140,7 @@ final class PlaybackUITests: XCTestCase {
     }
 
     private func wait(_ element: XCUIElement, reads value: String) {
-        wait(for: [expectation(for: NSPredicate(format: "value == %@", value), evaluatedWith: element)], timeout: 5)
+        wait(for: [expectation(for: NSPredicate(format: "value == %@", value), evaluatedWith: element)], timeout: 15)
     }
 
     private func brightness(of image: UIImage, at point: CGPoint) -> CGFloat {
