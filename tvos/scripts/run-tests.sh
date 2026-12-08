@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the unit suite on the first available Apple TV simulator, booted
-# headless. The bundle is compiled either way, so a machine without a usable
+# headless. The bundle is compiled first, so a machine without a usable
 # runtime still checks that it builds.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -10,6 +10,10 @@ export TEST_RUNNER_SWT_SWIFT_ERROR_BACKTRACING_ENABLED=0
 
 XCODEBUILD=(xcodebuild -project RabbitEars.xcodeproj -scheme RabbitEars -derivedDataPath build)
 
+# A generic destination builds every architecture; the tests run on this Mac's.
+"${XCODEBUILD[@]}" -destination 'generic/platform=tvOS Simulator' build-for-testing -only-testing:RabbitEarsTests \
+    ARCHS="$(uname -m)"
+
 # simctl can take minutes to answer the first time, and never answers when
 # CoreSimulator is older than Xcode. Devices are listed by runtime, oldest
 # first; the newest is taken, since an older one installed as a duplicate disk
@@ -18,25 +22,20 @@ udid="$(
     perl -e 'alarm shift; exec @ARGV' 300 xcrun simctl list devices available "Apple TV" |
         sed -nE 's/^ +Apple TV.*\(([0-9A-F-]{36})\).*/\1/p' | tail -1
 )" || true
-
-# xcodebuild gives up on a simulator still in its first boot, so it is booted
-# here first; one this script boots is shut down again on exit. The first boot
-# takes minutes, so it starts while the bundle compiles.
-if [ -n "$udid" ] && [[ "$(xcrun simctl list devices)" != *"$udid) (Booted)"* ]]; then
-    trap 'xcrun simctl shutdown "$udid" >/dev/null 2>&1 || true' EXIT
-    trap 'exit 130' INT
-    trap 'exit 143' TERM
-    xcrun simctl boot "$udid" >/dev/null 2>&1 &
-fi
-
-# A generic destination builds every architecture; the tests run on this Mac's.
-"${XCODEBUILD[@]}" -destination 'generic/platform=tvOS Simulator' build-for-testing -only-testing:RabbitEarsTests \
-    ARCHS="$(uname -m)"
-
 [ -n "$udid" ] || {
     echo "no usable Apple TV simulator: test bundle compiled, tests not run" >&2
     exit 1
 }
+
+# xcodebuild gives up on a simulator still in its first boot, so it is booted
+# here first; one this script boots is shut down again on exit. It boots after
+# the build: on a small machine a first boot stalls a build beside it for
+# longer than the boot takes.
+if [[ "$(xcrun simctl list devices)" != *"$udid) (Booted)"* ]]; then
+    trap 'xcrun simctl shutdown "$udid" >/dev/null 2>&1 || true' EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+fi
 perl -e 'alarm shift; exec @ARGV' 600 xcrun simctl bootstatus "$udid" -b || {
     echo "Apple TV simulator $udid did not finish booting within 600s" >&2
     exit 1
