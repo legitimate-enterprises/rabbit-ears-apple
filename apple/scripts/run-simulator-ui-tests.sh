@@ -60,7 +60,9 @@ make --no-print-directory -C "$root/$platform" generate
 build=(xcodebuild -project "$root/$platform/RabbitEars.xcodeproj" -scheme RabbitEars
     -configuration Debug -derivedDataPath "$root/$platform/build"
     -only-testing:RabbitEarsUITests -parallel-testing-enabled NO)
-run_logged "$run_dir/build.log" "${build[@]}" -destination "generic/platform=$runtime_platform Simulator" build-for-testing
+# A generic destination builds every architecture; the tests run on this Mac's.
+run_logged "$run_dir/build.log" "${build[@]}" -destination "generic/platform=$runtime_platform Simulator" build-for-testing \
+    ARCHS="$(uname -m)"
 simulator="$(xcrun simctl create "Rabbit Ears UI $platform $run_id" "$device" "$runtime")"
 xcrun simctl boot "$simulator"
 xcrun simctl bootstatus "$simulator" -b > "$run_dir/boot.log" 2>&1
