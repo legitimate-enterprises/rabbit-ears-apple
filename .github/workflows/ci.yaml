@@ -25,7 +25,24 @@ jobs:
     uses: ./.github/workflows/stack.yaml
     with:
       stack: apple
-      tests: '["test-unit", "test-integration"]'
+
+  # The demo server is Python, Go and ffmpeg, with no Apple SDK. ffmpeg is a
+  # static build, since a distribution's own is older than the server supports.
+  apple-integration:
+    name: apple / test-integration
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+          cache: false
+      - run: |
+          id="$(docker create mwader/static-ffmpeg:latest)"
+          sudo docker cp "$id:/ffmpeg" /usr/local/bin/ffmpeg
+          sudo docker cp "$id:/ffprobe" /usr/local/bin/ffprobe
+          docker rm "$id"
+      - run: make -C apple test-integration
 
   macos:
     uses: ./.github/workflows/stack.yaml
@@ -49,7 +66,7 @@ jobs:
   # app-store workflow sees the App Store Connect key.
   testflight:
     name: testflight ${{ matrix.app }}
-    needs: [apple, macos, ios, tvos]
+    needs: [apple, apple-integration, macos, ios, tvos]
     if: github.ref == 'refs/heads/main'
     runs-on: xcode-27
     permissions:
