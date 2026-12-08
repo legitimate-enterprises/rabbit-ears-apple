@@ -39,6 +39,7 @@ jobs:
   style:
     runs-on: ubuntu-latest
     container: *swift-image
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - run: apt-get update && apt-get install --yes --no-install-recommends make
@@ -48,8 +49,15 @@ jobs:
     needs: style
     runs-on: ubuntu-latest
     container: *swift-image
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+      # The spec's generator takes minutes to compile.
+      - if: inputs.stack == 'apple'
+        uses: actions/cache@v6
+        with:
+          path: apple/tools/.build
+          key: openapi-generator-${{ runner.os }}-${{ hashFiles('.github/workflows/stack.yaml', 'apple/tools/Package.swift', 'apple/tools/Package.resolved') }}
       - run: apt-get update && apt-get install --yes --no-install-recommends make curl
       - name: Install SwiftLint and ShellCheck
         run: |
@@ -68,8 +76,15 @@ jobs:
   build:
     needs: lint
     runs-on: xcode-27
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+      # The spec's generator takes minutes to compile.
+      - if: inputs.stack == 'apple'
+        uses: actions/cache@v6
+        with:
+          path: apple/tools/.build
+          key: openapi-generator-${{ runner.os }}-${{ hashFiles('.github/workflows/stack.yaml', 'apple/tools/Package.swift', 'apple/tools/Package.resolved') }}
       - run: make -C ${{ inputs.stack }} deps
       - run: make -C ${{ inputs.stack }} build
 
@@ -83,6 +98,7 @@ jobs:
     # That Mac has the one Xcode, at its usual path.
     env:
       DEVELOPER_DIR: ${{ contains(fromJSON(inputs.m4-tests), matrix.target) && '/Applications/Xcode.app/Contents/Developer' || '/Applications/Xcode_27.2.app/Contents/Developer' }}
+    timeout-minutes: 45
     strategy:
       max-parallel: 1
       matrix:
@@ -92,6 +108,12 @@ jobs:
       # A self-hosted runner's launchd PATH is bare.
       - if: runner.environment == 'self-hosted'
         run: echo "/opt/homebrew/bin" >> "$GITHUB_PATH"
+      # The spec's generator takes minutes to compile.
+      - if: inputs.stack == 'apple'
+        uses: actions/cache@v6
+        with:
+          path: apple/tools/.build
+          key: openapi-generator-${{ runner.os }}-${{ hashFiles('.github/workflows/stack.yaml', 'apple/tools/Package.swift', 'apple/tools/Package.resolved') }}
       - run: make -C ${{ inputs.stack }} deps
       - run: make -C ${{ inputs.stack }} ${{ matrix.target }}
       # The result bundles and crash reports say why a test process died.
