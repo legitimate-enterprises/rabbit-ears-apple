@@ -15,7 +15,7 @@ final class PlaybackUITests: XCTestCase {
         server.tap()
         server.typeText(demo.server)
         // The demo server answers TLS with its own key, so no warning follows leaving the field.
-        app.textFields["Email"].tap()
+        leaveServerField(in: app)
         app.textFields["Email"].typeText(demo.email)
         app.secureTextFields["Password"].tap()
         app.secureTextFields["Password"].typeText(demo.password + "\n")
@@ -81,6 +81,19 @@ final class PlaybackUITests: XCTestCase {
     }
 
     /// A relaunch opens on Home as the profile just used, once the launch's splash has lifted.
+    /// A hosted runner's simulator can take longer than the app waits for a server, so a
+    /// check that found nothing is asked again.
+    private func leaveServerField(in app: XCUIApplication) {
+        app.textFields["Email"].tap()
+        let checking = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Checking'")).firstMatch
+        let again = app.buttons["Try again"]
+        for _ in 0..<4 {
+            _ = checking.waitForNonExistence(timeout: 30)
+            guard again.exists else { return }
+            again.tap()
+        }
+    }
+
     private func assertChaptersThenRelaunch(in app: XCUIApplication, video: XCUICoordinate, showing movie: String) {
         assertChapters(in: app, video: video)
         app.terminate()
