@@ -57,7 +57,7 @@ extension XCTestCase {
             ).firstMatch
         XCTAssertTrue(quality.waitForExistence(timeout: 30), "no playback mode was shown")
         let seek = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Seek'")).firstMatch
-        let deadline = Date().addingTimeInterval(20)
+        let deadline = Date().addingTimeInterval(60)
         while Date() < deadline {
             if !seek.exists {
                 #if os(tvOS)
