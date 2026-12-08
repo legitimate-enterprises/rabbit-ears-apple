@@ -31,7 +31,6 @@ final class PlaybackUITests: XCTestCase {
             while !element.isHittable, Date() < deadline {
                 if decline.waitForExistence(timeout: 0.5) { decline.tap() }
             }
-            XCTAssertTrue(element.isHittable)
             element.tap()
         }
 
@@ -40,7 +39,14 @@ final class PlaybackUITests: XCTestCase {
         captureStoreImage("01-profiles", app: app)
         tap(profile)
         let movies = app.tabBars.buttons["Movies"]
-        XCTAssertTrue(movies.waitForExistence(timeout: 20))
+        // The offer can rise between the reading and the tap and take the tap, so the profile
+        // is tapped again once the offer is declined.
+        let home = Date().addingTimeInterval(40)
+        while !movies.waitForExistence(timeout: 2), Date() < home {
+            if decline.exists { decline.tap() }
+            if profile.exists, profile.isHittable { profile.tap() }
+        }
+        XCTAssertTrue(movies.exists)
         if decline.waitForExistence(timeout: 8) { decline.tap() }
         let title = app.staticTexts[demo.movie].firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 15))
