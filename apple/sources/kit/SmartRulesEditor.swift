@@ -28,6 +28,16 @@ public final class SmartRulesEditor {
     public var match = SmartMatch.all
     public var groups: [SmartGroupDraft] = []
     public private(set) var nameError: String?
+    /// The number field the matches are sorted by; nil is the kind's usual order.
+    public var orderField: SmartField?
+    /// Applies only with `orderField`.
+    public var descending = false
+    /// Digits of how many titles to keep; blank keeps all.
+    public var limit = ""
+    /// Read from the server and sent back as read; the sheet offers no way to change it.
+    private var playDays: Int?
+    /// The refusal of the limit, or of an order the server refused.
+    public private(set) var orderError: String?
     /// Each row's refusal by its id.
     public private(set) var errors: [UUID: String] = [:]
     /// A refusal no row is named in.
@@ -61,6 +71,14 @@ public final class SmartRulesEditor {
     }
 
     public var fields: [SmartField] { SmartField.fields(kind) }
+    public static let limitMax = 1000
+    /// The fields the matches can be sorted by.
+    public var orderFields: [SmartField] { fields.filter { $0.type == .number } }
+
+    /// Ascending's label, then descending's.
+    public static func directions(for field: SmartField) -> [String] {
+        field.unit == "days ago" ? ["most recent first", "least recent first"] : ["lowest first", "highest first"]
+    }
     /// Only an existing list's name is edited here: a new one's was asked
     /// before, and a station's own playlist has no name of its own to show.
     public var namesList: Bool {
@@ -117,7 +135,14 @@ public final class SmartRulesEditor {
                         case .boolean: .init(field: row.field, _operator: row.op)
                         }
                     })
-            })
+            },
+            order: order)
+    }
+
+    private var order: SmartOrder {
+        let trimmed = limit.trimmingCharacters(in: .whitespacesAndNewlines)
+        return .init(
+            field: orderField, descending: orderField != nil && descending, limit: Int(trimmed), playDays: playDays)
     }
 
     private var isSmart: Bool {
@@ -155,6 +180,10 @@ public final class SmartRulesEditor {
                     })
             }
             if groups.isEmpty { groups = [newGroup()] }
+            orderField = rules.order?.field
+            descending = rules.order?.descending ?? false
+            limit = rules.order?.limit.map(String.init) ?? ""
+            playDays = rules.order?.playDays
             error = nil
             ready = true
         } catch {
@@ -219,6 +248,10 @@ public final class SmartRulesEditor {
             namesList && name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Enter a name." : nil
         errors = [:]
         error = nil
+        let trimmed = limit.trimmingCharacters(in: .whitespacesAndNewlines)
+        let limitOK =
+            trimmed.isEmpty || (trimmed.allSatisfy(\.isASCIIDigit) && (1...Self.limitMax).contains(Int(trimmed) ?? 0))
+        orderError = limitOK ? nil : "Enter a whole number from 1 to \(Self.limitMax), or leave it blank."
         for row in groups.flatMap(\.conditions) {
             let value = row.value.trimmingCharacters(in: .whitespacesAndNewlines)
             switch row.field.type {
@@ -227,7 +260,7 @@ public final class SmartRulesEditor {
             default: break
             }
         }
-        return nameError == nil && errors.isEmpty
+        return nameError == nil && orderError == nil && errors.isEmpty
     }
 
     /// A 400's fields name rows as groups.i.conditions.j.text, .number, .field or .operator.
@@ -237,8 +270,13 @@ public final class SmartRulesEditor {
             return
         }
         var unplaced: [String] = []
+        orderError = nil
         for field in api.fields {
             guard let message = api.fieldMessages[field] else { continue }
+            if field.hasPrefix("order.") {
+                orderError = message
+                continue
+            }
             let parts = field.split(separator: ".")
             if parts.count == 5, parts[0] == "groups", parts[2] == "conditions", let group = Int(parts[1]),
                 let row = Int(parts[3]), groups.indices.contains(group), groups[group].conditions.indices.contains(row)
@@ -252,4 +290,8 @@ public final class SmartRulesEditor {
     }
 
     private func newGroup() -> SmartGroupDraft { SmartGroupDraft(conditions: [SmartConditionDraft(field: fields[0])]) }
+}
+
+extension Character {
+    fileprivate var isASCIIDigit: Bool { isASCII && isNumber }
 }

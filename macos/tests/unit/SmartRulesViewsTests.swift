@@ -36,7 +36,9 @@ final class SmartRulesViewsTests: XCTestCase {
         let text = try await shown()
         for expected in [
             "New smart playlist", "Match", "of these conditions", "Title", "contains", "Runtime",
-            "at least", "min", "+ Condition", "+ Group", "Cancel", "Save",
+            "at least", "min", "+ Condition", "+ Group", "Order by", "the usual order", "Keep the first", "titles",
+            "Cancel",
+            "Save",
         ] {
             // Recognition reads a control's glyph beside its text, as "min -".
             XCTAssertTrue(text.contains { $0.contains(expected) }, "\(expected) in \(text)")

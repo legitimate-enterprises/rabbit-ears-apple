@@ -6,6 +6,7 @@ public typealias SmartField = Components.Schemas.SmartField
 public typealias SmartOperator = Components.Schemas.SmartOperator
 public typealias SmartMatch = Components.Schemas.SmartMatch
 public typealias SmartRules = Components.Schemas.SmartRules
+public typealias SmartOrder = Components.Schemas.SmartOrder
 
 /// What a field's conditions compare it with.
 public enum SmartValueType: Sendable {

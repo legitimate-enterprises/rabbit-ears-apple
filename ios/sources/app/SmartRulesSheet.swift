@@ -74,6 +74,25 @@ struct SmartRulesSheet: View {
                         }
                     }
                 }
+                Section("Order") {
+                    Picker("Order by", selection: $editor.orderField) {
+                        Text("the usual order").tag(SmartField?.none)
+                        ForEach(editor.orderFields, id: \.self) { Text($0.label).tag(SmartField?.some($0)) }
+                    }
+                    if let field = editor.orderField {
+                        let directions = SmartRulesEditor.directions(for: field)
+                        Picker("Direction", selection: $editor.descending) {
+                            Text(directions[0]).tag(false)
+                            Text(directions[1]).tag(true)
+                        }
+                    }
+                    HStack {
+                        Text("Keep the first")
+                        TextField("All", text: $editor.limit).keyboardType(.numberPad).multilineTextAlignment(.trailing)
+                        Text("titles")
+                    }
+                    if let error = editor.orderError { Text(error).foregroundStyle(Theme.error) }
+                }
                 Section {
                     Button("Group", systemImage: "plus") { editor.addGroup() }.disabled(!editor.canAddGroup)
                 } footer: {

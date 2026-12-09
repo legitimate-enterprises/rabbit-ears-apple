@@ -62,6 +62,7 @@ struct SmartRulesSheet: View {
                     ForEach($editor.groups) { $group in card($group) }
                     Button("+ Group") { editor.addGroup() }.buttonStyle(SecondaryButtonStyle())
                         .disabled(!editor.canAddGroup)
+                    order($editor)
                     if editor.usesPersonal {
                         Text(SmartRulesEditor.personalNote).font(.system(size: 12)).foregroundStyle(Theme.secondary)
                     }
@@ -107,6 +108,38 @@ struct SmartRulesSheet: View {
             ForEach(group.conditions) { $row in condition($row) }
             Button("+ Condition") { editor.addCondition(to: group.wrappedValue.id) }
                 .buttonStyle(.borderless).disabled(!editor.canAddCondition)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.raised, in: .rect(cornerRadius: 8))
+    }
+
+    private func order(_ editor: Bindable<SmartRulesEditor>) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Text("Order by")
+                Picker("Order by", selection: editor.orderField) {
+                    Text("the usual order").tag(SmartField?.none)
+                    ForEach(editor.wrappedValue.orderFields, id: \.self) { Text($0.label).tag(SmartField?.some($0)) }
+                }
+                .labelsHidden().fixedSize()
+                if let field = editor.wrappedValue.orderField {
+                    let directions = SmartRulesEditor.directions(for: field)
+                    Picker("Direction", selection: editor.descending) {
+                        Text(directions[0]).tag(false)
+                        Text(directions[1]).tag(true)
+                    }
+                    .labelsHidden().fixedSize()
+                }
+            }
+            HStack(spacing: 8) {
+                Text("Keep the first")
+                TextField("All", text: editor.limit).textFieldStyle(.roundedBorder).frame(width: 80)
+                Text("titles")
+            }
+            if let error = editor.wrappedValue.orderError {
+                Text(error).font(.system(size: 12)).foregroundStyle(Theme.red)
+            }
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
