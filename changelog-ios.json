@@ -1,5 +1,14 @@
 [
   {
+    "date": "2026-12-08",
+    "changes": [
+      "Rabbit Ears runs on iPad. In landscape a sidebar lists the libraries, Stations and your playlists; in portrait the tabs float at the top.",
+      "On iPad, grids show more across. Details, albums, search results and Preferences have two columns, as Now Playing does in landscape.",
+      "On iPad, Stations is a guide to what is on, next and later on every station.",
+      "In Slide Over and narrow Split View, the iPad app looks as it does on iPhone."
+    ]
+  },
+  {
     "date": "2026-12-07",
     "changes": [
       "Connections to a server on your network are encrypted, with nothing to set up.",
