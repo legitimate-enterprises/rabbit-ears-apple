@@ -24,7 +24,7 @@ struct FavoriteButton: View {
         let on: Bool
 
         var body: some View {
-            let label = Label("Favorite", systemImage: on ? "star.fill" : "star")
+            let label = Image(systemName: on ? "star.fill" : "star").accessibilityLabel("Favorite")
             if on && !focused { label.foregroundStyle(Theme.amber) } else { label }
         }
     }

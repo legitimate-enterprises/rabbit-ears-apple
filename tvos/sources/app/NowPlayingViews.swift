@@ -96,7 +96,7 @@ struct NowPlayingView: View {
                 Button {
                     Task { await app.setFavorite(!starred, song.id) }
                 } label: {
-                    Label("Favorite", systemImage: starred ? "star.fill" : "star")
+                    Image(systemName: starred ? "star.fill" : "star").accessibilityLabel("Favorite")
                 }
                 .buttonStyle(ToggleStyle(on: starred))
                 .accessibilityAddTraits(starred ? .isSelected : [])

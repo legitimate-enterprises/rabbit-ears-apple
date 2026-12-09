@@ -254,8 +254,8 @@ final class CarPlayLibraryTests: XCTestCase {
     }
 
     func testAStationOffersNoShuffleOrRepeat() {
-        XCTAssertEqual(CarPlayLibrary.nowPlayingButtons(station: false), [.shuffle, .repeatMode])
-        XCTAssertEqual(CarPlayLibrary.nowPlayingButtons(station: true), [])
+        XCTAssertEqual(CarPlayLibrary.nowPlayingButtons(station: false), [.shuffle, .repeatMode, .favorite])
+        XCTAssertEqual(CarPlayLibrary.nowPlayingButtons(station: true), [.favorite])
     }
 
     func testStationsWithNoPlaylistsShowAlone() async throws {

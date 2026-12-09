@@ -216,4 +216,4 @@ public struct CarPlayList: Equatable, Sendable {
 }
 
 /// A button on CarPlay's Now Playing beside the system's transport.
-public enum CarPlayNowPlayingButton: Equatable, Sendable { case shuffle, repeatMode }
+public enum CarPlayNowPlayingButton: Equatable, Sendable { case shuffle, repeatMode, favorite }

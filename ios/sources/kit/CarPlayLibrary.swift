@@ -121,9 +121,10 @@ public final class CarPlayLibrary {
         return CarPlayList(title: "Up next", sections: [CarPlaySection(header: nil, index: nil, rows: rows)])
     }
 
-    /// A station plays in the server's order, so neither shuffle nor repeat means anything while one is tuned.
+    /// A station plays in the server's order, so neither shuffle nor repeat means anything while one is tuned;
+    /// the song on air can still be starred.
     public static func nowPlayingButtons(station: Bool) -> [CarPlayNowPlayingButton] {
-        station ? [] : [.shuffle, .repeatMode]
+        station ? [.favorite] : [.shuffle, .repeatMode, .favorite]
     }
 
     /// CarPlay allows five templates; Up next would be a sixth after a fifth Now Playing.

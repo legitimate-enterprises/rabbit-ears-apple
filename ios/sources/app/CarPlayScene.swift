@@ -38,7 +38,7 @@ final class CarPlayController: NSObject {
     /// False after a music read found the server gone, until a retry.
     private var reachable = true
     private var gate: CarPlayGate?
-    private var buttonsTuned: Bool?
+    private var buttonsShown: ButtonState?
     private var tabs: [CPListTemplate] = []
     private var shown = CarPlayTabs<ObjectIdentifier>([])
     private weak var upNext: CPListTemplate?
@@ -85,6 +85,7 @@ final class CarPlayController: NSObject {
             _ = context.model.serverActiveProfile
             _ = downloadedMusic
             _ = player?.current
+            _ = context.model.favorites.ids
             _ = player?.queue
             _ = player?.alert
         } onChange: { [weak self] in
@@ -272,13 +273,20 @@ final class CarPlayController: NSObject {
         nowPlaying.add(self)
     }
 
-    /// Replaces the buttons only when a station starts or stops, so a redraw does not flicker them on every update.
+    private struct ButtonState: Equatable {
+        let tuned: Bool
+        let starred: Bool
+    }
+
+    /// Replaces the buttons only when a station starts or stops or the song's star changes, so a redraw does not
+    /// flicker them on every update.
     private func showNowPlayingButtons() {
-        let tuned = player?.station != nil
-        guard tuned != buttonsTuned else { return }
-        buttonsTuned = tuned
+        let starred = player?.current.map { context.model.favorites.contains($0.id) } ?? false
+        let state = ButtonState(tuned: player?.station != nil, starred: starred)
+        guard state != buttonsShown else { return }
+        buttonsShown = state
         CPNowPlayingTemplate.shared.updateNowPlayingButtons(
-            CarPlayLibrary.nowPlayingButtons(station: tuned).map { button -> CPNowPlayingButton in
+            CarPlayLibrary.nowPlayingButtons(station: state.tuned).map { button -> CPNowPlayingButton in
                 switch button {
                 case .shuffle:
                     CPNowPlayingShuffleButton { [weak self] _ in
@@ -289,6 +297,13 @@ final class CarPlayController: NSObject {
                     CPNowPlayingRepeatButton { [weak self] _ in
                         guard let player = self?.player else { return }
                         player.setRepeat(player.queue.repeatMode.cycled)
+                    }
+                case .favorite:
+                    CPNowPlayingImageButton(image: UIImage(systemName: starred ? "star.fill" : "star") ?? UIImage()) {
+                        [weak self] _ in
+                        guard let self, let song = self.player?.current else { return }
+                        let on = !self.context.model.favorites.contains(song.id)
+                        Task { await self.context.model.setFavorite(on, song.id) }
                     }
                 }
             })

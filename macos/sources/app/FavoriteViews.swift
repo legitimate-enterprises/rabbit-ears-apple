@@ -6,8 +6,6 @@ import SwiftUI
 struct FavoriteButton: View {
     @Environment(AppModel.self) private var app
     let id: UID
-    /// Beside Now Playing's Shuffle and Repeat, which are named too.
-    var titled = false
 
     var body: some View {
         let on = app.favorites.contains(id)
@@ -15,10 +13,8 @@ struct FavoriteButton: View {
         Button {
             Task { await app.setFavorite(!on, id) }
         } label: {
-            Group {
-                if titled { Label("Favorite", systemImage: icon) } else { Image(systemName: icon) }
-            }
-            .foregroundStyle(on ? Theme.amber : .white)
+            Image(systemName: icon)
+                .foregroundStyle(on ? Theme.amber : .white)
         }
         .buttonStyle(SecondaryButtonStyle()).fixedSize()
         .help("Favorite")
