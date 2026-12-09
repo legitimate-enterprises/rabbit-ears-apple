@@ -4,13 +4,38 @@ import SwiftUI
 
 /// The active adult's own preferences, pushed onto the tab's stack: Color
 /// here, and a page for each section, every setting saved as it is changed.
-/// This iPhone's settings are this iPhone's alone.
+/// This iPhone's settings are this iPhone's alone. On a wide iPad the sections' pages open beside
+/// the list instead.
 struct PreferencesView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.shellLayout) private var layout
     @State private var error: String?
     @State private var friends: FriendsModel?
+    @State private var chosen = PreferencesSection.browsing
 
     var body: some View {
+        Group {
+            if layout.wide, let profile = model.activeProfile {
+                HStack(spacing: 0) {
+                    // Wide enough for the eight color swatches in one row.
+                    list.frame(width: 384)
+                    Rectangle().fill(Theme.hairline).frame(width: 1)
+                    page(chosen, profile).id(chosen).frame(maxWidth: .infinity)
+                }
+            } else {
+                list
+            }
+        }
+        .preferencesPage("Preferences")
+        // A household live event, as a request received or accepted elsewhere, reads them again.
+        .task(id: model.live.household) {
+            let next = friends ?? FriendsModel(app: model)
+            await next.load()
+            friends = next
+        }
+    }
+
+    private var list: some View {
         List {
             if let profile = model.activeProfile {
                 Section {
@@ -41,28 +66,35 @@ struct PreferencesView: View {
                 }
             }
         }
-        .preferencesPage("Preferences")
-        // A household live event, as a request received or accepted elsewhere, reads them again.
-        .task(id: model.live.household) {
-            let next = friends ?? FriendsModel(app: model)
-            await next.load()
-            friends = next
-        }
     }
 
     @ViewBuilder
     private func link(_ section: PreferencesSection, _ profile: Account) -> some View {
-        let link = NavigationLink {
-            page(section, profile)
-        } label: {
-            label(section).frame(minHeight: 44)
+        let link = Group {
+            if layout.wide {
+                Button {
+                    chosen = section
+                } label: {
+                    label(section).frame(minHeight: 44).contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(chosen == section ? Theme.amber : Theme.primary)
+                .accessibilityAddTraits(chosen == section ? .isSelected : [])
+            } else {
+                NavigationLink {
+                    page(section, profile)
+                } label: {
+                    label(section).frame(minHeight: 44)
+                }
+            }
         }
         if section == .friends { link.needsServer(.friends) } else { link }
     }
 
     private func label(_ section: PreferencesSection) -> some View {
         HStack {
-            Text(section.title).font(.system(size: 15, weight: .semibold))
+            Text(section == .device ? "This \(UIDevice.current.model)" : section.title)
+                .font(.system(size: 15, weight: .semibold))
             Spacer()
             if let friends, section == .friends || section == .household {
                 let received = section == .friends ? friends.waiting : friends.householdOffers.count
@@ -119,19 +151,6 @@ extension View {
 
     /// A Preferences group's rows on the raised card color.
     func preferencesRows() -> some View { listRowBackground(Theme.raised) }
-}
-
-/// A setting's name with a line on what it does.
-struct SettingText: View {
-    let title: String
-    var detail: String?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.system(size: 15, weight: .semibold))
-            if let detail { Text(detail).font(.system(size: 12)).foregroundStyle(Theme.secondary) }
-        }
-    }
 }
 
 /// Hide kids' content, and the profile's Home rows, each with its switch,
@@ -271,7 +290,8 @@ struct DevicePreferences: View {
                 Toggle(isOn: $model.profileMemory.remember) {
                     SettingText(
                         title: "Remember profile",
-                        detail: "Open as the last profile used on this iPhone, without Who\u{2019}s watching.")
+                        detail: "Open as the last profile used on this \(UIDevice.current.model), "
+                            + "without Who\u{2019}s watching.")
                 }
                 if model.profileMemory.remember {
                     Toggle(isOn: $model.profileMemory.skipPin) {
@@ -291,7 +311,7 @@ struct DevicePreferences: View {
             }
             .preferencesRows()
         }
-        .preferencesPage("This iPhone")
+        .preferencesPage("This \(UIDevice.current.model)")
     }
 }
 
@@ -363,31 +383,6 @@ struct AccountPreferences: View {
                 try await model.leaveHousehold()
             } catch {
                 self.error = error.localizedDescription
-            }
-        }
-    }
-}
-
-/// The server's profile colors to pick one from.
-struct ColorSwatches: View {
-    let selected: String?
-    let pick: (String) -> Void
-
-    var body: some View {
-        HStack(spacing: 6) {
-            ForEach(Array(ProfilePalette.colors.enumerated()), id: \.element) { index, hex in
-                let chosen = selected?.uppercased() == hex
-                Button {
-                    pick(hex)
-                } label: {
-                    Circle().fill(Color(hex: ProfilePalette.rgb(hex) ?? 0)).frame(width: 32, height: 32)
-                        .overlay(Circle().stroke(.white, lineWidth: chosen ? 3 : 0))
-                        .frame(width: 36, height: 44)
-                        .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Color \(index + 1)")
-                .accessibilityAddTraits(chosen ? .isSelected : [])
             }
         }
     }

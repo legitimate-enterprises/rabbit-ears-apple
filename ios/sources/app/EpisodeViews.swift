@@ -53,11 +53,12 @@ struct EpisodeRow: View {
     @Environment(AppModel.self) private var app
     @Environment(CatalogModel.self) private var model
     @Environment(Browser.self) private var browser
+    @Environment(\.shellLayout) private var layout
     let item: Item
     var current = false
 
     /// The art's size and place, which the play button laid over it matches.
-    private static let artWidth: CGFloat = 120
+    private var artWidth: CGFloat { layout.wide ? 220 : 120 }
     private static let artAspect: CGFloat = 16 / 9
     private static let inset: CGFloat = 12
 
@@ -69,7 +70,7 @@ struct EpisodeRow: View {
             browser.open(item)
         } label: {
             HStack(alignment: .top, spacing: 12) {
-                ArtBlock(item: item, aspect: Self.artAspect, radius: 6).frame(width: Self.artWidth)
+                ArtBlock(item: item, aspect: Self.artAspect, radius: 6).frame(width: artWidth)
                     .overlay(alignment: .bottomLeading) {
                         if let progress = catalog.progress(item.id) { ProgressBar(value: progress) }
                     }
@@ -83,7 +84,7 @@ struct EpisodeRow: View {
                     }
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(item.episodeNumber ?? 0). \(Catalog.title(item))")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.system(size: layout.wide ? 16 : 14, weight: .semibold))
                         .foregroundStyle(current ? Theme.amber : Theme.primary)
                     MetaLine(
                         parts: [
@@ -94,7 +95,8 @@ struct EpisodeRow: View {
                     )
                     .font(.system(size: 12))
                     if let overview = item.metadata?.overview {
-                        Text(overview).font(.system(size: 12)).foregroundStyle(Theme.synopsis).lineLimit(2)
+                        Text(overview).font(.system(size: layout.wide ? 14 : 12)).foregroundStyle(Theme.synopsis)
+                            .lineLimit(layout.wide ? 3 : 2)
                             .multilineTextAlignment(.leading)
                     }
                 }
@@ -111,7 +113,7 @@ struct EpisodeRow: View {
                 Button {
                     browser.play(item, in: catalog)
                 } label: {
-                    Color.clear.aspectRatio(Self.artAspect, contentMode: .fit).frame(width: Self.artWidth)
+                    Color.clear.aspectRatio(Self.artAspect, contentMode: .fit).frame(width: artWidth)
                         .overlay { PlayBadge() }
                         .contentShape(.rect)
                 }

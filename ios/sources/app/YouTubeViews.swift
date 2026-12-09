@@ -33,7 +33,7 @@ struct YouTubeView: View {
             }
             .padding(EdgeInsets(top: 0, leading: 20, bottom: 20, trailing: 20))
         }
-        .barTitle(LibraryTab.youtube.rawValue)
+        .barTitle(LibraryTab.youtube.title)
         .environment(reloader)
         .pulling {
             async let reading: Void = loadChannels()
@@ -65,8 +65,6 @@ struct VideosGrid: View {
     var shown: Binding<Int?>?
     @State private var board: YouTubeBoard?
 
-    static let columns = Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: 2)
-
     private var list: Pager<YouTubeVideo>? { board?.videos }
 
     private var key: String {
@@ -79,7 +77,7 @@ struct VideosGrid: View {
                 if list.items.isEmpty && list.done {
                     EmptyNote(text: onDevice != nil ? "Nothing downloaded here yet." : "No videos match.")
                 }
-                LazyVGrid(columns: Self.columns, spacing: 14) {
+                ColumnGrid(.videos) {
                     ForEach(list.items, id: \.id) { video in
                         VideoTile(video: video)
                             .selectable(video.id)
@@ -192,7 +190,7 @@ struct ChannelsGrid: View {
     var body: some View {
         if let channels {
             if channels.isEmpty { EmptyNote(text: "No channels yet.") }
-            LazyVGrid(columns: GridView.columns, spacing: 16) {
+            ColumnGrid(.posters, spacing: 16) {
                 ForEach(channels, id: \.id) { channel in
                     Button {
                         browser.open(.channel(channel.id))

@@ -2,41 +2,6 @@ import RabbitEarsAPI
 import RabbitEarsKit
 import SwiftUI
 
-enum LibraryTab: String, CaseIterable, Identifiable {
-    case home = "Home"
-    case tv = "TV"
-    case movies = "Movies"
-    case music = "Music"
-    case youtube = "YouTube"
-
-    var id: Self { self }
-
-    /// The library section it shows; Home shows none.
-    var section: LibrarySection? {
-        switch self {
-        case .home: nil
-        case .tv: .tv
-        case .movies: .movies
-        case .music: .music
-        case .youtube: .youtube
-        }
-    }
-
-    init(_ section: LibrarySection?) {
-        self = Self.allCases.first { $0.section == section } ?? .home
-    }
-
-    var icon: String {
-        switch self {
-        case .home: "house"
-        case .tv: "tv"
-        case .movies: "film"
-        case .music: "music.note"
-        case .youtube: "play.rectangle"
-        }
-    }
-}
-
 /// A page in a tab's stack.
 enum Route: Hashable {
     case item(Item.ID)
@@ -156,6 +121,7 @@ struct MainView: View {
     @State private var catalog: CatalogModel?
     @State private var services: Services?
     @State private var browser = Browser()
+    @State private var layout = ShellLayout.phone
 
     var body: some View {
         Group {
@@ -192,8 +158,16 @@ struct MainView: View {
             await model.reload()
             await model.loadLibrarySections()
         }
-        .onChange(of: model.librarySections) {
-            browser.section = LibraryTab(LibrarySection.selection(browser.section.section, in: model.librarySections))
+        .onGeometryChange(for: Double.self) {
+            $0.size.width
+        } action: { width in
+            layout = ShellLayout(pad: UIDevice.current.userInterfaceIdiom == .pad, width: width)
+        }
+        .environment(\.shellLayout, layout)
+        .onChange(of: "\(layout)/\(model.librarySections)/\(services?.playlists.playlists.map(\.id) ?? [])") {
+            browser.section = browser.section.kept(
+                layout, sections: model.librarySections,
+                playlists: Set(services?.playlists.playlists.map(\.id) ?? []))
         }
         .modifier(LiveUpdates(catalog: catalog, services: services, browser: browser)).launchReports(catalog)
         // A link's details replace a player that covers them.
@@ -206,16 +180,26 @@ struct MainView: View {
     }
 
     private func tabs(_ catalog: CatalogModel, _ services: Services) -> some View {
-        TabView(selection: $browser.section) {
-            ForEach(LibraryTab.allCases.filter { $0.section.map(model.librarySections.contains) ?? true }) { section in
-                Tab(section.rawValue, systemImage: section.icon, value: section) {
-                    NavigationStack(path: browser.path(section)) {
-                        root(section, catalog)
-                            .navigationDestination(for: Route.self) { destination($0).environment(catalog) }
+        let playlists = layout.wide ? services.playlists.playlists : []
+        return TabView(selection: $browser.section) {
+            ForEach(LibraryTab.tabs(layout, sections: model.librarySections)) { section in
+                Tab(section.title, systemImage: section.icon, value: section) { stack(section, catalog) }
+            }
+            if !playlists.isEmpty {
+                TabSection("Playlists") {
+                    ForEach(playlists, id: \.id) { playlist in
+                        Tab(value: LibraryTab.playlist(playlist.id)) {
+                            stack(.playlist(playlist.id), catalog)
+                        } label: {
+                            Text(playlist.name)
+                        }
+                        .tabPlacement(.sidebarOnly)
                     }
                 }
+                .tabPlacement(.sidebarOnly)
             }
         }
+        .modifier(PadSidebar())
         .tabViewBottomAccessory(isEnabled: services.player.current != nil || services.player.station != nil) {
             MiniPlayer(player: services.player) { browser.showingNowPlaying = true }
         }
@@ -224,6 +208,7 @@ struct MainView: View {
         .environment(services)
         .fullScreenCover(isPresented: $browser.showingNowPlaying) {
             NowPlayingView(player: services.player).environment(browser).environment(services)
+                .environment(\.shellLayout, layout)
         }
         .overlay { PlayerOverlay(browser: browser, catalog: catalog, music: services.player) }
         .sheet(item: $browser.editingStation) { request in
@@ -246,6 +231,14 @@ struct MainView: View {
         }
     }
 
+    private func stack(_ section: LibraryTab, _ catalog: CatalogModel) -> some View {
+        NavigationStack(path: browser.path(section)) {
+            root(section, catalog)
+                .navigationDestination(for: Route.self) { destination($0).environment(catalog) }
+        }
+        .background { if UIDevice.current.userInterfaceIdiom == .pad { SidebarShown(shown: layout == .sidebar) } }
+    }
+
     private func root(_ section: LibraryTab, _ catalog: CatalogModel) -> some View {
         Group {
             if catalog.loaded {
@@ -258,21 +251,23 @@ struct MainView: View {
                         } actions: {
                             Button("Try again") { Task { await catalog.load() } }.buttonStyle(SecondaryButtonStyle())
                         }
-                        .barTitle(section.rawValue)
+                        .barTitle(section.title)
                     } else {
                         switch section {
-                        case .home: HomeView().barTitle(section.rawValue)
+                        case .home: HomeView().barTitle(section.title)
                         case .tv: GridView(kind: .show)
                         case .movies: GridView(kind: .movie)
                         case .music: MusicView()
                         case .youtube: YouTubeView()
+                        case .stations: StationsGuide()
+                        case .playlist(let id): PlaylistView(id: id)
                         }
                     }
                 }
                 .environment(catalog)
             } else {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .barTitle(section.rawValue)
+                    .barTitle(section.title)
             }
         }
         .background(Theme.ground)
@@ -307,8 +302,9 @@ struct MainView: View {
 }
 
 /// Search and profile, each in its own glass, last in a view's toolbar so they keep their places
-/// whatever trailing items the view declares before it.
+/// whatever trailing items the view declares before it. With the sidebar, the profile is at its foot.
 struct BrowseToolbar: ToolbarContent {
+    @Environment(\.shellLayout) private var layout
     var search = true
 
     var body: some ToolbarContent {
@@ -317,7 +313,9 @@ struct BrowseToolbar: ToolbarContent {
             ToolbarItem(placement: .topBarTrailing) { SearchButton() }
             ToolbarSpacer(.fixed, placement: .topBarTrailing)
         }
-        ToolbarItem(placement: .topBarTrailing) { ProfileMenu() }
+        if layout != .sidebar {
+            ToolbarItem(placement: .topBarTrailing) { ProfileMenu() }
+        }
     }
 }
 
@@ -356,20 +354,13 @@ private struct BarTitle: ViewModifier {
 
 struct ProfileMenu: View {
     @Environment(AppModel.self) private var model
-    @Environment(Browser.self) private var browser
     @Environment(\.displayScale) private var scale
     @State private var picture: UIImage?
 
     var body: some View {
         let profile = model.activeProfile
         Menu {
-            Button("Switch profile", systemImage: "person.2") { Task { await model.switchProfile() } }
-            if profile?.kind == .adult {
-                Button("Preferences", systemImage: "paintpalette") { browser.open(.preferences) }
-            }
-            Button("Sign out", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
-                Task { await model.signOut() }
-            }
+            ProfileActions()
         } label: {
             // A title keeps the item named if the bar folds it into overflow.
             Label {

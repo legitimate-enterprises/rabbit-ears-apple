@@ -94,7 +94,7 @@ struct PersonView: View {
                             .font(.system(size: 13)).foregroundStyle(Theme.secondary)
                     }
                     .frame(maxWidth: .infinity)
-                    LazyVGrid(columns: GridView.columns, spacing: 14) {
+                    ColumnGrid(.posters) {
                         ForEach(items) { Tile(item: model.catalog.item($0.id) ?? $0) }
                     }
                 } else if loaded {

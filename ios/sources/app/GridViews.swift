@@ -11,14 +11,12 @@ struct GridView: View {
     @State private var selection = Selection()
     @State private var reloader = Reloader()
 
-    static let columns = Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: 3)
-
     private var list: LibraryList { kind == .movie ? .movies : .shows }
 
     var body: some View {
         let filters = app.filters(list)
         let items = titles(filters)
-        let title = (kind == .movie ? LibraryTab.movies : .tv).rawValue
+        let title = (kind == .movie ? LibraryTab.movies : .tv).title
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 ControlledTabs(
@@ -37,7 +35,7 @@ struct GridView: View {
                     if items.isEmpty {
                         Text(emptyText).foregroundStyle(Theme.secondary).frame(maxWidth: .infinity).padding(40)
                     }
-                    LazyVGrid(columns: Self.columns, spacing: 14) {
+                    ColumnGrid(.posters) {
                         ForEach(items) { Tile(item: $0).selectable($0.id) }
                     }
                 }
@@ -72,5 +70,32 @@ struct GridView: View {
     private var emptyText: String {
         if app.downloads?.downloadedOnly == true { return "Nothing downloaded here yet." }
         return kind == .movie ? "No movies match." : "No shows match."
+    }
+}
+
+/// A grid with as many columns as the layout gives its kind: three posters across on a phone, six
+/// on a wide iPad.
+struct ColumnGrid<Content: View>: View {
+    @Environment(\.shellLayout) private var layout
+    let kind: GridKind
+    /// Columns that are not the layout's, for a grid in a narrower pane.
+    var count: Int?
+    var spacing: CGFloat = 14
+    @ViewBuilder var content: Content
+
+    init(_ kind: GridKind, count: Int? = nil, spacing: CGFloat = 14, @ViewBuilder content: () -> Content) {
+        self.kind = kind
+        self.count = count
+        self.spacing = spacing
+        self.content = content()
+    }
+
+    var body: some View {
+        let gap: CGFloat = layout.wide ? 18 : kind == .videos ? 12 : 10
+        LazyVGrid(
+            columns: Array(
+                repeating: GridItem(.flexible(), spacing: gap, alignment: .top), count: count ?? layout.columns(kind)),
+            spacing: layout.wide ? 20 : spacing
+        ) { content }
     }
 }

@@ -68,8 +68,8 @@ struct ProgressStrip: View {
                     LazyHStack(alignment: .top, spacing: 12) {
                         ForEach(entries) { entry in
                             switch entry {
-                            case .item(let item): Tile(item: item, wide: true).frame(width: 170)
-                            case .video(let video): VideoTile(video: video).frame(width: 170)
+                            case .item(let item): Tile(item: item, wide: true).rowTile(170, .wideRow)
+                            case .video(let video): VideoTile(video: video).rowTile(170, .wideRow)
                             }
                         }
                     }
@@ -85,6 +85,7 @@ struct ProgressStrip: View {
 struct HeroTile: View {
     @Environment(CatalogModel.self) private var model
     @Environment(Browser.self) private var browser
+    @Environment(\.shellLayout) private var layout
     let entry: Resumable
 
     var body: some View {
@@ -112,7 +113,7 @@ struct HeroTile: View {
             .padding(.top, 10)
         }
         .padding(16)
-        .frame(maxWidth: .infinity, minHeight: 210, maxHeight: 210, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: height, maxHeight: height, alignment: .leading)
         .background {
             art(catalog)
                 .overlay(LinearGradient(colors: [.clear, .black.opacity(0.8)], startPoint: .top, endPoint: .bottom))
@@ -137,6 +138,14 @@ struct HeroTile: View {
             }
         }
         .accessibilityElement(children: .contain)
+    }
+
+    private var height: CGFloat {
+        switch layout {
+        case .phone: 210
+        case .tabs: 330
+        case .sidebar: 236
+        }
     }
 
     private func art(_ catalog: Catalog) -> ArtImage {
@@ -171,7 +180,9 @@ struct Strip: View {
                 }
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(alignment: .top, spacing: 12) {
-                        ForEach(items) { Tile(item: $0, wide: wide, plays: plays).frame(width: width) }
+                        ForEach(items) {
+                            Tile(item: $0, wide: wide, plays: plays).rowTile(width, wide ? .wideRow : .homeRow)
+                        }
                     }
                 }
                 .contentMargins(.horizontal, 20, for: .scrollContent)
@@ -244,5 +255,26 @@ struct NewBadge: View {
     var body: some View {
         Text("\(count) new").font(.system(size: 10, weight: .bold)).foregroundStyle(Theme.ground)
             .padding(.horizontal, 6).padding(.vertical, 1).background(Theme.amber, in: .capsule).padding(6)
+    }
+}
+
+extension View {
+    /// A tile's width in a row that scrolls sideways: fixed on a phone; on a wide iPad, as many
+    /// across the row as the layout gives `grid`.
+    func rowTile(_ width: CGFloat, _ grid: GridKind) -> some View { modifier(RowTile(width: width, grid: grid)) }
+}
+
+private struct RowTile: ViewModifier {
+    @Environment(\.shellLayout) private var layout
+    let width: CGFloat
+    let grid: GridKind
+
+    func body(content: Content) -> some View {
+        if layout.wide {
+            // The rows' stacks space their tiles 12pt apart.
+            content.containerRelativeFrame(.horizontal, count: layout.columns(grid), spacing: 12)
+        } else {
+            content.frame(width: width)
+        }
     }
 }

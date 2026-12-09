@@ -84,7 +84,7 @@ struct MusicView: View {
         .pulling {
             if tab == .playlists { await services.playlists.load() } else { await reloader.action?() }
         }
-        .barTitle(LibraryTab.music.rawValue)
+        .barTitle(LibraryTab.music.title)
         .selecting(selection, selectKind)
     }
 
@@ -128,7 +128,7 @@ struct AlbumsGrid: View {
                 if list.items.isEmpty && list.done {
                     EmptyNote(text: onDevice ? "Nothing downloaded here yet." : "No music yet.")
                 }
-                LazyVGrid(columns: GridView.columns, spacing: 14) {
+                ColumnGrid(.albums) {
                     ForEach(list.items, id: \.id) { album in
                         AlbumTile(album: album)
                             .selectable(album.id)

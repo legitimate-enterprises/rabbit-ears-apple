@@ -11,7 +11,7 @@ struct CollectionsGrid: View {
         let model = services.collections
         VStack(alignment: .leading, spacing: 14) {
             if model.collections.isEmpty { EmptyNote(text: "No collections yet.") }
-            LazyVGrid(columns: GridView.columns, spacing: 14) {
+            ColumnGrid(.posters) {
                 ForEach(model.collections) { collection in
                     Button {
                         browser.open(.collection(collection.id))
@@ -54,7 +54,7 @@ struct CollectionView: View {
                 ShuffleButton(items: movies ?? [])
                 if let movies {
                     if movies.isEmpty { EmptyNote(text: "No movies in this collection yet.") }
-                    LazyVGrid(columns: GridView.columns, spacing: 14) {
+                    ColumnGrid(.posters) {
                         ForEach(movies) { movie in Tile(item: catalog.catalog.item(movie.id) ?? movie) }
                     }
                 } else {
