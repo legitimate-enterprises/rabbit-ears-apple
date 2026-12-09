@@ -51,7 +51,7 @@ struct StationPlayerScreen: View {
             let capabilities = AppContext.shared.capabilities
             let model = PlayerModel(
                 client: client, replica: replica, endpoint: endpoint, profileId: profileId, item: nil, output: output,
-                capabilities: capabilities, device: "iPhone")
+                capabilities: capabilities, device: UIDevice.current.model)
             let tuner = StationTuner(client: client, replica: replica, profileId: profileId, station: station)
             self.output = output
             self.capabilities = capabilities

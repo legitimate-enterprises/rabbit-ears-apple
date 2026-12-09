@@ -75,6 +75,7 @@ struct NowPlayingView: View {
     @State private var showingDetails = false
     /// How far the player follows a finger pulling it down to close.
     @State private var pull: CGFloat = 0
+    @Environment(\.shellLayout) private var layout
 
     var body: some View {
         ZStack {
@@ -87,17 +88,22 @@ struct NowPlayingView: View {
                     endPoint: .center
                 )
                 .ignoresSafeArea()
-                VStack(spacing: 18) {
-                    header(song)
-                    cover(song)
-                    SongTitles(song: song, go: go)
-                    scrubber(song)
-                    transport
-                    Spacer(minLength: 0)
-                    bottom(song)
+                if layout == .sidebar {
+                    panes(song)
+                } else {
+                    VStack(spacing: 18) {
+                        header(song)
+                        cover(song)
+                        SongTitles(song: song, go: go)
+                        scrubber(song)
+                        transport
+                        Spacer(minLength: 0)
+                        bottom(song)
+                    }
+                    .padding(.horizontal, 32)
+                    .padding(.vertical, 12)
+                    .frame(maxWidth: layout.wide ? 600 : nil)
                 }
-                .padding(.horizontal, 32)
-                .padding(.vertical, 12)
             }
         }
         .foregroundStyle(Theme.primary)
@@ -118,6 +124,26 @@ struct NowPlayingView: View {
             Button("OK") {}
         }
         .onChange(of: player.current == nil && player.station == nil) { _, gone in if gone { dismiss() } }
+    }
+
+    /// A wide iPad's two panes: the song and its controls, and Up next beside them.
+    private func panes(_ song: MusicSong) -> some View {
+        VStack(spacing: 8) {
+            header(song)
+            HStack(alignment: .top, spacing: 48) {
+                VStack(spacing: 18) {
+                    cover(song)
+                    SongTitles(song: song, go: go)
+                    scrubber(song)
+                    transport
+                    bottom(song, queueBeside: true)
+                }
+                .frame(width: 460)
+                QueueSheet(player: player).frame(maxWidth: .infinity)
+            }
+        }
+        .padding(.horizontal, 56)
+        .padding(.vertical, 12)
     }
 
     private func header(_ song: MusicSong) -> some View {
@@ -299,7 +325,7 @@ struct NowPlayingView: View {
         }
     }
 
-    private func bottom(_ song: MusicSong) -> some View {
+    private func bottom(_ song: MusicSong, queueBeside: Bool = false) -> some View {
         HStack {
             AirPlayButton().frame(width: 44, height: 44).accessibilityLabel("AirPlay")
             FavoriteButton(id: song.id, side: 44).font(.system(size: 20)).buttonStyle(.plain)
@@ -312,13 +338,15 @@ struct NowPlayingView: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Stop")
             Spacer()
-            Button {
-                showingQueue = true
-            } label: {
-                Label("Up next", systemImage: "list.bullet.indent").font(.system(size: 15, weight: .semibold))
-                    .padding(.horizontal, 18).frame(height: 44).background(.white.opacity(0.12), in: .capsule)
+            if !queueBeside {
+                Button {
+                    showingQueue = true
+                } label: {
+                    Label("Up next", systemImage: "list.bullet.indent").font(.system(size: 15, weight: .semibold))
+                        .padding(.horizontal, 18).frame(height: 44).background(.white.opacity(0.12), in: .capsule)
+                }
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
         }
     }
 }
@@ -333,68 +361,4 @@ struct AirPlayButton: UIViewRepresentable {
     }
 
     func updateUIView(_ view: AVRoutePickerView, context: Context) {}
-}
-
-struct QueueSheet: View {
-    let player: RabbitEarsKit.MusicPlayer
-
-    var body: some View {
-        let queue = player.queue
-        let upNext = queue.upNext
-        VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                Text("Up next").font(.system(size: 22, weight: .bold)).accessibilityAddTraits(.isHeader)
-                Spacer()
-                Button("Clear") { player.clearUpNext() }.buttonStyle(LinkButtonStyle()).disabled(upNext.isEmpty)
-            }
-            Text(summary(queue, upNext)).font(.system(size: 13)).foregroundStyle(Theme.secondary)
-            if upNext.isEmpty {
-                Text("Nothing is queued after this song.").foregroundStyle(Theme.secondary)
-                    .frame(maxWidth: .infinity).padding(.top, 40)
-                Spacer()
-            } else {
-                List {
-                    ForEach(upNext) { entry in
-                        row(entry.song)
-                            .contentShape(.rect)
-                            .onTapGesture { Task { await player.jump(to: entry.id) } }
-                            .contextMenu {
-                                Button("Remove from Up next", systemImage: "minus.circle", role: .destructive) {
-                                    player.removeFromUpNext(entry.id)
-                                }
-                            }
-                            .accessibilityAction(named: "Remove from Up next") { player.removeFromUpNext(entry.id) }
-                            .deleteDisabled(true)
-                            .listRowBackground(Color.clear).listRowSeparator(.hidden)
-                            .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
-                    }
-                    .onMove { player.moveUpNext(fromOffsets: $0, toOffset: $1) }
-                }
-                .listStyle(.plain).scrollContentBackground(.hidden)
-                .environment(\.editMode, .constant(.active))
-            }
-        }
-        .padding(.horizontal, 20).padding(.top, 24)
-        .foregroundStyle(Theme.primary)
-    }
-
-    private func summary(_ queue: AudioQueue, _ upNext: [AudioQueue.Entry]) -> String {
-        let total = upNext.reduce(Int64(0)) { $0 + ($1.song.durationMs ?? 0) }
-        return "Playing from \(queue.source) · \(Format.songs(upNext.count, durationMs: total))"
-    }
-
-    private func row(_ song: MusicSong) -> some View {
-        HStack(spacing: 12) {
-            ArtSquare(id: song.albumId, radius: 6, placeholder: .album, badges: StatusBadges(id: song.id))
-                .frame(width: 44)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(song.title).font(.system(size: 15, weight: .semibold)).lineLimit(1)
-                Text(
-                    [song.artistName, song.durationMs.map { Format.clock(seconds: Double($0) / 1000) }]
-                        .compactMap { $0 }.joined(separator: " · ")
-                )
-                .font(.system(size: 12)).foregroundStyle(Theme.secondary).lineLimit(1)
-            }
-        }
-    }
 }

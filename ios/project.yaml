@@ -105,8 +105,9 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: Rabbit Ears
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_KEY_UIStatusBarStyle: UIStatusBarStyleLightContent
-        # iPhone only; on the target, where XcodeGen's iOS preset sets both families.
-        TARGETED_DEVICE_FAMILY: "1"
+        # iPhone and iPad. Every orientation and a launch screen let the iPad app
+        # share the screen in Split View and Stage Manager.
+        TARGETED_DEVICE_FAMILY: "1,2"
       # The release names the App Store profile here, not on the command
       # line, where the frameworks would get it too and refuse it.
       configs:

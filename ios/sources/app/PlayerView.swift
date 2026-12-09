@@ -32,7 +32,7 @@ struct PlayerScreen: View {
             let capabilities = AppContext.shared.capabilities
             let model = PlayerModel(
                 client: client, replica: catalog.replica, endpoint: endpoint, profileId: profileId,
-                item: request.item, output: output, capabilities: capabilities, device: "iPhone",
+                item: request.item, output: output, capabilities: capabilities, device: UIDevice.current.model,
                 playlistId: request.queue?.playlistId)
             self.output = output
             self.capabilities = capabilities

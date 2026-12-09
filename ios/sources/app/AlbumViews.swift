@@ -25,9 +25,12 @@ struct PlayShuffle: View {
     var id: UID?
     let play: () -> Void
     var shuffle: (() -> Void)?
+    /// One above the other, as in a detail page's narrow column.
+    var stacked = false
 
     var body: some View {
-        HStack(spacing: 10) {
+        let stack = stacked ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
+        stack {
             Button(action: play) {
                 Label(playTitle, systemImage: "play.fill").frame(maxWidth: .infinity)
             }
@@ -46,6 +49,7 @@ struct PlayShuffle: View {
 struct AlbumView: View {
     @Environment(Services.self) private var services
     @Environment(Browser.self) private var browser
+    @Environment(\.shellLayout) private var layout
     let id: UID
     @State private var detail: AlbumDetail?
     @State private var failure: String?
@@ -89,11 +93,13 @@ struct AlbumView: View {
 
     private func content(_ detail: AlbumDetail) -> some View {
         let album = detail.album
-        return VStack(alignment: .leading, spacing: 22) {
-            VStack(spacing: 14) {
-                ArtSquare(id: album.id, radius: 10, placeholder: .album).frame(width: 220)
-                VStack(spacing: 6) {
-                    Text(album.title).font(.system(size: 26, weight: .bold)).multilineTextAlignment(.center)
+        let wide = layout.wide
+        return DetailColumns(side: 300) {
+            VStack(alignment: wide ? .leading : .center, spacing: 14) {
+                ArtSquare(id: album.id, radius: 10, placeholder: .album).frame(width: wide ? nil : 220)
+                VStack(alignment: wide ? .leading : .center, spacing: 6) {
+                    Text(album.title).font(.system(size: wide ? 28 : 26, weight: .bold))
+                        .multilineTextAlignment(wide ? .leading : .center)
                         .accessibilityAddTraits(.isHeader)
                     HStack(spacing: 10) {
                         Button(album.artistName) { browser.open(.artist(album.artistId)) }
@@ -235,7 +241,7 @@ struct ArtistView: View {
             if !detail.albums.isEmpty {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Albums").font(.system(size: 17, weight: .bold))
-                    LazyVGrid(columns: GridView.columns, spacing: 14) {
+                    ColumnGrid(.albums) {
                         ForEach(detail.albums, id: \.id) { AlbumTile(album: $0, detail: $0.year.map(String.init)) }
                     }
                 }

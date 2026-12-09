@@ -87,7 +87,7 @@ struct ChannelView: View {
             }
             VStack(alignment: .leading, spacing: 10) {
                 Text("Videos").font(.system(size: 17, weight: .bold))
-                LazyVGrid(columns: VideosGrid.columns, spacing: 14) {
+                ColumnGrid(.videos) {
                     ForEach(detail.videos, id: \.id) { VideoTile(video: $0, caption: .age) }
                 }
             }

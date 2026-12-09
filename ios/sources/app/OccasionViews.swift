@@ -13,7 +13,7 @@ struct OccasionView: View {
             VStack(alignment: .leading, spacing: 22) {
                 if let members {
                     if members.items.isEmpty && members.done { EmptyNote(text: "Nothing in this occasion yet.") }
-                    LazyVGrid(columns: GridView.columns, spacing: 14) {
+                    ColumnGrid(.posters) {
                         ForEach(members.items) { item in
                             Tile(item: model.catalog.item(item.id) ?? item)
                                 .onAppear { if item.id == members.items.last?.id { Task { await members.loadMore() } } }
