@@ -101,7 +101,7 @@ final class SmartRulesViewsTests: XCTestCase {
         XCTAssertNil(request.smartRules(named: "  ", smart: true), "Return in a blank name goes nowhere")
     }
 
-    func testASmartPlaylistsPageCarriesTheBadgeByItsName() async throws {
+    func testASmartPlaylistsBadgeIsTheSparkleAlone() async throws {
         let playlists = synced.playlists()
         await playlists.load()
         playlists.playlists = playlists.playlists.map { playlist in
@@ -112,8 +112,8 @@ final class SmartRulesViewsTests: XCTestCase {
         let app = try await signedIn()
         try await show(PlaylistScreen(id: 4).environment(playlists).environment(Browser()).environment(app))
         let text = try await shown()
-        XCTAssertTrue(text.contains("Movie night"), "\(text)")
-        XCTAssertTrue(text.contains { $0.hasSuffix("Smart") }, "\(text)")
+        XCTAssertFalse(text.contains { $0.contains("Smart") }, "the badge shows no word: \(text)")
+        XCTAssertTrue(text.contains { $0.hasPrefix("Movie night") && $0.count > "Movie night".count }, "\(text)")
     }
 
     // MARK: Drawing and reading back
