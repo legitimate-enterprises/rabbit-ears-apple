@@ -307,7 +307,7 @@ final class SyncEndToEndTests: XCTestCase {
             .json
         XCTAssertEqual(read.match, rules.body.match)
         XCTAssertEqual(read.groups, rules.body.groups)
-        XCTAssertNil(rules.body.order)
+        XCTAssertEqual(rules.body.order, SmartOrder(field: nil, descending: false, limit: nil, playDays: nil))
         XCTAssertNil(read.order?.field, "rules sent without an order keep the fixed order")
         let playlist = try await adult.rest.getPlaylist(path: path).ok.body.json
         XCTAssertEqual(playlist.smart, true)
