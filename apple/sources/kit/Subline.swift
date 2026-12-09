@@ -45,17 +45,24 @@ extension Format {
         ])
     }
 
-    /// `49m · 8 episodes · 2022`. A season without a runtime of its own takes its show's, then its
-    /// first episode's; without a year, its first episode's.
+    /// A season without a runtime of its own takes its show's, then its first episode's.
+    static func seasonRuntime(_ item: Item, _ catalog: Catalog) -> String? {
+        duration(
+            minutes: item.metadata?.runtimeMinutes ?? catalog.show(of: item)?.metadata?.runtimeMinutes
+                ?? catalog.children(of: item.id).first?.metadata?.runtimeMinutes)
+    }
+
+    /// The season's own year, else its first episode's.
+    static func seasonYear(_ item: Item, _ catalog: Catalog) -> Int? {
+        Catalog.year(item) ?? catalog.children(of: item.id).first.flatMap(Catalog.year)
+    }
+
+    /// `49m · 8 episodes · 2022`.
     public static func season(_ item: Item, _ catalog: Catalog) -> String {
         let episodes = catalog.children(of: item.id)
-        let runtime =
-            item.metadata?.runtimeMinutes ?? catalog.show(of: item)?.metadata?.runtimeMinutes
-            ?? episodes.first?.metadata?.runtimeMinutes
-        let year = Catalog.year(item) ?? episodes.first.flatMap(Catalog.year)
         return joined([
-            duration(minutes: runtime), episodes.isEmpty ? nil : count(episodes.count, "episode"),
-            year.map(String.init),
+            seasonRuntime(item, catalog), episodes.isEmpty ? nil : count(episodes.count, "episode"),
+            seasonYear(item, catalog).map(String.init),
         ])
     }
 

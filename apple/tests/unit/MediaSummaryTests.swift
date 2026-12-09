@@ -77,7 +77,6 @@ final class MediaSummaryTests: XCTestCase {
 
     func testDescribesTheVideo() {
         let summary = MediaSummary(file)
-        XCTAssertEqual(summary.tags, ["4K", "HDR"])
         XCTAssertEqual(summary.videoLine, "4K HDR10 · HEVC · 38 Mb/s")
         XCTAssertEqual(summary.fileLine, "Dune.Part.Two.2024.2160p.mkv · 24.1 GB")
     }

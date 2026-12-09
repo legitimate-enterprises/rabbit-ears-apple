@@ -214,24 +214,17 @@ struct VideoView: View {
                 .overlay(alignment: .bottom) {
                     if let progress = video.progress { ProgressBar(value: progress, height: 4) }
                 }
-            Button {
-                browser.open(.channel(video.channelId))
-            } label: {
-                HStack(spacing: 8) {
-                    ArtSquare(id: video.channelId, round: true, placeholder: .channel).frame(width: 24)
-                    Text(video.channelTitle).font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.amber)
-                }
-            }
-            .buttonStyle(.plain)
             VStack(alignment: .leading, spacing: 6) {
                 Text(video.title).font(.system(size: 24, weight: .bold)).accessibilityAddTraits(.isHeader)
-                HStack(spacing: 10) {
-                    let line = Format.joined([Format.duration(ms: video.durationMs), Format.airDate(video.publishedOn)])
-                    if !line.isEmpty { Text(line) }
-                    ForEach(media?.tags ?? [], id: \.self) { Tag(text: $0) }
-                    if let height = video.height { Tag(text: Format.resolution(height: height)) }
+                HStack(spacing: 4) {
+                    let facts = Format.video(video, inChannel: true)
+                    if !facts.isEmpty { Text(facts + " ·") }
+                    Button(video.channelTitle) { browser.open(.channel(video.channelId)) }.buttonStyle(.plain)
                 }
                 .font(.system(size: 13)).foregroundStyle(Theme.secondary)
+                if let parts = media?.formatLine, !parts.isEmpty {
+                    FormatLineView(parts).font(.system(size: 13)).foregroundStyle(Theme.secondary)
+                }
             }
             actions(video)
             if let together { TogetherNotice(model: together) }

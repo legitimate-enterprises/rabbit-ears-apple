@@ -2,42 +2,47 @@ import RabbitEarsAPI
 import RabbitEarsKit
 import SwiftUI
 
-/// Each crew job once, in credit order, with everyone who held it.
-struct CrewLines {
-    let credits: Credits
-
-    /// An episode names its directors "Directed by" and its writers "Written by", and adds its guest stars.
-    func lines(episode: Bool) -> [(String, String)] {
-        guard episode else { return credits.crewLines }
-        let renamed = ["Director": "Directed by", "Writer": "Written by"]
-        var lines = credits.crewLines.map { (renamed[$0.0] ?? $0.0, $0.1) }
-        if !credits.cast.isEmpty {
-            lines.append(("Guest stars", credits.cast.prefix(3).map(\.name).joined(separator: ", ")))
-        }
-        return lines
-    }
-}
-
-/// Cast in billing order as circles; each opens the person's titles.
-struct CastRow: View {
-    let credits: Credits
+/// A titled row of people circles; each opens the person's titles.
+private struct PeopleRow<People: View>: View {
+    let title: String
+    @ViewBuilder var people: People
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
-            Text("Cast").font(.system(size: 34, weight: .bold))
+            Text(title).font(.system(size: 34, weight: .bold))
             ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(alignment: .top, spacing: 40) {
-                    ForEach(Array(credits.cast.enumerated()), id: \.offset) { _, credit in
-                        PersonCircle(
-                            id: credit.personId, name: credit.name, detail: credit.character,
-                            headshot: credit.headshotUrl)
-                    }
-                }
-                .padding(.vertical, 20)
+                LazyHStack(alignment: .top, spacing: 40) { people }.padding(.vertical, 20)
             }
             .scrollClipDisabled()
         }
         .focusSection()
+    }
+}
+
+/// Cast in billing order.
+struct CastRow: View {
+    let credits: Credits
+
+    var body: some View {
+        PeopleRow(title: "Cast") {
+            ForEach(Array(credits.cast.enumerated()), id: \.offset) { _, credit in
+                PersonCircle(
+                    id: credit.personId, name: credit.name, detail: credit.character, headshot: credit.headshotUrl)
+            }
+        }
+    }
+}
+
+/// Crew in the server's order, each with their jobs.
+struct CrewRow: View {
+    let credits: Credits
+
+    var body: some View {
+        PeopleRow(title: "Crew") {
+            ForEach(credits.crewPeople, id: \.personId) { member in
+                PersonCircle(id: member.personId, name: member.name, detail: member.job, headshot: member.headshotUrl)
+            }
+        }
     }
 }
 

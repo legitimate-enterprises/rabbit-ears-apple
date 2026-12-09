@@ -33,22 +33,6 @@ struct DetailView: View {
     }
 }
 
-struct MetaLine: View {
-    let parts: [String]
-    var tags: [String] = []
-    var left: String?
-
-    var body: some View {
-        Flow {
-            if !Format.joined(parts).isEmpty { Text(Format.joined(parts)) }
-            ForEach(tags, id: \.self) { Tag(text: $0) }
-            if let left { Text(left).foregroundStyle(Theme.amber) }
-        }
-        .font(.system(size: 13))
-        .foregroundStyle(Theme.secondary)
-    }
-}
-
 struct KeyValue: View {
     let key: String
     let value: String
@@ -69,7 +53,6 @@ struct PlayableDetail: View {
     @Environment(AppModel.self) private var app
     let item: Item
     @State private var media: MediaSummary?
-    @State private var audioTrackId: UID?
     @State private var cuts = EditionChoice()
     @State private var verdict: Components.Schemas.Verdict?
     @State private var credits: Credits?
@@ -92,22 +75,11 @@ struct PlayableDetail: View {
                     if inProgress, let progress = catalog.progress(item.id) { ProgressBar(value: progress, height: 4) }
                 }
             VStack(alignment: .leading, spacing: 14) {
-                if episode, let show = catalog.show(of: item), let season = catalog.parent(of: item) {
-                    Button("\(Catalog.title(show)) · \(Catalog.title(season))") { browser.open(season) }
-                        .buttonStyle(.plain).font(.system(size: 13)).foregroundStyle(Theme.secondary)
-                }
-                Text(episode ? "\(item.episodeNumber ?? 0). \(Catalog.title(item))" : Catalog.title(item))
-                    .font(.system(size: 26, weight: .bold))
-                MetaLine(
-                    parts: [
-                        Format.duration(minutes: item.metadata?.runtimeMinutes) ?? "",
-                        episode
-                            ? Format.airDate(item.metadata?.releaseDate) ?? ""
-                            : Catalog.year(item).map(String.init) ?? "",
-                        episode ? "" : item.metadata?.contentRating ?? "",
-                    ], tags: media?.tags ?? [],
-                    left: inProgress ? catalog.remainingMs(item.id).map { Format.remaining(ms: $0) } : nil)
-                if !episode { GenreTags(item: item) }
+                let heading = catalog.heading(item)
+                DetailHeader(
+                    eyebrow: heading.eyebrow, title: heading.title, rating: heading.rating, facts: heading.facts,
+                    left: inProgress ? catalog.remainingMs(item.id).map { Format.remaining(ms: $0) } : nil,
+                    format: media?.formatLine ?? [])
                 if item.kind == .movie { InCollections(movieId: item.id) }
                 if let verdict { PlayabilityLine(verdict: verdict) }
                 TogetherLobby(together: together)
@@ -118,7 +90,7 @@ struct PlayableDetail: View {
                             Task { await together.playTogether() }
                         } else {
                             browser.play(
-                                item, in: catalog, audioTrackId: audioTrackId, edition: sent, together: together)
+                                item, in: catalog, edition: sent, together: together)
                         }
                     } label: {
                         Label(
@@ -131,7 +103,7 @@ struct PlayableDetail: View {
                         startOver: inProgress && together?.inSync != true
                             ? {
                                 browser.play(
-                                    item, in: catalog, audioTrackId: audioTrackId, edition: sent, from: 0,
+                                    item, in: catalog, edition: sent, from: 0,
                                     together: together)
                             } : nil)
                     if cuts.offered && !sharing {
@@ -153,18 +125,7 @@ struct PlayableDetail: View {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Details").font(.system(size: 15, weight: .bold))
                 Grid(alignment: .leading, horizontalSpacing: 24, verticalSpacing: 8) {
-                    if !episode, media.audio.count > 1 {
-                        GridRow {
-                            Text("Audio").foregroundStyle(Theme.secondary)
-                            Picker("Audio", selection: $audioTrackId) {
-                                ForEach(media.audio) { Text(media.label($0)).tag(Optional($0.id)) }
-                            }
-                            .labelsHidden().fixedSize()
-                        }
-                        .font(.system(size: 13))
-                    } else if let audio = media.defaultAudio {
-                        KeyValue(key: "Audio", value: media.label(audio))
-                    }
+                    if let audio = media.defaultAudio { KeyValue(key: "Audio", value: media.label(audio)) }
                     if !media.subtitles.isEmpty { KeyValue(key: "Subtitles", value: media.subtitleLine) }
                     if let video = media.videoLine { KeyValue(key: "Video", value: video) }
                     if !episode { KeyValue(key: "File", value: media.fileLine) }
@@ -177,16 +138,16 @@ struct PlayableDetail: View {
             }
         }
         if !episode { OccasionStrips(itemId: item.id) }
-        if let credits, !episode { CreditsSection(credits: credits) }
+        if let credits { CreditsSection(credits: credits) }
         if episode { UpNext(after: item) }
         Spacer(minLength: 0)
             .watchTogether(itemId: item.id, model: $together) { position, session in
-                browser.play(item, in: model.catalog, audioTrackId: audioTrackId, from: position, together: session)
+                browser.play(item, in: model.catalog, from: position, together: session)
             }
             .task(id: item.id) {
                 await cuts.load(item.id, from: model)
                 describe()
-                if !episode { credits = await model.credits(item.id) }
+                credits = await model.credits(item.id)
             }
             .task(id: item.id) { related = await model.related(item.id) }
             // Another title in this same page shows nothing of the last one's while its own loads.
@@ -203,7 +164,6 @@ struct PlayableDetail: View {
 extension PlayableDetail {
     fileprivate func describe() {
         media = cuts.file.map(MediaSummary.init)
-        audioTrackId = media?.defaultAudio?.id
     }
 }
 
@@ -233,38 +193,26 @@ struct GroupDetail: View {
 
     var body: some View {
         let catalog = model.catalog
-        let target = catalog.resumeTarget(for: item.id)
-        let unwatched = catalog.unwatchedCount(item.id)
+        let play = catalog.playAction(for: item.id)
         let show = item.kind == .show
         let children = catalog.children(of: item.id)
         HStack(alignment: .top, spacing: 24) {
             ArtBlock(item: item, radius: 10).frame(width: show ? 170 : 160)
             VStack(alignment: .leading, spacing: 14) {
-                Text(
-                    show
-                        ? Catalog.title(item)
-                        : "\(catalog.show(of: item).map(Catalog.title) ?? "") · \(Catalog.title(item))"
-                )
-                .font(.system(size: 26, weight: .bold))
-                MetaLine(
-                    parts: show
-                        ? [
-                            catalog.caption(item), Catalog.year(item).map { "\($0)–" } ?? "",
-                            item.metadata?.contentRating ?? "",
-                        ]
-                        : ["\(children.count) episodes", "\(unwatched) unwatched"],
-                    left: target.flatMap { catalog.remainingMs($0.id) }.map {
-                        "\(Format.remaining(ms: $0)) in \(Format.episodeCode(target!))"
+                let heading = catalog.heading(item)
+                DetailHeader(
+                    eyebrow: heading.eyebrow, title: heading.title, rating: heading.rating, facts: heading.facts,
+                    left: play.flatMap { $0.resumes ? catalog.remainingMs($0.target.id) : nil }.map {
+                        Format.remaining(ms: $0)
                     })
-                if show { GenreTags(item: item) }
                 Flow {
-                    if let target {
+                    if let play {
                         Button {
-                            browser.play(target, in: catalog)
+                            browser.play(play.target, in: catalog)
                         } label: {
-                            Label(resumeTitle(target, catalog), systemImage: "play.fill")
+                            Label(play.label, systemImage: "play.fill")
                         }
-                        .buttonStyle(PrimaryButtonStyle()).needsServer(.play, target.id)
+                        .buttonStyle(PrimaryButtonStyle()).needsServer(.play, play.target.id)
                     }
                     DetailMoreMenu(item: item)
                     ShuffleButton(items: catalog.episodes(under: item.id))
@@ -282,16 +230,11 @@ struct GroupDetail: View {
                     HStack(alignment: .top, spacing: 14) { ForEach(children) { SeasonTile(item: $0) } }
                 }
             } else {
-                ForEach(children) { EpisodeRow(item: $0, current: $0.id == target?.id) }
+                ForEach(children) { EpisodeRow(item: $0, current: $0.id == play?.target.id) }
             }
         }
         .task(id: item.id) { if show { credits = await model.credits(item.id) } }
         if let credits { CreditsSection(credits: credits) }
-    }
-
-    private func resumeTitle(_ target: Item, _ catalog: Catalog) -> String {
-        let code = item.kind == .show ? Format.episodeCode(target) : "E\(target.episodeNumber ?? 0)"
-        return catalog.isInProgress(target.id) ? "Resume \(code)" : "Play \(code)"
     }
 }
 

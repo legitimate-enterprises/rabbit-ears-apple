@@ -2,36 +2,42 @@ import RabbitEarsAPI
 import RabbitEarsKit
 import SwiftUI
 
-struct MetaLine: View {
-    let parts: [String]
-    var tags: [String] = []
+/// The eyebrow, title with its rating, facts and format line of a movie, show, season or episode page.
+struct HeadingBlock: View {
+    @Environment(CatalogModel.self) private var model
+    @Environment(Browser.self) private var browser
+    let heading: DetailHeading
+    var format: [FormatPart] = []
+    /// The in-progress marker, last in the facts line.
     var left: String?
+    var size: CGFloat = 26
+    var centered = false
 
-    /// One line when it fits the phone's width, else the tags and time left wrap below.
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 10) {
-                texts
-                extras
+        let facts = Format.joined([heading.facts, left])
+        VStack(alignment: centered ? .center : .leading, spacing: 6) {
+            if !heading.eyebrow.isEmpty {
+                HStack(spacing: 4) {
+                    ForEach(Array(heading.eyebrow.enumerated()), id: \.offset) { index, link in
+                        if index > 0 { Text("·") }
+                        Button(link.text) { if let target = model.catalog.item(link.itemId) { browser.open(target) } }
+                            .buttonStyle(.plain)
+                    }
+                }
+                .font(.system(size: 13)).foregroundStyle(Theme.secondary)
             }
-            VStack(spacing: 6) {
-                HStack(spacing: 10) { texts }
-                HStack(spacing: 10) { extras }
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(heading.title).font(.system(size: size, weight: .bold))
+                    .multilineTextAlignment(centered ? .center : .leading).accessibilityAddTraits(.isHeader)
+                if let rating = heading.rating { RatingBadge(rating).foregroundStyle(Theme.secondary) }
             }
+            Group {
+                if !facts.isEmpty { Text(facts) }
+                if !format.isEmpty { FormatLineView(format) }
+            }
+            .font(.system(size: 13)).foregroundStyle(Theme.secondary)
         }
-        .font(.system(size: 13))
-        .foregroundStyle(Theme.secondary)
-    }
-
-    @ViewBuilder private var texts: some View {
-        let line = Format.joined(parts)
-        if !line.isEmpty { Text(line) }
-    }
-
-    @ViewBuilder
-    private var extras: some View {
-        ForEach(tags, id: \.self) { Tag(text: $0) }
-        if let left { Text(left).foregroundStyle(Theme.amber) }
+        .frame(maxWidth: .infinity, alignment: centered ? .center : .leading)
     }
 }
 
@@ -55,15 +61,15 @@ extension KeyValue where Value == Text {
     }
 }
 
-/// The centered poster, title and meta line every non-episode page opens with. On a wide iPad it is
-/// two parts for `DetailColumns`: the poster and actions, then the title, meta line and synopsis.
+/// The centered poster and heading every non-episode page opens with. On a wide iPad it is
+/// two parts for `DetailColumns`: the poster and actions, then the heading and synopsis.
 struct DetailHeader<Actions: View, Below: View>: View {
     @Environment(\.shellLayout) private var layout
     let item: Item
-    let title: String
+    let heading: DetailHeading
+    var format: [FormatPart] = []
+    var left: String?
     let posterWidth: CGFloat
-    let meta: MetaLine
-    var genres = false
     var progress: Double?
     @ViewBuilder var actions: Actions
     /// Whatever goes between the buttons and the synopsis, such as Watch together's state.
@@ -93,23 +99,14 @@ struct DetailHeader<Actions: View, Below: View>: View {
     }
 
     private func titles(size: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(.system(size: size, weight: .bold)).accessibilityAddTraits(.isHeader)
-            meta
-            if genres { GenreTags(item: item) }
-        }
+        HeadingBlock(heading: heading, format: format, left: left, size: size)
     }
 
     private var stacked: some View {
         VStack(spacing: 14) {
             ArtBlock(item: item, radius: 10).frame(width: posterWidth)
                 .overlay(alignment: .bottom) { if let progress { ProgressBar(value: progress, height: 4) } }
-            VStack(spacing: 6) {
-                Text(title).font(.system(size: 26, weight: .bold)).multilineTextAlignment(.center)
-                    .accessibilityAddTraits(.isHeader)
-                meta
-                if genres { GenreTags(item: item) }
-            }
+            HeadingBlock(heading: heading, format: format, left: left, centered: true)
             VStack(spacing: 10) { actions }
             below
             if let overview = item.metadata?.overview {
@@ -123,11 +120,11 @@ struct DetailHeader<Actions: View, Below: View>: View {
 
 extension DetailHeader where Below == EmptyView {
     init(
-        item: Item, title: String, posterWidth: CGFloat, meta: MetaLine, genres: Bool = false,
+        item: Item, heading: DetailHeading, format: [FormatPart] = [], left: String? = nil, posterWidth: CGFloat,
         progress: Double? = nil, titledUnderArt: Bool = false, @ViewBuilder actions: () -> Actions
     ) {
         self.init(
-            item: item, title: title, posterWidth: posterWidth, meta: meta, genres: genres, progress: progress,
+            item: item, heading: heading, format: format, left: left, posterWidth: posterWidth, progress: progress,
             actions: actions, below: { EmptyView() }, titledUnderArt: titledUnderArt)
     }
 }

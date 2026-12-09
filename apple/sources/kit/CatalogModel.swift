@@ -12,20 +12,6 @@ extension Audience {
     public var title: String { rawValue.capitalized }
 }
 
-extension Credits {
-    /// Each crew job once, in credit order, with everyone who held it.
-    public var crewLines: [(String, String)] {
-        var order: [String] = []
-        var names: [String: [String]] = [:]
-        for credit in crew {
-            let job = credit.job ?? "Crew"
-            if names[job] == nil { order.append(job) }
-            names[job, default: []].append(credit.name)
-        }
-        return order.map { ($0, names[$0, default: []].joined(separator: ", ")) }
-    }
-}
-
 public typealias SearchResult = Components.Schemas.SearchResult
 
 /// Search's sections in the order shown, the most specific kind first; each

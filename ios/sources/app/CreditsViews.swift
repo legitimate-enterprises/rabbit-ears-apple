@@ -41,16 +41,6 @@ private func headshotImage(_ app: AppModel, _ url: String, size: CGFloat, scale:
     await app.artwork?.image(url: url, maxPixel: ArtImage.pixels(size, scale)).map(UIImage.init(cgImage:))
 }
 
-struct GenreTags: View {
-    let item: Item
-
-    var body: some View {
-        if let genres = item.genres, !genres.isEmpty {
-            HStack(spacing: 6) { ForEach(genres.prefix(3)) { Tag(text: $0.name) } }
-        }
-    }
-}
-
 /// Cast in billing order as circles.
 struct CastRow: View {
     let credits: Credits
@@ -69,6 +59,29 @@ struct CastRow: View {
             }
             .contentMargins(.horizontal, 16, for: .scrollContent)
             .padding(.horizontal, -16)
+        }
+    }
+}
+
+/// Crew in the server's order as circles, each with their jobs.
+struct CrewRow: View {
+    let credits: Credits
+
+    var body: some View {
+        let crew = credits.crewPeople
+        if !crew.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Crew").font(.system(size: 17, weight: .bold))
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHStack(alignment: .top, spacing: 14) {
+                        ForEach(crew, id: \.personId) {
+                            PersonCircle(id: $0.personId, name: $0.name, detail: $0.job, headshot: $0.headshotUrl)
+                        }
+                    }
+                }
+                .contentMargins(.horizontal, 16, for: .scrollContent)
+                .padding(.horizontal, -16)
+            }
         }
     }
 }

@@ -66,21 +66,11 @@ struct VideoScreen: View {
                     if let progress = video.progress { ProgressBar(value: progress, height: 4) }
                 }
             VStack(alignment: .leading, spacing: 14) {
-                Button {
-                    browser.open(.channel(video.channelId))
-                } label: {
-                    HStack(spacing: 8) {
-                        Art(id: video.channelId, circle: true, placeholder: .channel).frame(width: 22)
-                        Text(video.channelTitle).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.amber)
-                    }
-                }
-                .buttonStyle(.plain)
-                Text(video.title).font(.system(size: 26, weight: .bold))
-                MetaLine(
-                    parts: [
-                        Format.duration(ms: video.durationMs) ?? "", Format.airDate(video.publishedOn) ?? "",
-                    ], tags: video.height.map { [Format.resolution(height: $0)] } ?? [],
-                    left: inProgress ? Format.remaining(ms: max(0, (video.durationMs ?? 0) - video.positionMs)) : nil)
+                DetailHeader(
+                    title: video.title,
+                    facts: Format.video(video, inChannel: true),
+                    left: inProgress ? Format.remaining(ms: max(0, (video.durationMs ?? 0) - video.positionMs)) : nil,
+                    format: media?.formatLine ?? [], channel: (video.channelTitle, video.channelId))
                 if let verdict { PlayabilityLine(verdict: verdict) }
                 TogetherLobby(together: together)
                 buttons(video, inProgress: inProgress)

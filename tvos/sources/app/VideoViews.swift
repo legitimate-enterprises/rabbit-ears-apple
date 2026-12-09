@@ -62,23 +62,9 @@ struct VideoDetailView: View {
             ArtBlock(id: video.id, aspect: 16 / 9, radius: 16, placeholder: .video).frame(width: 640)
                 .overlay(alignment: .bottom) { if let progress = video.progress { ProgressBar(value: progress) } }
             VStack(alignment: .leading, spacing: 0) {
-                Button {
-                    browser.open(.channel(video.channelId))
-                } label: {
-                    HStack(spacing: 16) {
-                        ArtBlock(id: video.channelId, radius: 18, placeholder: .channel).frame(width: 36)
-                        Text(video.channelTitle).font(.system(size: 30, weight: .semibold)).foregroundStyle(Theme.amber)
-                    }
-                }
-                .buttonStyle(CardButtonStyle(scale: 1.04))
-                Text(video.title).font(.system(size: 80, weight: .bold)).lineLimit(2).minimumScaleFactor(0.6).padding(
-                    .top, 8)
-                MetaLine(
-                    parts: [
-                        Format.duration(ms: video.durationMs) ?? "", Format.airDate(video.publishedOn) ?? "",
-                    ], tags: video.height.map { ["\($0)p"] } ?? []
-                )
-                .padding(.top, 12)
+                DetailHeader(
+                    title: video.title, facts: Format.video(video, inChannel: true),
+                    format: media?.formatLine ?? [], link: (video.channelTitle, .channel(video.channelId)))
                 TogetherActions(together: together) {
                     actions(video, started: started, synced: synced)
                         .padding(.top, 32)

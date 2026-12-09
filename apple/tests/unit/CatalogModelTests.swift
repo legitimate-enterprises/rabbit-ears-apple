@@ -325,15 +325,4 @@ final class CatalogModelTests: XCTestCase {
         let unseen = await kit.person(6)
         XCTAssertNil(unseen, "credited only on what Kit may not see")
     }
-
-    func testCrewLinesNameEachJobOnceInCreditOrder() {
-        let credits = Fixtures.decode(
-            #"{"cast":[],"crew":[{"personId":"\#(UID.n(1))","name":"Ann","job":"Writer"},"#
-                + #"{"personId":"\#(UID.n(2))","name":"Bo","job":"Director"},"#
-                + #"{"personId":"\#(UID.n(3))","name":"Cy","job":"Writer"},{"personId":"\#(UID.n(4))","name":"Di"}]}"#,
-            as: Credits.self)
-        let lines = credits.crewLines
-        XCTAssertEqual(lines.map(\.0), ["Writer", "Director", "Crew"])
-        XCTAssertEqual(lines.map(\.1), ["Ann, Cy", "Bo", "Di"])
-    }
 }

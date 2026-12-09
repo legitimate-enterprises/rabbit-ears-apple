@@ -37,14 +37,6 @@ public struct MediaSummary: Sendable {
     public var subtitles: [Track] { tracks.filter { $0.kind == .subtitle } }
     public var defaultAudio: Track? { audio.first(where: \.isDefault) ?? audio.first }
 
-    public var tags: [String] {
-        guard let video, let width = video.width, let height = video.height else { return [] }
-        var tags: [String] = []
-        if Format.resolution(width: width, height: height) == "4K" { tags.append("4K") }
-        if video.hdrFormat != nil { tags.append("HDR") }
-        return tags
-    }
-
     /// Such as `4K HDR10 · HEVC · 38 Mb/s`.
     public var videoLine: String? {
         guard let video else { return nil }

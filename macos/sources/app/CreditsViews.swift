@@ -45,16 +45,6 @@ private func headshotImage(_ app: AppModel, _ url: String, size: CGFloat, scale:
     }
 }
 
-struct GenreTags: View {
-    let item: Item
-
-    var body: some View {
-        if let genres = item.genres, !genres.isEmpty {
-            Flow(spacing: 6) { ForEach(genres) { Tag(text: $0.name) } }.foregroundStyle(Theme.secondary)
-        }
-    }
-}
-
 /// Whether this Mac plays the file as is or the server converts it.
 struct PlayabilityLine: View {
     let verdict: Components.Schemas.Verdict
@@ -67,28 +57,48 @@ struct PlayabilityLine: View {
     }
 }
 
-/// Cast in billing order as circles, then key crew as text.
+/// Cast in billing order as circles, then crew in the server's order.
 struct CreditsSection: View {
     let credits: Credits
 
     var body: some View {
         if !credits.cast.isEmpty {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Cast").font(.system(size: 15, weight: .bold))
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(alignment: .top, spacing: 12) {
-                        ForEach(Array(credits.cast.enumerated()), id: \.offset) { _, credit in
-                            PersonCircle(
-                                id: credit.personId, name: credit.name, detail: credit.character,
-                                headshot: credit.headshotUrl)
-                        }
-                    }
+            PeopleRow(title: "Cast") {
+                ForEach(Array(credits.cast.enumerated()), id: \.offset) { _, credit in
+                    PersonCircle(
+                        id: credit.personId, name: credit.name, detail: credit.character, headshot: credit.headshotUrl)
                 }
             }
         }
-        if !credits.crew.isEmpty {
-            Grid(alignment: .leading, horizontalSpacing: 24, verticalSpacing: 8) {
-                ForEach(credits.crewLines, id: \.0) { job, names in KeyValue(key: job, value: names) }
+        CrewRow(crew: credits.crewPeople)
+    }
+}
+
+/// Key crew as circles, each with their jobs beneath; absent when there is none.
+struct CrewRow: View {
+    let crew: [CrewMember]
+
+    var body: some View {
+        if !crew.isEmpty {
+            PeopleRow(title: "Crew") {
+                ForEach(Array(crew.enumerated()), id: \.offset) { _, member in
+                    PersonCircle(
+                        id: member.personId, name: member.name, detail: member.job, headshot: member.headshotUrl)
+                }
+            }
+        }
+    }
+}
+
+private struct PeopleRow<Content: View>: View {
+    let title: String
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title).font(.system(size: 15, weight: .bold))
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(alignment: .top, spacing: 12) { content }
             }
         }
     }
