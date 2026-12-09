@@ -1,5 +1,12 @@
 [
   {
+    "date": "2026-12-08",
+    "changes": [
+      "For replaces Kids' content: mark a movie, show or YouTube channel, or a whole selection, for adults, everyone or kids. Use rating clears a movie's or show's mark.",
+      "Kids see what is marked for everyone or kids, whatever its rating, and never what is marked for adults. Hiding kids' content leaves out only what is marked for kids."
+    ]
+  },
+  {
     "date": "2026-12-07",
     "changes": [
       "Connections to a server on your network are encrypted, with nothing to set up.",
