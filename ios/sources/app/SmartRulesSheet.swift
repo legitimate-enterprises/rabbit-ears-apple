@@ -237,10 +237,10 @@ struct NewListSheet: View {
 /// By a smart list's name: rules choose what it holds.
 struct SmartBadge: View {
     var body: some View {
-        Label("Smart", systemImage: "sparkles").labelStyle(.iconOnly)
+        Label(StatusMark.smart.label, systemImage: StatusMark.smart.symbol).labelStyle(.iconOnly)
             .font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.primary)
             .padding(.horizontal, 6).padding(.vertical, 3)
-            .background(.white.opacity(0.14), in: .rect(cornerRadius: 5))
+            .background(.white.opacity(0.14), in: .rect(cornerRadius: 5)).help(StatusMark.smart.label)
     }
 }
 

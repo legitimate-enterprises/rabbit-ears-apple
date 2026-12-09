@@ -231,8 +231,10 @@ struct SmartToggle: View {
 /// By a smart list's name: rules choose what it holds.
 struct SmartBadge: View {
     var body: some View {
-        Label("Smart", systemImage: "sparkles").labelStyle(.iconOnly)
-            .font(.system(size: 12, weight: .semibold)).padding(.horizontal, 6).padding(.vertical, 3).help("Smart")
+        Label(StatusMark.smart.label, systemImage: StatusMark.smart.symbol).labelStyle(.iconOnly)
+            .font(.system(size: 12, weight: .semibold)).padding(.horizontal, 6).padding(.vertical, 3).help(
+                StatusMark.smart.label
+            )
             .background(.white.opacity(0.14), in: .rect(cornerRadius: 5))
     }
 }

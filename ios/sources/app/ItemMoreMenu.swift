@@ -2,22 +2,31 @@ import RabbitEarsAPI
 import RabbitEarsKit
 import SwiftUI
 
-/// The star, then More, on a movie, show, season or episode: watched and
-/// Watch together, and for an adult whom the title is for and Add to.
+/// The watched toggle, the star, then More, on a movie, show, season or episode: Start over
+/// while it is in progress, Watch together, and for an adult whom the title is for and Add to.
 struct ItemMoreMenu: View {
+    @Environment(CatalogModel.self) private var model
     let item: Item
     var together: WatchTogetherModel?
     var editionId: UID?
+    var startOver: (() -> Void)?
     @Binding var target: PlaylistTarget?
 
     var body: some View {
+        let status = model.catalog.watchStatus(item.id)
+        WatchedButton(status: status) { Task { await model.setWatched(status.toggled, for: item) } }
         FavoriteButton(id: item.id).buttonStyle(SecondaryButtonStyle())
         Menu {
+            if let startOver {
+                Button("Start over", systemImage: "arrow.counterclockwise", action: startOver)
+                    .needsServer(.play, item.id)
+            }
             ItemMenuContent(item: item, together: together, editionId: editionId, target: $target)
         } label: {
-            Label("More", systemImage: "ellipsis").frame(maxWidth: .infinity)
+            Image(systemName: "ellipsis")
         }
-        .menuStyle(.button).buttonStyle(SecondaryButtonStyle(fullWidth: true))
+        .menuStyle(.button).buttonStyle(SecondaryButtonStyle())
+        .accessibilityLabel("More")
     }
 }
 
@@ -36,9 +45,12 @@ struct ItemMenuContent: View {
         // A tile holds the item as it was listed; the catalog holds it as changed since.
         let current = model.catalog.item(item.id) ?? item
         Section {
-            let watched = model.catalog.unwatchedCount(item.id) == 0
-            Button(watched ? "Mark as unwatched" : "Mark as watched", systemImage: "checkmark") {
-                Task { await model.setWatched(!watched, for: item) }
+            // Details have the watched button.
+            if onTile {
+                let watched = model.catalog.watchStatus(item.id) == .watched
+                Button(watched ? "Mark as unwatched" : "Mark as watched", systemImage: "checkmark") {
+                    Task { await model.setWatched(!watched, for: item) }
+                }
             }
             if model.catalog.isInProgress(item.id) {
                 Button("Dismiss", systemImage: "xmark") { Task { await model.dismiss(item) } }

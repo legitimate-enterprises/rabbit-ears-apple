@@ -214,14 +214,14 @@ struct Tile: View {
     var body: some View {
         let catalog = model.catalog
         let show = item.kind == .episode ? catalog.show(of: item) : nil
-        // A show's count walks every episode under it; once per render.
-        let unwatched = catalog.unwatchedCount(item.id)
+        // A show's status walks every episode under it; once per render.
+        let status = catalog.watchStatus(item.id)
         Button {
             if plays { browser.play(item, in: catalog) } else { browser.open(item) }
         } label: {
             VStack(alignment: .leading, spacing: 14) {
                 ArtBlock(item: item, aspect: wide ? 16 / 9 : 2 / 3)
-                    .overlay(alignment: .topTrailing) { marker(unwatched) }
+                    .overlay(alignment: .topTrailing) { WatchDot(status: status) }
                     .overlay { if plays { PlayBadge(size: 72) } }
                     .overlay(alignment: .bottom) {
                         if let progress = catalog.resumeProgress(item.id) { ProgressBar(value: progress).padding(14) }
@@ -239,17 +239,6 @@ struct Tile: View {
             ItemContextMenu(
                 item: item, details: plays ? { browser.open(item) } : nil,
                 goToShow: show.map { show in { browser.open(show) } })
-        }
-    }
-
-    @ViewBuilder
-    private func marker(_ unwatched: Int) -> some View {
-        if item.kind == .show, unwatched > 0 {
-            NewBadge(count: unwatched)
-        } else if item.kind == .movie, unwatched > 0 {
-            Circle().fill(Theme.amber).frame(width: 22, height: 22)
-                .overlay(Circle().stroke(.black.opacity(0.35), lineWidth: 3)).padding(14)
-                .accessibilityLabel("Unwatched")
         }
     }
 }

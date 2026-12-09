@@ -85,11 +85,7 @@ struct VideoTile: View {
             VStack(alignment: .leading, spacing: 14) {
                 ArtBlock(id: video.id, aspect: 16 / 9, placeholder: .video)
                     .overlay(alignment: .topTrailing) {
-                        if !video.watched {
-                            Circle().fill(Theme.amber).frame(width: 22, height: 22)
-                                .overlay(Circle().stroke(.black.opacity(0.35), lineWidth: 3)).padding(14)
-                                .accessibilityLabel("Unwatched")
-                        }
+                        WatchDot(status: video.watchStatus)
                     }
                     .overlay(alignment: .bottom) {
                         if let progress = video.progress { ProgressBar(value: progress).padding(14) }
@@ -118,11 +114,10 @@ struct ChannelTile: View {
         } label: {
             VStack(spacing: 14) {
                 ArtBlock(id: channel.id, radius: 130, placeholder: .channel).frame(width: 220)
+                    .overlay(alignment: .topTrailing) { WatchDot(status: channel.watchStatus) }
                 Text(channel.title).font(.system(size: 28, weight: .semibold)).lineLimit(1)
-                Text(
-                    channel.unwatchedCount > 0 ? "\(channel.unwatchedCount) unwatched" : "\(channel.videoCount) videos"
-                )
-                .font(.system(size: 26)).foregroundStyle(.secondary)
+                Text("\(channel.videoCount) videos")
+                    .font(.system(size: 26)).foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity)
         }
@@ -185,17 +180,12 @@ struct ChannelView: View {
                         }
                         .buttonStyle(TVButtonStyle(primary: true))
                     }
-                    Button {
+                    WatchedButton(status: channel.watchStatus) {
                         Task {
-                            try? await app.youTubeModel?.setWatched(channel.unwatchedCount > 0, channel: channel.id)
+                            try? await app.youTubeModel?.setWatched(channel.watchStatus.toggled, channel: channel.id)
                             self.detail = try? await app.youTubeModel?.channel(id)
                         }
-                    } label: {
-                        Label(
-                            channel.unwatchedCount == 0 ? "Mark all unwatched" : "Mark all watched",
-                            systemImage: "checkmark")
                     }
-                    .buttonStyle(TVButtonStyle())
                 }
                 .padding(.top, 28)
                 .focusSection()

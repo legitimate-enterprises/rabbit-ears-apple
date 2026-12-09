@@ -109,8 +109,8 @@ private struct SelectionBar: View {
             selectAll
             Menu("Actions") {
                 if kind.watches {
-                    Button("Mark watched", systemImage: "checkmark") { run { await watched(true, ids) } }
-                    Button("Mark unwatched", systemImage: "circle") { run { await watched(false, ids) } }
+                    Button("Mark watched", systemImage: "circle") { run { await watched(true, ids) } }
+                    Button("Mark unwatched", systemImage: "circle.fill") { run { await watched(false, ids) } }
                 }
                 if adult, kind.takesAudience {
                     Menu("For", systemImage: "figure.and.child.holdinghands") {

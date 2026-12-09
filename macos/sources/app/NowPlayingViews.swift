@@ -54,7 +54,7 @@ struct MiniPlayer: View {
             }
             .padding(.horizontal, 20).frame(height: 60)
             .background(Theme.raised)
-            .overlay(alignment: .top) { Divider().overlay(Theme.hairline) }
+            .overlay(alignment: .top) { Rectangle().fill(Theme.hairline).frame(height: 1) }
         }
     }
 }
@@ -116,7 +116,7 @@ struct StationMiniPlayer: View {
         }
         .padding(.horizontal, 20).frame(height: 60)
         .background(Theme.raised)
-        .overlay(alignment: .top) { Divider().overlay(Theme.hairline) }
+        .overlay(alignment: .top) { Rectangle().fill(Theme.hairline).frame(height: 1) }
     }
 }
 

@@ -168,17 +168,10 @@ struct StatusRow: View {
 /// By a smart list's name on its page: rules choose what it holds.
 struct SmartBadge: View {
     var body: some View {
-        Label("Smart", systemImage: "sparkles").labelStyle(.iconOnly).font(.system(size: 26, weight: .semibold))
-            .foregroundStyle(Theme.secondary)
-    }
-}
-
-struct NewBadge: View {
-    let count: Int
-
-    var body: some View {
-        Text("\(count) new").font(.system(size: 24, weight: .bold)).foregroundStyle(Theme.ground)
-            .padding(.horizontal, 12).padding(.vertical, 2).background(Theme.amber, in: .capsule).padding(10)
+        Label(StatusMark.smart.label, systemImage: StatusMark.smart.symbol).labelStyle(.iconOnly).font(
+            .system(size: 26, weight: .semibold)
+        )
+        .foregroundStyle(Theme.secondary)
     }
 }
 

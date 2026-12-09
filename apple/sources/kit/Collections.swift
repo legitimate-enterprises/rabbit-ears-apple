@@ -11,6 +11,8 @@ public typealias MovieCollection = Components.Schemas.Collection
 @Observable
 public final class CollectionsModel {
     public internal(set) var collections: [MovieCollection] = []
+    /// The movies the profile may see in each of `collections`.
+    public internal(set) var movieIds: [UID: [UID]] = [:]
     public private(set) var error: String?
     public let replica: Replica
     /// The active profile, whose view of each collection is read.
@@ -55,7 +57,9 @@ public final class CollectionsModel {
     }
 
     private func reload() async throws {
-        collections = try await replica.read { [profileId] in try CollectionRows.list($0, profile: profileId) }
+        (collections, movieIds) = try await replica.read { [profileId] in
+            (try CollectionRows.list($0, profile: profileId), try CollectionRows.movieIds($0, profile: profileId))
+        }
     }
 
     private func write(_ body: () async throws -> Void) async {

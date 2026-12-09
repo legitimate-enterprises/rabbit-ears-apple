@@ -60,6 +60,16 @@ enum CollectionRows {
         return Dictionary(uniqueKeysWithValues: rows.map { row in (row["id"], collection(row, count: 0)) })
     }
 
+    /// The movies the profile may see in each collection.
+    static func movieIds(_ db: Database, profile: UID) throws -> [UID: [UID]] {
+        let rows = try Row.fetchAll(
+            db,
+            sql: """
+                SELECT cm.collection_id, cm.item_id FROM collection_movie cm WHERE \(PlaylistRows.seen("cm.item_id"))
+                """, arguments: ["profile": profile])
+        return Dictionary(grouping: rows, by: { $0["collection_id"] as UID }).mapValues { $0.map { $0["item_id"] } }
+    }
+
     /// The collection's movies the profile browses, in release order, as listCollectionMovies answers.
     static func movies(_ db: Database, profile: UID, of id: UID) throws -> [Item] {
         let ids = try UID.fetchAll(

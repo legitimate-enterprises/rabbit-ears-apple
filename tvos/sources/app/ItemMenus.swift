@@ -61,20 +61,3 @@ struct VideoContextMenu: View {
         FavoriteMenuItem(id: video.id)
     }
 }
-
-/// Dismiss in a details row, shown while the title is in progress.
-struct DismissButton: View {
-    @Environment(CatalogModel.self) private var model
-    let item: Item
-
-    var body: some View {
-        if model.catalog.isInProgress(item.id) {
-            Button {
-                Task { await model.dismiss(item) }
-            } label: {
-                Label("Dismiss", systemImage: "xmark")
-            }
-            .buttonStyle(TVButtonStyle())
-        }
-    }
-}

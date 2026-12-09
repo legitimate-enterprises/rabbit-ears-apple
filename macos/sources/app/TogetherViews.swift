@@ -61,13 +61,6 @@ struct TogetherControl: View {
                     .buttonStyle(.plain).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.amber)
                     .padding(.horizontal, 14).frame(height: 32)
                     .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.amber, lineWidth: 1.5))
-                } else {
-                    Button {
-                        Task { await together.open() }
-                    } label: {
-                        Label("Watch together", systemImage: "person.2")
-                    }
-                    .buttonStyle(SecondaryButtonStyle())
                 }
             }
             .fixedSize()

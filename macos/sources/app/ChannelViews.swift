@@ -91,17 +91,12 @@ struct ChannelScreen: View {
                         }
                         .buttonStyle(PrimaryButtonStyle())
                     }
-                    Button {
+                    WatchedButton(status: channel.watchStatus) {
                         Task {
-                            try? await app.youtubeModel?.setWatched(channel.unwatchedCount > 0, channel: channel.id)
+                            try? await app.youtubeModel?.setWatched(channel.watchStatus.toggled, channel: channel.id)
                             browser.revision += 1
                         }
-                    } label: {
-                        Label(
-                            channel.unwatchedCount > 0 ? "Mark all watched" : "Mark all unwatched",
-                            systemImage: "checkmark")
                     }
-                    .buttonStyle(SecondaryButtonStyle())
                     DownloadButton(target: .channel(channel))
                 }
                 kidsRules(channel)

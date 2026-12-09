@@ -8,20 +8,13 @@ struct SeasonTile: View {
     let item: Item
 
     var body: some View {
-        let unwatched = model.catalog.unwatchedCount(item.id)
+        let status = model.catalog.watchStatus(item.id)
         Button {
             browser.open(item)
         } label: {
             VStack(alignment: .leading, spacing: 14) {
                 ArtBlock(item: item, aspect: 144 / 180).frame(width: 144)
-                    .overlay(alignment: .topTrailing) {
-                        if unwatched > 0 { NewBadge(count: unwatched).scaleEffect(0.8) }
-                    }
-                    .overlay(alignment: .bottom) {
-                        if let progress = model.catalog.resumeProgress(item.id) {
-                            ProgressBar(value: progress).padding(14)
-                        }
-                    }
+                    .overlay(alignment: .topTrailing) { WatchDot(status: status) }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(Catalog.title(item)).font(.system(size: 28, weight: .semibold)).lineLimit(1)
                     Text("\(model.catalog.children(of: item.id).count) episodes").font(.system(size: 26))
@@ -50,14 +43,7 @@ struct EpisodeRow: View {
                     .overlay(alignment: .bottom) {
                         if let progress = catalog.progress(item.id) { ProgressBar(value: progress, height: 6) }
                     }
-                    .overlay(alignment: .topTrailing) {
-                        if catalog.isWatched(item.id) {
-                            Image(systemName: "checkmark").font(.system(size: 18, weight: .heavy))
-                                .foregroundStyle(Theme.green).frame(width: 36, height: 36)
-                                .background(.black.opacity(0.6), in: .circle).padding(10)
-                                .accessibilityLabel("Watched")
-                        }
-                    }
+                    .overlay(alignment: .topTrailing) { WatchDot(status: catalog.watchStatus(item.id)) }
                 VStack(alignment: .leading, spacing: 4) {
                     Text("\(item.episodeNumber ?? 0). \(Catalog.title(item))").font(.system(size: 32, weight: .bold))
                         .lineLimit(1)

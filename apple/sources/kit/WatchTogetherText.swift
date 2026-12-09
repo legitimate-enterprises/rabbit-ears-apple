@@ -50,3 +50,8 @@ extension WatchTogetherModel {
         return names.dropLast().joined(separator: ", ") + " and " + last
     }
 }
+
+extension WatchTogetherModel {
+    /// Idle: none of the lobby, sync, Join or an invite shows, so More offers Watch together.
+    public var canOpen: Bool { !inLobby && syncLabel == nil && joinLabel == nil && invite == nil }
+}

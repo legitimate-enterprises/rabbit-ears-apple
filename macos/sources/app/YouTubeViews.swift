@@ -120,7 +120,7 @@ struct VideoTile: View {
                     id: video.id, aspect: 16 / 9, placeholder: .video,
                     badges: StatusBadges(id: video.id, overBar: progress != nil)
                 )
-                .overlay(alignment: .topTrailing) { Self.dot(video) }
+                .overlay(alignment: .topTrailing) { WatchDot(status: video.watchStatus) }
                 .overlay(alignment: .bottom) {
                     if let progress { ProgressBar(value: progress).padding(6) }
                 }
@@ -136,12 +136,6 @@ struct VideoTile: View {
 
     private var caption: String {
         [showsChannel ? video.channelTitle : "", Format.video(video)].filter { !$0.isEmpty }.joined(separator: " · ")
-    }
-
-    static func dot(_ video: YouTubeVideo) -> some View {
-        Circle().fill(video.watched ? .clear : Theme.amber).frame(width: 10, height: 10)
-            .overlay(Circle().stroke(video.watched ? .clear : .black.opacity(0.35), lineWidth: 2)).padding(8)
-            .accessibilityLabel(video.watched ? "" : "Unwatched")
     }
 }
 
@@ -199,13 +193,10 @@ struct ChannelTile: View {
         } label: {
             VStack(spacing: 6) {
                 Art(id: channel.id, circle: true, placeholder: .channel).frame(width: 110)
+                    .overlay(alignment: .topTrailing) { WatchDot(status: channel.watchStatus) }
                 Text(channel.title).font(.system(size: 12, weight: .semibold)).lineLimit(2)
-                Text(
-                    channel.unwatchedCount > 0
-                        ? "\(channel.videoCount) videos · \(channel.unwatchedCount) new"
-                        : "\(channel.videoCount) videos"
-                )
-                .font(.system(size: 11)).foregroundStyle(Theme.secondary)
+                Text("\(channel.videoCount) videos")
+                    .font(.system(size: 11)).foregroundStyle(Theme.secondary)
             }
             .multilineTextAlignment(.center).frame(maxWidth: .infinity)
             .contentShape(.rect)

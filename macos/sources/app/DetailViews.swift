@@ -124,14 +124,14 @@ struct PlayableDetail: View {
                             systemImage: "play.fill")
                     }
                     .buttonStyle(PrimaryButtonStyle()).needsServer(.play, item.id)
-                    if inProgress && together?.inSync != true {
-                        Button("Start over") {
-                            browser.play(
-                                item, in: catalog, audioTrackId: audioTrackId, edition: sent, from: 0,
-                                together: together)
-                        }
-                        .buttonStyle(SecondaryButtonStyle()).needsServer(.play, item.id)
-                    }
+                    DetailMoreMenu(
+                        item: item, together: together, editionId: cuts.sent(together: false) ?? nil,
+                        startOver: inProgress && together?.inSync != true
+                            ? {
+                                browser.play(
+                                    item, in: catalog, audioTrackId: audioTrackId, edition: sent, from: 0,
+                                    together: together)
+                            } : nil)
                     if cuts.offered && !sharing {
                         Picker("Edition", selection: $cuts.editionId) {
                             ForEach(cuts.editions, id: \.id) { Text(Editions.label($0)).tag(Optional($0.id)) }
@@ -139,7 +139,6 @@ struct PlayableDetail: View {
                         .labelsHidden().fixedSize()
                     }
                     TogetherControl(together: together)
-                    DetailMoreMenu(item: item, editionId: cuts.sent(together: false) ?? nil)
                 }
                 NeighborButtons(related: related)
                 if let overview = item.metadata?.overview {
@@ -238,9 +237,6 @@ struct GroupDetail: View {
         let children = catalog.children(of: item.id)
         HStack(alignment: .top, spacing: 24) {
             ArtBlock(item: item, radius: 10).frame(width: show ? 170 : 160)
-                .overlay(alignment: .bottom) {
-                    if let progress = catalog.resumeProgress(item.id) { ProgressBar(value: progress, height: 4) }
-                }
             VStack(alignment: .leading, spacing: 14) {
                 Text(
                     show
@@ -268,8 +264,8 @@ struct GroupDetail: View {
                         }
                         .buttonStyle(PrimaryButtonStyle()).needsServer(.play, target.id)
                     }
-                    ShuffleButton(items: catalog.episodes(under: item.id))
                     DetailMoreMenu(item: item)
+                    ShuffleButton(items: catalog.episodes(under: item.id))
                 }
                 if let overview = item.metadata?.overview {
                     Text(overview).font(.system(size: 13)).foregroundStyle(Theme.synopsis).frame(
@@ -322,23 +318,13 @@ struct SeasonTile: View {
     let item: Item
 
     var body: some View {
-        let unwatched = model.catalog.unwatchedCount(item.id)
-        let progress = model.catalog.resumeProgress(item.id)
+        let status = model.catalog.watchStatus(item.id)
         Button {
             browser.open(item)
         } label: {
             VStack(alignment: .leading, spacing: 4) {
-                ArtBlock(item: item, badges: StatusBadges(id: item.id, overBar: progress != nil)).frame(width: 120)
-                    .overlay(alignment: .bottom) { if let progress { ProgressBar(value: progress).padding(6) } }
-                    .overlay(alignment: .topTrailing) {
-                        if unwatched > 0 {
-                            Text("\(unwatched) new").font(.system(size: 10, weight: .bold)).foregroundStyle(
-                                Theme.ground
-                            )
-                            .padding(.horizontal, 6).padding(.vertical, 2).background(Theme.amber, in: .capsule)
-                            .padding(6)
-                        }
-                    }
+                ArtBlock(item: item, badges: StatusBadges(id: item.id)).frame(width: 120)
+                    .overlay(alignment: .topTrailing) { WatchDot(status: status) }
                 Text(Catalog.title(item)).font(.system(size: 12, weight: .semibold))
                 Text("\(model.catalog.children(of: item.id).count) episodes").font(.system(size: 11))
                     .foregroundStyle(Theme.secondary)
@@ -366,12 +352,7 @@ struct EpisodeRow: View {
                     .overlay(alignment: .bottom) {
                         if let progress = catalog.progress(item.id) { ProgressBar(value: progress) }
                     }
-                    .overlay(alignment: .topTrailing) {
-                        if catalog.isWatched(item.id) {
-                            Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.green).padding(6)
-                                .accessibilityLabel("Watched")
-                        }
-                    }
+                    .overlay(alignment: .topTrailing) { WatchDot(status: catalog.watchStatus(item.id)) }
                 VStack(alignment: .leading, spacing: 4) {
                     Text("\(item.episodeNumber ?? 0). \(Catalog.title(item))").font(
                         .system(size: 12, weight: .semibold)
@@ -390,7 +371,7 @@ struct EpisodeRow: View {
                 Spacer()
             }
             .padding(.vertical, 10)
-            .overlay(alignment: .top) { Divider().overlay(Theme.hairline) }
+            .overlay(alignment: .top) { Rectangle().fill(Theme.hairline).frame(height: 1) }
             .contentShape(.rect)
         }
         .buttonStyle(.plain).dimmedOffline(item.id)

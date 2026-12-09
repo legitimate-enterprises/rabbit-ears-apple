@@ -1,3 +1,4 @@
+import RabbitEarsAPI
 import XCTest
 
 @testable import RabbitEarsKit
@@ -12,6 +13,15 @@ final class StatusMarkTests: XCTestCase {
         }
         XCTAssertEqual(
             StatusMark.outward(downloaded: true, shared: true, smart: true).map(\.label),
-            ["Downloaded", "Shared", "Smart"])
+            ["Downloaded", "Shared", "Smart Playlist"])
+    }
+
+    func testADownloadIsNamedByItsResolutionWhenItHasOne() {
+        XCTAssertEqual(StatusMark.downloaded.label(resolution: "1080p"), "Downloaded (1080p)")
+        XCTAssertEqual(StatusMark.downloaded.label(resolution: nil), "Downloaded")
+        XCTAssertEqual(StatusMark.shared.label(resolution: "1080p"), "Shared")
+        XCTAssertEqual(DownloadQuality._720p.resolution, "720p")
+        XCTAssertNil(DownloadQuality.original.resolution)
+        XCTAssertNil(DownloadQuality.aac256.resolution)
     }
 }

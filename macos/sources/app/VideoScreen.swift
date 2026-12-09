@@ -106,29 +106,30 @@ struct VideoScreen: View {
             }
             .buttonStyle(PrimaryButtonStyle())
             .needsServer(.play, video.id)
-            Button {
+            WatchedButton(status: video.watchStatus) {
                 Task {
                     await catalog.setWatched(!video.watched, for: Item(video: video))
                     browser.revision += 1
                 }
-            } label: {
-                Label(video.watched ? "Mark unwatched" : "Mark watched", systemImage: "checkmark")
-            }
-            .buttonStyle(SecondaryButtonStyle())
-            if video.positionMs > 0 {
-                Button {
-                    Task {
-                        await catalog.dismiss(Item(video: video))
-                        browser.revision += 1
-                    }
-                } label: {
-                    Label("Dismiss", systemImage: "xmark")
-                }
-                .buttonStyle(SecondaryButtonStyle())
             }
             FavoriteButton(id: video.id)
+            Menu {
+                if let together, together.canOpen { Button("Watch together") { Task { await together.open() } } }
+                if video.positionMs > 0 {
+                    Button("Dismiss") {
+                        Task {
+                            await catalog.dismiss(Item(video: video))
+                            browser.revision += 1
+                        }
+                    }
+                }
+                DownloadMenu(.video(video))
+            } label: {
+                Image(systemName: "ellipsis")
+            }
+            .menuStyle(.button).menuIndicator(.hidden).buttonStyle(SecondaryButtonStyle()).fixedSize()
+            .accessibilityLabel("More")
             TogetherControl(together: together)
-            DownloadButton(target: .video(video))
         }
     }
 

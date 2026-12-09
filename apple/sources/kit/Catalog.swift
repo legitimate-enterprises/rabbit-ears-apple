@@ -111,15 +111,13 @@ public struct Catalog: Sendable {
     }
 
     /// A title's progress bar: how far into its saved position its play
-    /// resumes, a show's or season's being its resume target's; nil when
-    /// that play starts at the top. A play naming `edition` resumes only a
-    /// position in it.
+    /// resumes; nil when that play starts at the top, and always for a show
+    /// or season, which no bar belongs to. A play naming `edition` resumes
+    /// only a position in it.
     public func resumeProgress(_ id: Item.ID, edition: UID? = nil) -> Double? {
         let kind = items[id]?.kind
-        guard let target = kind == .show || kind == .season ? resumeTarget(for: id)?.id : id,
-            edition == nil || watch[target]?.editionId == edition
-        else { return nil }
-        return progress(target)
+        guard kind != .show, kind != .season, edition == nil || watch[id]?.editionId == edition else { return nil }
+        return progress(id)
     }
 
     public func remainingMs(_ id: Item.ID) -> Int64? {

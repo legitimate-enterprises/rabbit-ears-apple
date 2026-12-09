@@ -21,6 +21,8 @@ struct CollectionTiles: View {
 
 struct CollectionTile: View {
     @Environment(Browser.self) private var browser
+    @Environment(CatalogModel.self) private var catalog
+    @Environment(CollectionsModel.self) private var collections
     let collection: MovieCollection
 
     var body: some View {
@@ -29,6 +31,10 @@ struct CollectionTile: View {
         } label: {
             VStack(alignment: .leading, spacing: 14) {
                 ArtBlock(id: collection.id, aspect: 2 / 3, collection: true, placeholder: .collection)
+                    .overlay(alignment: .topTrailing) {
+                        WatchDot(
+                            status: catalog.catalog.watchStatus(ofMovies: collections.movieIds[collection.id] ?? []))
+                    }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(collection.name).font(.system(size: 28, weight: .semibold)).lineLimit(2)
                     Text(collection.summary).font(.system(size: 26)).foregroundStyle(.secondary).lineLimit(1)

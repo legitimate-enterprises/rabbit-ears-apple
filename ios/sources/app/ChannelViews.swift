@@ -46,7 +46,7 @@ struct ChannelView: View {
 
     private func content(_ detail: ChannelDetail) -> some View {
         let channel = detail.channel
-        let allWatched = channel.unwatchedCount == 0
+        let status = channel.watchStatus
         return VStack(alignment: .leading, spacing: 22) {
             VStack(spacing: 14) {
                 ArtSquare(id: channel.id, round: true, placeholder: .channel).frame(width: 130)
@@ -68,16 +68,12 @@ struct ChannelView: View {
                         }
                         .buttonStyle(PrimaryButtonStyle(fullWidth: true))
                     }
-                    Button {
+                    WatchedButton(status: status) {
                         Task {
-                            try? await services.youtube.setWatched(allWatched ? false : true, channel: channel.id)
+                            try? await services.youtube.setWatched(status.toggled, channel: channel.id)
                             await load()
                         }
-                    } label: {
-                        Label(allWatched ? "Mark all unwatched" : "Mark all watched", systemImage: "checkmark")
-                            .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(SecondaryButtonStyle(fullWidth: true))
                 }
                 if adult { kidsRules(channel) }
                 if let overview = channel.overview, !overview.isEmpty {
@@ -131,6 +127,7 @@ struct VideoView: View {
     @Environment(Browser.self) private var browser
     @Environment(CatalogModel.self) private var catalog
     @Environment(AppModel.self) private var app
+    @Environment(\.shellLayout) private var layout
     let id: UID
     @State private var detail: VideoDetail?
     @State private var failure: String?
@@ -152,13 +149,7 @@ struct VideoView: View {
         .background(Theme.ground)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) { FavoriteButton(id: id) }
-            MoreToolbar {
-                if let video = detail?.video {
-                    Button("Go to channel", systemImage: "play.rectangle") { browser.open(.channel(video.channelId)) }
-                    DownloadMenu(.video(video))
-                }
-            }
+            BrowseToolbar()
         }
         // Again when a player closes, since the position and watched mark have changed.
         .task(id: "\(id)/\(browser.playing?.id.uuidString ?? "")") { await load() }
@@ -255,48 +246,56 @@ struct VideoView: View {
     private func actions(_ video: YouTubeVideo) -> some View {
         let stand = Item(video: video)
         let shared = together?.inSync == true ? together : nil
-        return VStack(spacing: 10) {
-            // The lobby card has Play Together.
-            if together?.inLobby != true {
-                Button {
-                    if let shared {
-                        Task { await shared.playTogether() }
-                    } else {
-                        browser.play(stand, in: catalog.catalog)
-                    }
-                } label: {
-                    Label(
-                        shared != nil ? "Play together" : resuming(video) ? "Resume" : "Play", systemImage: "play.fill"
-                    )
-                    .frame(maxWidth: .infinity)
+        // The lobby card has Play Together.
+        let play =
+            Button {
+                if let shared {
+                    Task { await shared.playTogether() }
+                } else {
+                    browser.play(stand, in: catalog.catalog)
                 }
-                .buttonStyle(PrimaryButtonStyle(fullWidth: true))
-                .needsServer(.play, video.id)
+            } label: {
+                Label(
+                    shared != nil ? "Play together" : resuming(video) ? "Resume" : "Play", systemImage: "play.fill"
+                )
+                .frame(maxWidth: .infinity)
             }
+            .buttonStyle(PrimaryButtonStyle(fullWidth: true))
+            .needsServer(.play, video.id)
+        let playing = together?.inLobby != true
+        return VStack(spacing: 10) {
+            // Play has its own line on a phone, and shares the icons' on a wide iPad.
+            if playing, !layout.wide { play }
             HStack(spacing: 10) {
-                Button {
+                if playing, layout.wide { play }
+                WatchedButton(status: video.watchStatus) {
                     Task {
                         await catalog.setWatched(!video.watched, for: stand)
                         await load()
                     }
-                } label: {
-                    Label(video.watched ? "Unwatched" : "Watched", systemImage: "checkmark")
                 }
-                .buttonStyle(SecondaryButtonStyle(fullWidth: true))
-                .accessibilityLabel(video.watched ? "Mark unwatched" : "Mark watched")
-                if video.positionMs > 0 {
-                    Button {
-                        Task {
-                            await catalog.dismiss(stand)
-                            await load()
-                        }
-                    } label: {
-                        Label("Dismiss", systemImage: "xmark").frame(maxWidth: .infinity)
+                FavoriteButton(id: video.id).buttonStyle(SecondaryButtonStyle())
+                Menu {
+                    if let together, together.current == nil, together.invite == nil {
+                        Button("Watch together", systemImage: "person.2") { Task { await together.open() } }
                     }
-                    .buttonStyle(SecondaryButtonStyle(fullWidth: true))
+                    if video.positionMs > 0 {
+                        Button("Dismiss", systemImage: "xmark") {
+                            Task {
+                                await catalog.dismiss(stand)
+                                await load()
+                            }
+                        }
+                    }
+                    Button("Go to channel", systemImage: "play.rectangle") { browser.open(.channel(video.channelId)) }
+                    DownloadMenu(.video(video))
+                } label: {
+                    Image(systemName: "ellipsis")
                 }
-                if let together { TogetherButton(model: together) }
+                .menuStyle(.button).buttonStyle(SecondaryButtonStyle())
+                .accessibilityLabel("More")
             }
+            .frame(maxWidth: .infinity)
         }
     }
 

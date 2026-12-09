@@ -11,6 +11,14 @@ extension DownloadQuality {
         }
     }
 
+    /// A picture size as the app names a resolution; nil for the original and for audio.
+    public var resolution: String? {
+        switch self {
+        case ._1080p, ._720p, ._480p, ._360p: rawValue
+        case .original, .aac256: nil
+        }
+    }
+
     /// What Download offers, the profile's default first: Original or AAC 256 for music, else the picture sizes.
     public static func choices(music: Bool, preferred: DownloadQuality = .original) -> [DownloadQuality] {
         let all: [DownloadQuality] = music ? [.original, .aac256] : [.original, ._1080p, ._720p, ._480p, ._360p]

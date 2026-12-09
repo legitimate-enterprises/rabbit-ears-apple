@@ -120,11 +120,7 @@ struct VideoTile: View {
             VStack(alignment: .leading, spacing: 5) {
                 ArtSquare(id: video.id, aspect: 16 / 9, placeholder: .video)
                     .overlay(alignment: .topTrailing) {
-                        if !video.watched {
-                            Circle().fill(Theme.amber).frame(width: 10, height: 10)
-                                .overlay(Circle().stroke(.black.opacity(0.35), lineWidth: 2)).padding(8)
-                                .accessibilityLabel("Unwatched")
-                        }
+                        WatchDot(status: video.watchStatus)
                     }
                     .overlay(alignment: .bottom) {
                         if let progress = video.progress { ProgressBar(value: progress, height: 4) }
@@ -197,12 +193,9 @@ struct ChannelsGrid: View {
                     } label: {
                         VStack(spacing: 6) {
                             ArtSquare(id: channel.id, round: true, placeholder: .channel)
+                                .overlay(alignment: .topTrailing) { WatchDot(status: channel.watchStatus) }
                             Text(channel.title).font(.system(size: 12, weight: .semibold)).lineLimit(2)
                                 .multilineTextAlignment(.center)
-                            if channel.unwatchedCount > 0 {
-                                Text("\(channel.unwatchedCount) new").font(.system(size: 11))
-                                    .foregroundStyle(Theme.amber)
-                            }
                         }
                         .contentShape(.rect)
                     }

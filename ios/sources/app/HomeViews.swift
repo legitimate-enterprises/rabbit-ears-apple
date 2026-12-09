@@ -206,14 +206,14 @@ struct Tile: View {
         let show = item.kind == .episode ? catalog.show(of: item) : nil
         // Offline, a title not on this device opens its details, which read from the replica.
         let plays = self.plays && !app.needsServer(.play, item.id)
-        // A show's count walks every episode under it; once per render.
-        let unwatched = catalog.unwatchedCount(item.id)
+        // A show's status walks every episode under it; once per render.
+        let status = catalog.watchStatus(item.id)
         Button {
             if plays { browser.play(item, in: catalog) } else { browser.open(item) }
         } label: {
             VStack(alignment: .leading, spacing: 5) {
                 ArtBlock(item: item, aspect: wide ? 16 / 9 : 2 / 3)
-                    .overlay(alignment: .topTrailing) { marker(unwatched) }
+                    .overlay(alignment: .topTrailing) { WatchDot(status: status) }
                     .overlay { if plays { PlayBadge() } }
                     .overlay(alignment: .bottomLeading) {
                         if let progress = catalog.resumeProgress(item.id) { ProgressBar(value: progress) }
@@ -235,26 +235,6 @@ struct Tile: View {
                 goToShow: show.map { show in { browser.open(show) } },
                 details: plays ? { browser.open(item) } : nil)
         }
-    }
-
-    @ViewBuilder
-    private func marker(_ unwatched: Int) -> some View {
-        if item.kind == .show, unwatched > 0 {
-            NewBadge(count: unwatched)
-        } else if item.kind == .movie, unwatched > 0 {
-            Circle().fill(Theme.amber).frame(width: 10, height: 10)
-                .overlay(Circle().stroke(.black.opacity(0.35), lineWidth: 2)).padding(8)
-                .accessibilityLabel("Unwatched")
-        }
-    }
-}
-
-struct NewBadge: View {
-    let count: Int
-
-    var body: some View {
-        Text("\(count) new").font(.system(size: 10, weight: .bold)).foregroundStyle(Theme.ground)
-            .padding(.horizontal, 6).padding(.vertical, 1).background(Theme.amber, in: .capsule).padding(6)
     }
 }
 

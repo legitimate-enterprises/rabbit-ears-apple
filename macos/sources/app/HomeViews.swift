@@ -233,7 +233,7 @@ struct Tile: View {
                     item: item, aspect: wide ? 16 / 9 : 2 / 3,
                     badges: StatusBadges(id: item.id, overBar: progress != nil)
                 )
-                .overlay(alignment: .topTrailing) { marker(catalog) }
+                .overlay(alignment: .topTrailing) { WatchDot(status: catalog.watchStatus(item.id)) }
                 .overlay { if plays { PlayBadge() } }
                 .overlay(alignment: .bottom) {
                     if let progress { ProgressBar(value: progress).padding(6) }
@@ -252,19 +252,6 @@ struct Tile: View {
                 item: item, play: { browser.play(item, in: catalog) },
                 goToShow: show.map { show in { browser.open(show) } },
                 details: plays ? { browser.open(item) } : nil)
-        }
-    }
-
-    @ViewBuilder
-    private func marker(_ catalog: Catalog) -> some View {
-        let unwatched = catalog.unwatchedCount(item.id)
-        if item.kind == .show, unwatched > 0 {
-            Text("\(unwatched) new").font(.system(size: 10, weight: .bold)).foregroundStyle(Theme.ground)
-                .padding(.horizontal, 6).padding(.vertical, 2).background(Theme.amber, in: .capsule).padding(6)
-        } else if item.kind == .movie, unwatched > 0 {
-            Circle().fill(Theme.amber).frame(width: 10, height: 10)
-                .overlay(Circle().stroke(.black.opacity(0.35), lineWidth: 2)).padding(8)
-                .accessibilityLabel("Unwatched")
         }
     }
 }

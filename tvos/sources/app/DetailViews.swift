@@ -158,7 +158,6 @@ struct PlayableDetail: View {
     @ViewBuilder
     private func actions(_ catalog: Catalog) -> some View {
         let inProgress = cuts.resumes(catalog.watch[item.id])
-        let watched = catalog.isWatched(item.id)
         let synced = together?.inSync == true
         // Opening or inside Watch together, which plays the default edition.
         let sharing = together?.current != nil
@@ -175,22 +174,17 @@ struct PlayableDetail: View {
             Label(synced ? "Play together" : inProgress ? "Resume" : "Play", systemImage: "play.fill")
         }
         .buttonStyle(TVButtonStyle(primary: true))
-        if inProgress && !synced {
-            Button("Start over") {
-                browser.play(
-                    item, in: catalog, audioTrackId: audioTrackId, edition: cuts.sent(together: sharing), from: 0)
-            }
-            .buttonStyle(TVButtonStyle())
-        }
-        if !sharing { EditionMenu(cuts: cuts) }
-        Button {
-            Task { await model.setWatched(!watched, for: item) }
-        } label: {
-            Label(watched ? "Mark unwatched" : "Mark watched", systemImage: "checkmark")
-        }
-        .buttonStyle(TVButtonStyle())
-        DismissButton(item: item)
+        ItemWatchedButton(item: item)
         FavoriteButton(id: item.id)
+        MoreButton(
+            startOver: inProgress && !synced
+                ? {
+                    browser.play(
+                        item, in: catalog, audioTrackId: audioTrackId, edition: cuts.sent(together: sharing), from: 0)
+                } : nil,
+            together: together,
+            dismiss: catalog.isInProgress(item.id) ? { Task { await model.dismiss(item) } } : nil)
+        if !sharing { EditionMenu(cuts: cuts) }
     }
 
     /// The tracks of the chosen edition's first copy.
@@ -250,7 +244,6 @@ struct ShowDetail: View {
     var body: some View {
         let catalog = model.catalog
         let target = catalog.resumeTarget(for: item.id)
-        let unwatched = catalog.unwatchedCount(item.id)
         let left = target.flatMap { target in
             catalog.remainingMs(target.id).map { "\(Format.remaining(ms: $0)) in \(Format.episodeCode(target))" }
         }
@@ -258,9 +251,6 @@ struct ShowDetail: View {
             VStack(alignment: .leading, spacing: 50) {
                 HStack(alignment: .top, spacing: 56) {
                     ArtBlock(item: item, radius: 16).frame(width: 400)
-                        .overlay(alignment: .bottom) {
-                            if let progress = catalog.resumeProgress(item.id) { ProgressBar(value: progress) }
-                        }
                     VStack(alignment: .leading, spacing: 0) {
                         Text(Catalog.title(item)).font(.system(size: 80, weight: .bold)).lineLimit(2)
                             .minimumScaleFactor(0.6)
@@ -280,7 +270,7 @@ struct ShowDetail: View {
                                 .buttonStyle(TVButtonStyle(primary: true))
                             }
                             ShuffleButton(items: catalog.episodes(under: item.id))
-                            MarkAllButton(item: item, unwatched: unwatched)
+                            ItemWatchedButton(item: item)
                             FavoriteButton(id: item.id)
                         }
                         .padding(.top, 32)
@@ -325,9 +315,6 @@ struct SeasonDetail: View {
         HStack(alignment: .top, spacing: 56) {
             VStack(alignment: .leading, spacing: 0) {
                 ArtBlock(item: item, radius: 16).frame(width: 280)
-                    .overlay(alignment: .bottom) {
-                        if let progress = catalog.resumeProgress(item.id) { ProgressBar(value: progress) }
-                    }
                 Text([show.map(Catalog.title), Catalog.title(item)].compactMap { $0 }.joined(separator: " · "))
                     .font(.system(size: 48, weight: .bold)).lineLimit(2).minimumScaleFactor(0.6).padding(.top, 26)
                 MetaLine(parts: [
@@ -347,7 +334,7 @@ struct SeasonDetail: View {
                         ShuffleButton(items: catalog.episodes(under: item.id))
                     }
                     HStack(spacing: 20) {
-                        MarkAllButton(item: item, unwatched: unwatched)
+                        ItemWatchedButton(item: item)
                         FavoriteButton(id: item.id)
                     }
                 }
@@ -381,20 +368,5 @@ enum ResumeText {
     static func title(_ target: Item, in item: Item, _ catalog: Catalog) -> String {
         let code = item.kind == .show ? Format.episodeCode(target) : "E\(target.episodeNumber ?? 0)"
         return catalog.isInProgress(target.id) ? "Resume \(code)" : "Play \(code)"
-    }
-}
-
-struct MarkAllButton: View {
-    @Environment(CatalogModel.self) private var model
-    let item: Item
-    let unwatched: Int
-
-    var body: some View {
-        Button {
-            Task { await model.setWatched(unwatched > 0, for: item) }
-        } label: {
-            Label(unwatched == 0 ? "Mark all unwatched" : "Mark all watched", systemImage: "checkmark")
-        }
-        .buttonStyle(TVButtonStyle())
     }
 }

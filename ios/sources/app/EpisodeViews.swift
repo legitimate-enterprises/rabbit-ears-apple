@@ -24,13 +24,13 @@ struct SeasonTile: View {
     let item: Item
 
     var body: some View {
-        let unwatched = model.catalog.unwatchedCount(item.id)
+        let status = model.catalog.watchStatus(item.id)
         Button {
             browser.open(item)
         } label: {
             VStack(alignment: .leading, spacing: 6) {
                 ArtBlock(item: item).frame(width: 110)
-                    .overlay(alignment: .topTrailing) { if unwatched > 0 { NewBadge(count: unwatched) } }
+                    .overlay(alignment: .topTrailing) { WatchDot(status: status) }
                     .overlay(alignment: .bottom) {
                         if let progress = model.catalog.resumeProgress(item.id) { ProgressBar(value: progress) }
                     }
@@ -74,14 +74,7 @@ struct EpisodeRow: View {
                     .overlay(alignment: .bottomLeading) {
                         if let progress = catalog.progress(item.id) { ProgressBar(value: progress) }
                     }
-                    .overlay(alignment: .topTrailing) {
-                        if catalog.isWatched(item.id) {
-                            Image(systemName: "checkmark").font(.system(size: 10, weight: .bold))
-                                .foregroundStyle(Theme.green).frame(width: 20, height: 20)
-                                .background(.black.opacity(0.6), in: .circle).padding(6)
-                                .accessibilityLabel("Watched")
-                        }
-                    }
+                    .overlay(alignment: .topTrailing) { WatchDot(status: catalog.watchStatus(item.id)) }
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(item.episodeNumber ?? 0). \(Catalog.title(item))")
                         .font(.system(size: layout.wide ? 16 : 14, weight: .semibold))

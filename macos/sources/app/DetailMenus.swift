@@ -2,15 +2,23 @@ import RabbitEarsAPI
 import RabbitEarsKit
 import SwiftUI
 
-/// The title's star, then details' More menu: watch state and, for an adult, who may see the title;
-/// then Add to playlist, Add to station and Download.
+/// The watched button and the star, then details' More menu: Start over while the title is in
+/// progress, Watch together, for an adult who may see the title, then Add to playlist, Add to station
+/// and Download.
 struct DetailMoreMenu: View {
+    @Environment(CatalogModel.self) private var model
     let item: Item
+    var together: WatchTogetherModel?
     var editionId: UID?
+    var startOver: (() -> Void)?
 
     var body: some View {
+        let status = model.catalog.watchStatus(item.id)
+        WatchedButton(status: status) { Task { await model.setWatched(status.toggled, for: item) } }
         FavoriteButton(id: item.id)
         Menu {
+            if let startOver { Button("Start over", action: startOver).needsServer(.play, item.id) }
+            if let together, together.canOpen { Button("Watch together") { Task { await together.open() } } }
             ItemMenuContent(item: item, editionId: editionId)
         } label: {
             Image(systemName: "ellipsis")
@@ -33,9 +41,12 @@ struct ItemMenuContent: View {
         let actions = app.itemMenuActions(item.kind, onTile: onTile)
         // A tile holds the item as it was listed; the catalog holds it as changed since.
         let current = model.catalog.item(item.id) ?? item
-        let watched = model.catalog.unwatchedCount(item.id) == 0
-        Button(watched ? "Mark as unwatched" : "Mark as watched") {
-            Task { await model.setWatched(!watched, for: item) }
+        // Details have the watched button.
+        if onTile {
+            let watched = model.catalog.watchStatus(item.id) == .watched
+            Button(watched ? "Mark as unwatched" : "Mark as watched") {
+                Task { await model.setWatched(!watched, for: item) }
+            }
         }
         if model.catalog.isInProgress(item.id) {
             Button("Dismiss") { Task { await model.dismiss(item) } }

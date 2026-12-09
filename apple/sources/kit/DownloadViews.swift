@@ -57,13 +57,16 @@ public enum StatusMark: CaseIterable, Sendable {
         }
     }
 
-    public var label: String {
+    /// Also the hover text and the accessibility label. `resolution` is a download's, when it has one.
+    public func label(resolution: String? = nil) -> String {
         switch self {
-        case .downloaded: "Downloaded"
+        case .downloaded: resolution.map { "Downloaded (\($0))" } ?? "Downloaded"
         case .shared: "Shared"
-        case .smart: "Smart"
+        case .smart: "Smart Playlist"
         }
     }
+
+    public var label: String { label() }
 }
 
 /// The status marks that apply, in one row on an artwork's bottom edge
@@ -96,13 +99,20 @@ public struct StatusBadges: View {
     public var body: some View {
         let marks = StatusMark.outward(downloaded: downloaded, shared: shared, smart: smart)
         if !marks.isEmpty {
+            let resolution = downloadedResolution
             // A row's last view sits at its trailing end, in either layout direction.
-            HStack(spacing: 4) { ForEach(marks.reversed(), id: \.self, content: mark) }
+            HStack(spacing: 4) { ForEach(marks.reversed(), id: \.self) { mark($0, resolution) } }
                 .padding(inline ? 0 : 5)
                 .padding(.bottom, overBar && !inline ? 6 : 0)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(marks.map(\.label).joined(separator: ", "))
+                .accessibilityLabel(marks.map { $0.label(resolution: resolution) }.joined(separator: ", "))
         }
+    }
+
+    /// A title's own copy is named by its quality; a container's, of many titles, by none.
+    private var downloadedResolution: String? {
+        guard scope == .item, let id, let store = app.downloads, let profile = app.activeProfile?.id else { return nil }
+        return store.onDevice(id, profile: profile)?.quality.resolution
     }
 
     private var downloaded: Bool {
@@ -110,8 +120,16 @@ public struct StatusBadges: View {
         return store.badged(id, scope: scope, profile: profile)
     }
 
-    @ViewBuilder private func mark(_ mark: StatusMark) -> some View {
+    @ViewBuilder private func mark(_ mark: StatusMark, _ resolution: String?) -> some View {
         let image = Image(systemName: mark.symbol)
+        #if os(tvOS)
+            markImage(mark, image)
+        #else
+            markImage(mark, image).help(mark.label(resolution: resolution))
+        #endif
+    }
+
+    @ViewBuilder private func markImage(_ mark: StatusMark, _ image: Image) -> some View {
         if inline {
             image.font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
         } else if mark == .downloaded {

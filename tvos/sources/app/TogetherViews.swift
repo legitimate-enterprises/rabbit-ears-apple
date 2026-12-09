@@ -58,13 +58,6 @@ private struct TogetherButtons: View {
             } else if let label = together.syncLabel {
                 StatePill(text: label, color: Theme.green, icon: "person.2")
                 Button("Leave") { Task { await together.leave() } }.buttonStyle(TVButtonStyle())
-            } else if together.invite == nil {
-                Button {
-                    Task { await together.open() }
-                } label: {
-                    Label("Watch together", systemImage: "person.2")
-                }
-                .buttonStyle(TVButtonStyle())
             }
         }
         .padding(.top, 24)

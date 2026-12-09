@@ -162,7 +162,7 @@ struct PlayableDetail: View {
         let shared = together?.inSync == true ? together : nil
         let sent = cuts.sent(together: together?.current != nil)
         // The lobby card has Play Together.
-        if together?.inLobby != true {
+        let play =
             Button {
                 // Plays for every member; each player opens as the shared state turns to playing.
                 if let shared {
@@ -175,24 +175,19 @@ struct PlayableDetail: View {
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(PrimaryButtonStyle(fullWidth: true)).needsServer(.play, item.id)
-        }
-        let startOver = inProgress && shared == nil
-        if layout.wide, startOver { startOverButton(catalog, sent) }
+        let playing = together?.inLobby != true
+        // Play has its own line on a phone, and shares the icons' on a wide iPad.
+        if playing, !layout.wide { play }
         HStack(spacing: 10) {
-            if !layout.wide, startOver { startOverButton(catalog, sent) }
+            if playing, layout.wide { play }
             ItemMoreMenu(
-                item: item, together: together, editionId: cuts.sent(together: false) ?? nil, target: $addTarget)
+                item: item, together: together, editionId: cuts.sent(together: false) ?? nil,
+                startOver: inProgress && shared == nil
+                    ? { browser.play(item, in: catalog, audioTrackId: audioTrackId, edition: sent, from: 0) } : nil,
+                target: $addTarget)
         }
+        .frame(maxWidth: .infinity)
         NeighborButtons(related: related)
-    }
-
-    private func startOverButton(_ catalog: Catalog, _ sent: UID??) -> some View {
-        Button {
-            browser.play(item, in: catalog, audioTrackId: audioTrackId, edition: sent, from: 0)
-        } label: {
-            Text("Start over").frame(maxWidth: .infinity)
-        }
-        .buttonStyle(SecondaryButtonStyle(fullWidth: true)).needsServer(.play, item.id)
     }
 
     @ViewBuilder
@@ -296,11 +291,8 @@ struct GroupDetail: View {
                     ? children.first(where: { $0.id == target?.parentId })
                         ?? children.first(where: { $0.kind == .season })
                     : nil
-                if layout.wide, let season { episodesButton(season) }
-                HStack(spacing: 10) {
-                    if !layout.wide, let season { episodesButton(season) }
-                    ItemMoreMenu(item: item, target: $addTarget)
-                }
+                if let season { episodesButton(season) }
+                HStack(spacing: 10) { ItemMoreMenu(item: item, target: $addTarget) }.frame(maxWidth: .infinity)
             }
             VStack(alignment: .leading, spacing: show ? 12 : 0) {
                 HStack(spacing: 8) {

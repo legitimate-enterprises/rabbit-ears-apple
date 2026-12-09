@@ -94,9 +94,8 @@ final class CatalogTests: XCTestCase {
         XCTAssertNil(catalog.resumeProgress(21), "finished")
         XCTAssertNil(catalog.resumeProgress(22), "never started")
         XCTAssertEqual(catalog.resumeProgress(102) ?? 0, 0.5, accuracy: 0.001)
-        XCTAssertEqual(catalog.resumeProgress(10) ?? 0, 0.5, accuracy: 0.001, "the show resumes S1 E2")
-        XCTAssertEqual(catalog.resumeProgress(11) ?? 0, 0.5, accuracy: 0.001)
-        XCTAssertNil(catalog.resumeProgress(12), "season 2 starts E1 from the top")
+        XCTAssertNil(catalog.resumeProgress(10), "a show has no bar though it resumes S1 E2")
+        XCTAssertNil(catalog.resumeProgress(11), "nor does a season")
     }
 
     func testAShowWhoseNextEpisodeIsUnstartedHasNoResumeBar() {

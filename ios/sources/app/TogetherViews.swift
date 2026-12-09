@@ -2,23 +2,6 @@ import RabbitEarsAPI
 import RabbitEarsKit
 import SwiftUI
 
-/// The icon button beside Play and Watched that opens a Watch together lobby.
-struct TogetherButton: View {
-    let model: WatchTogetherModel
-
-    var body: some View {
-        if model.current == nil && model.invite == nil {
-            Button {
-                Task { await model.open() }
-            } label: {
-                Image(systemName: "person.2").frame(width: 28)
-            }
-            .buttonStyle(SecondaryButtonStyle())
-            .accessibilityLabel("Watch together")
-        }
-    }
-}
-
 /// Where a title's Watch together stands, under its buttons: Join, the lobby
 /// with Play Together and Leave, or In sync with Leave.
 struct TogetherNotice: View {

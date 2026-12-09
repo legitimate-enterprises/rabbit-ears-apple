@@ -6,6 +6,7 @@ import SwiftUI
 struct CollectionsGrid: View {
     @Environment(Services.self) private var services
     @Environment(Browser.self) private var browser
+    @Environment(CatalogModel.self) private var catalog
 
     var body: some View {
         let model = services.collections
@@ -19,7 +20,12 @@ struct CollectionsGrid: View {
                         VStack(alignment: .leading, spacing: 5) {
                             ArtSquare(
                                 id: collection.id, aspect: 2 / 3, collection: true, placeholder: .collection,
-                                badges: StatusBadges(id: collection.id, scope: .collection))
+                                badges: StatusBadges(id: collection.id, scope: .collection)
+                            )
+                            .overlay(alignment: .topTrailing) {
+                                WatchDot(
+                                    status: catalog.catalog.watchStatus(ofMovies: model.movieIds[collection.id] ?? []))
+                            }
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(collection.name).font(.system(size: 13, weight: .semibold)).lineLimit(1)
                                 Text(collection.summary).font(.system(size: 12)).foregroundStyle(Theme.secondary)

@@ -125,27 +125,22 @@ struct VideoDetailView: View {
                 Label(synced ? "Play together" : started ? "Resume" : "Play", systemImage: "play.fill")
             }
             .buttonStyle(TVButtonStyle(primary: true))
-            Button {
+            WatchedButton(status: video.watchStatus) {
                 Task {
                     await catalog.setWatched(!video.watched, for: Item(video: video))
                     detail = try? await app.youTubeModel?.video(id)
                 }
-            } label: {
-                Label(video.watched ? "Mark unwatched" : "Mark watched", systemImage: "checkmark")
-            }
-            .buttonStyle(TVButtonStyle())
-            if video.positionMs > 0 {
-                Button {
-                    Task {
-                        await catalog.dismiss(Item(video: video))
-                        detail = try? await app.youTubeModel?.video(id)
-                    }
-                } label: {
-                    Label("Dismiss", systemImage: "xmark")
-                }
-                .buttonStyle(TVButtonStyle())
             }
             FavoriteButton(id: video.id)
+            MoreButton(
+                together: together,
+                dismiss: video.positionMs > 0
+                    ? {
+                        Task {
+                            await catalog.dismiss(Item(video: video))
+                            detail = try? await app.youTubeModel?.video(id)
+                        }
+                    } : nil)
         }
     }
 }

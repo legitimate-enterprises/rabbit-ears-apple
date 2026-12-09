@@ -39,6 +39,8 @@ struct CollectionGrid: View {
 
 struct CollectionTile: View {
     @Environment(Browser.self) private var browser
+    @Environment(CatalogModel.self) private var catalog
+    @Environment(CollectionsModel.self) private var collections
     let collection: MovieCollection
 
     var body: some View {
@@ -48,7 +50,11 @@ struct CollectionTile: View {
             VStack(alignment: .leading, spacing: 6) {
                 Art(
                     id: collection.id, aspect: 2 / 3, collection: true, placeholder: .collection,
-                    badges: StatusBadges(id: collection.id, scope: .collection))
+                    badges: StatusBadges(id: collection.id, scope: .collection)
+                )
+                .overlay(alignment: .topTrailing) {
+                    WatchDot(status: catalog.catalog.watchStatus(ofMovies: collections.movieIds[collection.id] ?? []))
+                }
                 Text(collection.name).font(.system(size: 12, weight: .semibold)).lineLimit(2)
                 Text(collection.summary).font(.system(size: 11)).foregroundStyle(Theme.secondary)
             }
