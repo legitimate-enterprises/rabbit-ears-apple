@@ -126,6 +126,20 @@ final class CatalogTests: XCTestCase {
         XCTAssertNil(catalog.resumeProgress(entry("show", 10)), "a show's row plays from its first row")
     }
 
+    func testAPlaylistRowMarksTitlesAndLeavesTheRestUnmarked() {
+        let catalog = sampleCatalog(watch: [Fixtures.watch(20, watched: true), Fixtures.watch(102, position: 5)])
+        func entry(_ kind: String, _ item: UID) -> PlaylistEntry {
+            Fixtures.decode(
+                Fixtures.entry(
+                    1, position: 0, kind: kind, itemId: item,
+                    objects: #""item":\#(Fixtures.item(item, kind, "Item"))"#))
+        }
+        XCTAssertEqual(catalog.watchStatus(entry("movie", 20)), .watched)
+        XCTAssertEqual(catalog.watchStatus(entry("episode", 102)), .partial)
+        XCTAssertEqual(catalog.watchStatus(entry("movie", 21)), .unwatched)
+        XCTAssertEqual(catalog.watchStatus(entry("show", 10)), .partial)
+    }
+
     func testAVideoResumesOnlyFromAPosition() {
         func video(position: Int64, watched: Bool = false) -> YouTubeVideo {
             Fixtures.decode(Fixtures.video(70, "Dishwasher", watched: watched, position: position))

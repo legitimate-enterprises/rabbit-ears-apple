@@ -167,6 +167,7 @@ struct InProgressVideoRow: View {
         } label: {
             HStack(spacing: 10) {
                 Art(id: video.id, aspect: 16 / 9, radius: 4, placeholder: .video).frame(width: 88)
+                    .overlay(alignment: .topTrailing) { WatchDot(status: video.watchStatus) }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(video.channelTitle).font(.system(size: 12, weight: .semibold)).lineLimit(1)
                     Text("\(video.title) · \(left)").font(.system(size: 11)).foregroundStyle(Theme.secondary)

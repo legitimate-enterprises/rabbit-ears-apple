@@ -160,6 +160,7 @@ struct InProgressRow: View {
         } label: {
             HStack(spacing: 10) {
                 ArtBlock(item: item, aspect: 16 / 9).frame(width: 88)
+                    .overlay(alignment: .topTrailing) { WatchDot(status: catalog.watchStatus(item.id)) }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(Catalog.title(catalog.show(of: item) ?? item)).font(.system(size: 12, weight: .semibold))
                     Text(EpisodeText.line(item, catalog)).font(.system(size: 11)).foregroundStyle(Theme.secondary)

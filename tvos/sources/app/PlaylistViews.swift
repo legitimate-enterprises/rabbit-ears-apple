@@ -139,6 +139,9 @@ struct PlaylistView: View {
                         placeholder: entry.kind == .collection ? .collection : .playlist
                     )
                     .frame(width: music ? 72 : 56)
+                    .overlay(alignment: .topTrailing) {
+                        if let status = catalog.catalog.watchStatus(entry) { WatchDot(status: status) }
+                    }
                     .overlay(alignment: .bottom) {
                         if let progress = catalog.catalog.resumeProgress(entry) { ProgressBar(value: progress) }
                     }

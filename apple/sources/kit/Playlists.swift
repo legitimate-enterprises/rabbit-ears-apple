@@ -319,6 +319,15 @@ extension Catalog {
     }
 }
 
+extension Catalog {
+    /// A playlist row's watch mark; nil for a song, album, artist, collection or video row, which carry none.
+    public func watchStatus(_ entry: PlaylistEntry) -> WatchStatus? {
+        guard let id = entry.itemId, let kind = item(id)?.kind, [.movie, .show, .season, .episode].contains(kind)
+        else { return nil }
+        return watchStatus(id)
+    }
+}
+
 extension Array where Element == PlayOrderRow {
     public var songs: [MusicSong] { compactMap(\.song) }
 

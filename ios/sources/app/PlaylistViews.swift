@@ -359,6 +359,9 @@ struct PlaylistEntryRows: View {
             badges: entry.song.map { StatusBadges(id: $0.id) }
         )
         .frame(width: 44)
+        .overlay(alignment: .topTrailing) {
+            if let status = catalog.catalog.watchStatus(entry) { WatchDot(status: status) }
+        }
         .overlay(alignment: .bottom) {
             if play != nil, let progress = catalog.catalog.resumeProgress(entry) { ProgressBar(value: progress) }
         }
