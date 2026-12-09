@@ -122,9 +122,9 @@ public final class YouTubeModel {
         try await call { try await markChannel(id, watched: watched) }
     }
 
-    /// Any adult marks a channel for kids, which kids under rating ceilings then see.
-    public func setForKids(_ forKids: Bool, channel id: UID) async throws {
-        try await call { try await queue.setYouTubeChannelForKids(forKids, channel: id, as: profileId) }
+    /// Any adult marks whom a channel is for; kids under rating ceilings see one for everyone or kids.
+    public func setAudience(_ audience: Audience, channel id: UID) async throws {
+        try await call { try await queue.setAudience(audience, for: id, as: profileId) }
     }
 
     /// Marks a selection of channels and videos; a channel marks each video.
@@ -132,8 +132,8 @@ public final class YouTubeModel {
         try await call { try await queue.putWatchStates(watched, items: ids, as: profileId, in: replica) }
     }
 
-    public func setForKids(_ forKids: Bool, channels ids: [UID]) async throws {
-        try await call { try await queue.setKidsContents(forKids, for: ids, as: profileId) }
+    public func setAudience(_ audience: Audience, channels ids: [UID]) async throws {
+        try await call { try await queue.setAudiences(audience, for: ids, as: profileId) }
     }
 
     private func read<T: Sendable>(_ body: @escaping @Sendable (Database, UID) throws -> T) async throws -> T {

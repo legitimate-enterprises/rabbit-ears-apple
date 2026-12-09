@@ -30,7 +30,7 @@ final class HouseholdActionsTests: XCTestCase {
                 try db.allow(item, for: kid)
             }
             try db.item(20, "movie", "Dune", rating: "PG-13")
-            try db.item(21, "show", "Bluey", rating: "TV-Y", kids: false)
+            try db.item(21, "show", "Bluey", rating: "TV-Y", audience: .everyone)
             try db.item(5, "channel", "Crafts")
         }
         app.routes.routes["POST /profiles/\(UID.n(1))/unlock"] = (.noContent, "")
@@ -127,50 +127,53 @@ final class HouseholdActionsTests: XCTestCase {
         XCTAssertNil(app.sentBodies().last?["color"])
     }
 
-    func testKidsContentIsTheItemsOwnRowNullWhenCleared() async throws {
+    func testTheAudienceIsTheItemsOwnRowNullWhenCleared() async throws {
         let queue = try await app.synced().queue
         app.offline()
-        try await queue.setKidsContent(true, for: 20, as: 1)
-        try await queue.setKidsContent(nil, for: 21, as: 1)
-        try await queue.setYouTubeChannelForKids(true, channel: 5, as: 1)
-        let dune: Bool? = try await app.value("SELECT kids_content FROM item WHERE id = \(sqlID(20))")
-        let bluey: Bool? = try await app.value("SELECT kids_content FROM item WHERE id = \(sqlID(21))")
-        let crafts: Bool? = try await app.value("SELECT kids_content FROM item WHERE id = \(sqlID(5))")
-        XCTAssertEqual(dune, true)
+        try await queue.setAudience(.kids, for: 20, as: 1)
+        try await queue.setAudience(nil, for: 21, as: 1)
+        try await queue.setAudience(.everyone, for: 5, as: 1)
+        let dune: String? = try await app.value("SELECT audience FROM item WHERE id = \(sqlID(20))")
+        let bluey: String? = try await app.value("SELECT audience FROM item WHERE id = \(sqlID(21))")
+        let crafts: String? = try await app.value("SELECT audience FROM item WHERE id = \(sqlID(5))")
+        XCTAssertEqual(dune, "kids")
         XCTAssertNil(bluey, "the rating decides again")
-        XCTAssertEqual(crafts, true)
+        XCTAssertEqual(crafts, "everyone")
         let queued = try await app.queued()
         XCTAssertEqual(
             queued,
             [
-                "setKidsContent PUT /items/\(UID.n(20))/kids-content",
-                "clearKidsContent DELETE /items/\(UID.n(21))/kids-content",
-                "setYouTubeChannelForKids PUT /youtube/channels/\(UID.n(5))/for-kids",
+                "setAudience PUT /items/\(UID.n(20))/audience",
+                "clearAudience DELETE /items/\(UID.n(21))/audience",
+                "setAudience PUT /items/\(UID.n(5))/audience",
             ])
         let touched = try await app.touched()
         XCTAssertEqual(touched, ["item \(UID.n(20))", "item \(UID.n(21))", "item \(UID.n(5))"])
+        app.routes.failure = nil
+        _ = await queue.flush()
+        XCTAssertEqual(app.sentBodies().map { $0["audience"] as? String }, ["kids", "everyone"])
     }
 
     /// A whole action's items and six more, uid.N(100) on.
     static let ids = (100..<(106 + ActionQueue.itemsLimit)).map(UID.n)
 
-    func testASelectionsKidsContentIsSentInBatchesOfTheItemsLimit() async throws {
+    func testASelectionsAudienceIsSentInBatchesOfTheItemsLimit() async throws {
         app.remove()
         app = try SyncedApp { db in
             for id in Self.ids { try db.item(id, "movie", "T\(id)", rating: "G") }
         }
         let sync = try await app.synced()
         app.offline()
-        try await sync.queue.setKidsContents(false, for: Self.ids, as: 1)
-        let marked: Int? = try await app.value("SELECT count(*) FROM item WHERE kids_content = 0")
+        try await sync.queue.setAudiences(.adults, for: Self.ids, as: 1)
+        let marked: Int? = try await app.value("SELECT count(*) FROM item WHERE audience = 'adults'")
         XCTAssertEqual(marked, ActionQueue.itemsLimit + 6)
         let queued = try await app.queued()
-        XCTAssertEqual(queued, Array(repeating: "setKidsContents PUT /items/kids-content/batch", count: 2))
+        XCTAssertEqual(queued, Array(repeating: "setAudiences PUT /items/audience/batch", count: 2))
         app.routes.failure = nil
         _ = await sync.queue.flush()
         let ids = app.sentBodies().map { ($0["itemIds"] as? [String]) ?? [] }
         let sent = Self.ids.map(\.description)
         XCTAssertEqual(ids, [Array(sent[..<ActionQueue.itemsLimit]), Array(sent[ActionQueue.itemsLimit...])])
-        XCTAssertEqual(app.sentBodies().first?["kidsContent"] as? Bool, false)
+        XCTAssertEqual(app.sentBodies().first?["audience"] as? String, "adults")
     }
 }

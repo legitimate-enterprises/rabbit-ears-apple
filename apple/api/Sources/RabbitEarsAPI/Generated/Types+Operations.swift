@@ -11187,7 +11187,7 @@ public enum Operations {
     }
     /// The profile's favorites, most recently favorited first, then by item id.
     ///
-    /// Only items the profile browses: a favorite hidden from it, as by a kid's ceilings, is kept and listed again once it may be seen. An adult with hideKidsContent is not listed kids' content (Item.kidsContent, YouTubeChannel.forKids).
+    /// Only items the profile browses: a favorite hidden from it, as by a kid's ceilings, is kept and listed again once it may be seen. An adult with hideKidsContent is not listed kids' content (Item.kidsContent, YouTubeChannel.audience kids).
     ///
     /// - Remark: HTTP `GET /profiles/{profileId}/favorites`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/favorites/get(listFavorites)`.
@@ -12005,7 +12005,7 @@ public enum Operations {
     }
     /// The profile's watch state, most recently played first.
     ///
-    /// An adult with hideKidsContent is not listed kids' content (Item.kidsContent, YouTubeChannel.forKids).
+    /// An adult with hideKidsContent is not listed kids' content (Item.kidsContent, YouTubeChannel.audience kids).
     ///
     /// - Remark: HTTP `GET /profiles/{profileId}/watch-state`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/watch-state/get(listWatchStates)`.
@@ -13253,7 +13253,7 @@ public enum Operations {
     }
     /// The profile's progress through each show it may see, by Item.sortTitle.
     ///
-    /// Counts and the next episode cover only the seasons and episodes the profile may see. Episodes play in season order, specials (season 0 or none) last, then by episode number. An adult with hideKidsContent is not listed kids' content (Item.kidsContent, YouTubeChannel.forKids).
+    /// Counts and the next episode cover only the seasons and episodes the profile may see. Episodes play in season order, specials (season 0 or none) last, then by episode number. An adult with hideKidsContent is not listed kids' content (Item.kidsContent, YouTubeChannel.audience kids).
     ///
     /// - Remark: HTTP `GET /profiles/{profileId}/show-progress`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/show-progress/get(listShowProgress)`.
@@ -13951,6 +13951,205 @@ public enum Operations {
             /// No such resource visible to this device.
             ///
             /// - Remark: Generated from `#/paths//profiles/{profileId}/watch-state/batch/put(putWatchStates)/responses/404`.
+            ///
+            /// HTTP response code: `404 notFound`.
+            case notFound(Components.Responses.NotFound)
+            /// The associated value of the enum case if `self` is `.notFound`.
+            ///
+            /// - Throws: An error if `self` is not `.notFound`.
+            /// - SeeAlso: `.notFound`.
+            public var notFound: Components.Responses.NotFound {
+                get throws {
+                    switch self {
+                    case let .notFound(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "notFound",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Undocumented response.
+            ///
+            /// A response with a code that is not documented in the OpenAPI document.
+            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
+        }
+        @frozen public enum AcceptableContentType: AcceptableProtocol {
+            case json
+            case other(Swift.String)
+            public init?(rawValue: Swift.String) {
+                switch rawValue.lowercased() {
+                case "application/json":
+                    self = .json
+                default:
+                    self = .other(rawValue)
+                }
+            }
+            public var rawValue: Swift.String {
+                switch self {
+                case let .other(string):
+                    return string
+                case .json:
+                    return "application/json"
+                }
+            }
+            public static var allCases: [Self] {
+                [
+                    .json
+                ]
+            }
+        }
+    }
+    /// Marks many movies, shows and YouTube channels for adults, everyone or kids.
+    ///
+    /// Each is set as `setAudience` sets it. Any adult; while a kid is active this answers 403. Any other kind of item is not found, and nothing is set unless every item may be.
+    ///
+    /// - Remark: HTTP `PUT /items/audience/batch`.
+    /// - Remark: Generated from `#/paths//items/audience/batch/put(setAudiences)`.
+    public enum SetAudiences {
+        public static let id: Swift.String = "setAudiences"
+        public struct Input: Sendable, Hashable {
+            /// - Remark: Generated from `#/paths/items/audience/batch/PUT/header`.
+            public struct Headers: Sendable, Hashable {
+                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.SetAudiences.AcceptableContentType>]
+                /// Creates a new `Headers`.
+                ///
+                /// - Parameters:
+                ///   - accept:
+                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.SetAudiences.AcceptableContentType>] = .defaultValues()) {
+                    self.accept = accept
+                }
+            }
+            public var headers: Operations.SetAudiences.Input.Headers
+            /// - Remark: Generated from `#/paths/items/audience/batch/PUT/requestBody`.
+            @frozen public enum Body: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/items/audience/batch/PUT/requestBody/content/application\/json`.
+                case json(Components.Schemas.AudienceBatchInput)
+            }
+            public var body: Operations.SetAudiences.Input.Body
+            /// Creates a new `Input`.
+            ///
+            /// - Parameters:
+            ///   - headers:
+            ///   - body:
+            public init(
+                headers: Operations.SetAudiences.Input.Headers = .init(),
+                body: Operations.SetAudiences.Input.Body
+            ) {
+                self.headers = headers
+                self.body = body
+            }
+        }
+        @frozen public enum Output: Sendable, Hashable {
+            public struct NoContent: Sendable, Hashable {
+                /// Creates a new `NoContent`.
+                public init() {}
+            }
+            /// Every item set.
+            ///
+            /// - Remark: Generated from `#/paths//items/audience/batch/put(setAudiences)/responses/204`.
+            ///
+            /// HTTP response code: `204 noContent`.
+            case noContent(Operations.SetAudiences.Output.NoContent)
+            /// Every item set.
+            ///
+            /// - Remark: Generated from `#/paths//items/audience/batch/put(setAudiences)/responses/204`.
+            ///
+            /// HTTP response code: `204 noContent`.
+            public static var noContent: Self {
+                .noContent(.init())
+            }
+            /// The associated value of the enum case if `self` is `.noContent`.
+            ///
+            /// - Throws: An error if `self` is not `.noContent`.
+            /// - SeeAlso: `.noContent`.
+            public var noContent: Operations.SetAudiences.Output.NoContent {
+                get throws {
+                    switch self {
+                    case let .noContent(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "noContent",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// The request failed validation.
+            ///
+            /// - Remark: Generated from `#/paths//items/audience/batch/put(setAudiences)/responses/400`.
+            ///
+            /// HTTP response code: `400 badRequest`.
+            case badRequest(Components.Responses.BadRequest)
+            /// The associated value of the enum case if `self` is `.badRequest`.
+            ///
+            /// - Throws: An error if `self` is not `.badRequest`.
+            /// - SeeAlso: `.badRequest`.
+            public var badRequest: Components.Responses.BadRequest {
+                get throws {
+                    switch self {
+                    case let .badRequest(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "badRequest",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Missing, unknown or revoked device token, or bad credentials.
+            ///
+            /// - Remark: Generated from `#/paths//items/audience/batch/put(setAudiences)/responses/401`.
+            ///
+            /// HTTP response code: `401 unauthorized`.
+            case unauthorized(Components.Responses.Unauthorized)
+            /// The associated value of the enum case if `self` is `.unauthorized`.
+            ///
+            /// - Throws: An error if `self` is not `.unauthorized`.
+            /// - SeeAlso: `.unauthorized`.
+            public var unauthorized: Components.Responses.Unauthorized {
+                get throws {
+                    switch self {
+                    case let .unauthorized(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Authenticated but not allowed, such as a non-admin on an admin operation.
+            ///
+            /// - Remark: Generated from `#/paths//items/audience/batch/put(setAudiences)/responses/403`.
+            ///
+            /// HTTP response code: `403 forbidden`.
+            case forbidden(Components.Responses.Forbidden)
+            /// The associated value of the enum case if `self` is `.forbidden`.
+            ///
+            /// - Throws: An error if `self` is not `.forbidden`.
+            /// - SeeAlso: `.forbidden`.
+            public var forbidden: Components.Responses.Forbidden {
+                get throws {
+                    switch self {
+                    case let .forbidden(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "forbidden",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// No such resource visible to this device.
+            ///
+            /// - Remark: Generated from `#/paths//items/audience/batch/put(setAudiences)/responses/404`.
             ///
             /// HTTP response code: `404 notFound`.
             case notFound(Components.Responses.NotFound)
@@ -16784,7 +16983,7 @@ public enum Operations {
     /// served by the music and youtube operations; every operation on
     /// `/items/{itemId}` that answers an Item finds only these four kinds,
     /// while artwork, watch state, playlists and playback take any item.
-    /// An adult with hideKidsContent is not listed kids' content (Item.kidsContent, YouTubeChannel.forKids).
+    /// An adult with hideKidsContent is not listed kids' content (Item.kidsContent, YouTubeChannel.audience kids).
     ///
     ///
     /// - Remark: HTTP `GET /items`.
@@ -19361,9 +19560,453 @@ public enum Operations {
             }
         }
     }
-    /// Marks a movie or show as kids' content or not, whatever its rating.
+    /// Marks a movie, show or YouTube channel for adults, everyone or kids.
     ///
     /// Any adult; while a kid is active this answers 403. Any other kind of item is not found.
+    ///
+    /// - Remark: HTTP `PUT /items/{itemId}/audience`.
+    /// - Remark: Generated from `#/paths//items/{itemId}/audience/put(setAudience)`.
+    public enum SetAudience {
+        public static let id: Swift.String = "setAudience"
+        public struct Input: Sendable, Hashable {
+            /// - Remark: Generated from `#/paths/items/{itemId}/audience/PUT/path`.
+            public struct Path: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/items/{itemId}/audience/PUT/path/itemId`.
+                public var itemId: Components.Parameters.ItemId
+                /// Creates a new `Path`.
+                ///
+                /// - Parameters:
+                ///   - itemId:
+                public init(itemId: Components.Parameters.ItemId) {
+                    self.itemId = itemId
+                }
+            }
+            public var path: Operations.SetAudience.Input.Path
+            /// - Remark: Generated from `#/paths/items/{itemId}/audience/PUT/header`.
+            public struct Headers: Sendable, Hashable {
+                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.SetAudience.AcceptableContentType>]
+                /// Creates a new `Headers`.
+                ///
+                /// - Parameters:
+                ///   - accept:
+                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.SetAudience.AcceptableContentType>] = .defaultValues()) {
+                    self.accept = accept
+                }
+            }
+            public var headers: Operations.SetAudience.Input.Headers
+            /// - Remark: Generated from `#/paths/items/{itemId}/audience/PUT/requestBody`.
+            @frozen public enum Body: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/items/{itemId}/audience/PUT/requestBody/content/application\/json`.
+                case json(Components.Schemas.AudienceInput)
+            }
+            public var body: Operations.SetAudience.Input.Body
+            /// Creates a new `Input`.
+            ///
+            /// - Parameters:
+            ///   - path:
+            ///   - headers:
+            ///   - body:
+            public init(
+                path: Operations.SetAudience.Input.Path,
+                headers: Operations.SetAudience.Input.Headers = .init(),
+                body: Operations.SetAudience.Input.Body
+            ) {
+                self.path = path
+                self.headers = headers
+                self.body = body
+            }
+        }
+        @frozen public enum Output: Sendable, Hashable {
+            public struct NoContent: Sendable, Hashable {
+                /// Creates a new `NoContent`.
+                public init() {}
+            }
+            /// Marked; idempotent.
+            ///
+            /// - Remark: Generated from `#/paths//items/{itemId}/audience/put(setAudience)/responses/204`.
+            ///
+            /// HTTP response code: `204 noContent`.
+            case noContent(Operations.SetAudience.Output.NoContent)
+            /// Marked; idempotent.
+            ///
+            /// - Remark: Generated from `#/paths//items/{itemId}/audience/put(setAudience)/responses/204`.
+            ///
+            /// HTTP response code: `204 noContent`.
+            public static var noContent: Self {
+                .noContent(.init())
+            }
+            /// The associated value of the enum case if `self` is `.noContent`.
+            ///
+            /// - Throws: An error if `self` is not `.noContent`.
+            /// - SeeAlso: `.noContent`.
+            public var noContent: Operations.SetAudience.Output.NoContent {
+                get throws {
+                    switch self {
+                    case let .noContent(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "noContent",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// The request failed validation.
+            ///
+            /// - Remark: Generated from `#/paths//items/{itemId}/audience/put(setAudience)/responses/400`.
+            ///
+            /// HTTP response code: `400 badRequest`.
+            case badRequest(Components.Responses.BadRequest)
+            /// The associated value of the enum case if `self` is `.badRequest`.
+            ///
+            /// - Throws: An error if `self` is not `.badRequest`.
+            /// - SeeAlso: `.badRequest`.
+            public var badRequest: Components.Responses.BadRequest {
+                get throws {
+                    switch self {
+                    case let .badRequest(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "badRequest",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Missing, unknown or revoked device token, or bad credentials.
+            ///
+            /// - Remark: Generated from `#/paths//items/{itemId}/audience/put(setAudience)/responses/401`.
+            ///
+            /// HTTP response code: `401 unauthorized`.
+            case unauthorized(Components.Responses.Unauthorized)
+            /// The associated value of the enum case if `self` is `.unauthorized`.
+            ///
+            /// - Throws: An error if `self` is not `.unauthorized`.
+            /// - SeeAlso: `.unauthorized`.
+            public var unauthorized: Components.Responses.Unauthorized {
+                get throws {
+                    switch self {
+                    case let .unauthorized(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Authenticated but not allowed, such as a non-admin on an admin operation.
+            ///
+            /// - Remark: Generated from `#/paths//items/{itemId}/audience/put(setAudience)/responses/403`.
+            ///
+            /// HTTP response code: `403 forbidden`.
+            case forbidden(Components.Responses.Forbidden)
+            /// The associated value of the enum case if `self` is `.forbidden`.
+            ///
+            /// - Throws: An error if `self` is not `.forbidden`.
+            /// - SeeAlso: `.forbidden`.
+            public var forbidden: Components.Responses.Forbidden {
+                get throws {
+                    switch self {
+                    case let .forbidden(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "forbidden",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// No such resource visible to this device.
+            ///
+            /// - Remark: Generated from `#/paths//items/{itemId}/audience/put(setAudience)/responses/404`.
+            ///
+            /// HTTP response code: `404 notFound`.
+            case notFound(Components.Responses.NotFound)
+            /// The associated value of the enum case if `self` is `.notFound`.
+            ///
+            /// - Throws: An error if `self` is not `.notFound`.
+            /// - SeeAlso: `.notFound`.
+            public var notFound: Components.Responses.NotFound {
+                get throws {
+                    switch self {
+                    case let .notFound(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "notFound",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Not available in this server version.
+            ///
+            /// - Remark: Generated from `#/paths//items/{itemId}/audience/put(setAudience)/responses/501`.
+            ///
+            /// HTTP response code: `501 notImplemented`.
+            case notImplemented(Components.Responses.NotImplemented)
+            /// The associated value of the enum case if `self` is `.notImplemented`.
+            ///
+            /// - Throws: An error if `self` is not `.notImplemented`.
+            /// - SeeAlso: `.notImplemented`.
+            public var notImplemented: Components.Responses.NotImplemented {
+                get throws {
+                    switch self {
+                    case let .notImplemented(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "notImplemented",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Undocumented response.
+            ///
+            /// A response with a code that is not documented in the OpenAPI document.
+            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
+        }
+        @frozen public enum AcceptableContentType: AcceptableProtocol {
+            case json
+            case other(Swift.String)
+            public init?(rawValue: Swift.String) {
+                switch rawValue.lowercased() {
+                case "application/json":
+                    self = .json
+                default:
+                    self = .other(rawValue)
+                }
+            }
+            public var rawValue: Swift.String {
+                switch self {
+                case let .other(string):
+                    return string
+                case .json:
+                    return "application/json"
+                }
+            }
+            public static var allCases: [Self] {
+                [
+                    .json
+                ]
+            }
+        }
+    }
+    /// Clears the mark, so a movie or show follows its rating again and a channel is for adults.
+    ///
+    /// Any adult; while a kid is active this answers 403. Any other kind of item is not found.
+    ///
+    /// - Remark: HTTP `DELETE /items/{itemId}/audience`.
+    /// - Remark: Generated from `#/paths//items/{itemId}/audience/delete(clearAudience)`.
+    public enum ClearAudience {
+        public static let id: Swift.String = "clearAudience"
+        public struct Input: Sendable, Hashable {
+            /// - Remark: Generated from `#/paths/items/{itemId}/audience/DELETE/path`.
+            public struct Path: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/items/{itemId}/audience/DELETE/path/itemId`.
+                public var itemId: Components.Parameters.ItemId
+                /// Creates a new `Path`.
+                ///
+                /// - Parameters:
+                ///   - itemId:
+                public init(itemId: Components.Parameters.ItemId) {
+                    self.itemId = itemId
+                }
+            }
+            public var path: Operations.ClearAudience.Input.Path
+            /// - Remark: Generated from `#/paths/items/{itemId}/audience/DELETE/header`.
+            public struct Headers: Sendable, Hashable {
+                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.ClearAudience.AcceptableContentType>]
+                /// Creates a new `Headers`.
+                ///
+                /// - Parameters:
+                ///   - accept:
+                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.ClearAudience.AcceptableContentType>] = .defaultValues()) {
+                    self.accept = accept
+                }
+            }
+            public var headers: Operations.ClearAudience.Input.Headers
+            /// Creates a new `Input`.
+            ///
+            /// - Parameters:
+            ///   - path:
+            ///   - headers:
+            public init(
+                path: Operations.ClearAudience.Input.Path,
+                headers: Operations.ClearAudience.Input.Headers = .init()
+            ) {
+                self.path = path
+                self.headers = headers
+            }
+        }
+        @frozen public enum Output: Sendable, Hashable {
+            public struct NoContent: Sendable, Hashable {
+                /// Creates a new `NoContent`.
+                public init() {}
+            }
+            /// Cleared; idempotent.
+            ///
+            /// - Remark: Generated from `#/paths//items/{itemId}/audience/delete(clearAudience)/responses/204`.
+            ///
+            /// HTTP response code: `204 noContent`.
+            case noContent(Operations.ClearAudience.Output.NoContent)
+            /// Cleared; idempotent.
+            ///
+            /// - Remark: Generated from `#/paths//items/{itemId}/audience/delete(clearAudience)/responses/204`.
+            ///
+            /// HTTP response code: `204 noContent`.
+            public static var noContent: Self {
+                .noContent(.init())
+            }
+            /// The associated value of the enum case if `self` is `.noContent`.
+            ///
+            /// - Throws: An error if `self` is not `.noContent`.
+            /// - SeeAlso: `.noContent`.
+            public var noContent: Operations.ClearAudience.Output.NoContent {
+                get throws {
+                    switch self {
+                    case let .noContent(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "noContent",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Missing, unknown or revoked device token, or bad credentials.
+            ///
+            /// - Remark: Generated from `#/paths//items/{itemId}/audience/delete(clearAudience)/responses/401`.
+            ///
+            /// HTTP response code: `401 unauthorized`.
+            case unauthorized(Components.Responses.Unauthorized)
+            /// The associated value of the enum case if `self` is `.unauthorized`.
+            ///
+            /// - Throws: An error if `self` is not `.unauthorized`.
+            /// - SeeAlso: `.unauthorized`.
+            public var unauthorized: Components.Responses.Unauthorized {
+                get throws {
+                    switch self {
+                    case let .unauthorized(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Authenticated but not allowed, such as a non-admin on an admin operation.
+            ///
+            /// - Remark: Generated from `#/paths//items/{itemId}/audience/delete(clearAudience)/responses/403`.
+            ///
+            /// HTTP response code: `403 forbidden`.
+            case forbidden(Components.Responses.Forbidden)
+            /// The associated value of the enum case if `self` is `.forbidden`.
+            ///
+            /// - Throws: An error if `self` is not `.forbidden`.
+            /// - SeeAlso: `.forbidden`.
+            public var forbidden: Components.Responses.Forbidden {
+                get throws {
+                    switch self {
+                    case let .forbidden(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "forbidden",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// No such resource visible to this device.
+            ///
+            /// - Remark: Generated from `#/paths//items/{itemId}/audience/delete(clearAudience)/responses/404`.
+            ///
+            /// HTTP response code: `404 notFound`.
+            case notFound(Components.Responses.NotFound)
+            /// The associated value of the enum case if `self` is `.notFound`.
+            ///
+            /// - Throws: An error if `self` is not `.notFound`.
+            /// - SeeAlso: `.notFound`.
+            public var notFound: Components.Responses.NotFound {
+                get throws {
+                    switch self {
+                    case let .notFound(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "notFound",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Not available in this server version.
+            ///
+            /// - Remark: Generated from `#/paths//items/{itemId}/audience/delete(clearAudience)/responses/501`.
+            ///
+            /// HTTP response code: `501 notImplemented`.
+            case notImplemented(Components.Responses.NotImplemented)
+            /// The associated value of the enum case if `self` is `.notImplemented`.
+            ///
+            /// - Throws: An error if `self` is not `.notImplemented`.
+            /// - SeeAlso: `.notImplemented`.
+            public var notImplemented: Components.Responses.NotImplemented {
+                get throws {
+                    switch self {
+                    case let .notImplemented(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "notImplemented",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Undocumented response.
+            ///
+            /// A response with a code that is not documented in the OpenAPI document.
+            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
+        }
+        @frozen public enum AcceptableContentType: AcceptableProtocol {
+            case json
+            case other(Swift.String)
+            public init?(rawValue: Swift.String) {
+                switch rawValue.lowercased() {
+                case "application/json":
+                    self = .json
+                default:
+                    self = .other(rawValue)
+                }
+            }
+            public var rawValue: Swift.String {
+                switch self {
+                case let .other(string):
+                    return string
+                case .json:
+                    return "application/json"
+                }
+            }
+            public static var allCases: [Self] {
+                [
+                    .json
+                ]
+            }
+        }
+    }
+    /// Marks a movie or show as kids' content or not, whatever its rating.
+    ///
+    /// Any adult; while a kid is active this answers 403. Any other kind of item is not found. true marks it for kids. false marks it for everyone where its rating alone would make it kids' content, and clears the mark otherwise.
     ///
     /// - Remark: HTTP `PUT /items/{itemId}/kids-content`.
     /// - Remark: Generated from `#/paths//items/{itemId}/kids-content/put(setKidsContent)`.
@@ -19615,7 +20258,7 @@ public enum Operations {
             }
         }
     }
-    /// Clears the override, so the rating decides again.
+    /// Clears the mark, so the rating decides again.
     ///
     /// Any adult; while a kid is active this answers 403. Any other kind of item is not found.
     ///
@@ -22964,7 +23607,7 @@ public enum Operations {
     /// Every row holds only what the profile may see, as the operation
     /// each row names would list it for the profile. An adult with
     /// hideKidsContent is not listed kids' content (Item.kidsContent,
-    /// YouTubeChannel.forKids).
+    /// YouTubeChannel.audience kids).
     ///
     ///
     /// - Remark: HTTP `GET /profiles/{profileId}/home`.
@@ -40597,8 +41240,9 @@ public enum Operations {
     /// Every channel folder with videos in the library. A channel's avatar
     /// is its posterUrl. While a kid is active only the
     /// channels the kid may see are listed: under rating ceilings those
-    /// forKids, on a manual allow list those on it. An adult with
-    /// hideKidsContent is not listed channels forKids.
+    /// whose audience is everyone or kids, on a manual allow list those on
+    /// it. An adult with hideKidsContent is not listed channels whose
+    /// audience is kids.
     ///
     ///
     /// - Remark: HTTP `GET /youtube/channels`.
@@ -41021,7 +41665,7 @@ public enum Operations {
     }
     /// Marks a channel as for kids or not.
     ///
-    /// Any adult; while a kid is active this answers 403.
+    /// Any adult; while a kid is active this answers 403. true marks it for everyone, and leaves one already marked for kids as it is. false clears the mark.
     ///
     /// - Remark: HTTP `PUT /youtube/channels/{channelId}/for-kids`.
     /// - Remark: Generated from `#/paths//youtube/channels/{channelId}/for-kids/put(setYouTubeChannelForKids)`.

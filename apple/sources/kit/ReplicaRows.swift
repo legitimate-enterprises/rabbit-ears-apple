@@ -16,7 +16,7 @@ enum ReplicaRows {
     static let itemSQL = """
         SELECT \(art("poster_url", "i.id", "?")) AS poster_url, \(art("backdrop_url", "i.id", "?")) AS backdrop_url,
             i.id, i.library_id, i.parent_id, i.kind, i.parsed_title, i.sort_title, i.parsed_year, i.season_number,
-            i.episode_number, i.added_at, i.kids_content, m.item_id IS NOT NULL AS described, m.provider, m.provider_id,
+            i.episode_number, i.added_at, i.audience, m.item_id IS NOT NULL AS described, m.provider, m.provider_id,
             m.status, m.title, m.overview, m.release_date, m.runtime_minutes, m.content_rating, m.poster_path,
             m.backdrop_path, m.fetched_at,
             (SELECT COUNT(*) > 0 AND COUNT(*) = COUNT(uf.missing_at) FROM item_file ux
@@ -49,9 +49,9 @@ enum ReplicaRows {
             unavailable: row["unavailable"] ? true : nil)
         (item.posterUrl, item.backdropUrl) = (row["poster_url"], row["backdrop_url"])
         if kind == .movie || kind == .show {
-            let override: Bool? = row["kids_content"]
-            item.kidsContent = override ?? kidsRatings[kind, default: []].contains(rating ?? "")
-            item.kidsContentOverride = override
+            let audience = (row["audience"] as String?).flatMap(Audience.init)
+            item.audience = audience.map { .init(value1: $0) }
+            item.kidsContent = audience.map { $0 == .kids } ?? kidsRatings[kind, default: []].contains(rating ?? "")
             item.sortTitle = row["sort_title"]
         }
         return item
@@ -70,7 +70,7 @@ enum ReplicaRows {
             headshotUrl: text(row["headshot_url"]))
     }
 
-    /// The ratings that make a movie or show kids' content without an override, as the server's item.KidsRatings.
+    /// The ratings that make a movie or show kids' content when no audience is set, as the server's item.KidsRatings.
     private static let kidsRatings: [ItemKind: [String]] = [.movie: ["G"], .show: ["TV-Y", "TV-Y7", "TV-G"]]
 
     private static func metadata(_ row: Row) -> Components.Schemas.ItemMetadata {

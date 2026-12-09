@@ -265,25 +265,31 @@ final class CatalogModelTests: XCTestCase {
         XCTAssertNil(unread)
     }
 
-    func testKidsContentIsOverriddenThenLeftToTheRatingThroughTheQueue() async throws {
+    func testTheAudienceIsMarkedThenLeftToTheRatingThroughTheQueue() async throws {
         let replica = try household()
         let model = await loaded(replica, 2)
         let item = try XCTUnwrap(model.catalog.item(20))
-        await model.setKidsContent(true, for: item)
+        await model.setAudience(.kids, for: item)
         XCTAssertEqual(model.catalog.item(20)?.kidsContent, true)
-        XCTAssertEqual(model.catalog.item(20)?.kidsContentOverride, true)
+        XCTAssertEqual(model.catalog.item(20)?.audience?.value1, .kids)
         let pill = model.catalog.grid(.movie, filters: [.kids]).map(\.id)
         XCTAssertEqual(pill.sorted(), [1, 20], "Robin's Kids pill holds it now")
-        await model.setKidsContent(nil, for: item)
+        await model.setAudience(.everyone, for: item)
+        XCTAssertEqual(model.catalog.item(20)?.kidsContent, false, "for everyone is not kids' content")
+        XCTAssertEqual(model.catalog.item(20)?.audience?.value1, .everyone)
+        await model.setAudience(nil, for: item)
         XCTAssertEqual(model.catalog.item(20)?.kidsContent, false)
-        XCTAssertNil(model.catalog.item(20)?.kidsContentOverride)
+        XCTAssertNil(model.catalog.item(20)?.audience)
         XCTAssertNil(model.error)
         let queued = try await replica.read {
             try String.fetchAll($0, sql: "SELECT operation_id || ' ' || path FROM queue.action ORDER BY seq")
         }
         XCTAssertEqual(
             queued,
-            ["setKidsContent /items/\(UID.n(20))/kids-content", "clearKidsContent /items/\(UID.n(20))/kids-content"])
+            [
+                "setAudience /items/\(UID.n(20))/audience", "setAudience /items/\(UID.n(20))/audience",
+                "clearAudience /items/\(UID.n(20))/audience",
+            ])
     }
 
     func testCreditsAndAPersonsTitlesAsTheProfileSeesThem() async throws {

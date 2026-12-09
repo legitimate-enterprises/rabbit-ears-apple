@@ -123,7 +123,7 @@ final class SyncEngineTests: XCTestCase {
         try adopt(
             version: 5, titles: ["Antenna", "Bunny"],
             rows: """
-                UPDATE item SET kids_content = 1 WHERE id = \(sqlID(1));
+                UPDATE item SET audience = 'kids' WHERE id = \(sqlID(1));
                 INSERT INTO item_metadata VALUES (\(sqlID(1)), 'remote', 'Antenna', 'Old');
                 INSERT INTO item_genre VALUES (\(sqlID(1)), \(sqlID(10)), 'tmdb'), (\(sqlID(1)), \(sqlID(11)), 'local');
                 INSERT INTO watch_state VALUES (\(sqlID(1)), \(sqlID(1)), 0, 0, 1700000000000),
@@ -165,7 +165,7 @@ final class SyncEngineTests: XCTestCase {
 
         XCTAssertEqual(queries, ["schema=1&since=5"])
         try await expectRows(
-            "SELECT id, parsed_title, kids_content FROM item ORDER BY id", ["1 Cable 1", "3 Dish nil"],
+            "SELECT id, parsed_title, audience FROM item ORDER BY id", ["1 Cable kids", "3 Dish nil"],
             "a column the page leaves out keeps its value")
         try await expectRows("SELECT * FROM item_metadata", ["1 remote Cable nil"])
         try await expectRows("SELECT * FROM watch_state", ["1 1 500 1 1800000000000"])
@@ -304,7 +304,7 @@ final class SyncEngineTests: XCTestCase {
             SyncFixture.mode("unsupported", ranges: SyncFixture.ranges(schemaMax: 1)),
             SyncFixture.diff(
                 version: 8, tables: [Self.movie(3, "Dish")],
-                ranges: SyncFixture.ranges(apiMin: "0.41.0", apiMax: "1.0.0")),
+                ranges: SyncFixture.ranges(apiMin: "0.42.0", apiMax: "1.0.0")),
             SyncFixture.diff(
                 version: 8, tables: [Self.movie(3, "Dish")],
                 ranges: SyncFixture.ranges(apiMin: "0.9.0", apiMax: "0.20.10")),

@@ -159,7 +159,7 @@ final class ActionRecorderTests: ActionQueueCase {
     func testTheItemsLimitIsTheSpecs() throws {
         let text = try String(contentsOf: Self.spec, encoding: .utf8)
         for (name, field) in [
-            ("WatchStateBatchInput", "itemIds"), ("KidsContentBatchInput", "itemIds"),
+            ("WatchStateBatchInput", "itemIds"), ("AudienceBatchInput", "itemIds"),
             ("PlaylistEntriesInput", "entries"),
         ] {
             let schema = try XCTUnwrap(text.range(of: "\n    \(name):\n"), name)

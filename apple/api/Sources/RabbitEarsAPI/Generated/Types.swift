@@ -414,7 +414,7 @@ public protocol APIProtocol: Sendable {
     func disallowItem(_ input: Operations.DisallowItem.Input) async throws -> Operations.DisallowItem.Output
     /// The profile's favorites, most recently favorited first, then by item id.
     ///
-    /// Only items the profile browses: a favorite hidden from it, as by a kid's ceilings, is kept and listed again once it may be seen. An adult with hideKidsContent is not listed kids' content (Item.kidsContent, YouTubeChannel.forKids).
+    /// Only items the profile browses: a favorite hidden from it, as by a kid's ceilings, is kept and listed again once it may be seen. An adult with hideKidsContent is not listed kids' content (Item.kidsContent, YouTubeChannel.audience kids).
     ///
     /// - Remark: HTTP `GET /profiles/{profileId}/favorites`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/favorites/get(listFavorites)`.
@@ -434,7 +434,7 @@ public protocol APIProtocol: Sendable {
     func deleteFavorite(_ input: Operations.DeleteFavorite.Input) async throws -> Operations.DeleteFavorite.Output
     /// The profile's watch state, most recently played first.
     ///
-    /// An adult with hideKidsContent is not listed kids' content (Item.kidsContent, YouTubeChannel.forKids).
+    /// An adult with hideKidsContent is not listed kids' content (Item.kidsContent, YouTubeChannel.audience kids).
     ///
     /// - Remark: HTTP `GET /profiles/{profileId}/watch-state`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/watch-state/get(listWatchStates)`.
@@ -466,7 +466,7 @@ public protocol APIProtocol: Sendable {
     func recordPlay(_ input: Operations.RecordPlay.Input) async throws -> Operations.RecordPlay.Output
     /// The profile's progress through each show it may see, by Item.sortTitle.
     ///
-    /// Counts and the next episode cover only the seasons and episodes the profile may see. Episodes play in season order, specials (season 0 or none) last, then by episode number. An adult with hideKidsContent is not listed kids' content (Item.kidsContent, YouTubeChannel.forKids).
+    /// Counts and the next episode cover only the seasons and episodes the profile may see. Episodes play in season order, specials (season 0 or none) last, then by episode number. An adult with hideKidsContent is not listed kids' content (Item.kidsContent, YouTubeChannel.audience kids).
     ///
     /// - Remark: HTTP `GET /profiles/{profileId}/show-progress`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/show-progress/get(listShowProgress)`.
@@ -485,12 +485,20 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `PUT /profiles/{profileId}/watch-state/batch`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/watch-state/batch/put(putWatchStates)`.
     func putWatchStates(_ input: Operations.PutWatchStates.Input) async throws -> Operations.PutWatchStates.Output
+    /// Marks many movies, shows and YouTube channels for adults, everyone or kids.
+    ///
+    /// Each is set as `setAudience` sets it. Any adult; while a kid is active this answers 403. Any other kind of item is not found, and nothing is set unless every item may be.
+    ///
+    /// - Remark: HTTP `PUT /items/audience/batch`.
+    /// - Remark: Generated from `#/paths//items/audience/batch/put(setAudiences)`.
+    func setAudiences(_ input: Operations.SetAudiences.Input) async throws -> Operations.SetAudiences.Output
     /// Marks many movies, shows and YouTube channels as kids' content or not.
     ///
     /// A movie or show is set as `setKidsContent` sets it, a channel as `setYouTubeChannelForKids` does. Any adult; while a kid is active this answers 403. Any other kind of item is not found, and nothing is set unless every item may be.
     ///
     /// - Remark: HTTP `PUT /items/kids-content/batch`.
     /// - Remark: Generated from `#/paths//items/kids-content/batch/put(setKidsContents)`.
+    @available(*, deprecated)
     func setKidsContents(_ input: Operations.SetKidsContents.Input) async throws -> Operations.SetKidsContents.Output
     /// Add many to a playlist, appended in order.
     ///
@@ -562,7 +570,7 @@ public protocol APIProtocol: Sendable {
     /// served by the music and youtube operations; every operation on
     /// `/items/{itemId}` that answers an Item finds only these four kinds,
     /// while artwork, watch state, playlists and playback take any item.
-    /// An adult with hideKidsContent is not listed kids' content (Item.kidsContent, YouTubeChannel.forKids).
+    /// An adult with hideKidsContent is not listed kids' content (Item.kidsContent, YouTubeChannel.audience kids).
     ///
     ///
     /// - Remark: HTTP `GET /items`.
@@ -624,19 +632,35 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `POST /items/{itemId}/playability`.
     /// - Remark: Generated from `#/paths//items/{itemId}/playability/post(checkPlayability)`.
     func checkPlayability(_ input: Operations.CheckPlayability.Input) async throws -> Operations.CheckPlayability.Output
-    /// Marks a movie or show as kids' content or not, whatever its rating.
+    /// Marks a movie, show or YouTube channel for adults, everyone or kids.
     ///
     /// Any adult; while a kid is active this answers 403. Any other kind of item is not found.
     ///
+    /// - Remark: HTTP `PUT /items/{itemId}/audience`.
+    /// - Remark: Generated from `#/paths//items/{itemId}/audience/put(setAudience)`.
+    func setAudience(_ input: Operations.SetAudience.Input) async throws -> Operations.SetAudience.Output
+    /// Clears the mark, so a movie or show follows its rating again and a channel is for adults.
+    ///
+    /// Any adult; while a kid is active this answers 403. Any other kind of item is not found.
+    ///
+    /// - Remark: HTTP `DELETE /items/{itemId}/audience`.
+    /// - Remark: Generated from `#/paths//items/{itemId}/audience/delete(clearAudience)`.
+    func clearAudience(_ input: Operations.ClearAudience.Input) async throws -> Operations.ClearAudience.Output
+    /// Marks a movie or show as kids' content or not, whatever its rating.
+    ///
+    /// Any adult; while a kid is active this answers 403. Any other kind of item is not found. true marks it for kids. false marks it for everyone where its rating alone would make it kids' content, and clears the mark otherwise.
+    ///
     /// - Remark: HTTP `PUT /items/{itemId}/kids-content`.
     /// - Remark: Generated from `#/paths//items/{itemId}/kids-content/put(setKidsContent)`.
+    @available(*, deprecated)
     func setKidsContent(_ input: Operations.SetKidsContent.Input) async throws -> Operations.SetKidsContent.Output
-    /// Clears the override, so the rating decides again.
+    /// Clears the mark, so the rating decides again.
     ///
     /// Any adult; while a kid is active this answers 403. Any other kind of item is not found.
     ///
     /// - Remark: HTTP `DELETE /items/{itemId}/kids-content`.
     /// - Remark: Generated from `#/paths//items/{itemId}/kids-content/delete(clearKidsContent)`.
+    @available(*, deprecated)
     func clearKidsContent(_ input: Operations.ClearKidsContent.Input) async throws -> Operations.ClearKidsContent.Output
     /// Which kids on a manual allow list allow this movie, show or YouTube channel, for an item menu's Allow for.
     ///
@@ -738,7 +762,7 @@ public protocol APIProtocol: Sendable {
     /// Every row holds only what the profile may see, as the operation
     /// each row names would list it for the profile. An adult with
     /// hideKidsContent is not listed kids' content (Item.kidsContent,
-    /// YouTubeChannel.forKids).
+    /// YouTubeChannel.audience kids).
     ///
     ///
     /// - Remark: HTTP `GET /profiles/{profileId}/home`.
@@ -1233,8 +1257,9 @@ public protocol APIProtocol: Sendable {
     /// Every channel folder with videos in the library. A channel's avatar
     /// is its posterUrl. While a kid is active only the
     /// channels the kid may see are listed: under rating ceilings those
-    /// forKids, on a manual allow list those on it. An adult with
-    /// hideKidsContent is not listed channels forKids.
+    /// whose audience is everyone or kids, on a manual allow list those on
+    /// it. An adult with hideKidsContent is not listed channels whose
+    /// audience is kids.
     ///
     ///
     /// - Remark: HTTP `GET /youtube/channels`.
@@ -1247,10 +1272,11 @@ public protocol APIProtocol: Sendable {
     func getYouTubeChannel(_ input: Operations.GetYouTubeChannel.Input) async throws -> Operations.GetYouTubeChannel.Output
     /// Marks a channel as for kids or not.
     ///
-    /// Any adult; while a kid is active this answers 403.
+    /// Any adult; while a kid is active this answers 403. true marks it for everyone, and leaves one already marked for kids as it is. false clears the mark.
     ///
     /// - Remark: HTTP `PUT /youtube/channels/{channelId}/for-kids`.
     /// - Remark: Generated from `#/paths//youtube/channels/{channelId}/for-kids/put(setYouTubeChannelForKids)`.
+    @available(*, deprecated)
     func setYouTubeChannelForKids(_ input: Operations.SetYouTubeChannelForKids.Input) async throws -> Operations.SetYouTubeChannelForKids.Output
     /// Videos of YouTube libraries with the active profile's watch state.
     ///
@@ -2977,7 +3003,7 @@ extension APIProtocol {
     }
     /// The profile's favorites, most recently favorited first, then by item id.
     ///
-    /// Only items the profile browses: a favorite hidden from it, as by a kid's ceilings, is kept and listed again once it may be seen. An adult with hideKidsContent is not listed kids' content (Item.kidsContent, YouTubeChannel.forKids).
+    /// Only items the profile browses: a favorite hidden from it, as by a kid's ceilings, is kept and listed again once it may be seen. An adult with hideKidsContent is not listed kids' content (Item.kidsContent, YouTubeChannel.audience kids).
     ///
     /// - Remark: HTTP `GET /profiles/{profileId}/favorites`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/favorites/get(listFavorites)`.
@@ -3035,7 +3061,7 @@ extension APIProtocol {
     }
     /// The profile's watch state, most recently played first.
     ///
-    /// An adult with hideKidsContent is not listed kids' content (Item.kidsContent, YouTubeChannel.forKids).
+    /// An adult with hideKidsContent is not listed kids' content (Item.kidsContent, YouTubeChannel.audience kids).
     ///
     /// - Remark: HTTP `GET /profiles/{profileId}/watch-state`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/watch-state/get(listWatchStates)`.
@@ -3125,7 +3151,7 @@ extension APIProtocol {
     }
     /// The profile's progress through each show it may see, by Item.sortTitle.
     ///
-    /// Counts and the next episode cover only the seasons and episodes the profile may see. Episodes play in season order, specials (season 0 or none) last, then by episode number. An adult with hideKidsContent is not listed kids' content (Item.kidsContent, YouTubeChannel.forKids).
+    /// Counts and the next episode cover only the seasons and episodes the profile may see. Episodes play in season order, specials (season 0 or none) last, then by episode number. An adult with hideKidsContent is not listed kids' content (Item.kidsContent, YouTubeChannel.audience kids).
     ///
     /// - Remark: HTTP `GET /profiles/{profileId}/show-progress`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/show-progress/get(listShowProgress)`.
@@ -3174,12 +3200,28 @@ extension APIProtocol {
             body: body
         ))
     }
+    /// Marks many movies, shows and YouTube channels for adults, everyone or kids.
+    ///
+    /// Each is set as `setAudience` sets it. Any adult; while a kid is active this answers 403. Any other kind of item is not found, and nothing is set unless every item may be.
+    ///
+    /// - Remark: HTTP `PUT /items/audience/batch`.
+    /// - Remark: Generated from `#/paths//items/audience/batch/put(setAudiences)`.
+    public func setAudiences(
+        headers: Operations.SetAudiences.Input.Headers = .init(),
+        body: Operations.SetAudiences.Input.Body
+    ) async throws -> Operations.SetAudiences.Output {
+        try await setAudiences(Operations.SetAudiences.Input(
+            headers: headers,
+            body: body
+        ))
+    }
     /// Marks many movies, shows and YouTube channels as kids' content or not.
     ///
     /// A movie or show is set as `setKidsContent` sets it, a channel as `setYouTubeChannelForKids` does. Any adult; while a kid is active this answers 403. Any other kind of item is not found, and nothing is set unless every item may be.
     ///
     /// - Remark: HTTP `PUT /items/kids-content/batch`.
     /// - Remark: Generated from `#/paths//items/kids-content/batch/put(setKidsContents)`.
+    @available(*, deprecated)
     public func setKidsContents(
         headers: Operations.SetKidsContents.Input.Headers = .init(),
         body: Operations.SetKidsContents.Input.Body
@@ -3363,7 +3405,7 @@ extension APIProtocol {
     /// served by the music and youtube operations; every operation on
     /// `/items/{itemId}` that answers an Item finds only these four kinds,
     /// while artwork, watch state, playlists and playback take any item.
-    /// An adult with hideKidsContent is not listed kids' content (Item.kidsContent, YouTubeChannel.forKids).
+    /// An adult with hideKidsContent is not listed kids' content (Item.kidsContent, YouTubeChannel.audience kids).
     ///
     ///
     /// - Remark: HTTP `GET /items`.
@@ -3529,12 +3571,45 @@ extension APIProtocol {
             body: body
         ))
     }
-    /// Marks a movie or show as kids' content or not, whatever its rating.
+    /// Marks a movie, show or YouTube channel for adults, everyone or kids.
     ///
     /// Any adult; while a kid is active this answers 403. Any other kind of item is not found.
     ///
+    /// - Remark: HTTP `PUT /items/{itemId}/audience`.
+    /// - Remark: Generated from `#/paths//items/{itemId}/audience/put(setAudience)`.
+    public func setAudience(
+        path: Operations.SetAudience.Input.Path,
+        headers: Operations.SetAudience.Input.Headers = .init(),
+        body: Operations.SetAudience.Input.Body
+    ) async throws -> Operations.SetAudience.Output {
+        try await setAudience(Operations.SetAudience.Input(
+            path: path,
+            headers: headers,
+            body: body
+        ))
+    }
+    /// Clears the mark, so a movie or show follows its rating again and a channel is for adults.
+    ///
+    /// Any adult; while a kid is active this answers 403. Any other kind of item is not found.
+    ///
+    /// - Remark: HTTP `DELETE /items/{itemId}/audience`.
+    /// - Remark: Generated from `#/paths//items/{itemId}/audience/delete(clearAudience)`.
+    public func clearAudience(
+        path: Operations.ClearAudience.Input.Path,
+        headers: Operations.ClearAudience.Input.Headers = .init()
+    ) async throws -> Operations.ClearAudience.Output {
+        try await clearAudience(Operations.ClearAudience.Input(
+            path: path,
+            headers: headers
+        ))
+    }
+    /// Marks a movie or show as kids' content or not, whatever its rating.
+    ///
+    /// Any adult; while a kid is active this answers 403. Any other kind of item is not found. true marks it for kids. false marks it for everyone where its rating alone would make it kids' content, and clears the mark otherwise.
+    ///
     /// - Remark: HTTP `PUT /items/{itemId}/kids-content`.
     /// - Remark: Generated from `#/paths//items/{itemId}/kids-content/put(setKidsContent)`.
+    @available(*, deprecated)
     public func setKidsContent(
         path: Operations.SetKidsContent.Input.Path,
         headers: Operations.SetKidsContent.Input.Headers = .init(),
@@ -3546,12 +3621,13 @@ extension APIProtocol {
             body: body
         ))
     }
-    /// Clears the override, so the rating decides again.
+    /// Clears the mark, so the rating decides again.
     ///
     /// Any adult; while a kid is active this answers 403. Any other kind of item is not found.
     ///
     /// - Remark: HTTP `DELETE /items/{itemId}/kids-content`.
     /// - Remark: Generated from `#/paths//items/{itemId}/kids-content/delete(clearKidsContent)`.
+    @available(*, deprecated)
     public func clearKidsContent(
         path: Operations.ClearKidsContent.Input.Path,
         headers: Operations.ClearKidsContent.Input.Headers = .init()
@@ -3789,7 +3865,7 @@ extension APIProtocol {
     /// Every row holds only what the profile may see, as the operation
     /// each row names would list it for the profile. An adult with
     /// hideKidsContent is not listed kids' content (Item.kidsContent,
-    /// YouTubeChannel.forKids).
+    /// YouTubeChannel.audience kids).
     ///
     ///
     /// - Remark: HTTP `GET /profiles/{profileId}/home`.
@@ -4984,8 +5060,9 @@ extension APIProtocol {
     /// Every channel folder with videos in the library. A channel's avatar
     /// is its posterUrl. While a kid is active only the
     /// channels the kid may see are listed: under rating ceilings those
-    /// forKids, on a manual allow list those on it. An adult with
-    /// hideKidsContent is not listed channels forKids.
+    /// whose audience is everyone or kids, on a manual allow list those on
+    /// it. An adult with hideKidsContent is not listed channels whose
+    /// audience is kids.
     ///
     ///
     /// - Remark: HTTP `GET /youtube/channels`.
@@ -5014,10 +5091,11 @@ extension APIProtocol {
     }
     /// Marks a channel as for kids or not.
     ///
-    /// Any adult; while a kid is active this answers 403.
+    /// Any adult; while a kid is active this answers 403. true marks it for everyone, and leaves one already marked for kids as it is. false clears the mark.
     ///
     /// - Remark: HTTP `PUT /youtube/channels/{channelId}/for-kids`.
     /// - Remark: Generated from `#/paths//youtube/channels/{channelId}/for-kids/put(setYouTubeChannelForKids)`.
+    @available(*, deprecated)
     public func setYouTubeChannelForKids(
         path: Operations.SetYouTubeChannelForKids.Input.Path,
         headers: Operations.SetYouTubeChannelForKids.Input.Headers = .init(),

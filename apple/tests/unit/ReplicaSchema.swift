@@ -6,7 +6,7 @@
 enum ReplicaSchema {
     static let v1 = #"""
         CREATE TABLE library (id BLOB, name TEXT, kind TEXT, PRIMARY KEY (id));
-        CREATE TABLE item (id BLOB, library_id BLOB, parent_id BLOB, kind TEXT, parsed_title TEXT, parsed_year INTEGER, season_number INTEGER, episode_number INTEGER, disc_number INTEGER, track_number INTEGER, artist_id BLOB, sort_title TEXT, added_at INTEGER, kids_content INTEGER, explicit INTEGER, PRIMARY KEY (id));
+        CREATE TABLE item (id BLOB, library_id BLOB, parent_id BLOB, kind TEXT, parsed_title TEXT, parsed_year INTEGER, season_number INTEGER, episode_number INTEGER, disc_number INTEGER, track_number INTEGER, artist_id BLOB, sort_title TEXT, added_at INTEGER, audience TEXT, explicit INTEGER, kids_content INTEGER, PRIMARY KEY (id));
         CREATE TABLE item_metadata (item_id BLOB, source TEXT, provider TEXT, provider_id INTEGER, status TEXT, title TEXT, overview TEXT, release_date TEXT, runtime_minutes INTEGER, content_rating TEXT, external_id TEXT, published_at INTEGER, poster_path TEXT, backdrop_path TEXT, fetched_at INTEGER, retry_at INTEGER, PRIMARY KEY (item_id, source));
         CREATE TABLE item_genre (item_id BLOB, genre_id BLOB, source TEXT, PRIMARY KEY (item_id, genre_id, source));
         CREATE TABLE genre (id BLOB, name TEXT COLLATE NOCASE, tmdb_id INTEGER, PRIMARY KEY (id));
@@ -139,7 +139,7 @@ enum ReplicaSchema {
         /* profile_audience(account_id,mode,browse_mode,allow_list,movie,tv) */;
         CREATE VIEW profile_item AS SELECT a.account_id, item.id AS item_id FROM profile_audience a CROSS JOIN item
         	WHERE (a.browse_mode = 0 OR a.browse_mode = 2 AND NOT EXISTS (SELECT 1 FROM item vr WHERE vr.id = COALESCE((SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id), item.parent_id, item.id)
-        		AND COALESCE(vr.kids_content, vr.kind = 'movie' AND (SELECT vm.content_rating FROM item_shown vm WHERE vm.item_id = vr.id) IN ('G')
+        		AND COALESCE(vr.audience = 'kids', vr.kind = 'movie' AND (SELECT vm.content_rating FROM item_shown vm WHERE vm.item_id = vr.id) IN ('G')
         			OR vr.kind = 'show' AND (SELECT vm.content_rating FROM item_shown vm WHERE vm.item_id = vr.id) IN ('TV-Y','TV-Y7','TV-G')) = 1) OR a.browse_mode = 1 AND CASE (SELECT vl.kind FROM library vl WHERE vl.id = item.library_id)
         	WHEN 'music' THEN CASE item.kind WHEN 'song' THEN item.explicit = 0
         		WHEN 'album' THEN EXISTS (SELECT 1 FROM item vs WHERE vs.parent_id = item.id AND vs.explicit = 0)
@@ -148,17 +148,17 @@ enum ReplicaSchema {
         		ELSE 0 END
         	WHEN 'youtube' THEN CASE WHEN a.allow_list = 1
         		THEN EXISTS (SELECT 1 FROM account_allow vw WHERE vw.account_id = a.account_id AND vw.item_id = COALESCE((SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id), item.parent_id, item.id))
-        		ELSE EXISTS (SELECT 1 FROM item vc WHERE vc.id = COALESCE((SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id), item.parent_id, item.id) AND vc.kids_content = 1) END
+        		ELSE EXISTS (SELECT 1 FROM item vc WHERE vc.id = COALESCE((SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id), item.parent_id, item.id) AND vc.audience IN ('everyone','kids')) END
         	ELSE CASE WHEN a.allow_list = 1
         		THEN EXISTS (SELECT 1 FROM account_allow vw WHERE vw.account_id = a.account_id AND vw.item_id IN (item.id, item.parent_id,
         			(SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id)))
-        		ELSE EXISTS (SELECT 1 FROM item vr JOIN item_shown vm ON vm.item_id = vr.id WHERE vr.id = COALESCE((SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id), item.parent_id, item.id)
-        			AND instr(CASE vr.kind WHEN 'movie' THEN a.movie ELSE a.tv END, ',' || vm.content_rating || ',') > 0)
+        		ELSE EXISTS (SELECT 1 FROM item vr WHERE vr.id = COALESCE((SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id), item.parent_id, item.id) AND COALESCE(vr.audience != 'adults',
+        			instr(CASE vr.kind WHEN 'movie' THEN a.movie ELSE a.tv END, ',' || (SELECT vm.content_rating FROM item_shown vm WHERE vm.item_id = vr.id) || ',') > 0))
         	END END)
         /* profile_item(account_id,item_id) */;
         CREATE VIEW profile_item_open AS SELECT a.account_id, item.id AS item_id FROM profile_audience a CROSS JOIN item
         	WHERE (a.mode = 0 OR a.mode = 2 AND NOT EXISTS (SELECT 1 FROM item vr WHERE vr.id = COALESCE((SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id), item.parent_id, item.id)
-        		AND COALESCE(vr.kids_content, vr.kind = 'movie' AND (SELECT vm.content_rating FROM item_shown vm WHERE vm.item_id = vr.id) IN ('G')
+        		AND COALESCE(vr.audience = 'kids', vr.kind = 'movie' AND (SELECT vm.content_rating FROM item_shown vm WHERE vm.item_id = vr.id) IN ('G')
         			OR vr.kind = 'show' AND (SELECT vm.content_rating FROM item_shown vm WHERE vm.item_id = vr.id) IN ('TV-Y','TV-Y7','TV-G')) = 1) OR a.mode = 1 AND CASE (SELECT vl.kind FROM library vl WHERE vl.id = item.library_id)
         	WHEN 'music' THEN CASE item.kind WHEN 'song' THEN item.explicit = 0
         		WHEN 'album' THEN EXISTS (SELECT 1 FROM item vs WHERE vs.parent_id = item.id AND vs.explicit = 0)
@@ -167,12 +167,12 @@ enum ReplicaSchema {
         		ELSE 0 END
         	WHEN 'youtube' THEN CASE WHEN a.allow_list = 1
         		THEN EXISTS (SELECT 1 FROM account_allow vw WHERE vw.account_id = a.account_id AND vw.item_id = COALESCE((SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id), item.parent_id, item.id))
-        		ELSE EXISTS (SELECT 1 FROM item vc WHERE vc.id = COALESCE((SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id), item.parent_id, item.id) AND vc.kids_content = 1) END
+        		ELSE EXISTS (SELECT 1 FROM item vc WHERE vc.id = COALESCE((SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id), item.parent_id, item.id) AND vc.audience IN ('everyone','kids')) END
         	ELSE CASE WHEN a.allow_list = 1
         		THEN EXISTS (SELECT 1 FROM account_allow vw WHERE vw.account_id = a.account_id AND vw.item_id IN (item.id, item.parent_id,
         			(SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id)))
-        		ELSE EXISTS (SELECT 1 FROM item vr JOIN item_shown vm ON vm.item_id = vr.id WHERE vr.id = COALESCE((SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id), item.parent_id, item.id)
-        			AND instr(CASE vr.kind WHEN 'movie' THEN a.movie ELSE a.tv END, ',' || vm.content_rating || ',') > 0)
+        		ELSE EXISTS (SELECT 1 FROM item vr WHERE vr.id = COALESCE((SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id), item.parent_id, item.id) AND COALESCE(vr.audience != 'adults',
+        			instr(CASE vr.kind WHEN 'movie' THEN a.movie ELSE a.tv END, ',' || (SELECT vm.content_rating FROM item_shown vm WHERE vm.item_id = vr.id) || ',') > 0))
         	END END)
         /* profile_item_open(account_id,item_id) */;
         CREATE VIEW profile_art AS SELECT a.account_id, i.id AS item_id, '/api/v2/artwork/' || NULLIF(COALESCE(CASE WHEN i.kind = 'artist' THEN (SELECT COALESCE((SELECT CASE WHEN COALESCE(m.poster_path, '') = '' THEN NULL WHEN m.poster_from = 'tmdb' THEN 'w500' || m.poster_path
@@ -289,7 +289,7 @@ enum ReplicaSchema {
         		WHEN m.poster_path LIKE 'caa/%' OR m.poster_path LIKE 'local/%' OR m.poster_path LIKE 'music/%' OR m.poster_path LIKE 'youtube/%' THEN m.poster_path
         		ELSE '' END END FROM item_shown m WHERE m.item_id = (SELECT g.parent_id FROM item g WHERE g.id = item.parent_id))) END, '') FROM collection_movie cm JOIN item ON item.id = cm.item_id
         		WHERE cm.collection_id = c.id AND (a.browse_mode = 0 OR a.browse_mode = 2 AND NOT EXISTS (SELECT 1 FROM item vr WHERE vr.id = COALESCE((SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id), item.parent_id, item.id)
-        		AND COALESCE(vr.kids_content, vr.kind = 'movie' AND (SELECT vm.content_rating FROM item_shown vm WHERE vm.item_id = vr.id) IN ('G')
+        		AND COALESCE(vr.audience = 'kids', vr.kind = 'movie' AND (SELECT vm.content_rating FROM item_shown vm WHERE vm.item_id = vr.id) IN ('G')
         			OR vr.kind = 'show' AND (SELECT vm.content_rating FROM item_shown vm WHERE vm.item_id = vr.id) IN ('TV-Y','TV-Y7','TV-G')) = 1) OR a.browse_mode = 1 AND CASE (SELECT vl.kind FROM library vl WHERE vl.id = item.library_id)
         	WHEN 'music' THEN CASE item.kind WHEN 'song' THEN item.explicit = 0
         		WHEN 'album' THEN EXISTS (SELECT 1 FROM item vs WHERE vs.parent_id = item.id AND vs.explicit = 0)
@@ -298,12 +298,12 @@ enum ReplicaSchema {
         		ELSE 0 END
         	WHEN 'youtube' THEN CASE WHEN a.allow_list = 1
         		THEN EXISTS (SELECT 1 FROM account_allow vw WHERE vw.account_id = a.account_id AND vw.item_id = COALESCE((SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id), item.parent_id, item.id))
-        		ELSE EXISTS (SELECT 1 FROM item vc WHERE vc.id = COALESCE((SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id), item.parent_id, item.id) AND vc.kids_content = 1) END
+        		ELSE EXISTS (SELECT 1 FROM item vc WHERE vc.id = COALESCE((SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id), item.parent_id, item.id) AND vc.audience IN ('everyone','kids')) END
         	ELSE CASE WHEN a.allow_list = 1
         		THEN EXISTS (SELECT 1 FROM account_allow vw WHERE vw.account_id = a.account_id AND vw.item_id IN (item.id, item.parent_id,
         			(SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id)))
-        		ELSE EXISTS (SELECT 1 FROM item vr JOIN item_shown vm ON vm.item_id = vr.id WHERE vr.id = COALESCE((SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id), item.parent_id, item.id)
-        			AND instr(CASE vr.kind WHEN 'movie' THEN a.movie ELSE a.tv END, ',' || vm.content_rating || ',') > 0)
+        		ELSE EXISTS (SELECT 1 FROM item vr WHERE vr.id = COALESCE((SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id), item.parent_id, item.id) AND COALESCE(vr.audience != 'adults',
+        			instr(CASE vr.kind WHEN 'movie' THEN a.movie ELSE a.tv END, ',' || (SELECT vm.content_rating FROM item_shown vm WHERE vm.item_id = vr.id) || ',') > 0))
         	END END) ORDER BY COALESCE((SELECT md.release_date FROM item_shown md WHERE md.item_id = item.id), CAST(item.parsed_year AS TEXT)) IS NULL, COALESCE((SELECT md.release_date FROM item_shown md WHERE md.item_id = item.id), CAST(item.parsed_year AS TEXT)), item.sort_title COLLATE NOCASE, item.id LIMIT 1), ''), '') AS poster_url,
         		'/api/v2/artwork/' || NULLIF(COALESCE('w1280' || NULLIF(c.backdrop_path, ''), (SELECT CASE WHEN item.kind = 'artist' THEN '' ELSE COALESCE(COALESCE((SELECT CASE WHEN COALESCE(m.backdrop_path, '') = '' THEN NULL WHEN m.backdrop_from = 'tmdb' THEN 'w1280' || m.backdrop_path
         		ELSE CASE WHEN m.backdrop_path LIKE 'images/caa/%' OR m.backdrop_path LIKE 'thumbnails/local/%' OR m.backdrop_path LIKE 'thumbnails/music/%'
@@ -320,7 +320,7 @@ enum ReplicaSchema {
         		WHEN m.backdrop_path LIKE 'caa/%' OR m.backdrop_path LIKE 'local/%' OR m.backdrop_path LIKE 'music/%' OR m.backdrop_path LIKE 'youtube/%' THEN m.backdrop_path
         		ELSE '' END END FROM item_shown m WHERE m.item_id = (SELECT g.parent_id FROM item g WHERE g.id = item.parent_id))), '') END FROM collection_movie cm JOIN item ON item.id = cm.item_id
         		WHERE cm.collection_id = c.id AND (a.browse_mode = 0 OR a.browse_mode = 2 AND NOT EXISTS (SELECT 1 FROM item vr WHERE vr.id = COALESCE((SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id), item.parent_id, item.id)
-        		AND COALESCE(vr.kids_content, vr.kind = 'movie' AND (SELECT vm.content_rating FROM item_shown vm WHERE vm.item_id = vr.id) IN ('G')
+        		AND COALESCE(vr.audience = 'kids', vr.kind = 'movie' AND (SELECT vm.content_rating FROM item_shown vm WHERE vm.item_id = vr.id) IN ('G')
         			OR vr.kind = 'show' AND (SELECT vm.content_rating FROM item_shown vm WHERE vm.item_id = vr.id) IN ('TV-Y','TV-Y7','TV-G')) = 1) OR a.browse_mode = 1 AND CASE (SELECT vl.kind FROM library vl WHERE vl.id = item.library_id)
         	WHEN 'music' THEN CASE item.kind WHEN 'song' THEN item.explicit = 0
         		WHEN 'album' THEN EXISTS (SELECT 1 FROM item vs WHERE vs.parent_id = item.id AND vs.explicit = 0)
@@ -329,17 +329,17 @@ enum ReplicaSchema {
         		ELSE 0 END
         	WHEN 'youtube' THEN CASE WHEN a.allow_list = 1
         		THEN EXISTS (SELECT 1 FROM account_allow vw WHERE vw.account_id = a.account_id AND vw.item_id = COALESCE((SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id), item.parent_id, item.id))
-        		ELSE EXISTS (SELECT 1 FROM item vc WHERE vc.id = COALESCE((SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id), item.parent_id, item.id) AND vc.kids_content = 1) END
+        		ELSE EXISTS (SELECT 1 FROM item vc WHERE vc.id = COALESCE((SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id), item.parent_id, item.id) AND vc.audience IN ('everyone','kids')) END
         	ELSE CASE WHEN a.allow_list = 1
         		THEN EXISTS (SELECT 1 FROM account_allow vw WHERE vw.account_id = a.account_id AND vw.item_id IN (item.id, item.parent_id,
         			(SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id)))
-        		ELSE EXISTS (SELECT 1 FROM item vr JOIN item_shown vm ON vm.item_id = vr.id WHERE vr.id = COALESCE((SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id), item.parent_id, item.id)
-        			AND instr(CASE vr.kind WHEN 'movie' THEN a.movie ELSE a.tv END, ',' || vm.content_rating || ',') > 0)
+        		ELSE EXISTS (SELECT 1 FROM item vr WHERE vr.id = COALESCE((SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id), item.parent_id, item.id) AND COALESCE(vr.audience != 'adults',
+        			instr(CASE vr.kind WHEN 'movie' THEN a.movie ELSE a.tv END, ',' || (SELECT vm.content_rating FROM item_shown vm WHERE vm.item_id = vr.id) || ',') > 0))
         	END END) ORDER BY COALESCE((SELECT md.release_date FROM item_shown md WHERE md.item_id = item.id), CAST(item.parsed_year AS TEXT)) IS NULL, COALESCE((SELECT md.release_date FROM item_shown md WHERE md.item_id = item.id), CAST(item.parsed_year AS TEXT)), item.sort_title COLLATE NOCASE, item.id LIMIT 1), ''), '') AS backdrop_url
         	FROM profile_audience a CROSS JOIN collection c
         /* profile_collection_art(account_id,collection_id,poster_url,backdrop_url) */;
         CREATE VIEW kids_item AS SELECT id AS item_id FROM item WHERE EXISTS (SELECT 1 FROM item vr WHERE vr.id = COALESCE((SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id), item.parent_id, item.id)
-        		AND COALESCE(vr.kids_content, vr.kind = 'movie' AND (SELECT vm.content_rating FROM item_shown vm WHERE vm.item_id = vr.id) IN ('G')
+        		AND COALESCE(vr.audience = 'kids', vr.kind = 'movie' AND (SELECT vm.content_rating FROM item_shown vm WHERE vm.item_id = vr.id) IN ('G')
         			OR vr.kind = 'show' AND (SELECT vm.content_rating FROM item_shown vm WHERE vm.item_id = vr.id) IN ('TV-Y','TV-Y7','TV-G')) = 1)
         /* kids_item(item_id) */;
         CREATE VIEW occasion_member AS SELECT o.id AS occasion_id, m.id AS item_id FROM occasion o CROSS JOIN item m
@@ -415,7 +415,7 @@ enum ReplicaSchema {
         	WHERE NOT p.station_owned AND (p.account_id = a.account_id
         		OR p.id IN (SELECT r.playlist_id FROM playlist_reach r WHERE r.account_id = a.account_id) AND (a.mode = 0 OR EXISTS (
         			SELECT 1 FROM playlist_row x CROSS JOIN item ON item.id = x.item_id WHERE x.playlist_id = p.id AND (a.mode = 0 OR a.mode = 2 AND NOT EXISTS (SELECT 1 FROM item vr WHERE vr.id = COALESCE((SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id), item.parent_id, item.id)
-        		AND COALESCE(vr.kids_content, vr.kind = 'movie' AND (SELECT vm.content_rating FROM item_shown vm WHERE vm.item_id = vr.id) IN ('G')
+        		AND COALESCE(vr.audience = 'kids', vr.kind = 'movie' AND (SELECT vm.content_rating FROM item_shown vm WHERE vm.item_id = vr.id) IN ('G')
         			OR vr.kind = 'show' AND (SELECT vm.content_rating FROM item_shown vm WHERE vm.item_id = vr.id) IN ('TV-Y','TV-Y7','TV-G')) = 1) OR a.mode = 1 AND CASE (SELECT vl.kind FROM library vl WHERE vl.id = item.library_id)
         	WHEN 'music' THEN CASE item.kind WHEN 'song' THEN item.explicit = 0
         		WHEN 'album' THEN EXISTS (SELECT 1 FROM item vs WHERE vs.parent_id = item.id AND vs.explicit = 0)
@@ -424,18 +424,18 @@ enum ReplicaSchema {
         		ELSE 0 END
         	WHEN 'youtube' THEN CASE WHEN a.allow_list = 1
         		THEN EXISTS (SELECT 1 FROM account_allow vw WHERE vw.account_id = a.account_id AND vw.item_id = COALESCE((SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id), item.parent_id, item.id))
-        		ELSE EXISTS (SELECT 1 FROM item vc WHERE vc.id = COALESCE((SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id), item.parent_id, item.id) AND vc.kids_content = 1) END
+        		ELSE EXISTS (SELECT 1 FROM item vc WHERE vc.id = COALESCE((SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id), item.parent_id, item.id) AND vc.audience IN ('everyone','kids')) END
         	ELSE CASE WHEN a.allow_list = 1
         		THEN EXISTS (SELECT 1 FROM account_allow vw WHERE vw.account_id = a.account_id AND vw.item_id IN (item.id, item.parent_id,
         			(SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id)))
-        		ELSE EXISTS (SELECT 1 FROM item vr JOIN item_shown vm ON vm.item_id = vr.id WHERE vr.id = COALESCE((SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id), item.parent_id, item.id)
-        			AND instr(CASE vr.kind WHEN 'movie' THEN a.movie ELSE a.tv END, ',' || vm.content_rating || ',') > 0)
+        		ELSE EXISTS (SELECT 1 FROM item vr WHERE vr.id = COALESCE((SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id), item.parent_id, item.id) AND COALESCE(vr.audience != 'adults',
+        			instr(CASE vr.kind WHEN 'movie' THEN a.movie ELSE a.tv END, ',' || (SELECT vm.content_rating FROM item_shown vm WHERE vm.item_id = vr.id) || ',') > 0))
         	END END))))
         /* profile_playlist(account_id,playlist_id) */;
         CREATE VIEW profile_station AS SELECT a.account_id, s.id AS station_id FROM profile_audience a CROSS JOIN station s
         	WHERE  (s.account_id = a.account_id OR s.visibility = 'server' OR s.visibility = 'household' AND s.household_id = (SELECT household_id FROM replica_meta)) AND (a.browse_mode = 0 OR
         		(SELECT (seen = total OR a.browse_mode = 2 AND seen > 0) FROM (SELECT COUNT(*) AS total, COALESCE(SUM((a.browse_mode = 0 OR a.browse_mode = 2 AND NOT EXISTS (SELECT 1 FROM item vr WHERE vr.id = COALESCE((SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id), item.parent_id, item.id)
-        		AND COALESCE(vr.kids_content, vr.kind = 'movie' AND (SELECT vm.content_rating FROM item_shown vm WHERE vm.item_id = vr.id) IN ('G')
+        		AND COALESCE(vr.audience = 'kids', vr.kind = 'movie' AND (SELECT vm.content_rating FROM item_shown vm WHERE vm.item_id = vr.id) IN ('G')
         			OR vr.kind = 'show' AND (SELECT vm.content_rating FROM item_shown vm WHERE vm.item_id = vr.id) IN ('TV-Y','TV-Y7','TV-G')) = 1) OR a.browse_mode = 1 AND CASE (SELECT vl.kind FROM library vl WHERE vl.id = item.library_id)
         	WHEN 'music' THEN CASE item.kind WHEN 'song' THEN item.explicit = 0
         		WHEN 'album' THEN EXISTS (SELECT 1 FROM item vs WHERE vs.parent_id = item.id AND vs.explicit = 0)
@@ -444,12 +444,12 @@ enum ReplicaSchema {
         		ELSE 0 END
         	WHEN 'youtube' THEN CASE WHEN a.allow_list = 1
         		THEN EXISTS (SELECT 1 FROM account_allow vw WHERE vw.account_id = a.account_id AND vw.item_id = COALESCE((SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id), item.parent_id, item.id))
-        		ELSE EXISTS (SELECT 1 FROM item vc WHERE vc.id = COALESCE((SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id), item.parent_id, item.id) AND vc.kids_content = 1) END
+        		ELSE EXISTS (SELECT 1 FROM item vc WHERE vc.id = COALESCE((SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id), item.parent_id, item.id) AND vc.audience IN ('everyone','kids')) END
         	ELSE CASE WHEN a.allow_list = 1
         		THEN EXISTS (SELECT 1 FROM account_allow vw WHERE vw.account_id = a.account_id AND vw.item_id IN (item.id, item.parent_id,
         			(SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id)))
-        		ELSE EXISTS (SELECT 1 FROM item vr JOIN item_shown vm ON vm.item_id = vr.id WHERE vr.id = COALESCE((SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id), item.parent_id, item.id)
-        			AND instr(CASE vr.kind WHEN 'movie' THEN a.movie ELSE a.tv END, ',' || vm.content_rating || ',') > 0)
+        		ELSE EXISTS (SELECT 1 FROM item vr WHERE vr.id = COALESCE((SELECT vp.parent_id FROM item vp WHERE vp.id = item.parent_id), item.parent_id, item.id) AND COALESCE(vr.audience != 'adults',
+        			instr(CASE vr.kind WHEN 'movie' THEN a.movie ELSE a.tv END, ',' || (SELECT vm.content_rating FROM item_shown vm WHERE vm.item_id = vr.id) || ',') > 0))
         	END END)), 0) AS seen
         			FROM playlist_row x CROSS JOIN item ON item.id = x.item_id WHERE x.playlist_id = s.playlist_id)))
         /* profile_station(account_id,station_id) */;
@@ -561,51 +561,51 @@ enum ReplicaSchema {
         INSERT INTO library VALUES(x'00000000000070008000000000000002','TV','tv');
         INSERT INTO library VALUES(x'00000000000070008000000000000003','Music','music');
         INSERT INTO library VALUES(x'00000000000070008000000000000004','YouTube','youtube');
-        INSERT INTO item VALUES(x'00000000000070008000000000000001',x'00000000000070008000000000000001',NULL,'movie','G Movie',NULL,NULL,NULL,NULL,NULL,NULL,'G Movie',0,NULL,NULL);
-        INSERT INTO item VALUES(x'00000000000070008000000000000002',x'00000000000070008000000000000001',NULL,'movie','PG Movie',NULL,NULL,NULL,NULL,NULL,NULL,'PG Movie',0,NULL,NULL);
-        INSERT INTO item VALUES(x'00000000000070008000000000000003',x'00000000000070008000000000000001',NULL,'movie','PG-13 Movie',NULL,NULL,NULL,NULL,NULL,NULL,'PG-13 Movie',0,NULL,NULL);
-        INSERT INTO item VALUES(x'00000000000070008000000000000004',x'00000000000070008000000000000001',NULL,'movie','R Movie',NULL,NULL,NULL,NULL,NULL,NULL,'R Movie',0,NULL,NULL);
-        INSERT INTO item VALUES(x'00000000000070008000000000000005',x'00000000000070008000000000000001',NULL,'movie','NC-17 Movie',NULL,NULL,NULL,NULL,NULL,NULL,'NC-17 Movie',0,NULL,NULL);
-        INSERT INTO item VALUES(x'00000000000070008000000000000006',x'00000000000070008000000000000001',NULL,'movie','Unrated',NULL,NULL,NULL,NULL,NULL,NULL,'Unrated',0,NULL,NULL);
-        INSERT INTO item VALUES(x'00000000000070008000000000000007',x'00000000000070008000000000000001',NULL,'movie','Unrated Kids',NULL,NULL,NULL,NULL,NULL,NULL,'Unrated Kids',0,1,NULL);
-        INSERT INTO item VALUES(x'00000000000070008000000000000008',x'00000000000070008000000000000001',NULL,'movie','G Not Kids',NULL,NULL,NULL,NULL,NULL,NULL,'G Not Kids',0,0,NULL);
-        INSERT INTO item VALUES(x'00000000000070008000000000000009',x'00000000000070008000000000000001',NULL,'movie','R Kids',NULL,NULL,NULL,NULL,NULL,NULL,'R Kids',0,1,NULL);
-        INSERT INTO item VALUES(x'0000000000007000800000000000000a',x'00000000000070008000000000000002',NULL,'show','Tots',NULL,NULL,NULL,NULL,NULL,NULL,'Tots',0,NULL,NULL);
-        INSERT INTO item VALUES(x'0000000000007000800000000000000b',x'00000000000070008000000000000002',x'0000000000007000800000000000000a','season','Tots',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,NULL);
-        INSERT INTO item VALUES(x'0000000000007000800000000000000c',x'00000000000070008000000000000002',x'0000000000007000800000000000000b','episode','Tots',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,NULL);
-        INSERT INTO item VALUES(x'0000000000007000800000000000000d',x'00000000000070008000000000000002',x'0000000000007000800000000000000b','episode','Tots',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,NULL);
-        INSERT INTO item VALUES(x'0000000000007000800000000000000e',x'00000000000070008000000000000002',NULL,'show','Teen',NULL,NULL,NULL,NULL,NULL,NULL,'Teen',0,NULL,NULL);
-        INSERT INTO item VALUES(x'0000000000007000800000000000000f',x'00000000000070008000000000000002',x'0000000000007000800000000000000e','season','Teen',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,NULL);
-        INSERT INTO item VALUES(x'00000000000070008000000000000010',x'00000000000070008000000000000002',x'0000000000007000800000000000000f','episode','Teen',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,NULL);
-        INSERT INTO item VALUES(x'00000000000070008000000000000011',x'00000000000070008000000000000002',NULL,'show','Family',NULL,NULL,NULL,NULL,NULL,NULL,'Family',0,1,NULL);
-        INSERT INTO item VALUES(x'00000000000070008000000000000012',x'00000000000070008000000000000002',x'00000000000070008000000000000011','season','Family',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,NULL);
-        INSERT INTO item VALUES(x'00000000000070008000000000000013',x'00000000000070008000000000000002',x'00000000000070008000000000000012','episode','Family',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,NULL);
-        INSERT INTO item VALUES(x'00000000000070008000000000000014',x'00000000000070008000000000000002',NULL,'show','General',NULL,NULL,NULL,NULL,NULL,NULL,'General',0,NULL,NULL);
-        INSERT INTO item VALUES(x'00000000000070008000000000000015',x'00000000000070008000000000000002',x'00000000000070008000000000000014','season','General',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,NULL);
-        INSERT INTO item VALUES(x'00000000000070008000000000000016',x'00000000000070008000000000000002',x'00000000000070008000000000000015','episode','General',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,NULL);
-        INSERT INTO item VALUES(x'00000000000070008000000000000017',x'00000000000070008000000000000002',NULL,'show','Unrated Show',NULL,NULL,NULL,NULL,NULL,NULL,'Unrated Show',0,NULL,NULL);
-        INSERT INTO item VALUES(x'00000000000070008000000000000018',x'00000000000070008000000000000002',x'00000000000070008000000000000017','season','Unrated Show',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,NULL);
-        INSERT INTO item VALUES(x'00000000000070008000000000000019',x'00000000000070008000000000000002',x'00000000000070008000000000000018','episode','Unrated Show',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,NULL);
-        INSERT INTO item VALUES(x'0000000000007000800000000000001e',x'00000000000070008000000000000003',NULL,'artist','The Clean Band',NULL,NULL,NULL,NULL,NULL,NULL,'Clean Band',0,NULL,NULL);
-        INSERT INTO item VALUES(x'0000000000007000800000000000001f',x'00000000000070008000000000000003',x'0000000000007000800000000000001e','album','Mixed',2001,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,NULL);
-        INSERT INTO item VALUES(x'00000000000070008000000000000020',x'00000000000070008000000000000003',x'0000000000007000800000000000001f','song','Clean One',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,0);
-        INSERT INTO item VALUES(x'00000000000070008000000000000021',x'00000000000070008000000000000003',x'0000000000007000800000000000001f','song','Rude One',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,1);
-        INSERT INTO item VALUES(x'00000000000070008000000000000022',x'00000000000070008000000000000003',NULL,'artist','Rude Crew',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,NULL);
-        INSERT INTO item VALUES(x'00000000000070008000000000000023',x'00000000000070008000000000000003',x'00000000000070008000000000000022','album','All Rude',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,NULL);
-        INSERT INTO item VALUES(x'00000000000070008000000000000024',x'00000000000070008000000000000003',x'00000000000070008000000000000023','song','Rude Two',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,1);
-        INSERT INTO item VALUES(x'00000000000070008000000000000026',x'00000000000070008000000000000003',NULL,'artist','Guest',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,NULL);
-        INSERT INTO item VALUES(x'00000000000070008000000000000025',x'00000000000070008000000000000003',x'0000000000007000800000000000001f','song','Guest Clean',2004,NULL,NULL,NULL,NULL,x'00000000000070008000000000000026',NULL,0,NULL,0);
-        INSERT INTO item VALUES(x'00000000000070008000000000000027',x'00000000000070008000000000000003',x'00000000000070008000000000000023','song','Unprobed',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,NULL);
-        INSERT INTO item VALUES(x'00000000000070008000000000000028',x'00000000000070008000000000000003',NULL,'artist','Guest Rude',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,NULL);
-        INSERT INTO item VALUES(x'00000000000070008000000000000029',x'00000000000070008000000000000003',x'0000000000007000800000000000001f','song','Guest Rude Song',NULL,NULL,NULL,NULL,NULL,x'00000000000070008000000000000028',NULL,0,NULL,1);
-        INSERT INTO item VALUES(x'0000000000007000800000000000002a',x'00000000000070008000000000000003',x'00000000000070008000000000000022','album','Lossless',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,NULL);
-        INSERT INTO item VALUES(x'0000000000007000800000000000002b',x'00000000000070008000000000000003',x'0000000000007000800000000000002a','song','Hi-Fi',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,0);
-        INSERT INTO item VALUES(x'00000000000070008000000000000032',x'00000000000070008000000000000004',NULL,'channel','Kids Channel',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,1,NULL);
-        INSERT INTO item VALUES(x'00000000000070008000000000000033',x'00000000000070008000000000000004',x'00000000000070008000000000000032','video','Kids Video',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,NULL);
-        INSERT INTO item VALUES(x'00000000000070008000000000000034',x'00000000000070008000000000000004',NULL,'channel','Grown Channel',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,0,NULL);
-        INSERT INTO item VALUES(x'00000000000070008000000000000035',x'00000000000070008000000000000004',x'00000000000070008000000000000034','video','Grown Video',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,NULL);
-        INSERT INTO item VALUES(x'00000000000070008000000000000036',x'00000000000070008000000000000004',NULL,'channel','Plain Channel',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,NULL);
-        INSERT INTO item VALUES(x'00000000000070008000000000000037',x'00000000000070008000000000000004',x'00000000000070008000000000000036','video','Plain Video',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,NULL);
+        INSERT INTO item VALUES(x'00000000000070008000000000000001',x'00000000000070008000000000000001',NULL,'movie','G Movie',NULL,NULL,NULL,NULL,NULL,NULL,'G Movie',0,NULL,NULL,NULL);
+        INSERT INTO item VALUES(x'00000000000070008000000000000002',x'00000000000070008000000000000001',NULL,'movie','PG Movie',NULL,NULL,NULL,NULL,NULL,NULL,'PG Movie',0,NULL,NULL,NULL);
+        INSERT INTO item VALUES(x'00000000000070008000000000000003',x'00000000000070008000000000000001',NULL,'movie','PG-13 Movie',NULL,NULL,NULL,NULL,NULL,NULL,'PG-13 Movie',0,NULL,NULL,NULL);
+        INSERT INTO item VALUES(x'00000000000070008000000000000004',x'00000000000070008000000000000001',NULL,'movie','R Movie',NULL,NULL,NULL,NULL,NULL,NULL,'R Movie',0,NULL,NULL,NULL);
+        INSERT INTO item VALUES(x'00000000000070008000000000000005',x'00000000000070008000000000000001',NULL,'movie','NC-17 Movie',NULL,NULL,NULL,NULL,NULL,NULL,'NC-17 Movie',0,NULL,NULL,NULL);
+        INSERT INTO item VALUES(x'00000000000070008000000000000006',x'00000000000070008000000000000001',NULL,'movie','Unrated',NULL,NULL,NULL,NULL,NULL,NULL,'Unrated',0,NULL,NULL,NULL);
+        INSERT INTO item VALUES(x'00000000000070008000000000000007',x'00000000000070008000000000000001',NULL,'movie','Unrated Kids',NULL,NULL,NULL,NULL,NULL,NULL,'Unrated Kids',0,'kids',NULL,1);
+        INSERT INTO item VALUES(x'00000000000070008000000000000008',x'00000000000070008000000000000001',NULL,'movie','G Not Kids',NULL,NULL,NULL,NULL,NULL,NULL,'G Not Kids',0,'everyone',NULL,0);
+        INSERT INTO item VALUES(x'00000000000070008000000000000009',x'00000000000070008000000000000001',NULL,'movie','R Kids',NULL,NULL,NULL,NULL,NULL,NULL,'R Kids',0,'kids',NULL,1);
+        INSERT INTO item VALUES(x'0000000000007000800000000000000a',x'00000000000070008000000000000002',NULL,'show','Tots',NULL,NULL,NULL,NULL,NULL,NULL,'Tots',0,NULL,NULL,NULL);
+        INSERT INTO item VALUES(x'0000000000007000800000000000000b',x'00000000000070008000000000000002',x'0000000000007000800000000000000a','season','Tots',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,NULL,NULL);
+        INSERT INTO item VALUES(x'0000000000007000800000000000000c',x'00000000000070008000000000000002',x'0000000000007000800000000000000b','episode','Tots',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,NULL,NULL);
+        INSERT INTO item VALUES(x'0000000000007000800000000000000d',x'00000000000070008000000000000002',x'0000000000007000800000000000000b','episode','Tots',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,NULL,NULL);
+        INSERT INTO item VALUES(x'0000000000007000800000000000000e',x'00000000000070008000000000000002',NULL,'show','Teen',NULL,NULL,NULL,NULL,NULL,NULL,'Teen',0,NULL,NULL,NULL);
+        INSERT INTO item VALUES(x'0000000000007000800000000000000f',x'00000000000070008000000000000002',x'0000000000007000800000000000000e','season','Teen',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,NULL,NULL);
+        INSERT INTO item VALUES(x'00000000000070008000000000000010',x'00000000000070008000000000000002',x'0000000000007000800000000000000f','episode','Teen',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,NULL,NULL);
+        INSERT INTO item VALUES(x'00000000000070008000000000000011',x'00000000000070008000000000000002',NULL,'show','Family',NULL,NULL,NULL,NULL,NULL,NULL,'Family',0,'kids',NULL,1);
+        INSERT INTO item VALUES(x'00000000000070008000000000000012',x'00000000000070008000000000000002',x'00000000000070008000000000000011','season','Family',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,NULL,NULL);
+        INSERT INTO item VALUES(x'00000000000070008000000000000013',x'00000000000070008000000000000002',x'00000000000070008000000000000012','episode','Family',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,NULL,NULL);
+        INSERT INTO item VALUES(x'00000000000070008000000000000014',x'00000000000070008000000000000002',NULL,'show','General',NULL,NULL,NULL,NULL,NULL,NULL,'General',0,NULL,NULL,NULL);
+        INSERT INTO item VALUES(x'00000000000070008000000000000015',x'00000000000070008000000000000002',x'00000000000070008000000000000014','season','General',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,NULL,NULL);
+        INSERT INTO item VALUES(x'00000000000070008000000000000016',x'00000000000070008000000000000002',x'00000000000070008000000000000015','episode','General',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,NULL,NULL);
+        INSERT INTO item VALUES(x'00000000000070008000000000000017',x'00000000000070008000000000000002',NULL,'show','Unrated Show',NULL,NULL,NULL,NULL,NULL,NULL,'Unrated Show',0,NULL,NULL,NULL);
+        INSERT INTO item VALUES(x'00000000000070008000000000000018',x'00000000000070008000000000000002',x'00000000000070008000000000000017','season','Unrated Show',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,NULL,NULL);
+        INSERT INTO item VALUES(x'00000000000070008000000000000019',x'00000000000070008000000000000002',x'00000000000070008000000000000018','episode','Unrated Show',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,NULL,NULL);
+        INSERT INTO item VALUES(x'0000000000007000800000000000001e',x'00000000000070008000000000000003',NULL,'artist','The Clean Band',NULL,NULL,NULL,NULL,NULL,NULL,'Clean Band',0,NULL,NULL,NULL);
+        INSERT INTO item VALUES(x'0000000000007000800000000000001f',x'00000000000070008000000000000003',x'0000000000007000800000000000001e','album','Mixed',2001,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,NULL,NULL);
+        INSERT INTO item VALUES(x'00000000000070008000000000000020',x'00000000000070008000000000000003',x'0000000000007000800000000000001f','song','Clean One',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,0,NULL);
+        INSERT INTO item VALUES(x'00000000000070008000000000000021',x'00000000000070008000000000000003',x'0000000000007000800000000000001f','song','Rude One',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,1,NULL);
+        INSERT INTO item VALUES(x'00000000000070008000000000000022',x'00000000000070008000000000000003',NULL,'artist','Rude Crew',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,NULL,NULL);
+        INSERT INTO item VALUES(x'00000000000070008000000000000023',x'00000000000070008000000000000003',x'00000000000070008000000000000022','album','All Rude',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,NULL,NULL);
+        INSERT INTO item VALUES(x'00000000000070008000000000000024',x'00000000000070008000000000000003',x'00000000000070008000000000000023','song','Rude Two',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,1,NULL);
+        INSERT INTO item VALUES(x'00000000000070008000000000000026',x'00000000000070008000000000000003',NULL,'artist','Guest',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,NULL,NULL);
+        INSERT INTO item VALUES(x'00000000000070008000000000000025',x'00000000000070008000000000000003',x'0000000000007000800000000000001f','song','Guest Clean',2004,NULL,NULL,NULL,NULL,x'00000000000070008000000000000026',NULL,0,NULL,0,NULL);
+        INSERT INTO item VALUES(x'00000000000070008000000000000027',x'00000000000070008000000000000003',x'00000000000070008000000000000023','song','Unprobed',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,NULL,NULL);
+        INSERT INTO item VALUES(x'00000000000070008000000000000028',x'00000000000070008000000000000003',NULL,'artist','Guest Rude',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,NULL,NULL);
+        INSERT INTO item VALUES(x'00000000000070008000000000000029',x'00000000000070008000000000000003',x'0000000000007000800000000000001f','song','Guest Rude Song',NULL,NULL,NULL,NULL,NULL,x'00000000000070008000000000000028',NULL,0,NULL,1,NULL);
+        INSERT INTO item VALUES(x'0000000000007000800000000000002a',x'00000000000070008000000000000003',x'00000000000070008000000000000022','album','Lossless',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,NULL,NULL);
+        INSERT INTO item VALUES(x'0000000000007000800000000000002b',x'00000000000070008000000000000003',x'0000000000007000800000000000002a','song','Hi-Fi',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,0,NULL);
+        INSERT INTO item VALUES(x'00000000000070008000000000000032',x'00000000000070008000000000000004',NULL,'channel','Kids Channel',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,'kids',NULL,1);
+        INSERT INTO item VALUES(x'00000000000070008000000000000033',x'00000000000070008000000000000004',x'00000000000070008000000000000032','video','Kids Video',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,NULL,NULL);
+        INSERT INTO item VALUES(x'00000000000070008000000000000034',x'00000000000070008000000000000004',NULL,'channel','Grown Channel',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,'adults',NULL,NULL);
+        INSERT INTO item VALUES(x'00000000000070008000000000000035',x'00000000000070008000000000000004',x'00000000000070008000000000000034','video','Grown Video',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,NULL,NULL);
+        INSERT INTO item VALUES(x'00000000000070008000000000000036',x'00000000000070008000000000000004',NULL,'channel','Plain Channel',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,NULL,NULL);
+        INSERT INTO item VALUES(x'00000000000070008000000000000037',x'00000000000070008000000000000004',x'00000000000070008000000000000036','video','Plain Video',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,NULL,NULL,NULL);
         INSERT INTO item_metadata VALUES(x'00000000000070008000000000000001','local','local',NULL,'unmatched',NULL,NULL,NULL,NULL,'G',NULL,NULL,NULL,NULL,NULL,NULL);
         INSERT INTO item_metadata VALUES(x'00000000000070008000000000000002','local','local',NULL,'unmatched',NULL,NULL,NULL,NULL,'PG',NULL,NULL,NULL,NULL,NULL,NULL);
         INSERT INTO item_metadata VALUES(x'00000000000070008000000000000003','local','local',NULL,'unmatched',NULL,NULL,NULL,NULL,'PG-13',NULL,NULL,NULL,NULL,NULL,NULL);

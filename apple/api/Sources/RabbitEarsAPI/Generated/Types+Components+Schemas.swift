@@ -860,7 +860,7 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/Account/avatarUrl`.
             public var avatarUrl: Swift.String?
-            /// Adults only: whether this adult's browsing leaves out kids' content (Item.kidsContent movies and shows with their seasons and episodes, and YouTubeChannel.forKids channels with their videos), in every list that browses titles: items, search, collections, genres, people, playlists, stations and YouTube. Opening one item, playing it and listItems with kidsContent=true are not affected. Set with setProfilePreferences.
+            /// Adults only: whether this adult's browsing leaves out kids' content (Item.kidsContent movies and shows with their seasons and episodes, and channels whose YouTubeChannel.audience is kids with their videos), in every list that browses titles: items, search, collections, genres, people, playlists, stations and YouTube. Opening one item, playing it and listItems with kidsContent=true are not affected. Set with setProfilePreferences.
             ///
             /// - Remark: Generated from `#/components/schemas/Account/hideKidsContent`.
             public var hideKidsContent: Swift.Bool?
@@ -917,7 +917,7 @@ extension Components {
             ///   - tvCeiling:
             ///   - color: Always present. The profile's own color, else the one the server gives it.
             ///   - avatarUrl: Server-relative URL of the adult's Gravatar picture, served by getProfileAvatar with the device token like artwork. Present on getMe, listProfiles and getProfile only, for an adult whose email has a Gravatar while the gravatar setting is on; absent for kids. Clients never contact gravatar.com.
-            ///   - hideKidsContent: Adults only: whether this adult's browsing leaves out kids' content (Item.kidsContent movies and shows with their seasons and episodes, and YouTubeChannel.forKids channels with their videos), in every list that browses titles: items, search, collections, genres, people, playlists, stations and YouTube. Opening one item, playing it and listItems with kidsContent=true are not affected. Set with setProfilePreferences.
+            ///   - hideKidsContent: Adults only: whether this adult's browsing leaves out kids' content (Item.kidsContent movies and shows with their seasons and episodes, and channels whose YouTubeChannel.audience is kids with their videos), in every list that browses titles: items, search, collections, genres, people, playlists, stations and YouTube. Opening one item, playing it and listItems with kidsContent=true are not affected. Set with setProfilePreferences.
             ///   - autoplay: Always present. Whether Up next plays the next item when a movie, episode or video ends, after a 10-second countdown; on for a new profile. Set with setProfilePreferences.
             ///   - skipForwardSeconds: Always present. How far a player's skip forward control jumps; 10 for a new profile. Set with setProfilePreferences.
             ///   - skipBackSeconds: Always present. How far a player's skip back control jumps; 10 for a new profile. Set with setProfilePreferences.
@@ -3250,13 +3250,38 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/Item/unavailable`.
             public var unavailable: Swift.Bool?
-            /// Movies and shows only: whether it is kids' content, which an adult with hideKidsContent does not browse. It is kidsContentOverride when set, else whether it is rated G (a movie) or TV-Y, TV-Y7 or TV-G (a show). A show's seasons and episodes follow it.
+            /// Movies and shows only. An adult's setAudience; absent when none is set and the rating decides.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Item/audience`.
+            public struct AudiencePayload: Codable, Hashable, Sendable {
+                /// - Remark: Generated from `#/components/schemas/Item/audience/value1`.
+                public var value1: Components.Schemas.Audience
+                /// Creates a new `AudiencePayload`.
+                ///
+                /// - Parameters:
+                ///   - value1:
+                public init(value1: Components.Schemas.Audience) {
+                    self.value1 = value1
+                }
+                public init(from decoder: any Swift.Decoder) throws {
+                    self.value1 = try decoder.decodeFromSingleValueContainer()
+                }
+                public func encode(to encoder: any Swift.Encoder) throws {
+                    try encoder.encodeToSingleValueContainer(self.value1)
+                }
+            }
+            /// Movies and shows only. An adult's setAudience; absent when none is set and the rating decides.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Item/audience`.
+            public var audience: Components.Schemas.Item.AudiencePayload?
+            /// Movies and shows only: whether it is kids' content, which an adult with hideKidsContent does not browse. It is whether audience is kids when audience is set, else whether it is rated G (a movie) or TV-Y, TV-Y7 or TV-G (a show). A show's seasons and episodes follow it.
             ///
             /// - Remark: Generated from `#/components/schemas/Item/kidsContent`.
             public var kidsContent: Swift.Bool?
-            /// Movies and shows only. An adult's setKidsContent; absent when none is set and the rating decides.
+            /// Movies and shows only. Whether audience is kids; absent when audience is.
             ///
             /// - Remark: Generated from `#/components/schemas/Item/kidsContentOverride`.
+            @available(*, deprecated)
             public var kidsContentOverride: Swift.Bool?
             /// Server-relative URL of the poster the item shows, served by getArtwork; it changes exactly when the image does. It is the item's own under the metadata settings, else its nearest ancestor's: a season's or episode's show, a song's album, a video's channel. An artist's is its newest album's that the active profile may hear. Absent when there is none.
             ///
@@ -3287,8 +3312,9 @@ extension Components {
             ///   - createdAt:
             ///   - modifiedAt:
             ///   - unavailable: A movie or episode with files, every one of them marked missing (MediaFile.missingAt): it stays listed and startPlayback answers 409 until a file is back. Absent means false.
-            ///   - kidsContent: Movies and shows only: whether it is kids' content, which an adult with hideKidsContent does not browse. It is kidsContentOverride when set, else whether it is rated G (a movie) or TV-Y, TV-Y7 or TV-G (a show). A show's seasons and episodes follow it.
-            ///   - kidsContentOverride: Movies and shows only. An adult's setKidsContent; absent when none is set and the rating decides.
+            ///   - audience: Movies and shows only. An adult's setAudience; absent when none is set and the rating decides.
+            ///   - kidsContent: Movies and shows only: whether it is kids' content, which an adult with hideKidsContent does not browse. It is whether audience is kids when audience is set, else whether it is rated G (a movie) or TV-Y, TV-Y7 or TV-G (a show). A show's seasons and episodes follow it.
+            ///   - kidsContentOverride: Movies and shows only. Whether audience is kids; absent when audience is.
             ///   - posterUrl: Server-relative URL of the poster the item shows, served by getArtwork; it changes exactly when the image does. It is the item's own under the metadata settings, else its nearest ancestor's: a season's or episode's show, a song's album, a video's channel. An artist's is its newest album's that the active profile may hear. Absent when there is none.
             ///   - backdropUrl: Server-relative URL of the backdrop the item shows, served by getArtwork, chosen as posterUrl is; an artist has none. Absent when there is none.
             public init(
@@ -3310,6 +3336,7 @@ extension Components {
                 createdAt: Foundation.Date,
                 modifiedAt: Foundation.Date,
                 unavailable: Swift.Bool? = nil,
+                audience: Components.Schemas.Item.AudiencePayload? = nil,
                 kidsContent: Swift.Bool? = nil,
                 kidsContentOverride: Swift.Bool? = nil,
                 posterUrl: Swift.String? = nil,
@@ -3333,6 +3360,7 @@ extension Components {
                 self.createdAt = createdAt
                 self.modifiedAt = modifiedAt
                 self.unavailable = unavailable
+                self.audience = audience
                 self.kidsContent = kidsContent
                 self.kidsContentOverride = kidsContentOverride
                 self.posterUrl = posterUrl
@@ -3357,6 +3385,7 @@ extension Components {
                 case createdAt
                 case modifiedAt
                 case unavailable
+                case audience
                 case kidsContent
                 case kidsContentOverride
                 case posterUrl
@@ -3392,6 +3421,52 @@ extension Components {
                 case itemIds
                 case watched
                 case at
+            }
+        }
+        /// Who an adult marked a movie, show or YouTube channel for. A kid under rating ceilings sees what is for everyone or for kids, whatever its rating, and nothing for adults; unmarked, a movie or show by its rating and no channel. An adult with hideKidsContent does not browse what is for kids. A kid on a manual allow list sees only that list. Seasons, episodes and videos follow their show or channel.
+        ///
+        /// - Remark: Generated from `#/components/schemas/Audience`.
+        @frozen public enum Audience: String, Codable, Hashable, Sendable, CaseIterable {
+            case adults = "adults"
+            case everyone = "everyone"
+            case kids = "kids"
+        }
+        /// - Remark: Generated from `#/components/schemas/AudienceInput`.
+        public struct AudienceInput: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/AudienceInput/audience`.
+            public var audience: Components.Schemas.Audience
+            /// Creates a new `AudienceInput`.
+            ///
+            /// - Parameters:
+            ///   - audience:
+            public init(audience: Components.Schemas.Audience) {
+                self.audience = audience
+            }
+            public enum CodingKeys: String, CodingKey {
+                case audience
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/AudienceBatchInput`.
+        public struct AudienceBatchInput: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/AudienceBatchInput/itemIds`.
+            public var itemIds: [Components.Schemas.Id]
+            /// - Remark: Generated from `#/components/schemas/AudienceBatchInput/audience`.
+            public var audience: Components.Schemas.Audience
+            /// Creates a new `AudienceBatchInput`.
+            ///
+            /// - Parameters:
+            ///   - itemIds:
+            ///   - audience:
+            public init(
+                itemIds: [Components.Schemas.Id],
+                audience: Components.Schemas.Audience
+            ) {
+                self.itemIds = itemIds
+                self.audience = audience
+            }
+            public enum CodingKeys: String, CodingKey {
+                case itemIds
+                case audience
             }
         }
         /// - Remark: Generated from `#/components/schemas/KidsContentBatchInput`.
@@ -9024,9 +9099,34 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/YouTubeChannel/sourceUrl`.
             public var sourceUrl: Swift.String?
-            /// Always present. Set by an adult with setYouTubeChannelForKids; a new channel is not. A kid under rating ceilings sees the channels for kids and their videos; an adult with hideKidsContent does not browse them.
+            /// An adult's setAudience; absent when none is set, as on a new channel, which is then for adults.
+            ///
+            /// - Remark: Generated from `#/components/schemas/YouTubeChannel/audience`.
+            public struct AudiencePayload: Codable, Hashable, Sendable {
+                /// - Remark: Generated from `#/components/schemas/YouTubeChannel/audience/value1`.
+                public var value1: Components.Schemas.Audience
+                /// Creates a new `AudiencePayload`.
+                ///
+                /// - Parameters:
+                ///   - value1:
+                public init(value1: Components.Schemas.Audience) {
+                    self.value1 = value1
+                }
+                public init(from decoder: any Swift.Decoder) throws {
+                    self.value1 = try decoder.decodeFromSingleValueContainer()
+                }
+                public func encode(to encoder: any Swift.Encoder) throws {
+                    try encoder.encodeToSingleValueContainer(self.value1)
+                }
+            }
+            /// An adult's setAudience; absent when none is set, as on a new channel, which is then for adults.
+            ///
+            /// - Remark: Generated from `#/components/schemas/YouTubeChannel/audience`.
+            public var audience: Components.Schemas.YouTubeChannel.AudiencePayload?
+            /// Always present. Whether audience is everyone or kids.
             ///
             /// - Remark: Generated from `#/components/schemas/YouTubeChannel/forKids`.
+            @available(*, deprecated)
             public var forKids: Swift.Bool?
             /// - Remark: Generated from `#/components/schemas/YouTubeChannel/addedAt`.
             public var addedAt: Foundation.Date
@@ -9046,7 +9146,8 @@ extension Components {
             ///   - lastVideoOn: Publish date of its newest video in the library.
             ///   - externalId: The YouTube channel id (UC...) or playlist id (PL...) the folder follows, when its tvshow.nfo names one.
             ///   - sourceUrl: The channel or playlist on YouTube, for Open on YouTube.
-            ///   - forKids: Always present. Set by an adult with setYouTubeChannelForKids; a new channel is not. A kid under rating ceilings sees the channels for kids and their videos; an adult with hideKidsContent does not browse them.
+            ///   - audience: An adult's setAudience; absent when none is set, as on a new channel, which is then for adults.
+            ///   - forKids: Always present. Whether audience is everyone or kids.
             ///   - addedAt:
             ///   - posterUrl: Server-relative URL of the channel's avatar, served by getArtwork; it changes exactly when the image does. Absent when there is none.
             public init(
@@ -9059,6 +9160,7 @@ extension Components {
                 lastVideoOn: Swift.String? = nil,
                 externalId: Swift.String? = nil,
                 sourceUrl: Swift.String? = nil,
+                audience: Components.Schemas.YouTubeChannel.AudiencePayload? = nil,
                 forKids: Swift.Bool? = nil,
                 addedAt: Foundation.Date,
                 posterUrl: Swift.String? = nil
@@ -9072,6 +9174,7 @@ extension Components {
                 self.lastVideoOn = lastVideoOn
                 self.externalId = externalId
                 self.sourceUrl = sourceUrl
+                self.audience = audience
                 self.forKids = forKids
                 self.addedAt = addedAt
                 self.posterUrl = posterUrl
@@ -9086,6 +9189,7 @@ extension Components {
                 case lastVideoOn
                 case externalId
                 case sourceUrl
+                case audience
                 case forKids
                 case addedAt
                 case posterUrl

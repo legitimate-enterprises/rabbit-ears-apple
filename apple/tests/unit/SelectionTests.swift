@@ -39,7 +39,7 @@ final class SelectionTests: XCTestCase {
         XCTAssertEqual(SelectKind.show.playlistKind, .tv)
         XCTAssertEqual(SelectKind.song.playlistKind, .music)
         XCTAssertFalse(SelectKind.album.watches)
-        XCTAssertFalse(SelectKind.video.kidsContent)
+        XCTAssertFalse(SelectKind.video.takesAudience)
     }
 
     func testSelectIsOfferedWhereTheProfileHasAnActionAndNeverWhileSelecting() {
@@ -130,16 +130,16 @@ final class BulkActionTests: XCTestCase {
         XCTAssertEqual(queued, 0)
     }
 
-    func testKidsContentForASelectionIsOneAction() async throws {
+    func testTheAudienceOfASelectionIsOneAction() async throws {
         let model = try await catalogModel()
-        await model.setKidsContent(true, for: [model.catalog.item(20)!, model.catalog.item(30)!])
+        await model.setAudience(.kids, for: [model.catalog.item(20)!, model.catalog.item(30)!])
         XCTAssertNil(model.error)
         let queued = try await model.replica.read {
             try String.fetchAll($0, sql: "SELECT operation_id || ' ' || path FROM queue.action")
         }
-        XCTAssertEqual(queued, ["setKidsContents /items/kids-content/batch"])
+        XCTAssertEqual(queued, ["setAudiences /items/audience/batch"])
         XCTAssertEqual(model.catalog.item(30)?.kidsContent, true)
-        XCTAssertEqual(model.catalog.item(30)?.kidsContentOverride, true)
+        XCTAssertEqual(model.catalog.item(30)?.audience?.value1, .kids)
         XCTAssertEqual(model.catalog.item(20)?.kidsContent, true)
     }
 
@@ -163,7 +163,7 @@ final class BulkActionTests: XCTestCase {
             ["\(UID.n(101))", "\(UID.n(100))"])
     }
 
-    func testYouTubeSelectionsMarkAndSetForKidsInOneActionEach() async throws {
+    func testYouTubeSelectionsMarkAndSetTheAudienceInOneActionEach() async throws {
         let fixture = ReplicaFixture()
         defer { fixture.remove() }
         let replica = try fixture.v1 { db in
@@ -177,15 +177,15 @@ final class BulkActionTests: XCTestCase {
         let model = YouTubeModel(
             client: client, replica: replica, queue: ActionQueue(replica: replica, client: client), profileId: 1)
         try await model.setWatched(true, items: [60, 61])
-        try await model.setForKids(true, channels: [60, 61])
+        try await model.setAudience(.everyone, channels: [60, 61])
         let queued = try await replica.read {
             try String.fetchAll($0, sql: "SELECT operation_id || ' ' || path FROM queue.action ORDER BY seq")
         }
         XCTAssertEqual(
             queued,
-            ["putWatchStates /profiles/\(UID.n(1))/watch-state/batch", "setKidsContents /items/kids-content/batch"])
+            ["putWatchStates /profiles/\(UID.n(1))/watch-state/batch", "setAudiences /items/audience/batch"])
         let channels = try await model.channels()
-        XCTAssertEqual(channels.map(\.forKids), [true, true])
+        XCTAssertEqual(channels.map(\.audience?.value1), [.everyone, .everyone])
         let video = try await model.video(70).video
         XCTAssertEqual(video.watched, true, "a channel marks its videos")
     }

@@ -40,8 +40,9 @@ final class YouTubeModelTests: XCTestCase {
     }
 
     /// Avery an adult (1), Robin hiding kids' content (2) and Kit a kid (3).
-    /// Workbench Weekly (60) has three videos, Clockwork Corner (61) is for
-    /// kids, Empty (62) has none and Mixtapes (63) is a YouTube playlist.
+    /// Workbench Weekly (60), for adults, has three videos, Clockwork Corner
+    /// (61) is for kids, Empty (62) has none and Mixtapes (63) is a YouTube
+    /// playlist.
     /// Avery watched 71 and is part way through 70 and 73.
     private func library(_ rows: @escaping (Database) throws -> Void = { _ in }) throws -> Replica {
         try fixture.v1 { db in
@@ -50,8 +51,8 @@ final class YouTubeModelTests: XCTestCase {
             try db.account(2, "Robin", hidingKids: true)
             try db.account(3, "Kit", kind: "kid", movies: "PG", tv: "TV-Y")
             try db.library(4, "youtube")
-            try db.channel(60, "Workbench Weekly", kids: false, external: "UCwork", overview: "Shop talk.")
-            try db.channel(61, "Clockwork Corner", kids: true)
+            try db.channel(60, "Workbench Weekly", audience: .adults, external: "UCwork", overview: "Shop talk.")
+            try db.channel(61, "Clockwork Corner", audience: .kids)
             try db.channel(62, "Empty")
             try db.channel(63, "Mixtapes", external: "PLabc")
             try db.video(
@@ -157,10 +158,11 @@ final class YouTubeModelTests: XCTestCase {
             YouTubeChannel(
                 id: 60, libraryId: 4, title: "Workbench Weekly", overview: "Shop talk.", videoCount: 3,
                 unwatchedCount: 2, lastVideoOn: "2026-11-14", externalId: "UCwork",
-                sourceUrl: "https://www.youtube.com/channel/UCwork", forKids: false, addedAt: at("2026-01-01T00:00:00Z")
-            ))
+                sourceUrl: "https://www.youtube.com/channel/UCwork", audience: .init(value1: .adults),
+                addedAt: at("2026-01-01T00:00:00Z")))
         XCTAssertEqual(channels[1].sourceUrl, "https://www.youtube.com/playlist?list=PLabc")
-        XCTAssertEqual(channels[0].forKids, true)
+        XCTAssertEqual(channels[0].audience?.value1, .kids)
+        XCTAssertNil(channels[1].audience, "unmarked")
         let latest = try await youTube.channels(sort: .latest)
         XCTAssertEqual(latest.map(\.id), [60, 61, 63])
         let watched = model(try library { db in try db.watch(74, for: 1, watched: true) })
@@ -283,16 +285,20 @@ final class YouTubeModelTests: XCTestCase {
         }
     }
 
-    func testForKidsIsSetOnTheChannelThroughTheQueue() async throws {
+    func testTheAudienceIsSetOnTheChannelThroughTheQueue() async throws {
         let replica = try library()
         let model = model(replica)
-        try await model.setForKids(true, channel: 60)
+        try await model.setAudience(.everyone, channel: 60)
         let detail = try await model.channel(60)
-        XCTAssertEqual(detail.channel.forKids, true)
+        XCTAssertEqual(detail.channel.audience?.value1, .everyone)
         let queued = try await replica.read {
             try String.fetchAll($0, sql: "SELECT operation_id || ' ' || path FROM queue.action")
         }
-        XCTAssertEqual(queued, ["setYouTubeChannelForKids /youtube/channels/\(UID.n(60))/for-kids"])
+        XCTAssertEqual(queued, ["setAudience /items/\(UID.n(60))/audience"])
+        let kidChannels = try await self.model(replica, 3).channels()
+        XCTAssertEqual(kidChannels.map(\.id), [61, 60], "a kid sees a channel for everyone")
+        let robinChannels = try await self.model(replica, 2).channels()
+        XCTAssertEqual(robinChannels.map(\.id), [63, 60], "hiding kids' content still browses it")
     }
 
     func testAVideoPlaysAsAnItemWithItsTitleAndLength() {

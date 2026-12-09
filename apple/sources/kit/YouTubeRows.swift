@@ -26,7 +26,7 @@ enum YouTubeRows {
         return try Row.fetchAll(
             db,
             sql: """
-                SELECT c.id, c.library_id, c.parsed_title, c.added_at, COALESCE(c.kids_content, 0) AS for_kids,
+                SELECT c.id, c.library_id, c.parsed_title, c.added_at, c.audience,
                     \(ReplicaRows.art("poster_url", "c.id", ":me")) AS poster_url,
                     (SELECT m.overview FROM item_shown m WHERE m.item_id = c.id) AS overview,
                     (SELECT m.external_id FROM item_shown m WHERE m.item_id = c.id) AS external_id,
@@ -43,11 +43,13 @@ enum YouTubeRows {
                 """, arguments: ["me": profile, "id": id, "q": query]
         ).map { row in
             let external = text(row["external_id"])
+            let audience = (row["audience"] as String?).flatMap(Components.Schemas.Audience.init)
             return YouTubeChannel(
                 id: row["id"], libraryId: row["library_id"], title: row["parsed_title"],
                 overview: text(row["overview"]), videoCount: row["video_count"],
                 unwatchedCount: row["unwatched_count"], lastVideoOn: (row["last"] as Int64?).map(day),
-                externalId: external, sourceUrl: external.map(channelURL), forKids: row["for_kids"],
+                externalId: external, sourceUrl: external.map(channelURL),
+                audience: audience.map { .init(value1: $0) },
                 addedAt: ReplicaRows.instant(row["added_at"]), posterUrl: row["poster_url"])
         }
     }

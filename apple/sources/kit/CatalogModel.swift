@@ -6,6 +6,11 @@ import RabbitEarsAPI
 public typealias Person = Components.Schemas.Person
 public typealias Credits = Components.Schemas.ItemCredits
 public typealias Playability = Components.Schemas.Playability
+public typealias Audience = Components.Schemas.Audience
+
+extension Audience {
+    public var title: String { rawValue.capitalized }
+}
 
 extension Credits {
     /// Each crew job once, in credit order, with everyone who held it.
@@ -173,10 +178,10 @@ public final class CatalogModel {
         await heard(.watched)
     }
 
-    /// Sets kids' content on a selection of movies and shows.
-    public func setKidsContent(_ kidsContent: Bool, for items: [Item]) async {
+    /// Marks whom a selection of movies and shows is for.
+    public func setAudience(_ audience: Audience, for items: [Item]) async {
         do {
-            try await queue.setKidsContents(kidsContent, for: items.map(\.id), as: profileId)
+            try await queue.setAudiences(audience, for: items.map(\.id), as: profileId)
             error = nil
         } catch {
             self.error = AppError.from(error, unauthorized: .signedOut).localizedDescription
@@ -301,10 +306,10 @@ public final class CatalogModel {
         return result
     }
 
-    /// Overrides whether a movie or show is kids' content; nil leaves it to the rating again.
-    public func setKidsContent(_ kidsContent: Bool?, for item: Item) async {
+    /// Marks whom a movie or show is for; nil leaves it to the rating again.
+    public func setAudience(_ audience: Audience?, for item: Item) async {
         do {
-            try await queue.setKidsContent(kidsContent, for: item.id, as: profileId)
+            try await queue.setAudience(audience, for: item.id, as: profileId)
             error = nil
         } catch {
             self.error = AppError.from(error, unauthorized: .signedOut).localizedDescription

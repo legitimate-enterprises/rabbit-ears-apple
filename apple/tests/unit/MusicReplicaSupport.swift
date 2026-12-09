@@ -69,17 +69,17 @@ extension Database {
             arguments: [id, id, kind, codec, height])
     }
 
-    /// A channel of library 4; `kids` is its for-kids mark.
+    /// A channel of library 4; `audience` is its mark.
     func channel(
-        _ id: UID, _ title: String, kids: Bool? = nil, external: String? = nil, overview: String? = nil,
+        _ id: UID, _ title: String, audience: Audience? = nil, external: String? = nil, overview: String? = nil,
         added: String = "2026-01-01T00:00:00Z"
     ) throws {
         try execute(
             sql: """
-                INSERT INTO item(id, library_id, kind, parsed_title, added_at, kids_content)
+                INSERT INTO item(id, library_id, kind, parsed_title, added_at, audience)
                 VALUES (?, \(sqlID(4)), 'channel', ?, ?, ?)
                 """,
-            arguments: [id, title, Self.ms(added), kids])
+            arguments: [id, title, Self.ms(added), audience?.rawValue])
         try youTubeMetadata(id, external: external, overview: overview, published: nil)
     }
 

@@ -36,7 +36,7 @@ final class HomeModelTests: XCTestCase {
             try db.item(21, "movie", "Arrival", runtime: 116, rating: "PG")
             try db.item(22, "movie", "Heat", runtime: 170, rating: "PG")
             try db.library(4, "youtube")
-            try db.channel(60, "Workbench Weekly", kids: false)
+            try db.channel(60, "Workbench Weekly", audience: .adults)
             try db.video(70, "The dishwasher video", channel: 60, durationMs: 2_520_000)
             try rows(db)
         }

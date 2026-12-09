@@ -135,7 +135,7 @@ public enum SelectKind: Sendable {
     }
 
     public var watches: Bool { [.movie, .show, .channel, .video].contains(self) }
-    /// Movies and shows take kids' content, channels for kids.
-    public var kidsContent: Bool { [.movie, .show, .channel].contains(self) }
+    /// Movies, shows and channels are marked for adults, everyone or kids.
+    public var takesAudience: Bool { [.movie, .show, .channel].contains(self) }
     public var youtube: Bool { self == .channel || self == .video }
 }

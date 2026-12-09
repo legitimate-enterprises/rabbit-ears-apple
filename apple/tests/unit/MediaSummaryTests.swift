@@ -33,7 +33,7 @@ final class MediaSummaryTests: XCTestCase {
             try db.account(1, "Avery")
             try db.account(3, "Kit", kind: "kid", movies: "PG", tv: "TV-Y")
             try db.library(4, "youtube")
-            try db.channel(60, "Workbench Weekly", kids: false)
+            try db.channel(60, "Workbench Weekly", audience: .adults)
             try db.video(70, "Clip", channel: 60)
             try db.edition(71, of: 70)
             for (file, size) in [(UID.n(73), 10), (72, 24_100_000_000)] {

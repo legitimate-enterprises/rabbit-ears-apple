@@ -46,26 +46,26 @@ struct ChannelScreen: View {
         }
     }
 
-    /// Any adult says whether the channel is for kids.
+    /// Any adult says whom the channel is for; an unmarked one is for adults.
     @ViewBuilder
     private func kidsRules(_ channel: YouTubeChannel) -> some View {
         if app.isAdult {
-            HStack(spacing: 14) {
-                Toggle(
-                    "For kids",
-                    isOn: Binding(
-                        get: { channel.forKids == true },
-                        set: { on in
-                            Task {
-                                do { try await app.youtubeModel?.setForKids(on, channel: channel.id) } catch {
-                                    app.live.say(error.localizedDescription)
-                                }
-                                browser.revision += 1
+            Picker(
+                "For",
+                selection: Binding(
+                    get: { channel.audience?.value1 ?? .adults },
+                    set: { audience in
+                        Task {
+                            do { try await app.youtubeModel?.setAudience(audience, channel: channel.id) } catch {
+                                app.live.say(error.localizedDescription)
                             }
-                        })
-                )
-                .toggleStyle(.switch).font(.system(size: 13))
+                            browser.revision += 1
+                        }
+                    })
+            ) {
+                ForEach(Audience.allCases, id: \.self) { Text($0.title).tag($0) }
             }
+            .pickerStyle(.segmented).fixedSize().font(.system(size: 13))
         }
     }
 

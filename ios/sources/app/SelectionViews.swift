@@ -112,11 +112,12 @@ private struct SelectionBar: View {
                     Button("Mark watched", systemImage: "checkmark") { run { await watched(true, ids) } }
                     Button("Mark unwatched", systemImage: "circle") { run { await watched(false, ids) } }
                 }
-                if adult, kind.kidsContent {
-                    Button("Kids' content", systemImage: "figure.and.child.holdinghands") {
-                        run { await kids(true, ids) }
+                if adult, kind.takesAudience {
+                    Menu("For", systemImage: "figure.and.child.holdinghands") {
+                        ForEach(Audience.allCases, id: \.self) { audience in
+                            Button(audience.title) { run { await mark(audience, ids) } }
+                        }
                     }
-                    Button("Not kids' content", systemImage: "person") { run { await kids(false, ids) } }
                 }
                 if adult, let list = kind.playlistKind {
                     Button("Add to playlist", systemImage: "text.badge.plus") {
@@ -169,11 +170,11 @@ private struct SelectionBar: View {
         }
     }
 
-    private func kids(_ on: Bool, _ ids: [UID]) async {
+    private func mark(_ audience: Audience, _ ids: [UID]) async {
         if kind.youtube {
-            try? await services.youtube.setForKids(on, channels: ids)
+            try? await services.youtube.setAudience(audience, channels: ids)
         } else {
-            await catalog.setKidsContent(on, for: ids.compactMap(catalog.catalog.item))
+            await catalog.setAudience(audience, for: ids.compactMap(catalog.catalog.item))
         }
     }
 }

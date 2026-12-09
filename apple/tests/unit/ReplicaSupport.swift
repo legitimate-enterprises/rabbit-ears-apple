@@ -173,19 +173,19 @@ struct ReplicaFixture {
 /// for them. Instants are ISO 8601 text, stored as Unix milliseconds.
 extension Database {
     /// A catalog item as `Fixtures.item` describes it, its metadata in a
-    /// matched TMDB row. `kids` is the item's own override; without it the
+    /// matched TMDB row. `audience` is the item's own mark; without it the
     /// rating decides, as on the server.
     func item(
         _ id: UID, _ kind: String, _ title: String, parent: UID? = nil, season: Int? = nil,
         episode: Int? = nil, added: String = "2026-01-01T00:00:00Z", runtime: Int? = nil, rating: String? = nil,
-        year: Int? = nil, genres: [(UID, String)] = [], kids: Bool? = nil, library: UID = 1
+        year: Int? = nil, genres: [(UID, String)] = [], audience: Audience? = nil, library: UID = 1
     ) throws {
         try execute(
             sql: """
                 INSERT INTO item(id, library_id, parent_id, kind, parsed_title, parsed_year, season_number,
-                    episode_number, added_at, kids_content) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    episode_number, added_at, audience) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-            arguments: [id, library, parent, kind, title, year, season, episode, Self.ms(added), kids])
+            arguments: [id, library, parent, kind, title, year, season, episode, Self.ms(added), audience?.rawValue])
         try execute(
             sql: """
                 INSERT INTO item_metadata(item_id, source, provider, status, runtime_minutes, content_rating)
@@ -272,12 +272,12 @@ extension Database {
         try execute(
             sql: """
                 INSERT INTO item(id, library_id, parent_id, kind, parsed_title, parsed_year, season_number,
-                    episode_number, added_at, kids_content) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    episode_number, added_at, audience) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
             arguments: [
                 item.id, item.libraryId, item.parentId, item.kind.rawValue, item.parsedTitle, item.parsedYear,
                 item.seasonNumber, item.episodeNumber, Int64(item.addedAt.timeIntervalSince1970 * 1000),
-                item.kidsContentOverride,
+                item.audience?.value1.rawValue,
             ])
         if let metadata = item.metadata {
             try execute(

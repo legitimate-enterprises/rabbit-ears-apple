@@ -95,19 +95,24 @@ struct ChannelView: View {
         .padding(EdgeInsets(top: 4, leading: 16, bottom: 20, trailing: 16))
     }
 
-    /// For kids lets kids under rating ceilings see the channel; a kid on a list needs it on their list.
+    /// Everyone or Kids lets kids under rating ceilings see the channel; a kid on a list needs it on their list.
+    /// An unmarked channel is for adults.
     private func kidsRules(_ channel: YouTubeChannel) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Toggle(
-                "For kids",
-                isOn: Binding(
-                    get: { channel.forKids == true },
-                    set: { on in
+        LabeledContent("For") {
+            Picker(
+                "For",
+                selection: Binding(
+                    get: { channel.audience?.value1 ?? .adults },
+                    set: { audience in
                         Task {
-                            try? await services.youtube.setForKids(on, channel: channel.id)
+                            try? await services.youtube.setAudience(audience, channel: channel.id)
                             await load()
                         }
-                    }))
+                    })
+            ) {
+                ForEach(Audience.allCases, id: \.self) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.segmented).labelsHidden()
         }
         .font(.system(size: 15)).tint(Theme.amber)
         .padding(14).background(Theme.raised, in: .rect(cornerRadius: 10))

@@ -42,13 +42,19 @@ struct ItemMenuContent: View {
         }
         if actions.favorite { FavoriteMenuItem(id: item.id) }
         if actions.kidsRules {
-            Toggle(
-                "Kids' content",
-                isOn: Binding(
-                    get: { current.kidsContent == true },
-                    set: { on in Task { await model.setKidsContent(on, for: item) } }))
-            if current.kidsContentOverride != nil {
-                Button("Use rating") { Task { await model.setKidsContent(nil, for: item) } }
+            Section("For") {
+                Picker(
+                    "For",
+                    selection: Binding(
+                        get: { current.audience?.value1 },
+                        set: { audience in Task { await model.setAudience(audience, for: item) } })
+                ) {
+                    ForEach(Audience.allCases, id: \.self) { Text($0.title).tag(Optional($0)) }
+                }
+                .pickerStyle(.inline).labelsHidden()
+                if current.audience != nil {
+                    Button("Use rating") { Task { await model.setAudience(nil, for: item) } }
+                }
             }
         }
         Divider()

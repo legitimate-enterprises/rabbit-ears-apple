@@ -222,19 +222,19 @@ extension SyncEndToEndTests {
             try Row.fetchOne(db, sql: "SELECT * FROM item WHERE id = ?", arguments: [movie])?.description
         }
         let before = try await device.replica.read(row)
-        try await device.queue.setKidsContent(true, for: movie, as: kid.id)
+        try await device.queue.setAudience(.kids, for: movie, as: kid.id)
         let optimistic = try await device.replica.read { db in
-            try Bool.fetchOne(db, sql: "SELECT kids_content FROM item WHERE id = ?", arguments: [movie])
+            try String.fetchOne(db, sql: "SELECT audience FROM item WHERE id = ?", arguments: [movie])
         }
-        XCTAssertEqual(optimistic, true)
+        XCTAssertEqual(optimistic, "kids")
 
         try await device.engine.catchUp()
 
         let after = try await device.replica.read(row)
         XCTAssertEqual(after, before, "the server's row again")
-        XCTAssertEqual(device.notices.all, ["setKidsContent forbidden"])
+        XCTAssertEqual(device.notices.all, ["setAudience forbidden"])
         let served = try await server.adult.rest.getItem(path: .init(itemId: movie)).ok.body.json
-        XCTAssertEqual(served.kidsContentOverride, nil)
+        XCTAssertNil(served.audience)
     }
 
     // MARK: 6. Idempotency

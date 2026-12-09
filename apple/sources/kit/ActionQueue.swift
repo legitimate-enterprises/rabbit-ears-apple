@@ -27,12 +27,12 @@ public actor ActionQueue {
     }
 
     /// The spec's info.version this build was generated from; ActionQueueTests holds it to openapi.yaml.
-    static let apiVersion = "0.40.0"
+    static let apiVersion = "0.41.0"
     /// SyncActionBatch's maxItems.
     static let batchLimit = 100
     /// SyncAction's touched maxItems; ActionRecorderTests holds it to openapi.yaml.
     static let touchedLimit = 5000
-    /// The maxItems of WatchStateBatchInput.itemIds, KidsContentBatchInput.itemIds and
+    /// The maxItems of WatchStateBatchInput.itemIds, AudienceBatchInput.itemIds and
     /// PlaylistEntriesInput.entries; ActionRecorderTests holds it to openapi.yaml.
     static let itemsLimit = 2000
     /// The largest request body replaySyncActions takes, an `x-upload` operation's.

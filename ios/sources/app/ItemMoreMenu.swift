@@ -3,7 +3,7 @@ import RabbitEarsKit
 import SwiftUI
 
 /// The star, then More, on a movie, show, season or episode: watched and
-/// Watch together, and for an adult the kids' rules and Add to.
+/// Watch together, and for an adult whom the title is for and Add to.
 struct ItemMoreMenu: View {
     let item: Item
     var together: WatchTogetherModel?
@@ -44,14 +44,20 @@ struct ItemMenuContent: View {
                 Button("Dismiss", systemImage: "xmark") { Task { await model.dismiss(item) } }
             }
             if actions.favorite { FavoriteMenuItem(id: item.id) }
-            if actions.kidsRules {
-                Toggle(
-                    "Kids\u{2019} content",
-                    isOn: Binding(
-                        get: { current.kidsContent == true },
-                        set: { on in Task { await model.setKidsContent(on, for: item) } }))
-                if current.kidsContentOverride != nil {
-                    Button("Use rating") { Task { await model.setKidsContent(nil, for: item) } }
+        }
+        if actions.kidsRules {
+            Section("For") {
+                Picker(
+                    "For",
+                    selection: Binding(
+                        get: { current.audience?.value1 },
+                        set: { audience in Task { await model.setAudience(audience, for: item) } })
+                ) {
+                    ForEach(Audience.allCases, id: \.self) { Text($0.title).tag(Optional($0)) }
+                }
+                .pickerStyle(.inline).labelsHidden()
+                if current.audience != nil {
+                    Button("Use rating") { Task { await model.setAudience(nil, for: item) } }
                 }
             }
         }

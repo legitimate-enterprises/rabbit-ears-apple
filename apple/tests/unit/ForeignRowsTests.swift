@@ -52,6 +52,6 @@ final class ForeignRowsTests: XCTestCase {
         XCTAssertEqual([wide.ownerId, wide.householdId], [111, 202])
         XCTAssertFalse(ada.isOwner(wide))
         let di = await stationsModel(synced.replica, profile: 104).list()
-        XCTAssertEqual(di?.map(\.id), [706, 703])
+        XCTAssertEqual(di?.map(\.id), [706, 704, 703], "Small plays only a title marked for kids, unrated")
     }
 }

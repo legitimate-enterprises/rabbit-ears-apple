@@ -183,9 +183,10 @@ final class ReplicaRowsTests: XCTestCase {
                     + #""metadata":{"status":"unmatched","contentRating":"G"}"#,
                 genres: #"[{"id":\#(jsonID(1)),"name":"Drama"}]"#))
         XCTAssertEqual(found[9]?.kidsContent, true, "rated R, marked for kids")
-        XCTAssertEqual(found[9]?.kidsContentOverride, true)
-        XCTAssertEqual(found[8]?.kidsContent, false, "rated G, marked not for kids")
-        XCTAssertEqual(found[8]?.kidsContentOverride, false)
+        XCTAssertEqual(found[9]?.audience?.value1, .kids)
+        XCTAssertEqual(found[8]?.kidsContent, false, "rated G, marked for everyone")
+        XCTAssertEqual(found[8]?.audience?.value1, .everyone)
+        XCTAssertNil(found[1]?.audience, "unmarked, the rating decides")
         XCTAssertEqual(found[17]?.kidsContent, true)
         XCTAssertEqual(
             found[11],
@@ -198,11 +199,11 @@ final class ReplicaRowsTests: XCTestCase {
             try db.execute(
                 sql: """
                     INSERT INTO item(id, library_id, parent_id, kind, parsed_title, parsed_year, season_number,
-                        episode_number, added_at, kids_content) VALUES
+                        episode_number, added_at, audience) VALUES
                         (\(sqlID(31)), \(sqlID(4)), \(sqlID(30)), 'episode', 'Dune Day', 2023, 2, 7, 1714521600250,
                             NULL),
                         (\(sqlID(32)), \(sqlID(4)), NULL, 'movie', 'Dune Two', 2024, NULL, NULL, 1714521600000, NULL),
-                        (\(sqlID(33)), \(sqlID(4)), NULL, 'movie', 'Leap', NULL, NULL, NULL, 0, NULL);
+                        (\(sqlID(33)), \(sqlID(4)), NULL, 'movie', 'Leap', NULL, NULL, NULL, 0, 'adults');
                     INSERT INTO item_metadata(item_id, source, provider, provider_id, status, title, overview,
                         release_date, runtime_minutes, content_rating, poster_path, backdrop_path) VALUES
                         (\(sqlID(31)), 'remote', 'tmdb', 693134, 'matched', 'Arrakis', 'Sand.', '2024-02-27', 166,
@@ -241,7 +242,8 @@ final class ReplicaRowsTests: XCTestCase {
         XCTAssertEqual(found[32]?.genres, [], "the remote row hides the local genres")
         XCTAssertEqual(found[32]?.kidsContent, false, "unrated is not kids' content")
         XCTAssertNil(found[33]?.metadata?.releaseDate, "no such day")
-        XCTAssertEqual(found[33]?.kidsContent, true)
+        XCTAssertEqual(found[33]?.kidsContent, false, "rated G, marked for adults")
+        XCTAssertEqual(found[33]?.audience?.value1, .adults)
     }
 
     func testAWatchStateReadsAsTheServerAnswersIt() async throws {

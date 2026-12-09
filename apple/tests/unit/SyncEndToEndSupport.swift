@@ -106,9 +106,9 @@ final class SyncServer {
     private func seed(_ rest: Client, _ adult: UID) async throws {
         let sam = try profile("Sam")
         for title in ["Aurora", "Wildflower"] {
-            _ = try await rest.setKidsContent(
-                path: .init(itemId: try movie(title)), body: .json(.init(kidsContent: true))
-            ).ok
+            _ = try await rest.setAudience(
+                path: .init(itemId: try movie(title)), body: .json(.init(audience: .kids))
+            ).noContent
         }
         // Sam sees what is allowed, Jamie what is rated for kids: no movie of the demo's, and one channel.
         _ = try await rest.replaceProfile(
@@ -120,9 +120,9 @@ final class SyncServer {
         for id in [try movie("Golden Hour"), try item("The Guild", .show), try channel("Workbench Weekly")] {
             _ = try await rest.allowItem(path: .init(profileId: sam.id, itemId: id)).noContent
         }
-        _ = try await rest.setYouTubeChannelForKids(
-            path: .init(channelId: try channel("Clockwork Corner")), body: .json(.init(forKids: true))
-        ).ok
+        _ = try await rest.setAudience(
+            path: .init(itemId: try channel("Clockwork Corner")), body: .json(.init(audience: .kids))
+        ).noContent
         let playlist = try await rest.createPlaylist(
             path: .init(profileId: adult), body: .json(.init(name: "Evening", kind: .movies))
         ).created.body.json
@@ -317,6 +317,8 @@ enum Parity {
     private static func shown(_ json: Any) -> Any {
         if let list = json as? [Any] { return list.map(shown) }
         guard var object = json as? [String: Any] else { return json }
+        // Deprecated and derived from audience, which the replica holds instead.
+        (object["kidsContentOverride"], object["forKids"]) = (nil, nil)
         if object["parsedTitle"] != nil, object["libraryId"] != nil {
             object["path"] = nil
             object["createdAt"] = object["addedAt"]

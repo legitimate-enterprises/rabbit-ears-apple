@@ -42,7 +42,7 @@ final class WatchActionsTests: ActionQueueCase {
                         (\(sqlID(50)), \(sqlID(2)), NULL, 'channel', 'Shop', 0),
                         (\(sqlID(52)), \(sqlID(2)), \(sqlID(50)), 'video', 'B', 0),
                         (\(sqlID(51)), \(sqlID(2)), \(sqlID(50)), 'video', 'A', 0);
-                    UPDATE item SET kids_content = 1 WHERE id = \(sqlID(50));
+                    UPDATE item SET audience = 'kids' WHERE id = \(sqlID(50));
                     INSERT INTO item(id, library_id, kind, parsed_title, added_at)
                         VALUES (\(sqlID(60)), \(sqlID(1)), 'album', 'Hits', 0);
                     """)

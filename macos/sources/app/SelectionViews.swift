@@ -134,9 +134,13 @@ private struct SelectionBar: View {
                         Button("Mark watched") { run { await watched(true, ids) } }
                         Button("Mark unwatched") { run { await watched(false, ids) } }
                     }
-                    if app.isAdult, kind.kidsContent {
-                        Button("Kids' content") { run { await kids(true, ids) } }
-                        Button("Not kids' content") { run { await kids(false, ids) } }
+                    if app.isAdult, kind.takesAudience {
+                        Menu("For") {
+                            ForEach(Audience.allCases, id: \.self) { audience in
+                                Button(audience.title) { run { await mark(audience, ids) } }
+                            }
+                        }
+                        .menuStyle(.button).menuIndicator(.hidden).fixedSize()
                     }
                     if app.isAdult, let list = kind.playlistKind {
                         if let playlists {
@@ -193,13 +197,13 @@ private struct SelectionBar: View {
         }
     }
 
-    private func kids(_ on: Bool, _ ids: [UID]) async {
+    private func mark(_ audience: Audience, _ ids: [UID]) async {
         switch kind {
         case .channel:
-            do { try await app.youtubeModel?.setForKids(on, channels: ids) } catch {
+            do { try await app.youtubeModel?.setAudience(audience, channels: ids) } catch {
                 app.live.say(error.localizedDescription)
             }
-        default: await catalog.setKidsContent(on, for: ids.compactMap(catalog.catalog.item))
+        default: await catalog.setAudience(audience, for: ids.compactMap(catalog.catalog.item))
         }
     }
 }
