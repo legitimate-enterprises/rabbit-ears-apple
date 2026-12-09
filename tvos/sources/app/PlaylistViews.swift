@@ -147,7 +147,8 @@ struct PlaylistView: View {
                     }
                     VStack(alignment: .leading, spacing: 4) {
                         Text(PlaylistText.title(entry)).font(.system(size: 32, weight: .semibold)).lineLimit(1)
-                        Text(PlaylistText.detail(entry)).font(.system(size: 26)).foregroundStyle(.secondary)
+                        Text(PlaylistText.detail(entry, catalog: catalog.catalog)).font(.system(size: 26))
+                            .foregroundStyle(.secondary)
                             .lineLimit(1)
                     }
                     Spacer()

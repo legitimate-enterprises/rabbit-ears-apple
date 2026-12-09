@@ -239,8 +239,8 @@ struct Tile: View {
                 .overlay(alignment: .bottom) {
                     if let progress { ProgressBar(value: progress).padding(6) }
                 }
-                Text(Catalog.title(show ?? item)).font(.system(size: 12, weight: .semibold)).lineLimit(1)
-                Text(item.kind == .episode ? EpisodeText.line(item, catalog) : catalog.caption(item))
+                Text(Catalog.title(item)).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+                Text(Format.subline(item, catalog))
                     .font(.system(size: 11)).foregroundStyle(Theme.secondary).lineLimit(1)
             }
             .contentShape(.rect)

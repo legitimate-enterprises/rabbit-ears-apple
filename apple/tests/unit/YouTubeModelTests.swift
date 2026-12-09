@@ -321,7 +321,7 @@ final class YouTubeModelTests: XCTestCase {
             XCTAssertEqual(Format.published(day, now: now, calendar: calendar), want, day)
         }
         let video = Fixtures.decode(Fixtures.video(70, "x", published: "2026-11-13"), as: YouTubeVideo.self)
-        XCTAssertEqual(Format.video(video, now: now, calendar: calendar), "42m · yesterday")
+        XCTAssertEqual(Format.video(video, now: now, calendar: calendar), "42m · yesterday · Workbench Weekly")
     }
 }
 

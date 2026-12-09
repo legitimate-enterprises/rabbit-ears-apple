@@ -35,7 +35,7 @@ struct MetaLine: View {
 
     var body: some View {
         HStack(spacing: 22) {
-            ForEach(parts.filter { !$0.isEmpty }, id: \.self) { Text($0) }
+            if !Format.joined(parts).isEmpty { Text(Format.joined(parts)) }
             ForEach(tags, id: \.self) { Tag(text: $0) }
             if let left { Text(left).foregroundStyle(Theme.amber) }
         }
@@ -89,8 +89,8 @@ struct PlayableDetail: View {
         let resumes = cuts.resumes(catalog.watch[item.id])
         let meta = MetaLine(
             parts: [
-                item.metadata?.runtimeMinutes.map { Format.runtime(minutes: $0) } ?? "",
-                episode ? DateText.release(item) : Catalog.year(item).map(String.init) ?? "",
+                Format.duration(minutes: item.metadata?.runtimeMinutes) ?? "",
+                episode ? Format.airDate(item.metadata?.releaseDate) ?? "" : Catalog.year(item).map(String.init) ?? "",
                 episode ? "" : item.metadata?.contentRating ?? "",
             ], tags: media?.tags ?? [],
             left: resumes ? catalog.remainingMs(item.id).map(Format.remaining) : nil)

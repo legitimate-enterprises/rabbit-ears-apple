@@ -74,14 +74,22 @@ extension PlaylistsModelTests {
         XCTAssertEqual(movie.artId, 9)
 
         let series = entry("show", #""item":\#(Fixtures.item(9, "show", "Severance"))"#, count: 12)
-        XCTAssertEqual(PlaylistText.detail(series), "12 episodes")
+        XCTAssertEqual(PlaylistText.detail(series), "", "a show's seasons are the catalog's to count")
+        let seasons = Catalog(
+            items: [
+                Fixtures.item(9, "show", "Severance", runtime: 50),
+                Fixtures.item(11, "season", "S1", parent: 9, season: 1),
+                Fixtures.item(12, "season", "S2", parent: 9, season: 2),
+                Fixtures.item(13, "season", "Specials", parent: 9, season: 0),
+            ].map { Fixtures.decode($0, as: Item.self) }, watch: [])
+        XCTAssertEqual(PlaylistText.detail(series, catalog: seasons), "2 seasons")
         let season = entry(
             "season", #""item":\#(Fixtures.item(9, "season", "Season 2", parent: 70)),\#(show)"#, count: 10)
         XCTAssertEqual(PlaylistText.title(season), "Season 2")
-        XCTAssertEqual(PlaylistText.detail(season), "Severance · 10 episodes")
+        XCTAssertEqual(PlaylistText.detail(season), "10 episodes")
         let episode = entry(
             "episode", #""item":\#(Fixtures.item(9, "episode", "Hello", parent: 71, season: 1, episode: 3)),\#(show)"#)
-        XCTAssertEqual(PlaylistText.detail(episode), "Severance · S1 E3")
+        XCTAssertEqual(PlaylistText.detail(episode), "Severance")
 
         let artist = entry("artist", #""artist":\#(Fixtures.artist)"#, count: 112)
         XCTAssertEqual(PlaylistText.title(artist), "Radiohead")

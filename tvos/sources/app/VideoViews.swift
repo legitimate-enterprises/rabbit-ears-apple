@@ -75,8 +75,7 @@ struct VideoDetailView: View {
                     .top, 8)
                 MetaLine(
                     parts: [
-                        video.durationMs.map { Format.runtime(minutes: Int(($0 + 30_000) / 60_000)) } ?? "",
-                        DateText.day(video.publishedOn),
+                        Format.duration(ms: video.durationMs) ?? "", Format.airDate(video.publishedOn) ?? "",
                     ], tags: video.height.map { ["\($0)p"] } ?? []
                 )
                 .padding(.top, 12)

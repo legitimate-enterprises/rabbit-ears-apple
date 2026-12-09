@@ -130,16 +130,6 @@ struct HeroTile: View {
     }
 }
 
-extension EpisodeText {
-    /// The caption under a wide tile: `S4 E1 · 49m`.
-    @MainActor
-    static func short(_ item: Item, _ catalog: Catalog) -> String {
-        guard item.kind == .episode else { return catalog.caption(item) }
-        let runtime = item.metadata?.runtimeMinutes.map { Format.runtime(minutes: $0) }
-        return ([Format.episodeCode(item)] + [runtime].compactMap { $0 }).joined(separator: " · ")
-    }
-}
-
 struct Shelf: View {
     let title: String
     let items: [Item]
@@ -227,8 +217,8 @@ struct Tile: View {
                         if let progress = catalog.resumeProgress(item.id) { ProgressBar(value: progress).padding(14) }
                     }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(Catalog.title(show ?? item)).font(.system(size: 28, weight: .semibold)).lineLimit(1)
-                    Text(EpisodeText.short(item, catalog)).font(.system(size: 26)).foregroundStyle(.secondary)
+                    Text(Catalog.title(item)).font(.system(size: 28, weight: .semibold)).lineLimit(1)
+                    Text(Format.subline(item, catalog)).font(.system(size: 26)).foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
             }

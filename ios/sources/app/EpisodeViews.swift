@@ -11,8 +11,8 @@ struct UpNext: View {
         let next = episodes.firstIndex { $0.id == after.id }.map { Array(episodes.dropFirst($0 + 1).prefix(2)) } ?? []
         if !next.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
-                Text("Up next").font(.system(size: 17, weight: .bold)).padding(.bottom, 4)
-                ForEach(next) { EpisodeRow(item: $0) }
+                Text("Next episode").font(.system(size: 17, weight: .bold)).padding(.bottom, 4)
+                ForEach(next) { EpisodeRow(item: $0, numbered: false) }
             }
         }
     }
@@ -36,8 +36,8 @@ struct SeasonTile: View {
                     }
                 VStack(alignment: .leading, spacing: 0) {
                     Text(Catalog.title(item)).font(.system(size: 12, weight: .semibold))
-                    Text("\(model.catalog.children(of: item.id).count) episodes").font(.system(size: 11))
-                        .foregroundStyle(Theme.secondary)
+                    Text(Format.season(item, model.catalog)).font(.system(size: 11))
+                        .foregroundStyle(Theme.secondary).lineLimit(1)
                 }
             }
             .contentShape(.rect)
@@ -56,6 +56,8 @@ struct EpisodeRow: View {
     @Environment(\.shellLayout) private var layout
     let item: Item
     var current = false
+    /// A season's own list numbers its episodes; the next ones on an episode's page do not.
+    var numbered = true
 
     /// The art's size and place, which the play button laid over it matches.
     private var artWidth: CGFloat { layout.wide ? 220 : 120 }
@@ -76,17 +78,15 @@ struct EpisodeRow: View {
                     }
                     .overlay(alignment: .topTrailing) { WatchDot(status: catalog.watchStatus(item.id)) }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(item.episodeNumber ?? 0). \(Catalog.title(item))")
+                    Text(numbered ? "\(item.episodeNumber ?? 0). \(Catalog.title(item))" : Catalog.title(item))
                         .font(.system(size: layout.wide ? 16 : 14, weight: .semibold))
                         .foregroundStyle(current ? Theme.amber : Theme.primary)
-                    MetaLine(
-                        parts: [
-                            item.metadata?.runtimeMinutes.map { Format.runtime(minutes: $0) } ?? "",
-                            item.metadata?.releaseDate ?? "",
-                        ],
-                        left: catalog.remainingMs(item.id).map { Format.remaining(ms: $0) }
+                    Text(
+                        Format.episode(
+                            item, catalog, inContext: true,
+                            left: catalog.remainingMs(item.id).map { Format.remaining(ms: $0) })
                     )
-                    .font(.system(size: 12))
+                    .font(.system(size: 12)).foregroundStyle(Theme.secondary).lineLimit(1)
                     if let overview = item.metadata?.overview {
                         Text(overview).font(.system(size: layout.wide ? 14 : 12)).foregroundStyle(Theme.synopsis)
                             .lineLimit(layout.wide ? 3 : 2)

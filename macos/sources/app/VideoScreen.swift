@@ -78,8 +78,7 @@ struct VideoScreen: View {
                 Text(video.title).font(.system(size: 26, weight: .bold))
                 MetaLine(
                     parts: [
-                        video.durationMs.map { Format.runtime(minutes: Int(($0 + 30_000) / 60_000)) } ?? "",
-                        video.publishedOn.flatMap(Self.date) ?? "",
+                        Format.duration(ms: video.durationMs) ?? "", Format.airDate(video.publishedOn) ?? "",
                     ], tags: video.height.map { [Format.resolution(height: $0)] } ?? [],
                     left: inProgress ? Format.remaining(ms: max(0, (video.durationMs ?? 0) - video.positionMs)) : nil)
                 if let verdict { PlayabilityLine(verdict: verdict) }
@@ -157,15 +156,6 @@ struct VideoScreen: View {
                 }
             }
         }
-    }
-
-    /// `Nov 5, 2026` from the API's calendar date.
-    private static func date(_ day: String) -> String? {
-        let parts = day.split(separator: "-").compactMap { Int($0) }
-        guard parts.count == 3,
-            let date = Calendar.current.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
-        else { return nil }
-        return date.formatted(.dateTime.month(.abbreviated).day().year())
     }
 
     /// `Today, 6:12 AM`, or the date for an older one.

@@ -139,12 +139,7 @@ struct VideoTile: View {
     }
 
     private var line: String {
-        switch caption {
-        case .age: Format.video(video)
-        case .channel:
-            [video.channelTitle, video.durationMs.map { Format.runtime(minutes: Int(($0 + 30_000) / 60_000)) }]
-                .compactMap { $0 }.joined(separator: " · ")
-        }
+        Format.video(video, inChannel: caption == .age)
     }
 }
 

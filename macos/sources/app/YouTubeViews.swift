@@ -125,7 +125,7 @@ struct VideoTile: View {
                     if let progress { ProgressBar(value: progress).padding(6) }
                 }
                 Text(video.title).font(.system(size: 12, weight: .semibold)).lineLimit(2)
-                Text(caption).font(.system(size: 11)).foregroundStyle(Theme.secondary).lineLimit(2)
+                Text(caption).font(.system(size: 11)).foregroundStyle(Theme.secondary).lineLimit(1)
             }
             .contentShape(.rect)
         }
@@ -135,7 +135,7 @@ struct VideoTile: View {
     }
 
     private var caption: String {
-        [showsChannel ? video.channelTitle : "", Format.video(video)].filter { !$0.isEmpty }.joined(separator: " · ")
+        Format.video(video, inChannel: !showsChannel)
     }
 }
 

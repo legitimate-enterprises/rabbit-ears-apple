@@ -226,8 +226,8 @@ struct VideoView: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text(video.title).font(.system(size: 24, weight: .bold)).accessibilityAddTraits(.isHeader)
                 HStack(spacing: 10) {
-                    if let ms = video.durationMs { Text(Format.runtime(minutes: Int((ms + 30_000) / 60_000))) }
-                    if let day = video.publishedOn { Text(Self.date(day)) }
+                    let line = Format.joined([Format.duration(ms: video.durationMs), Format.airDate(video.publishedOn)])
+                    if !line.isEmpty { Text(line) }
                     ForEach(media?.tags ?? [], id: \.self) { Tag(text: $0) }
                     if let height = video.height { Tag(text: Format.resolution(height: height)) }
                 }
@@ -320,14 +320,5 @@ struct VideoView: View {
             }
             KeyValue(key: "Added", value: video.addedAt.formatted(date: .abbreviated, time: .shortened))
         }
-    }
-
-    /// `2026-11-05` as `Nov 5, 2026`.
-    static func date(_ day: String) -> String {
-        let parts = day.split(separator: "-").compactMap { Int($0) }
-        guard parts.count == 3,
-            let date = Calendar.current.date(from: .init(year: parts[0], month: parts[1], day: parts[2]))
-        else { return day }
-        return date.formatted(date: .abbreviated, time: .omitted)
     }
 }

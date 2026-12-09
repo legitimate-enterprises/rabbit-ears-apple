@@ -365,8 +365,8 @@ struct PlaylistEntryList: View {
             }
             VStack(alignment: .leading, spacing: 1) {
                 Text(PlaylistText.title(entry)).font(.system(size: 13, weight: .semibold)).lineLimit(1)
-                Text(PlaylistText.detail(entry)).font(.system(size: 12)).foregroundStyle(Theme.secondary)
-                    .lineLimit(1)
+                Text(PlaylistText.detail(entry, catalog: catalog.catalog)).font(.system(size: 12))
+                    .foregroundStyle(Theme.secondary).lineLimit(1)
             }
             Spacer()
             if entry.kind == .song || entry.kind == .episode {

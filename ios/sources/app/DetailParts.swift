@@ -23,7 +23,10 @@ struct MetaLine: View {
         .foregroundStyle(Theme.secondary)
     }
 
-    private var texts: some View { ForEach(parts.filter { !$0.isEmpty }, id: \.self) { Text($0) } }
+    @ViewBuilder private var texts: some View {
+        let line = Format.joined(parts)
+        if !line.isEmpty { Text(line) }
+    }
 
     @ViewBuilder
     private var extras: some View {

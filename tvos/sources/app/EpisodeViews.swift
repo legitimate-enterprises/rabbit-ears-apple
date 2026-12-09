@@ -17,10 +17,10 @@ struct SeasonTile: View {
                     .overlay(alignment: .topTrailing) { WatchDot(status: status) }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(Catalog.title(item)).font(.system(size: 28, weight: .semibold)).lineLimit(1)
-                    Text("\(model.catalog.children(of: item.id).count) episodes").font(.system(size: 26))
-                        .foregroundStyle(.secondary)
+                    Text(Format.season(item, model.catalog)).font(.system(size: 26))
+                        .foregroundStyle(.secondary).lineLimit(1)
                 }
-                .fixedSize()
+                .frame(width: 144, alignment: .leading)
             }
         }
         .buttonStyle(CardButtonStyle())
@@ -47,18 +47,12 @@ struct EpisodeRow: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("\(item.episodeNumber ?? 0). \(Catalog.title(item))").font(.system(size: 32, weight: .bold))
                         .lineLimit(1)
-                    HStack(spacing: 0) {
-                        Text(
-                            [item.metadata?.runtimeMinutes.map { Format.runtime(minutes: $0) }, DateText.release(item)]
-                                .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
-                        )
-                        .foregroundStyle(.secondary)
-                        if let left = catalog.remainingMs(item.id) {
-                            Text(" · ").foregroundStyle(.secondary)
-                            Text(Format.remaining(ms: left)).bold().foregroundStyle(Theme.amber)
-                        }
-                    }
-                    .font(.system(size: 26))
+                    Text(
+                        Format.episode(
+                            item, catalog, inContext: true,
+                            left: catalog.remainingMs(item.id).map { Format.remaining(ms: $0) })
+                    )
+                    .font(.system(size: 26)).foregroundStyle(.secondary).lineLimit(1)
                     if let overview = item.metadata?.overview {
                         Text(overview).font(.system(size: 26)).lineLimit(1).opacity(0.9)
                     }
@@ -94,15 +88,3 @@ struct UpNext: View {
 }
 
 /// `Feb 7, 2025` from an episode's air date.
-enum DateText {
-    static func release(_ item: Item) -> String { day(item.metadata?.releaseDate) }
-
-    static func day(_ text: String?) -> String {
-        guard let text,
-            let date = try? Date(String(text.prefix(10)), strategy: .iso8601.year().month().day())
-        else { return "" }
-        // The air date is a calendar day, parsed as midnight UTC; read it back in UTC so no zone shifts the day.
-        return date.formatted(
-            Date.FormatStyle(date: .abbreviated, time: .omitted, locale: Locale(identifier: "en_US"), timeZone: .gmt))
-    }
-}

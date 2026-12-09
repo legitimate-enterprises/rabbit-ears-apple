@@ -29,21 +29,32 @@ public enum PlaylistText {
         edition.map { "\(title) · \($0)" } ?? title
     }
 
-    /// What the entry stands for: a container counts what it plays now.
-    public static func detail(_ entry: PlaylistEntry) -> String {
+    /// What the entry stands for: a container counts what it plays now. A show's seasons are the
+    /// catalog's to count.
+    public static func detail(_ entry: PlaylistEntry, catalog: Catalog? = nil) -> String {
         let show = entry.show.map(Catalog.title)
+        let year = entry.item.flatMap(Catalog.year).map(String.init)
         let parts: [String?] =
             switch entry.kind {
-            case .movie: [Format.runtime(minutes: minutes(entry.durationMs))]
-            case .show: [Format.count(entry.itemCount, "episode")]
-            case .season: [show, Format.count(entry.itemCount, "episode")]
-            case .episode: [show, entry.item.map(Format.episodeCode)]
+            case .movie: [Format.duration(ms: entry.durationMs), year]
+            case .show:
+                [
+                    Format.duration(minutes: entry.item?.metadata?.runtimeMinutes),
+                    entry.item.flatMap { item in catalog?.seasonCount(item) }.map { Format.count($0, "season") },
+                ]
+            case .season:
+                [
+                    Format.duration(
+                        minutes: entry.item?.metadata?.runtimeMinutes ?? entry.show?.metadata?.runtimeMinutes),
+                    Format.count(entry.itemCount, "episode"), year,
+                ]
+            case .episode: [Format.duration(ms: entry.durationMs), show]
             case .artist: [Format.count(entry.itemCount, "song")]
             case .album: [entry.album?.artistName, Format.count(entry.itemCount, "song")]
             case .song: [entry.song?.artistName, entry.song?.albumTitle]
             case .collection: [Format.count(entry.itemCount, "movie")]
             }
-        return parts.compactMap { $0 }.joined(separator: " · ")
+        return Format.joined(parts)
     }
 
     private static func minutes(_ ms: Int64) -> Int { Int((ms + 30_000) / 60_000) }

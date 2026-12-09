@@ -249,12 +249,4 @@ extension Format {
         default: return ago(days / 365, "year")
         }
     }
-
-    /// A video's caption under its thumbnail: `42m · today`.
-    public static func video(_ video: YouTubeVideo, now: Date = .now, calendar: Calendar = .current) -> String {
-        [
-            video.durationMs.map { runtime(minutes: Int(($0 + 30_000) / 60_000)) },
-            video.publishedOn.map { published($0, now: now, calendar: calendar) },
-        ].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
-    }
 }

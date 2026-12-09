@@ -219,8 +219,8 @@ struct Tile: View {
                         if let progress = catalog.resumeProgress(item.id) { ProgressBar(value: progress) }
                     }
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(Catalog.title(show ?? item)).font(.system(size: 13, weight: .semibold)).lineLimit(1)
-                    Text(item.kind == .episode ? EpisodeText.line(item, catalog) : catalog.caption(item))
+                    Text(Catalog.title(item)).font(.system(size: 13, weight: .semibold)).lineLimit(1)
+                    Text(Format.subline(item, catalog))
                         .font(.system(size: 12)).foregroundStyle(Theme.secondary).lineLimit(1)
                 }
             }

@@ -87,6 +87,11 @@ public struct Catalog: Sendable {
         return children(of: id).flatMap { $0.kind == .episode ? [$0] : episodes(under: $0.id) }
     }
 
+    /// A show's seasons, specials aside.
+    public func seasonCount(_ show: Item) -> Int {
+        children(of: show.id).filter { $0.kind == .season && $0.seasonNumber != 0 }.count
+    }
+
     public func isWatched(_ id: Item.ID) -> Bool { watch[id]?.watched ?? false }
 
     public func isInProgress(_ id: Item.ID) -> Bool {
@@ -209,15 +214,14 @@ public struct Catalog: Sendable {
 
     /// The grid caption, runtime first: `2h 46m · 2024`, `50m · 2 seasons`.
     public func caption(_ item: Item) -> String {
-        var parts: [String] = []
-        if let minutes = item.metadata?.runtimeMinutes, minutes > 0 { parts.append(Format.runtime(minutes: minutes)) }
+        var seasons: Int?
         if item.kind == .show {
-            let seasons = children(of: item.id).filter { $0.kind == .season && $0.seasonNumber != 0 }.count
-            parts.append(Format.count(seasons, "season"))
-        } else if let year = Self.year(item) {
-            parts.append(String(year))
+            seasons = seasonCount(item)
         }
-        return parts.joined(separator: " · ")
+        return Format.joined([
+            Format.duration(minutes: item.metadata?.runtimeMinutes),
+            seasons.map { Format.count($0, "season") } ?? Self.year(item).map(String.init),
+        ])
     }
 
     public static func title(_ item: Item) -> String { item.metadata?.title ?? item.parsedTitle }

@@ -371,8 +371,10 @@ struct PlaylistEntryRows: View {
         HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 1) {
                 Text(PlaylistText.title(entry)).font(.system(size: 15, weight: .semibold)).lineLimit(1)
-                Text(PlaylistText.detail(entry)).font(.system(size: 12)).foregroundStyle(Theme.secondary)
-                    .lineLimit(1)
+                Text(PlaylistText.detail(entry, catalog: catalog.catalog)).font(.system(size: 12)).foregroundStyle(
+                    Theme.secondary
+                )
+                .lineLimit(1)
             }
             Spacer(minLength: 0)
         }

@@ -53,8 +53,8 @@ struct PlayableDetail: View {
         let episode = item.kind == .episode
         let meta = MetaLine(
             parts: [
-                item.metadata?.runtimeMinutes.map { Format.runtime(minutes: $0) } ?? "",
-                episode ? item.metadata?.releaseDate ?? "" : Catalog.year(item).map(String.init) ?? "",
+                Format.duration(minutes: item.metadata?.runtimeMinutes) ?? "",
+                episode ? Format.airDate(item.metadata?.releaseDate) ?? "" : Catalog.year(item).map(String.init) ?? "",
                 episode ? "" : item.metadata?.contentRating ?? "",
             ], tags: media?.tags ?? [],
             left: cuts.resumes(catalog.watch[item.id]) ? catalog.remainingMs(item.id).map(Format.remaining) : nil)

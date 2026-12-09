@@ -40,7 +40,7 @@ struct MetaLine: View {
 
     var body: some View {
         Flow {
-            ForEach(parts.filter { !$0.isEmpty }, id: \.self) { Text($0) }
+            if !Format.joined(parts).isEmpty { Text(Format.joined(parts)) }
             ForEach(tags, id: \.self) { Tag(text: $0) }
             if let left { Text(left).foregroundStyle(Theme.amber) }
         }
@@ -100,8 +100,10 @@ struct PlayableDetail: View {
                     .font(.system(size: 26, weight: .bold))
                 MetaLine(
                     parts: [
-                        item.metadata?.runtimeMinutes.map { Format.runtime(minutes: $0) } ?? "",
-                        episode ? item.metadata?.releaseDate ?? "" : Catalog.year(item).map(String.init) ?? "",
+                        Format.duration(minutes: item.metadata?.runtimeMinutes) ?? "",
+                        episode
+                            ? Format.airDate(item.metadata?.releaseDate) ?? ""
+                            : Catalog.year(item).map(String.init) ?? "",
                         episode ? "" : item.metadata?.contentRating ?? "",
                     ], tags: media?.tags ?? [],
                     left: inProgress ? catalog.remainingMs(item.id).map { Format.remaining(ms: $0) } : nil)
@@ -326,8 +328,8 @@ struct SeasonTile: View {
                 ArtBlock(item: item, badges: StatusBadges(id: item.id)).frame(width: 120)
                     .overlay(alignment: .topTrailing) { WatchDot(status: status) }
                 Text(Catalog.title(item)).font(.system(size: 12, weight: .semibold))
-                Text("\(model.catalog.children(of: item.id).count) episodes").font(.system(size: 11))
-                    .foregroundStyle(Theme.secondary)
+                Text(Format.season(item, model.catalog)).font(.system(size: 11))
+                    .foregroundStyle(Theme.secondary).lineLimit(1)
             }
             .contentShape(.rect)
         }
@@ -358,12 +360,12 @@ struct EpisodeRow: View {
                         .system(size: 12, weight: .semibold)
                     )
                     .foregroundStyle(current ? Theme.amber : Theme.primary)
-                    MetaLine(
-                        parts: [
-                            item.metadata?.runtimeMinutes.map { Format.runtime(minutes: $0) } ?? "",
-                            item.metadata?.releaseDate ?? "",
-                        ],
-                        left: catalog.remainingMs(item.id).map { Format.remaining(ms: $0) })
+                    Text(
+                        Format.episode(
+                            item, catalog, inContext: true,
+                            left: catalog.remainingMs(item.id).map { Format.remaining(ms: $0) })
+                    )
+                    .font(.system(size: 13)).foregroundStyle(Theme.secondary).lineLimit(1)
                     if let overview = item.metadata?.overview {
                         Text(overview).font(.system(size: 12)).foregroundStyle(Theme.synopsis).lineLimit(2)
                     }

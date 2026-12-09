@@ -92,10 +92,9 @@ struct VideoTile: View {
                     }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(video.title).font(.system(size: 28, weight: .semibold)).lineLimit(1)
-                    if showsChannel {
-                        Text(video.channelTitle).font(.system(size: 26)).foregroundStyle(.secondary).lineLimit(1)
-                    }
-                    Text(Format.video(video)).font(.system(size: 26)).foregroundStyle(.secondary).lineLimit(1)
+                    Text(Format.video(video, inChannel: !showsChannel)).font(.system(size: 26)).foregroundStyle(
+                        .secondary
+                    ).lineLimit(1)
                 }
             }
         }
