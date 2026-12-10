@@ -67,11 +67,14 @@ extension Format {
     }
 
     /// In context, on its own show's or season's pages, an episode says when it aired: `28m · Oct 31, 1999`;
-    /// anywhere else it names its show: `28m · Silicon Valley`. `left` is an in-progress marker already shown.
+    /// anywhere else it names its show: `28m · Silicon Valley`, from the catalog, else from the API's `showTitle`.
+    /// `left` is an in-progress marker already shown.
     public static func episode(_ item: Item, _ catalog: Catalog, inContext: Bool, left: String? = nil) -> String {
         joined([
             duration(minutes: item.metadata?.runtimeMinutes),
-            inContext ? airDate(item.metadata?.releaseDate) : catalog.show(of: item).map(Catalog.title), left,
+            inContext
+                ? airDate(item.metadata?.releaseDate) : catalog.show(of: item).map(Catalog.title) ?? item.showTitle,
+            left,
         ])
     }
 

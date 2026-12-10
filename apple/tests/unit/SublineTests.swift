@@ -103,6 +103,13 @@ final class SublineTests: XCTestCase {
         let orphan = item(Fixtures.item(102, "episode", "Orphan", season: 1, episode: 1))
         XCTAssertEqual(Format.episode(orphan, self.catalog([orphan]), inContext: false), "")
         XCTAssertEqual(Format.episode(orphan, self.catalog([orphan]), inContext: true), "")
+        var named = orphan
+        named.showTitle = "Silicon Valley"
+        named.metadata?.runtimeMinutes = 28
+        XCTAssertEqual(
+            Format.episode(named, self.catalog([named]), inContext: false), "28m · Silicon Valley",
+            "a show the catalog lacks is named by the API's showTitle")
+        XCTAssertEqual(Format.episode(named, self.catalog([named]), inContext: true), "28m", "no air date known")
     }
 
     func testSublineDispatchesOnKind() {
