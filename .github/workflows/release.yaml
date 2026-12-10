@@ -2,9 +2,10 @@ name: release
 
 # `make deploy` pushes a `v<M.m.N>` tag once ci is green on its commit,
 # which ci has already uploaded to TestFlight. This run checks the tag,
-# submits its version to App Review on all three platforms once App Store
-# Connect has processed the builds, and publishes the GitHub release. Putting
-# approved versions on sale is the app-store workflow's `release` command.
+# submits its version to App Review on each platform not busy with another
+# version once App Store Connect has processed the builds, and publishes the
+# GitHub release. Each version goes on sale as soon as App Review approves
+# it.
 on:
   push:
     tags: ['v[0-9]+.[0-9]+.[0-9]+']

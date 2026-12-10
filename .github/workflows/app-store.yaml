@@ -1,8 +1,9 @@
 name: app-store
 
 # Runs only when started by hand: submits one version's TestFlight builds
-# to App Store review on all three platforms, or releases the versions App
-# Review has approved on all three. Nothing else starts it.
+# to App Store review on each platform not busy with another version, or
+# releases any approved version left waiting for a manual release. Nothing
+# else starts it.
 on:
   workflow_dispatch:
     inputs:

@@ -1,17 +1,21 @@
 #!/usr/bin/env python3
 """Submits one version's TestFlight builds to App Store review on iOS, macOS
-and tvOS, and releases all three together once App Review approves all three.
+and tvOS; App Store Connect puts each platform's version on sale as soon as
+App Review approves it.
 
   app-store-submit.py submit <M.m.N> [--dry-run]
   app-store-submit.py release [--dry-run]
 
 Reads APPLE_API_KEY (the .p8 text), APPLE_API_KEY_ID and APPLE_API_ISSUER_ID.
 `submit` reads and checks everything before its first write, so a refusal
-changes nothing; a rerun completes what an earlier run left undone. Each
-version releases by hand, so only `release` puts it live. Run `submit` from
-the repository: each platform's What's New is the changelog days newer than
-the newest day at the tag of the version on sale, newest first, whole days up
-to Apple's limit. --dry-run prints each write instead.
+changes nothing; a rerun completes what an earlier run left undone. A
+platform with another version in review or awaiting release is skipped, and
+the rest go on; rerun `submit` once it settles. `release` puts on sale any
+approved version left waiting for a manual release.
+Run `submit` from the repository: each platform's What's New is the
+changelog days newer than the newest day at the tag of the version on sale,
+newest first, whole days up to Apple's limit. --dry-run prints each write
+instead.
 """
 import argparse
 import base64
@@ -139,7 +143,7 @@ def whats_new(platform, version, live):
         fail(f"{platform}: {path} has no entry {since}; add an entry to {path}")
     text = None
     for entry in newer:
-        day = "\n".join(f"• {change}" for change in entry["changes"])
+        day = "\n".join(f"· {change}" for change in entry["changes"])
         grown = day if text is None else f"{text}\n{day}"
         # A day is whole or absent: an overflowing day ends the text, even if an older day would fit.
         if len(grown) > WHATS_NEW_LIMIT:
@@ -185,7 +189,8 @@ def submit(version):
             continue
         busy = next((v for v in versions if v["appVersionState"] not in EDITABLE | SETTLED), None)
         if busy:
-            fail(f"{platform} has {busy['versionString']} in {busy['appVersionState']}; resolve it in App Store Connect first")
+            report[platform] = f"{platform}: skipped; {busy['versionString']} is {busy['appVersionState']}"
+            continue
         editable = next((v["id"] for v in versions if v["appVersionState"] in EDITABLE), None)
         live = next((v["versionString"] for v in versions if v["appVersionState"] == "READY_FOR_DISTRIBUTION"), None)
         # One a failed run created, or one App Review sent back, takes the version again.
@@ -205,7 +210,7 @@ def submit(version):
     # Every platform's version and notes, then every submission, so a refusal
     # from Apple stops before any platform reaches App Review.
     for platform, plan in plans.items():
-        attributes = {"versionString": version, "releaseType": "MANUAL"}
+        attributes = {"versionString": version, "releaseType": "AFTER_APPROVAL"}
         build = ref("builds", builds[platform])
         if plan["version"]:
             write("PATCH", f"/appStoreVersions/{plan['version']}", {"type": "appStoreVersions", "id": plan["version"],
@@ -241,17 +246,15 @@ def submit(version):
 
 def release():
     found = versions_of(find_app())
-    pending = {p: [v for v in vs if v["appVersionState"] == "PENDING_DEVELOPER_RELEASE"] for p, vs in found.items()}
-    if all(len(vs) == 1 for vs in pending.values()) and len({vs[0]["versionString"] for vs in pending.values()}) == 1:
-        for platform, (version,) in pending.items():
-            write("POST", "/appStoreVersionReleaseRequests", {"type": "appStoreVersionReleaseRequests",
-                  "relationships": {"appStoreVersion": ref("appStoreVersions", version["id"])}})
-            print(f"{platform}: {'would release' if dry_run else 'released'} {version['versionString']}")
-        return
     for platform, versions in found.items():
+        pending = next((v for v in versions if v["appVersionState"] == "PENDING_DEVELOPER_RELEASE"), None)
+        if pending:
+            write("POST", "/appStoreVersionReleaseRequests", {"type": "appStoreVersionReleaseRequests",
+                  "relationships": {"appStoreVersion": ref("appStoreVersions", pending["id"])}})
+            print(f"{platform}: {'would release' if dry_run else 'released'} {pending['versionString']}")
+            continue
         newest = max(versions, key=lambda v: v["createdDate"], default=None)
         print(f"{platform}: {newest['versionString']} {newest['appVersionState']}" if newest else f"{platform}: no version")
-    print("nothing released: all three platforms must be pending developer release at one version")
 
 
 def main():

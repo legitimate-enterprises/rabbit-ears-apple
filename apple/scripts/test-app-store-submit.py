@@ -135,14 +135,14 @@ def ref(kind, id):
 def create_version(platform, build):
     return ("POST", "/appStoreVersions", {"data": {
         "type": "appStoreVersions",
-        "attributes": {"platform": platform, "versionString": VERSION, "releaseType": "MANUAL"},
+        "attributes": {"platform": platform, "versionString": VERSION, "releaseType": "AFTER_APPROVAL"},
         "relationships": {"app": ref("apps", APP), "build": ref("builds", build)}}})
 
 
 def update_version(id, build):
     return ("PATCH", f"/appStoreVersions/{id}", {"data": {
         "type": "appStoreVersions", "id": id,
-        "attributes": {"versionString": VERSION, "releaseType": "MANUAL"},
+        "attributes": {"versionString": VERSION, "releaseType": "AFTER_APPROVAL"},
         "relationships": {"build": ref("builds", build)}}})
 
 
@@ -175,9 +175,9 @@ def release(version):
 
 
 NOTES = {
-    "IOS": "• Third a\n• Third b",
-    "MAC_OS": "• Mac only\n• Third a\n• Third b",
-    "TV_OS": "• Third a\n• Third b\n• Second",
+    "IOS": "· Third a\n· Third b",
+    "MAC_OS": "· Mac only\n· Third a\n· Third b",
+    "TV_OS": "· Third a\n· Third b\n· Second",
 }
 
 
@@ -264,9 +264,18 @@ class AppStoreSubmitTests(unittest.TestCase):
         self.fake.builds[1]["states"] = ["PROCESSING", "INVALID"]  # iOS 1.0.20
         self.assertFails("IOS", "INVALID")
 
-    def test_other_version_in_flight_fails_before_any_write(self):
-        self.fake.version("busy", "MAC_OS", "1.0.15", "PENDING_DEVELOPER_RELEASE")
-        self.assertFails("MAC_OS has 1.0.15 in PENDING_DEVELOPER_RELEASE; resolve it in App Store Connect first")
+    def test_platform_with_another_version_in_flight_is_skipped_and_the_others_submitted(self):
+        self.fake.version("busy", "MAC_OS", "1.0.15", "WAITING_FOR_REVIEW")
+        result = self.run_script("submit", VERSION)
+        self.assertEqual(result.returncode, 0, self.output)
+        expected = []
+        for p in ("IOS", "TV_OS"):
+            expected += [create_version(p, f"b-{p}-20")] + whats_new(f"v-{p}", NOTES[p])
+        expected += [w for p in ("IOS", "TV_OS") for w in (create_submission(p), add_item(f"s-{p}", f"v-{p}"))]
+        expected += [submit("s-IOS"), submit("s-TV_OS")]
+        self.assertEqual(self.fake.writes, expected)
+        self.assertFalse([q for path, q in self.fake.reads if path == "/builds" and q["filter[preReleaseVersion.platform]"] == "MAC_OS"])
+        self.assertIn(f"MAC_OS: skipped; 1.0.15 is WAITING_FOR_REVIEW", result.stdout)
 
     def test_rerun_writes_only_what_is_left(self):
         self.fake.version("done-ios", "IOS", VERSION, "WAITING_FOR_REVIEW")
@@ -327,18 +336,18 @@ class AppStoreSubmitTests(unittest.TestCase):
 
     def test_whats_new_without_a_cutoff_takes_every_day(self):
         self.rehistory({"v1.0.20": [THIRD, SECOND, FIRST]})
-        self.assertEqual(self.ios_notes(), "• Third a\n• Third b\n• Second\n• First")
+        self.assertEqual(self.ios_notes(), "· Third a\n· Third b\n· Second\n· First")
 
     def test_whats_new_excludes_the_cutoff_day_even_when_its_changes_differ(self):
         self.rehistory({"v1.0.10": [SECOND, FIRST],
                         "v1.0.20": [THIRD, {"date": SECOND["date"], "changes": ["Second, reworded"]}, FIRST]})
-        self.assertEqual(self.ios_notes(), "• Third a\n• Third b")
+        self.assertEqual(self.ios_notes(), "· Third a\n· Third b")
 
     def test_whats_new_stops_at_the_limit_without_pulling_in_older_days(self):
         big = lambda date: {"date": date, "changes": [date[-2:] * 750]}
         small = {"date": "2026-02-27", "changes": ["small"]}
         self.rehistory({"v1.0.20": [big("2026-03-30"), big("2026-03-29"), big("2026-03-28"), small]})
-        self.assertEqual(self.ios_notes(), "• " + "30" * 750 + "\n• " + "29" * 750)
+        self.assertEqual(self.ios_notes(), "· " + "30" * 750 + "\n· " + "29" * 750)
 
     def test_whats_new_fails_when_the_newest_day_alone_exceeds_the_limit(self):
         self.rehistory({"v1.0.20": [{"date": "2026-03-30", "changes": ["x" * 3999]}, SECOND]})
@@ -368,26 +377,33 @@ class AppStoreSubmitTests(unittest.TestCase):
         for p, string in zip(PLATFORMS, strings):
             self.fake.version(f"p-{p}", p, string, "PENDING_DEVELOPER_RELEASE", "2026-03-01T00:00:00Z")
 
-    def test_release_releases_all_three_together(self):
+    def test_release_releases_every_pending_platform(self):
         self.pending([VERSION] * 3)
         result = self.run_script("release")
         self.assertEqual(result.returncode, 0, self.output)
         self.assertEqual(self.fake.writes, [release(f"p-{p}") for p in PLATFORMS])
 
-    def test_release_waits_while_one_platform_is_not_pending(self):
+    def test_release_releases_pending_platforms_while_another_is_in_review(self):
         self.pending([VERSION] * 2)
         self.fake.version("tv", "TV_OS", VERSION, "IN_REVIEW", "2026-03-01T00:00:00Z")
         result = self.run_script("release")
         self.assertEqual(result.returncode, 0, self.output)
-        self.assertEqual(self.fake.writes, [])
+        self.assertEqual(self.fake.writes, [release("p-IOS"), release("p-MAC_OS")])
+        self.assertIn(f"IOS: released {VERSION}", result.stdout)
         self.assertIn(f"TV_OS: {VERSION} IN_REVIEW", result.stdout)
-        self.assertIn(f"IOS: {VERSION} PENDING_DEVELOPER_RELEASE", result.stdout)
 
-    def test_release_waits_while_pending_versions_differ(self):
+    def test_release_releases_pending_platforms_at_different_versions(self):
         self.pending([VERSION, VERSION, "1.0.19"])
         result = self.run_script("release")
         self.assertEqual(result.returncode, 0, self.output)
+        self.assertEqual(self.fake.writes, [release(f"p-{p}") for p in PLATFORMS])
+        self.assertIn("TV_OS: released 1.0.19", result.stdout)
+
+    def test_release_with_nothing_pending_writes_nothing(self):
+        result = self.run_script("release")
+        self.assertEqual(result.returncode, 0, self.output)
         self.assertEqual(self.fake.writes, [])
+        self.assertIn("IOS: 1.0.10 READY_FOR_DISTRIBUTION", result.stdout)
 
     def test_token_is_es256_signed_by_the_key(self):
         self.run_script("release")
