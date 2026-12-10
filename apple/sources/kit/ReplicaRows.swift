@@ -18,10 +18,14 @@ enum ReplicaRows {
             i.id, i.library_id, i.parent_id, i.kind, i.parsed_title, i.sort_title, i.parsed_year, i.season_number,
             i.episode_number, i.added_at, i.audience, i.shown_audience, m.item_id IS NOT NULL AS described,
             m.provider, m.provider_id, m.status, m.title, m.overview, m.release_date, m.runtime_minutes,
-            m.content_rating, m.poster_path, m.backdrop_path, m.fetched_at,
+            m.content_rating, m.poster_path, m.backdrop_path, m.fetched_at, sh.id AS show_id,
+            COALESCE(NULLIF(sm.title, ''), sh.parsed_title) AS show_title,
             (SELECT COUNT(*) > 0 AND COUNT(*) = COUNT(uf.missing_at) FROM item_file ux
                 JOIN media_file uf ON uf.id = ux.media_file_id WHERE ux.item_id = i.id) AS unavailable
         FROM item i LEFT JOIN item_shown m ON m.item_id = i.id
+            LEFT JOIN item sp ON sp.id = i.parent_id AND i.kind = 'episode'
+            LEFT JOIN item sh ON sh.id = CASE i.kind WHEN 'season' THEN i.parent_id WHEN 'episode' THEN sp.parent_id END
+            LEFT JOIN item_shown sm ON sm.item_id = sh.id
         WHERE i.kind IN ('movie', 'show', 'season', 'episode')
         """
 
@@ -40,8 +44,9 @@ enum ReplicaRows {
         guard let kind = ItemKind(rawValue: row["kind"]) else { return nil }
         let rating: String? = text(row["content_rating"])
         var item = Item(
-            id: row["id"], libraryId: row["library_id"], parentId: row["parent_id"], kind: kind,
-            parsedTitle: row["parsed_title"], parsedYear: row["parsed_year"], seasonNumber: row["season_number"],
+            id: row["id"], libraryId: row["library_id"], parentId: row["parent_id"], showId: row["show_id"],
+            showTitle: row["show_title"], kind: kind, parsedTitle: row["parsed_title"], parsedYear: row["parsed_year"],
+            seasonNumber: row["season_number"],
             episodeNumber: row["episode_number"], metadata: row["described"] ? metadata(row) : nil, genres: genres,
             // The replica carries neither audit instant; nothing reads them.
             addedAt: instant(row["added_at"]), createdAt: instant(row["added_at"]),

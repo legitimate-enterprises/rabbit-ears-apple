@@ -162,7 +162,7 @@ final class ReplicaRowsTests: XCTestCase {
     /// The sample's server settings show local metadata first, then TMDB's.
     func testTheSamplesItemsReadAsTheServerAnswersThem() async throws {
         let replica = try fixture.v1(sample: true)
-        let found = try await items(replica, [1, 2, 3, 8, 9, 11, 17])
+        let found = try await items(replica, [1, 2, 3, 8, 9, 10, 11, 12, 17])
         XCTAssertEqual(
             found[2],
             item(
@@ -194,8 +194,14 @@ final class ReplicaRowsTests: XCTestCase {
         XCTAssertNil(found[11]?.shownAudience, "movies and shows only")
         XCTAssertEqual(
             found[11],
-            item(#""id":\#(jsonID(11)),"parentId":\#(jsonID(10)),"kind":"season","parsedTitle":"Tots""#, library: 2),
-            "only movies and shows say whether they are kids' content")
+            item(
+                #""id":\#(jsonID(11)),"parentId":\#(jsonID(10)),"showId":\#(jsonID(10)),"showTitle":"Tots","#
+                    + #""kind":"season","parsedTitle":"Tots""#, library: 2),
+            "only movies and shows say whether they are kids' content; a season names its show")
+        XCTAssertEqual(found[12]?.showId, UID.n(10), "an episode's show is its season's parent")
+        XCTAssertEqual(found[12]?.showTitle, "Tots")
+        XCTAssertNil(found[10]?.showId, "a show has none")
+        XCTAssertNil(found[1]?.showTitle, "nor a movie")
     }
 
     func testEveryFieldOfAnItemComesFromItsOwnColumn() async throws {
