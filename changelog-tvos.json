@@ -1,5 +1,12 @@
 [
   {
+    "date": "2026-12-09",
+    "changes": [
+      "Movies and Shows have a For filter for adults: Anyone, Adults, Everyone or Kids. It replaces the Kids filter.",
+      "On a show or season, Shuffle is in More, so the buttons beside Play are Watched, Favorite and More."
+    ]
+  },
+  {
     "date": "2026-12-08",
     "changes": [
       "Kids see what is marked for everyone or kids, whatever its rating, and never what is marked for adults. Hiding kids' content leaves out only what is marked for kids."
