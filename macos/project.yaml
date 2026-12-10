@@ -26,6 +26,9 @@ settings:
     APP_NAME_SUFFIX_: ""
     APP_NAME_SUFFIX_YES: " (dev)"
     APP_NAME_SUFFIX: "$(APP_NAME_SUFFIX_$(DEV_IDENTITY))"
+  configs:
+    Release:
+      SWIFT_OPTIMIZATION_LEVEL: -Osize
 
 # Generated from openapi.yaml by `make generate` in apple/.
 packages:

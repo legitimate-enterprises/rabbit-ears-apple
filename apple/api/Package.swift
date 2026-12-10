@@ -21,7 +21,9 @@ let package = Package(
                 .product(name: "OpenAPIRuntime", package: "swift-openapi-runtime"),
                 .product(name: "OpenAPIURLSession", package: "swift-openapi-urlsession"),
                 .product(name: "HTTPTypes", package: "swift-http-types"),
-            ]
+            ],
+            // Xcode's SWIFT_OPTIMIZATION_LEVEL does not reach package targets.
+            swiftSettings: [.unsafeFlags(["-Osize"], .when(configuration: .release))]
         )
     ]
 )
