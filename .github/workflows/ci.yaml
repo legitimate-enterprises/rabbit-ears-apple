@@ -44,6 +44,8 @@ jobs:
           sudo docker cp "$id:/ffprobe" /usr/local/bin/ffprobe
           docker rm "$id"
       - run: make -C apple test-integration
+      # Its script needs bash 4, which the macOS runners' default shell is not.
+      - run: scripts/release-notes-test.sh
 
   macos:
     uses: ./.github/workflows/stack.yaml

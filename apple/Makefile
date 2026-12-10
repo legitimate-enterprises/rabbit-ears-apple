@@ -45,7 +45,6 @@ test-unit: ## Release and screenshot export script tests
 	python3 scripts/test-app-store-submit.py
 	scripts/test-screenshot-export.sh
 	scripts/test-simulator-ui-runner.sh
-	../scripts/release-notes-test.sh
 
 test-integration: server-deps ## The demo server the UI tests use, against a real server at openapi.yaml's version
 	python3 ../scripts/tests/demo-server-test.py

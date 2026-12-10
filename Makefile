@@ -55,8 +55,9 @@ test: ## Every gate CI enforces; every group runs even when one fails
 	else printf 'at least one group failed; see FAIL lines above\n'; fi; \
 	exit $$status
 
-test-unit: ## Unit suites in every stack
+test-unit: ## Unit suites in every stack, and the release notes script's test
 	@for s in $(STACKS); do $(MAKE) --no-print-directory -C $$s test-unit || exit $$?; done
+	scripts/release-notes-test.sh
 
 test-integration: ## The demo server the UI tests use, and the macOS sync end-to-end test, against a real server
 	$(MAKE) --no-print-directory -C apple test-integration
