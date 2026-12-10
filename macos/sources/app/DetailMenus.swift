@@ -11,12 +11,15 @@ struct DetailMoreMenu: View {
     var together: WatchTogetherModel?
     var editionId: UID?
     var startOver: (() -> Void)?
+    /// A show's or season's Shuffle, which More holds so the row stays four buttons.
+    var shuffle: (() -> Void)?
 
     var body: some View {
         let status = model.catalog.watchStatus(item.id)
         WatchedButton(status: status) { Task { await model.setWatched(status.toggled, for: item) } }
         FavoriteButton(id: item.id)
         Menu {
+            if let shuffle { Button("Shuffle", action: shuffle) }
             if let startOver { Button("Start over", action: startOver).needsServer(.play, item.id) }
             if let together, together.canOpen { Button("Watch together") { Task { await together.open() } } }
             ItemMenuContent(item: item, editionId: editionId)

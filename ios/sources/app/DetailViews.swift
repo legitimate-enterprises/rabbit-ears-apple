@@ -240,22 +240,31 @@ struct GroupDetail: View {
                 item: item, heading: catalog.heading(item), left: show ? left : nil, posterWidth: show ? 120 : 100,
                 progress: catalog.resumeProgress(item.id), titledUnderArt: !show
             ) {
-                if let play {
-                    let episodes = catalog.episodes(under: item.id)
-                    PlayShuffle(
-                        playTitle: play.label, id: play.target.id,
-                        play: { browser.play(play.target, in: catalog) },
-                        shuffle: episodes.contains(where: VideoQueue.shuffles)
-                            ? { browser.shuffle(episodes, downloads: app.downloads, profile: model.profileId) } : nil,
-                        stacked: layout.wide)
-                }
+                let episodes = catalog.episodes(under: item.id)
                 let season =
                     show
                     ? children.first(where: { $0.id == target?.parentId })
                         ?? children.first(where: { $0.kind == .season })
                     : nil
-                if let season { episodesButton(season) }
-                HStack(spacing: 10) { ItemMoreMenu(item: item, target: $addTarget) }.frame(maxWidth: .infinity)
+                let playButton = play.map { play in
+                    Button {
+                        browser.play(play.target, in: catalog)
+                    } label: {
+                        Label(play.label, systemImage: "play.fill").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(PrimaryButtonStyle(fullWidth: true)).needsServer(.play, play.target.id)
+                }
+                // Play has its own line on a phone, and shares the icons' on a wide iPad.
+                if !layout.wide { playButton }
+                HStack(spacing: 10) {
+                    if layout.wide { playButton }
+                    ItemMoreMenu(
+                        item: item, episodes: season.map { season in { browser.open(season) } },
+                        shuffle: play != nil && episodes.contains(where: VideoQueue.shuffles)
+                            ? { browser.shuffle(episodes, downloads: app.downloads, profile: model.profileId) } : nil,
+                        target: $addTarget)
+                }
+                .frame(maxWidth: .infinity)
             }
             VStack(alignment: .leading, spacing: show ? 12 : 0) {
                 HStack(spacing: 8) {
@@ -282,14 +291,5 @@ struct GroupDetail: View {
         }
         .navigationTitle(show ? Catalog.title(item) : "")
         .addToPlaylist($addTarget)
-    }
-
-    private func episodesButton(_ season: Item) -> some View {
-        Button {
-            browser.open(season)
-        } label: {
-            Text("Episodes").frame(maxWidth: .infinity)
-        }
-        .buttonStyle(SecondaryButtonStyle(fullWidth: true))
     }
 }

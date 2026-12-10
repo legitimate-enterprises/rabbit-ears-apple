@@ -228,9 +228,9 @@ struct ShowDetail: View {
                                 }
                                 .buttonStyle(TVButtonStyle(primary: true))
                             }
-                            ShuffleButton(items: catalog.episodes(under: item.id))
                             ItemWatchedButton(item: item)
                             FavoriteButton(id: item.id)
+                            MoreButton(shuffling: catalog.episodes(under: item.id))
                         }
                         .padding(.top, 32)
                         .focusSection()
@@ -284,11 +284,11 @@ struct SeasonDetail: View {
                             }
                             .buttonStyle(TVButtonStyle(primary: true))
                         }
-                        ShuffleButton(items: catalog.episodes(under: item.id))
                     }
                     HStack(spacing: 20) {
                         ItemWatchedButton(item: item)
                         FavoriteButton(id: item.id)
+                        MoreButton(shuffling: catalog.episodes(under: item.id))
                     }
                 }
                 .padding(.top, 30)

@@ -188,6 +188,7 @@ struct UpNext: View {
 struct GroupDetail: View {
     @Environment(CatalogModel.self) private var model
     @Environment(Browser.self) private var browser
+    @Environment(AppModel.self) private var app
     let item: Item
     @State private var credits: Credits?
 
@@ -214,8 +215,11 @@ struct GroupDetail: View {
                         }
                         .buttonStyle(PrimaryButtonStyle()).needsServer(.play, play.target.id)
                     }
-                    DetailMoreMenu(item: item)
-                    ShuffleButton(items: catalog.episodes(under: item.id))
+                    let episodes = catalog.episodes(under: item.id)
+                    DetailMoreMenu(
+                        item: item,
+                        shuffle: episodes.contains(where: VideoQueue.shuffles)
+                            ? { browser.shuffle(episodes, downloads: app.downloads, profile: model.profileId) } : nil)
                 }
                 if let overview = item.metadata?.overview {
                     Text(overview).font(.system(size: 13)).foregroundStyle(Theme.synopsis).frame(

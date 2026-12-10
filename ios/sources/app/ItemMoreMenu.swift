@@ -10,6 +10,9 @@ struct ItemMoreMenu: View {
     var together: WatchTogetherModel?
     var editionId: UID?
     var startOver: (() -> Void)?
+    /// A show's or season's Episodes and Shuffle, which More holds so the row stays four buttons.
+    var episodes: (() -> Void)?
+    var shuffle: (() -> Void)?
     @Binding var target: PlaylistTarget?
 
     var body: some View {
@@ -17,6 +20,8 @@ struct ItemMoreMenu: View {
         WatchedButton(status: status) { Task { await model.setWatched(status.toggled, for: item) } }
         FavoriteButton(id: item.id).buttonStyle(SecondaryButtonStyle())
         Menu {
+            if let episodes { Button("Episodes", systemImage: "list.bullet", action: episodes) }
+            if let shuffle { Button("Shuffle", systemImage: "shuffle", action: shuffle) }
             if let startOver {
                 Button("Start over", systemImage: "arrow.counterclockwise", action: startOver)
                     .needsServer(.play, item.id)

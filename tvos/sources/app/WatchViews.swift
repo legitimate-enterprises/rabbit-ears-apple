@@ -51,14 +51,25 @@ struct ItemWatchedButton: View {
 
 /// The ellipsis beside the star: what a details page keeps out of its row. Absent while it holds nothing.
 struct MoreButton: View {
+    @Environment(AppModel.self) private var app
+    @Environment(CatalogModel.self) private var catalog
+    @Environment(Browser.self) private var browser
     var startOver: (() -> Void)?
     var together: WatchTogetherModel?
     var dismiss: (() -> Void)?
+    /// A show's or season's episodes, for the Shuffle More holds.
+    var shuffling: [Item] = []
 
     var body: some View {
         let canTogether = together?.canOpen == true
-        if startOver != nil || canTogether || dismiss != nil {
+        let shuffles = shuffling.contains(where: VideoQueue.shuffles)
+        if startOver != nil || canTogether || dismiss != nil || shuffles {
             Menu {
+                if shuffles {
+                    Button("Shuffle", systemImage: "shuffle") {
+                        browser.shuffle(shuffling, downloads: app.downloads, profile: catalog.profileId)
+                    }
+                }
                 if let startOver { Button("Start over", systemImage: "arrow.counterclockwise", action: startOver) }
                 if canTogether, let together {
                     Button("Watch together", systemImage: "person.2") { Task { await together.open() } }
