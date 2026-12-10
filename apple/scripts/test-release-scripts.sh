@@ -277,5 +277,15 @@ git -C "$tagged" -c user.name=test -c user.email=test@example.invalid commit --q
 expect 1 "$tagged/scripts/cut-release.sh" --check v1.0.3
 said "states no version"
 
+# The release workflow submits the tag's version for real and publishes its release.
+workflow="$here/../../.github/workflows/release.yaml"
+grep -q "app-store-submit.py submit \"\${GITHUB_REF_NAME#v}\"\$" "$workflow" || fail "release.yaml does not submit the tag's version"
+! grep -q -- '--dry-run' "$workflow" || fail "release.yaml makes a dry run"
+grep -q 'contents: write' "$workflow" || fail "release.yaml cannot create a release"
+grep -q "gh release create \"\$GITHUB_REF_NAME\" --verify-tag" "$workflow" || fail "release.yaml creates no release"
+for secret in APPLE_API_KEY APPLE_API_KEY_ID APPLE_API_ISSUER_ID; do
+    grep -q "$secret: \${{ secrets.$secret }}" "$workflow" || fail "release.yaml lacks $secret"
+done
+
 [ "$failures" -eq 0 ] || { echo "$failures failed" >&2; exit 1; }
 echo "release scripts: all checks passed"
