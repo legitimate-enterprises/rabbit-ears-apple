@@ -38,24 +38,12 @@ extension Components {
         public typealias LibraryId = Components.Schemas.Id
         /// - Remark: Generated from `#/components/parameters/ItemId`.
         public typealias ItemId = Components.Schemas.Id
-        /// - Remark: Generated from `#/components/parameters/GenreId`.
-        public typealias GenreId = Components.Schemas.Id
-        /// - Remark: Generated from `#/components/parameters/OccasionId`.
-        public typealias OccasionId = Components.Schemas.Id
-        /// - Remark: Generated from `#/components/parameters/PersonId`.
-        public typealias PersonId = Components.Schemas.Id
-        /// - Remark: Generated from `#/components/parameters/MediaFileId`.
-        public typealias MediaFileId = Components.Schemas.Id
         /// - Remark: Generated from `#/components/parameters/AccountId`.
         public typealias AccountId = Components.Schemas.Id
         /// - Remark: Generated from `#/components/parameters/SessionId`.
         public typealias SessionId = Components.Schemas.Id
         /// - Remark: Generated from `#/components/parameters/DownloadId`.
         public typealias DownloadId = Components.Schemas.Id
-        /// - Remark: Generated from `#/components/parameters/ConversionId`.
-        public typealias ConversionId = Components.Schemas.Id
-        /// - Remark: Generated from `#/components/parameters/TaskId`.
-        public typealias TaskId = Components.Schemas.Id
         /// - Remark: Generated from `#/components/parameters/JoinCodeParam`.
         public typealias JoinCodeParam = Swift.String
         /// - Remark: Generated from `#/components/parameters/DeviceLinkId`.
@@ -68,16 +56,8 @@ extension Components {
         ///
         /// - Remark: Generated from `#/components/parameters/LinkToken`.
         public typealias LinkToken = Swift.String
-        /// - Remark: Generated from `#/components/parameters/ArtistId`.
-        public typealias ArtistId = Components.Schemas.Id
-        /// - Remark: Generated from `#/components/parameters/AlbumId`.
-        public typealias AlbumId = Components.Schemas.Id
-        /// - Remark: Generated from `#/components/parameters/SongId`.
-        public typealias SongId = Components.Schemas.Id
         /// - Remark: Generated from `#/components/parameters/ChannelId`.
         public typealias ChannelId = Components.Schemas.Id
-        /// - Remark: Generated from `#/components/parameters/VideoId`.
-        public typealias VideoId = Components.Schemas.Id
         /// - Remark: Generated from `#/components/parameters/PlaylistId`.
         public typealias PlaylistId = Components.Schemas.Id
         /// - Remark: Generated from `#/components/parameters/PlaylistEntryId`.
@@ -108,8 +88,6 @@ extension Components {
         ///
         /// - Remark: Generated from `#/components/parameters/ImageVersion`.
         public typealias ImageVersion = Swift.String
-        /// - Remark: Generated from `#/components/parameters/SsoProviderId`.
-        public typealias SsoProviderId = Components.Schemas.Id
         /// Only those whose sort name, a leading "The " ignored, starts with this letter, or with anything but A to Z for `#`.
         ///
         /// - Remark: Generated from `#/components/parameters/MusicLetter`.

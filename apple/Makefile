@@ -57,7 +57,8 @@ style: ## swift-format in checking mode
 format: ## swift-format in place
 	$(SWIFT_FORMAT) format --in-place --recursive sources tests scripts/export-screenshots.swift $(EXTRA_SWIFT)
 
-lint: drift ## SwiftLint and ShellCheck in checking mode, and API package drift
+lint: drift ## SwiftLint and ShellCheck in checking mode, API package drift, and stale API filter entries
+	scripts/check-api-filter.sh
 	swiftlint lint --strict --config .swiftlint.yaml
 	shellcheck scripts/*.sh ../scripts/*.sh
 

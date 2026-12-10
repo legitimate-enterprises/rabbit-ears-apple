@@ -12,68 +12,16 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `GET /health`.
     /// - Remark: Generated from `#/paths//health/get(getHealth)`.
     func getHealth(_ input: Operations.GetHealth.Input) async throws -> Operations.GetHealth.Output
-    /// Credit text metadata providers require on an About screen.
-    ///
-    /// - Remark: HTTP `GET /attribution`.
-    /// - Remark: Generated from `#/paths//attribution/get(getAttribution)`.
-    func getAttribution(_ input: Operations.GetAttribution.Input) async throws -> Operations.GetAttribution.Output
-    /// First run. Creates the only admin, names the server, signs this device in.
-    ///
-    /// Only from the server's own network, as Health.setupFromHere tells; from elsewhere 403.
-    ///
-    /// - Remark: HTTP `POST /setup`.
-    /// - Remark: Generated from `#/paths//setup/post(setup)`.
-    func setup(_ input: Operations.Setup.Input) async throws -> Operations.Setup.Output
     /// Ten failed sign-ins from one source address (an IPv6 source counts by its /64), or for one email from any sources, within ten minutes answer 429 to that source or for that email, even with the right password, until the oldest failure is ten minutes old. An email no account has counts the same. Devices signed in already are unaffected.
     ///
     /// - Remark: HTTP `POST /auth/sign-in`.
     /// - Remark: Generated from `#/paths//auth/sign-in/post(signIn)`.
     func signIn(_ input: Operations.SignIn.Input) async throws -> Operations.SignIn.Output
-    /// Mails a link that sets a new password to the adult who holds an email.
-    ///
-    /// Answers 202 alike whether or not an account holds the email, and mails nothing when none does, or when it is a kid's, a pending or a revoked adult's. The link, `<publicUrl>/reset/<token>`, works once and for an hour; mailing another invalidates the one before. 409 while the server sends no email (Health.passwordReset is false). Every request counts toward the limit of `signIn` from its source, and ten for one email within ten minutes answer 429 for it.
-    ///
-    /// - Remark: HTTP `POST /auth/password-resets`.
-    /// - Remark: Generated from `#/paths//auth/password-resets/post(requestPasswordReset)`.
-    func requestPasswordReset(_ input: Operations.RequestPasswordReset.Input) async throws -> Operations.RequestPasswordReset.Output
-    /// Sets the new password a reset link was mailed for and signs this device in.
-    ///
-    /// Every other device of the adult is signed out. A token that is not usable (used, expired or replaced) answers 404 and counts toward the limit of `signIn`, as `acceptJoin`'s do.
-    ///
-    /// - Remark: HTTP `POST /auth/password-resets/{token}`.
-    /// - Remark: Generated from `#/paths//auth/password-resets/{token}/post(resetPassword)`.
-    func resetPassword(_ input: Operations.ResetPassword.Input) async throws -> Operations.ResetPassword.Output
     /// Revokes the calling device's token.
     ///
     /// - Remark: HTTP `POST /auth/sign-out`.
     /// - Remark: Generated from `#/paths//auth/sign-out/post(signOut)`.
     func signOut(_ input: Operations.SignOut.Input) async throws -> Operations.SignOut.Output
-    /// The enabled single sign-on providers, by name, for the sign-in page's buttons.
-    ///
-    /// - Remark: HTTP `GET /auth/sso-providers`.
-    /// - Remark: Generated from `#/paths//auth/sso-providers/get(listSsoOptions)`.
-    func listSsoOptions(_ input: Operations.ListSsoOptions.Input) async throws -> Operations.ListSsoOptions.Output
-    /// Sends the browser to the provider to sign in with the authorization code flow and PKCE.
-    ///
-    /// The redirect URI sent to the provider is this server's `/api/v2/auth/sso/callback` at the host the request names, over https when the connection is TLS or a reverse proxy on this host sent `X-Forwarded-Proto: https`. A request naming the host of the server's `publicUrl` has that address's scheme instead. The cookie binds the sign-in to this browser for 10 minutes. A provider that is unknown, disabled or does not answer sends the browser back to the sign-in page with `#sso_error=provider_error`. While 10 sign-ins from the source address (an IPv6 source counts by its /64), or too many from all, are in flight, it answers 429 and drops none.
-    ///
-    /// - Remark: HTTP `GET /auth/sso/{providerId}/start`.
-    /// - Remark: Generated from `#/paths//auth/sso/{providerId}/start/get(startSso)`.
-    func startSso(_ input: Operations.StartSso.Input) async throws -> Operations.StartSso.Output
-    /// Where every provider returns the browser after sign in.
-    ///
-    /// Redirects to `/` or `/admin/`, as the sign-in started, with `#sso=<code>`, a code for exchangeSsoCode that works once within a minute, and only from this browser, which the cookie now binds to it. On failure the fragment is `#sso_error=<reason>`: `expired` (unknown, used or expired state, or a browser other than the one that started), `provider_error` (the provider refused or its tokens failed verification), `not_allowed` (the required group is missing, or the account may not sign in) or `no_account` (no account is linked and none could be). Single sign-on never creates an account.
-    ///
-    /// - Remark: HTTP `GET /auth/sso/callback`.
-    /// - Remark: Generated from `#/paths//auth/sso/callback/get(finishSso)`.
-    func finishSso(_ input: Operations.FinishSso.Input) async throws -> Operations.FinishSso.Output
-    /// Exchanges a callback's one-time code for a device token, as signIn does.
-    ///
-    /// The code works only with the cookie the callback left this browser. An unknown, spent or expired code, or one sent without its cookie, answers 401 and is spent. Either way the cookie is cleared.
-    ///
-    /// - Remark: HTTP `POST /auth/sso/exchange`.
-    /// - Remark: Generated from `#/paths//auth/sso/exchange/post(exchangeSsoCode)`.
-    func exchangeSsoCode(_ input: Operations.ExchangeSsoCode.Input) async throws -> Operations.ExchangeSsoCode.Output
     /// Who sent this join link, before the invitee accepts.
     ///
     /// A code that is not usable answers 404 and counts toward the limit of `signIn`, as `acceptJoin`'s do, so ten from one source within ten minutes answer 429.
@@ -171,9 +119,6 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `POST /local-checks/{checkId}/confirmation`.
     /// - Remark: Generated from `#/paths//local-checks/{checkId}/confirmation/post(confirmLocalCheck)`.
     func confirmLocalCheck(_ input: Operations.ConfirmLocalCheck.Input) async throws -> Operations.ConfirmLocalCheck.Output
-    /// - Remark: HTTP `GET /device-links`.
-    /// - Remark: Generated from `#/paths//device-links/get(listDeviceLinks)`.
-    func listDeviceLinks(_ input: Operations.ListDeviceLinks.Input) async throws -> Operations.ListDeviceLinks.Output
     /// Link a TV. A device asks for a code that an adult signed in elsewhere approves.
     ///
     /// The device shows the code and the QR image of `link`, then polls the
@@ -196,18 +141,6 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `GET /device-links/{linkId}`.
     /// - Remark: Generated from `#/paths//device-links/{linkId}/get(pollDeviceLink)`.
     func pollDeviceLink(_ input: Operations.PollDeviceLink.Input) async throws -> Operations.PollDeviceLink.Output
-    /// Deletes a link; a pending one stops working. A device it linked stays signed in.
-    ///
-    /// - Remark: HTTP `DELETE /device-links/{linkId}`.
-    /// - Remark: Generated from `#/paths//device-links/{linkId}/delete(deleteDeviceLink)`.
-    func deleteDeviceLink(_ input: Operations.DeleteDeviceLink.Input) async throws -> Operations.DeleteDeviceLink.Output
-    /// A QR code of the web `/link` URL carrying the code, for the device to show.
-    ///
-    /// The URL is at the server's `publicUrl` when it has one, else at the address this request reached the server at.
-    ///
-    /// - Remark: HTTP `GET /device-links/{linkId}/qr`.
-    /// - Remark: Generated from `#/paths//device-links/{linkId}/qr/get(getDeviceLinkQr)`.
-    func getDeviceLinkQr(_ input: Operations.GetDeviceLinkQr.Input) async throws -> Operations.GetDeviceLinkQr.Output
     /// The device behind a code, for an adult to recognize before approving.
     ///
     /// Only the adult who signed in on the calling device, while their
@@ -237,21 +170,6 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `PUT /household`.
     /// - Remark: Generated from `#/paths//household/put(renameHousehold)`.
     func renameHousehold(_ input: Operations.RenameHousehold.Input) async throws -> Operations.RenameHousehold.Output
-    /// The household's owner adds an adult to it. They join with the code, then sign in to this household with their email and password.
-    ///
-    /// - Remark: HTTP `POST /household/adults`.
-    /// - Remark: Generated from `#/paths//household/adults/post(addHouseholdAdult)`.
-    func addHouseholdAdult(_ input: Operations.AddHouseholdAdult.Input) async throws -> Operations.AddHouseholdAdult.Output
-    /// Links that adults of the device household approved or denied, newest first. Kids get 403.
-    ///
-    /// - Remark: HTTP `GET /household/device-links`.
-    /// - Remark: Generated from `#/paths//household/device-links/get(listHouseholdDeviceLinks)`.
-    func listHouseholdDeviceLinks(_ input: Operations.ListHouseholdDeviceLinks.Input) async throws -> Operations.ListHouseholdDeviceLinks.Output
-    /// An adult deletes one of the household's links. A device it linked stays signed in.
-    ///
-    /// - Remark: HTTP `DELETE /household/device-links/{linkId}`.
-    /// - Remark: Generated from `#/paths//household/device-links/{linkId}/delete(deleteHouseholdDeviceLink)`.
-    func deleteHouseholdDeviceLink(_ input: Operations.DeleteHouseholdDeviceLink.Input) async throws -> Operations.DeleteHouseholdDeviceLink.Output
     /// The profile offers the active adult received and has not declined, and, to an adult of the device household who is not only present there, the offers of its profiles, newest first, until each expires. Kids get 403.
     ///
     /// - Remark: HTTP `GET /household/offers`.
@@ -308,32 +226,6 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `POST /friend-requests/{requestId}/accept`.
     /// - Remark: Generated from `#/paths//friend-requests/{requestId}/accept/post(acceptFriendRequest)`.
     func acceptFriendRequest(_ input: Operations.AcceptFriendRequest.Input) async throws -> Operations.AcceptFriendRequest.Output
-    /// Everyone in the device household, owner first, then adults, then kids.
-    ///
-    /// A profile may be in several households: a kid shared with another
-    /// household stands in each alike, and an adult of another household
-    /// may be `present` here. Pending adults are listed only while the
-    /// owner is the active profile, with the expiry of their usable join
-    /// code. What the active profile may do follows from
-    /// `Me.household.adultId` and kinds: any adult of the household edits
-    /// kids and their PINs; each adult sets their own PIN; only the owner
-    /// adds adults, resends a pending adult's code, removes any member
-    /// other than themselves, and makes a kid an adult. No adult is ever
-    /// made a kid. A kid may do none of it, and neither may a present
-    /// adult: every operation that changes another profile, the
-    /// household's name, adults and invites, its device links, its profile
-    /// offers answers them 403, while their own
-    /// PIN, preferences, watch state and playlists stay theirs.
-    ///
-    ///
-    /// - Remark: HTTP `GET /profiles`.
-    /// - Remark: Generated from `#/paths//profiles/get(listProfiles)`.
-    func listProfiles(_ input: Operations.ListProfiles.Input) async throws -> Operations.ListProfiles.Output
-    /// Adds a kid to the device household. Missing ceilings under ratings are suggested from the birthday.
-    ///
-    /// - Remark: HTTP `POST /profiles`.
-    /// - Remark: Generated from `#/paths//profiles/post(createProfile)`.
-    func createProfile(_ input: Operations.CreateProfile.Input) async throws -> Operations.CreateProfile.Output
     /// A pending adult is not found unless the owner is the active profile.
     ///
     /// - Remark: HTTP `GET /profiles/{profileId}`.
@@ -372,16 +264,6 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `POST /profiles/{profileId}/unlock`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/unlock/post(unlockProfile)`.
     func unlockProfile(_ input: Operations.UnlockProfile.Input) async throws -> Operations.UnlockProfile.Output
-    /// The owner gives a pending adult a new 7-day code, revoking their unused ones.
-    ///
-    /// - Remark: HTTP `POST /profiles/{profileId}/join-code`.
-    /// - Remark: Generated from `#/paths//profiles/{profileId}/join-code/post(resendProfileJoinCode)`.
-    func resendProfileJoinCode(_ input: Operations.ResendProfileJoinCode.Input) async throws -> Operations.ResendProfileJoinCode.Output
-    /// The owner turns a kid into a pending adult of the same household, keeping their watch state. They join with the code like any added adult. A kid shared with other households leaves them: the device household becomes their own and only one.
-    ///
-    /// - Remark: HTTP `POST /profiles/{profileId}/make-adult`.
-    /// - Remark: Generated from `#/paths//profiles/{profileId}/make-adult/post(makeProfileAdult)`.
-    func makeProfileAdult(_ input: Operations.MakeProfileAdult.Input) async throws -> Operations.MakeProfileAdult.Output
     /// Sets a profile's color, autoplay, skip amounts and Home rows, and the active adult's own hideKidsContent.
     ///
     /// The active adult sets their own color, autoplay, skip amounts, Home rows and hideKidsContent, and the color, autoplay, skip amounts and Home rows of any kid of the household. An active kid sets their own autoplay, skip amounts and Home rows only. Another adult's profile, a kid's hideKidsContent, and anything else while a kid is active answer 403.
@@ -396,22 +278,9 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `GET /profiles/{profileId}/avatar`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/avatar/get(getProfileAvatar)`.
     func getProfileAvatar(_ input: Operations.GetProfileAvatar.Input) async throws -> Operations.GetProfileAvatar.Output
-    /// Rating ceilings suggested for a kid born on this date, for the Add a kid form.
-    ///
-    /// - Remark: HTTP `GET /ratings/suggestion`.
-    /// - Remark: Generated from `#/paths//ratings/suggestion/get(suggestCeilings)`.
-    func suggestCeilings(_ input: Operations.SuggestCeilings.Input) async throws -> Operations.SuggestCeilings.Output
-    /// A kid's manual allow list. An allowed show or season allows its episodes, an allowed YouTube channel its videos.
-    ///
-    /// - Remark: HTTP `GET /profiles/{profileId}/allowed-items`.
-    /// - Remark: Generated from `#/paths//profiles/{profileId}/allowed-items/get(listAllowedItems)`.
-    func listAllowedItems(_ input: Operations.ListAllowedItems.Input) async throws -> Operations.ListAllowedItems.Output
     /// - Remark: HTTP `PUT /profiles/{profileId}/allowed-items/{itemId}`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/allowed-items/{itemId}/put(allowItem)`.
     func allowItem(_ input: Operations.AllowItem.Input) async throws -> Operations.AllowItem.Output
-    /// - Remark: HTTP `DELETE /profiles/{profileId}/allowed-items/{itemId}`.
-    /// - Remark: Generated from `#/paths//profiles/{profileId}/allowed-items/{itemId}/delete(disallowItem)`.
-    func disallowItem(_ input: Operations.DisallowItem.Input) async throws -> Operations.DisallowItem.Output
     /// The profile's favorites, most recently favorited first, then by item id.
     ///
     /// Only items the profile browses: a favorite hidden from it, as by a kid's ceilings, is kept and listed again once it may be seen. An adult with hideKidsContent is not listed kids' content (Item.kidsContent, YouTubeChannel.audience kids).
@@ -419,11 +288,6 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `GET /profiles/{profileId}/favorites`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/favorites/get(listFavorites)`.
     func listFavorites(_ input: Operations.ListFavorites.Input) async throws -> Operations.ListFavorites.Output
-    /// One of the profile's favorites; not found when the item is no favorite or is one listFavorites leaves out.
-    ///
-    /// - Remark: HTTP `GET /profiles/{profileId}/favorites/{itemId}`.
-    /// - Remark: Generated from `#/paths//profiles/{profileId}/favorites/{itemId}/get(getFavorite)`.
-    func getFavorite(_ input: Operations.GetFavorite.Input) async throws -> Operations.GetFavorite.Output
     /// Favorite an item of a FavoriteKind the profile may see.
     ///
     /// - Remark: HTTP `PUT /profiles/{profileId}/favorites/{itemId}`.
@@ -439,9 +303,6 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `GET /profiles/{profileId}/watch-state`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/watch-state/get(listWatchStates)`.
     func listWatchStates(_ input: Operations.ListWatchStates.Input) async throws -> Operations.ListWatchStates.Output
-    /// - Remark: HTTP `GET /profiles/{profileId}/watch-state/{itemId}`.
-    /// - Remark: Generated from `#/paths//profiles/{profileId}/watch-state/{itemId}/get(getWatchState)`.
-    func getWatchState(_ input: Operations.GetWatchState.Input) async throws -> Operations.GetWatchState.Output
     /// Mark watched or unwatched, or set a resume position.
     ///
     /// - Remark: HTTP `PUT /profiles/{profileId}/watch-state/{itemId}`.
@@ -464,13 +325,6 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `POST /profiles/{profileId}/watch-state/{itemId}/plays`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/watch-state/{itemId}/plays/post(recordPlay)`.
     func recordPlay(_ input: Operations.RecordPlay.Input) async throws -> Operations.RecordPlay.Output
-    /// The profile's progress through each show it may see, by Item.sortTitle.
-    ///
-    /// Counts and the next episode cover only the seasons and episodes the profile may see. Episodes play in season order, specials (season 0 or none) last, then by episode number. An adult with hideKidsContent is not listed kids' content (Item.kidsContent, YouTubeChannel.audience kids).
-    ///
-    /// - Remark: HTTP `GET /profiles/{profileId}/show-progress`.
-    /// - Remark: Generated from `#/paths//profiles/{profileId}/show-progress/get(listShowProgress)`.
-    func listShowProgress(_ input: Operations.ListShowProgress.Input) async throws -> Operations.ListShowProgress.Output
     /// What plays when a movie, episode or video ends.
     ///
     /// From a playlist, the next row of its play order (listPlaylistPlayOrder): after row index when given, else after the item's first row. Otherwise an episode's next episode in play order, seasons by number with specials (season 0 or none) last, then by episode number; a movie's next movie in its TMDB collection as listCollectionMovies orders them; a video's next video in its channel by publish date, oldest first. Only what the active profile may see and with a file on disk counts; anything else is skipped. A client asks for neither a station nor a Watch together, which close at their end.
@@ -492,14 +346,6 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `PUT /items/audience/batch`.
     /// - Remark: Generated from `#/paths//items/audience/batch/put(setAudiences)`.
     func setAudiences(_ input: Operations.SetAudiences.Input) async throws -> Operations.SetAudiences.Output
-    /// Marks many movies, shows and YouTube channels as kids' content or not.
-    ///
-    /// A movie or show is set as `setKidsContent` sets it, a channel as `setYouTubeChannelForKids` does. Any adult; while a kid is active this answers 403. Any other kind of item is not found, and nothing is set unless every item may be.
-    ///
-    /// - Remark: HTTP `PUT /items/kids-content/batch`.
-    /// - Remark: Generated from `#/paths//items/kids-content/batch/put(setKidsContents)`.
-    @available(*, deprecated)
-    func setKidsContents(_ input: Operations.SetKidsContents.Input) async throws -> Operations.SetKidsContents.Output
     /// Add many to a playlist, appended in order.
     ///
     /// Each entry is checked as `addPlaylistEntry` checks it, and its position and rank are ignored: the entries take the ranks of generateNKeysBetween after the last entry's; a title of several editions without an editionId takes its default edition. A station's own playlist is written through its owner's profile, as `addPlaylistEntry` writes it. Nothing is added unless every entry may be; a smart playlist answers 409.
@@ -510,15 +356,6 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `GET /libraries`.
     /// - Remark: Generated from `#/paths//libraries/get(listLibraries)`.
     func listLibraries(_ input: Operations.ListLibraries.Input) async throws -> Operations.ListLibraries.Output
-    /// - Remark: HTTP `POST /libraries`.
-    /// - Remark: Generated from `#/paths//libraries/post(createLibrary)`.
-    func createLibrary(_ input: Operations.CreateLibrary.Input) async throws -> Operations.CreateLibrary.Output
-    /// - Remark: HTTP `GET /libraries/{libraryId}`.
-    /// - Remark: Generated from `#/paths//libraries/{libraryId}/get(getLibrary)`.
-    func getLibrary(_ input: Operations.GetLibrary.Input) async throws -> Operations.GetLibrary.Output
-    /// - Remark: HTTP `PUT /libraries/{libraryId}`.
-    /// - Remark: Generated from `#/paths//libraries/{libraryId}/put(replaceLibrary)`.
-    func replaceLibrary(_ input: Operations.ReplaceLibrary.Input) async throws -> Operations.ReplaceLibrary.Output
     /// Deletes the library and every title in it as deleteItem does each:
     /// their files' records, watch state, allow-list entries and playlist,
     /// collection and station entries go, and so do the seek previews and
@@ -529,30 +366,6 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `DELETE /libraries/{libraryId}`.
     /// - Remark: Generated from `#/paths//libraries/{libraryId}/delete(deleteLibrary)`.
     func deleteLibrary(_ input: Operations.DeleteLibrary.Input) async throws -> Operations.DeleteLibrary.Output
-    /// - Remark: HTTP `GET /libraries/{libraryId}/folders`.
-    /// - Remark: Generated from `#/paths//libraries/{libraryId}/folders/get(listLibraryFolders)`.
-    func listLibraryFolders(_ input: Operations.ListLibraryFolders.Input) async throws -> Operations.ListLibraryFolders.Output
-    /// Requests the library's scan, which reads the new path.
-    ///
-    /// - Remark: HTTP `POST /libraries/{libraryId}/folders`.
-    /// - Remark: Generated from `#/paths//libraries/{libraryId}/folders/post(addLibraryFolder)`.
-    func addLibraryFolder(_ input: Operations.AddLibraryFolder.Input) async throws -> Operations.AddLibraryFolder.Output
-    /// - Remark: HTTP `GET /libraries/{libraryId}/folders/{folderId}`.
-    /// - Remark: Generated from `#/paths//libraries/{libraryId}/folders/{folderId}/get(getLibraryFolder)`.
-    func getLibraryFolder(_ input: Operations.GetLibraryFolder.Input) async throws -> Operations.GetLibraryFolder.Output
-    /// Gives the folder a new path. Its files stay until the library's
-    /// scan, which this requests, reads the new path and marks those it
-    /// does not find missing.
-    ///
-    ///
-    /// - Remark: HTTP `PUT /libraries/{libraryId}/folders/{folderId}`.
-    /// - Remark: Generated from `#/paths//libraries/{libraryId}/folders/{folderId}/put(replaceLibraryFolder)`.
-    func replaceLibraryFolder(_ input: Operations.ReplaceLibraryFolder.Input) async throws -> Operations.ReplaceLibraryFolder.Output
-    /// Requests the library's scan, which marks the folder's files missing.
-    ///
-    /// - Remark: HTTP `DELETE /libraries/{libraryId}/folders/{folderId}`.
-    /// - Remark: Generated from `#/paths//libraries/{libraryId}/folders/{folderId}/delete(removeLibraryFolder)`.
-    func removeLibraryFolder(_ input: Operations.RemoveLibraryFolder.Input) async throws -> Operations.RemoveLibraryFolder.Output
     /// Everything matching a query, for the Search page.
     ///
     /// Movies and shows by their parsed or provider title, episodes by
@@ -576,34 +389,9 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `GET /items`.
     /// - Remark: Generated from `#/paths//items/get(listItems)`.
     func listItems(_ input: Operations.ListItems.Input) async throws -> Operations.ListItems.Output
-    /// - Remark: HTTP `POST /items`.
-    /// - Remark: Generated from `#/paths//items/post(createItem)`.
-    func createItem(_ input: Operations.CreateItem.Input) async throws -> Operations.CreateItem.Output
     /// - Remark: HTTP `GET /items/{itemId}`.
     /// - Remark: Generated from `#/paths//items/{itemId}/get(getItem)`.
     func getItem(_ input: Operations.GetItem.Input) async throws -> Operations.GetItem.Output
-    /// - Remark: HTTP `PUT /items/{itemId}`.
-    /// - Remark: Generated from `#/paths//items/{itemId}/put(replaceItem)`.
-    func replaceItem(_ input: Operations.ReplaceItem.Input) async throws -> Operations.ReplaceItem.Output
-    /// - Remark: HTTP `DELETE /items/{itemId}`.
-    /// - Remark: Generated from `#/paths//items/{itemId}/delete(deleteItem)`.
-    func deleteItem(_ input: Operations.DeleteItem.Input) async throws -> Operations.DeleteItem.Output
-    /// Sets provider metadata by hand (a manual match), stored as the item's remote data.
-    ///
-    /// A providerId other than the one the item had is a rematch: its
-    /// identity reviews end, a show's episodes lose their remote data, and
-    /// the metadata task then fetches the title's own details, artwork,
-    /// rating, genres, credits and episodes over what was sent.
-    ///
-    ///
-    /// - Remark: HTTP `PUT /items/{itemId}/metadata`.
-    /// - Remark: Generated from `#/paths//items/{itemId}/metadata/put(putItemMetadata)`.
-    func putItemMetadata(_ input: Operations.PutItemMetadata.Input) async throws -> Operations.PutItemMetadata.Output
-    /// Unmatches an item, dropping its remote data; the next lookup fetches again while the settings use remote data.
-    ///
-    /// - Remark: HTTP `DELETE /items/{itemId}/metadata`.
-    /// - Remark: Generated from `#/paths//items/{itemId}/metadata/delete(deleteItemMetadata)`.
-    func deleteItemMetadata(_ input: Operations.DeleteItemMetadata.Input) async throws -> Operations.DeleteItemMetadata.Output
     /// The image a posterUrl, backdropUrl or headshotUrl names.
     ///
     /// An address names one image and never another, so the answer is cached for a year, immutable; when what a title, collection or person shows changes, the data carries a new address. Clients never build one. Any device of the server may fetch any address; which profile is shown an address is decided by the data that carries it.
@@ -614,11 +402,6 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `GET /items/{itemId}/credits`.
     /// - Remark: Generated from `#/paths//items/{itemId}/credits/get(getItemCredits)`.
     func getItemCredits(_ input: Operations.GetItemCredits.Input) async throws -> Operations.GetItemCredits.Output
-    /// Replaces an item's credits by hand; the next metadata refresh of a matched item replaces them again.
-    ///
-    /// - Remark: HTTP `PUT /items/{itemId}/credits`.
-    /// - Remark: Generated from `#/paths//items/{itemId}/credits/put(replaceItemCredits)`.
-    func replaceItemCredits(_ input: Operations.ReplaceItemCredits.Input) async throws -> Operations.ReplaceItemCredits.Output
     /// - Remark: HTTP `GET /items/{itemId}/related`.
     /// - Remark: Generated from `#/paths//items/{itemId}/related/get(getItemRelated)`.
     func getItemRelated(_ input: Operations.GetItemRelated.Input) async throws -> Operations.GetItemRelated.Output
@@ -646,89 +429,6 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `DELETE /items/{itemId}/audience`.
     /// - Remark: Generated from `#/paths//items/{itemId}/audience/delete(clearAudience)`.
     func clearAudience(_ input: Operations.ClearAudience.Input) async throws -> Operations.ClearAudience.Output
-    /// Marks a movie or show as kids' content or not, whatever its rating.
-    ///
-    /// Any adult; while a kid is active this answers 403. Any other kind of item is not found. true marks it for kids. false marks it for everyone where its rating alone would make it kids' content, and clears the mark otherwise.
-    ///
-    /// - Remark: HTTP `PUT /items/{itemId}/kids-content`.
-    /// - Remark: Generated from `#/paths//items/{itemId}/kids-content/put(setKidsContent)`.
-    @available(*, deprecated)
-    func setKidsContent(_ input: Operations.SetKidsContent.Input) async throws -> Operations.SetKidsContent.Output
-    /// Clears the mark, so the rating decides again.
-    ///
-    /// Any adult; while a kid is active this answers 403. Any other kind of item is not found.
-    ///
-    /// - Remark: HTTP `DELETE /items/{itemId}/kids-content`.
-    /// - Remark: Generated from `#/paths//items/{itemId}/kids-content/delete(clearKidsContent)`.
-    @available(*, deprecated)
-    func clearKidsContent(_ input: Operations.ClearKidsContent.Input) async throws -> Operations.ClearKidsContent.Output
-    /// Which kids on a manual allow list allow this movie, show or YouTube channel, for an item menu's Allow for.
-    ///
-    /// Pair with allowItem and disallowItem per kid. While a kid is active this answers 403.
-    ///
-    /// - Remark: HTTP `GET /items/{itemId}/allowed-for`.
-    /// - Remark: Generated from `#/paths//items/{itemId}/allowed-for/get(listAllowedFor)`.
-    func listAllowedFor(_ input: Operations.ListAllowedFor.Input) async throws -> Operations.ListAllowedFor.Output
-    /// Genres by name. A kid sees only genres of items visible to them.
-    ///
-    /// - Remark: HTTP `GET /genres`.
-    /// - Remark: Generated from `#/paths//genres/get(listGenres)`.
-    func listGenres(_ input: Operations.ListGenres.Input) async throws -> Operations.ListGenres.Output
-    /// - Remark: HTTP `POST /genres`.
-    /// - Remark: Generated from `#/paths//genres/post(createGenre)`.
-    func createGenre(_ input: Operations.CreateGenre.Input) async throws -> Operations.CreateGenre.Output
-    /// - Remark: HTTP `GET /genres/{genreId}`.
-    /// - Remark: Generated from `#/paths//genres/{genreId}/get(getGenre)`.
-    func getGenre(_ input: Operations.GetGenre.Input) async throws -> Operations.GetGenre.Output
-    /// - Remark: HTTP `PUT /genres/{genreId}`.
-    /// - Remark: Generated from `#/paths//genres/{genreId}/put(replaceGenre)`.
-    func replaceGenre(_ input: Operations.ReplaceGenre.Input) async throws -> Operations.ReplaceGenre.Output
-    /// - Remark: HTTP `DELETE /genres/{genreId}`.
-    /// - Remark: Generated from `#/paths//genres/{genreId}/delete(deleteGenre)`.
-    func deleteGenre(_ input: Operations.DeleteGenre.Input) async throws -> Operations.DeleteGenre.Output
-    /// Occasions by name; an admin's include those not active.
-    ///
-    /// - Remark: HTTP `GET /occasions`.
-    /// - Remark: Generated from `#/paths//occasions/get(listOccasions)`.
-    func listOccasions(_ input: Operations.ListOccasions.Input) async throws -> Operations.ListOccasions.Output
-    /// - Remark: HTTP `POST /occasions`.
-    /// - Remark: Generated from `#/paths//occasions/post(createOccasion)`.
-    func createOccasion(_ input: Operations.CreateOccasion.Input) async throws -> Operations.CreateOccasion.Output
-    /// One not active is not found except by an admin.
-    ///
-    /// - Remark: HTTP `GET /occasions/{occasionId}`.
-    /// - Remark: Generated from `#/paths//occasions/{occasionId}/get(getOccasion)`.
-    func getOccasion(_ input: Operations.GetOccasion.Input) async throws -> Operations.GetOccasion.Output
-    /// - Remark: HTTP `PUT /occasions/{occasionId}`.
-    /// - Remark: Generated from `#/paths//occasions/{occasionId}/put(replaceOccasion)`.
-    func replaceOccasion(_ input: Operations.ReplaceOccasion.Input) async throws -> Operations.ReplaceOccasion.Output
-    /// - Remark: HTTP `DELETE /occasions/{occasionId}`.
-    /// - Remark: Generated from `#/paths//occasions/{occasionId}/delete(deleteOccasion)`.
-    func deleteOccasion(_ input: Operations.DeleteOccasion.Input) async throws -> Operations.DeleteOccasion.Output
-    /// Every member of an occasion, whoever may see it, by title.
-    ///
-    /// Members are movies and shows carrying any of the occasion's keywordIds while the metadata settings use remote data, and those added with addOccasionMember, less those removed with removeOccasionMember.
-    ///
-    /// - Remark: HTTP `GET /occasions/{occasionId}/members`.
-    /// - Remark: Generated from `#/paths//occasions/{occasionId}/members/get(listOccasionMembers)`.
-    func listOccasionMembers(_ input: Operations.ListOccasionMembers.Input) async throws -> Operations.ListOccasionMembers.Output
-    /// Make a movie or show a member by hand, undoing any removal of it.
-    ///
-    /// - Remark: HTTP `PUT /occasions/{occasionId}/members/{itemId}`.
-    /// - Remark: Generated from `#/paths//occasions/{occasionId}/members/{itemId}/put(addOccasionMember)`.
-    func addOccasionMember(_ input: Operations.AddOccasionMember.Input) async throws -> Operations.AddOccasionMember.Output
-    /// Keep a movie or show out of an occasion, whatever keywords it carries now or later.
-    ///
-    /// - Remark: HTTP `DELETE /occasions/{occasionId}/members/{itemId}`.
-    /// - Remark: Generated from `#/paths//occasions/{occasionId}/members/{itemId}/delete(removeOccasionMember)`.
-    func removeOccasionMember(_ input: Operations.RemoveOccasionMember.Input) async throws -> Operations.RemoveOccasionMember.Output
-    /// The active occasions in season on a day, nearest its anchor first.
-    ///
-    /// An active occasion is listed when the day falls in its window for some year's anchor and at least one of its members is one the profile lists with listItems and occasionId. Ties in distance go by name. Each occasion's headline is one of its phrases, the same for the profile throughout each six-hour UTC window from midnight, and picked again for the next.
-    ///
-    /// - Remark: HTTP `GET /profiles/{profileId}/occasions`.
-    /// - Remark: Generated from `#/paths//profiles/{profileId}/occasions/get(listActiveOccasions)`.
-    func listActiveOccasions(_ input: Operations.ListActiveOccasions.Input) async throws -> Operations.ListActiveOccasions.Output
     /// The profile's Home rows, in the order Home shows them.
     ///
     /// Every row is one HomeRowKind. continue_watching is first; the rest
@@ -768,76 +468,11 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `GET /profiles/{profileId}/home`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/home/get(getHome)`.
     func getHome(_ input: Operations.GetHome.Input) async throws -> Operations.GetHome.Output
-    /// People by name. A kid sees only people credited on items visible to them.
-    ///
-    /// - Remark: HTTP `GET /people`.
-    /// - Remark: Generated from `#/paths//people/get(listPeople)`.
-    func listPeople(_ input: Operations.ListPeople.Input) async throws -> Operations.ListPeople.Output
-    /// - Remark: HTTP `POST /people`.
-    /// - Remark: Generated from `#/paths//people/post(createPerson)`.
-    func createPerson(_ input: Operations.CreatePerson.Input) async throws -> Operations.CreatePerson.Output
-    /// - Remark: HTTP `GET /people/{personId}`.
-    /// - Remark: Generated from `#/paths//people/{personId}/get(getPerson)`.
-    func getPerson(_ input: Operations.GetPerson.Input) async throws -> Operations.GetPerson.Output
-    /// - Remark: HTTP `PUT /people/{personId}`.
-    /// - Remark: Generated from `#/paths//people/{personId}/put(replacePerson)`.
-    func replacePerson(_ input: Operations.ReplacePerson.Input) async throws -> Operations.ReplacePerson.Output
-    /// - Remark: HTTP `DELETE /people/{personId}`.
-    /// - Remark: Generated from `#/paths//people/{personId}/delete(deletePerson)`.
-    func deletePerson(_ input: Operations.DeletePerson.Input) async throws -> Operations.DeletePerson.Output
     /// Takes itemId or problem; neither is a 400. Listing by problem is for admins only.
     ///
     /// - Remark: HTTP `GET /media-files`.
     /// - Remark: Generated from `#/paths//media-files/get(listMediaFiles)`.
     func listMediaFiles(_ input: Operations.ListMediaFiles.Input) async throws -> Operations.ListMediaFiles.Output
-    /// - Remark: HTTP `POST /media-files`.
-    /// - Remark: Generated from `#/paths//media-files/post(createMediaFile)`.
-    func createMediaFile(_ input: Operations.CreateMediaFile.Input) async throws -> Operations.CreateMediaFile.Output
-    /// - Remark: HTTP `GET /media-files/{mediaFileId}`.
-    /// - Remark: Generated from `#/paths//media-files/{mediaFileId}/get(getMediaFile)`.
-    func getMediaFile(_ input: Operations.GetMediaFile.Input) async throws -> Operations.GetMediaFile.Output
-    /// - Remark: HTTP `PUT /media-files/{mediaFileId}`.
-    /// - Remark: Generated from `#/paths//media-files/{mediaFileId}/put(replaceMediaFile)`.
-    func replaceMediaFile(_ input: Operations.ReplaceMediaFile.Input) async throws -> Operations.ReplaceMediaFile.Output
-    /// - Remark: HTTP `DELETE /media-files/{mediaFileId}`.
-    /// - Remark: Generated from `#/paths//media-files/{mediaFileId}/delete(deleteMediaFile)`.
-    func deleteMediaFile(_ input: Operations.DeleteMediaFile.Input) async throws -> Operations.DeleteMediaFile.Output
-    /// Read again. Forgets the file's probe and queues its library's scan, which probes it again.
-    ///
-    /// Until that scan reads it, probedAt is absent and its tracks are the ones last read.
-    ///
-    /// - Remark: HTTP `POST /media-files/{mediaFileId}/probe`.
-    /// - Remark: Generated from `#/paths//media-files/{mediaFileId}/probe/post(probeMediaFile)`.
-    func probeMediaFile(_ input: Operations.ProbeMediaFile.Input) async throws -> Operations.ProbeMediaFile.Output
-    /// The Seek previews task alone makes and replaces a file's previews,
-    /// and they go with their file, so there is no create, update or delete.
-    ///
-    ///
-    /// - Remark: HTTP `GET /seek-previews`.
-    /// - Remark: Generated from `#/paths//seek-previews/get(listSeekPreviews)`.
-    func listSeekPreviews(_ input: Operations.ListSeekPreviews.Input) async throws -> Operations.ListSeekPreviews.Output
-    /// - Remark: HTTP `GET /seek-previews/{seekPreviewId}`.
-    /// - Remark: Generated from `#/paths//seek-previews/{seekPreviewId}/get(getSeekPreview)`.
-    func getSeekPreview(_ input: Operations.GetSeekPreview.Input) async throws -> Operations.GetSeekPreview.Output
-    /// The titles and files whose identity a scan would not decide alone.
-    ///
-    /// A scan alone raises a review, with its evidence, and removes it once
-    /// its reason is gone; matching or unmatching the item by hand through
-    /// /items/{itemId}/metadata removes it too. So there is no create or
-    /// delete, and an update only dismisses or reopens.
-    ///
-    ///
-    /// - Remark: HTTP `GET /identity-reviews`.
-    /// - Remark: Generated from `#/paths//identity-reviews/get(listIdentityReviews)`.
-    func listIdentityReviews(_ input: Operations.ListIdentityReviews.Input) async throws -> Operations.ListIdentityReviews.Output
-    /// - Remark: HTTP `GET /identity-reviews/{identityReviewId}`.
-    /// - Remark: Generated from `#/paths//identity-reviews/{identityReviewId}/get(getIdentityReview)`.
-    func getIdentityReview(_ input: Operations.GetIdentityReview.Input) async throws -> Operations.GetIdentityReview.Output
-    /// Dismisses a review, which then stays dismissed while its reason lasts, or reopens it.
-    ///
-    /// - Remark: HTTP `PUT /identity-reviews/{identityReviewId}`.
-    /// - Remark: Generated from `#/paths//identity-reviews/{identityReviewId}/put(updateIdentityReview)`.
-    func updateIdentityReview(_ input: Operations.UpdateIdentityReview.Input) async throws -> Operations.UpdateIdentityReview.Output
     /// What the active profile is playing now, on any device, newest first.
     ///
     /// The profile's open sessions on a movie, episode or YouTube video
@@ -950,139 +585,9 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `PUT /playback/sessions/{sessionId}/position`.
     /// - Remark: Generated from `#/paths//playback/sessions/{sessionId}/position/put(reportPlaybackPosition)`.
     func reportPlaybackPosition(_ input: Operations.ReportPlaybackPosition.Input) async throws -> Operations.ReportPlaybackPosition.Output
-    /// - Remark: HTTP `GET /accounts`.
-    /// - Remark: Generated from `#/paths//accounts/get(listAccounts)`.
-    func listAccounts(_ input: Operations.ListAccounts.Input) async throws -> Operations.ListAccounts.Output
-    /// Adds an adult, pending until they accept a join link. Kids are added through profiles.
-    ///
-    /// - Remark: HTTP `POST /accounts`.
-    /// - Remark: Generated from `#/paths//accounts/post(createAccount)`.
-    func createAccount(_ input: Operations.CreateAccount.Input) async throws -> Operations.CreateAccount.Output
-    /// - Remark: HTTP `GET /accounts/{accountId}`.
-    /// - Remark: Generated from `#/paths//accounts/{accountId}/get(getAccount)`.
-    func getAccount(_ input: Operations.GetAccount.Input) async throws -> Operations.GetAccount.Output
-    /// Edits, promotes, revokes or restores an account. Kind is fixed at creation; the last active admin cannot be demoted or revoked (409).
-    ///
-    /// - Remark: HTTP `PUT /accounts/{accountId}`.
-    /// - Remark: Generated from `#/paths//accounts/{accountId}/put(replaceAccount)`.
-    func replaceAccount(_ input: Operations.ReplaceAccount.Input) async throws -> Operations.ReplaceAccount.Output
     /// - Remark: HTTP `DELETE /accounts/{accountId}`.
     /// - Remark: Generated from `#/paths//accounts/{accountId}/delete(deleteAccount)`.
     func deleteAccount(_ input: Operations.DeleteAccount.Input) async throws -> Operations.DeleteAccount.Output
-    /// Replaces an adult's password, such as with a temporary one after they forgot theirs. Kids, pending and revoked adults answer 409.
-    ///
-    /// Every device of the adult is signed out at once, but the calling one when the adult is the caller: its open playback sessions end and its next call answers 401.
-    ///
-    /// - Remark: HTTP `PUT /accounts/{accountId}/password`.
-    /// - Remark: Generated from `#/paths//accounts/{accountId}/password/put(setAccountPassword)`.
-    func setAccountPassword(_ input: Operations.SetAccountPassword.Input) async throws -> Operations.SetAccountPassword.Output
-    /// The account's single sign-on identities. Signing in creates them; there is no create or update.
-    ///
-    /// - Remark: HTTP `GET /accounts/{accountId}/identities`.
-    /// - Remark: Generated from `#/paths//accounts/{accountId}/identities/get(listAccountIdentities)`.
-    func listAccountIdentities(_ input: Operations.ListAccountIdentities.Input) async throws -> Operations.ListAccountIdentities.Output
-    /// Unlinks an identity. With linksByEmail its provider may link the account again by email.
-    ///
-    /// - Remark: HTTP `DELETE /accounts/{accountId}/identities/{identityId}`.
-    /// - Remark: Generated from `#/paths//accounts/{accountId}/identities/{identityId}/delete(deleteAccountIdentity)`.
-    func deleteAccountIdentity(_ input: Operations.DeleteAccountIdentity.Input) async throws -> Operations.DeleteAccountIdentity.Output
-    /// - Remark: HTTP `GET /households`.
-    /// - Remark: Generated from `#/paths//households/get(listHouseholds)`.
-    func listHouseholds(_ input: Operations.ListHouseholds.Input) async throws -> Operations.ListHouseholds.Output
-    /// - Remark: HTTP `POST /households`.
-    /// - Remark: Generated from `#/paths//households/post(createHousehold)`.
-    func createHousehold(_ input: Operations.CreateHousehold.Input) async throws -> Operations.CreateHousehold.Output
-    /// - Remark: HTTP `GET /households/{householdId}`.
-    /// - Remark: Generated from `#/paths//households/{householdId}/get(getHousehold)`.
-    func getHousehold(_ input: Operations.GetHousehold.Input) async throws -> Operations.GetHousehold.Output
-    /// Renames a household. Its adult is fixed.
-    ///
-    /// - Remark: HTTP `PUT /households/{householdId}`.
-    /// - Remark: Generated from `#/paths//households/{householdId}/put(replaceHousehold)`.
-    func replaceHousehold(_ input: Operations.ReplaceHousehold.Input) async throws -> Operations.ReplaceHousehold.Output
-    /// - Remark: HTTP `DELETE /households/{householdId}`.
-    /// - Remark: Generated from `#/paths//households/{householdId}/delete(deleteHousehold)`.
-    func deleteHousehold(_ input: Operations.DeleteHousehold.Input) async throws -> Operations.DeleteHousehold.Output
-    /// Puts a kid or a joined, unrevoked adult into a household besides those it is in, as an accepted offer does. A kid stands in it as in any other; an adult is only present there and manages nothing. A profile in it already is left as it is. Anyone else answers 409.
-    ///
-    /// - Remark: HTTP `PUT /households/{householdId}/members/{accountId}`.
-    /// - Remark: Generated from `#/paths//households/{householdId}/members/{accountId}/put(putHouseholdMember)`.
-    func putHouseholdMember(_ input: Operations.PutHouseholdMember.Input) async throws -> Operations.PutHouseholdMember.Output
-    /// Takes a profile out of a household, as leaving it does: devices there acting as it go back to Who's watching, and an adult's own devices there sign out. A kid leaving the household its `householdId` names gets another it is in as that; an adult leaving their own household is left without one, as their household's deletion leaves its owner. A profile's only household answers 409; deleting the profile is deleteAccount. A profile not in it is 404.
-    ///
-    /// - Remark: HTTP `DELETE /households/{householdId}/members/{accountId}`.
-    /// - Remark: Generated from `#/paths//households/{householdId}/members/{accountId}/delete(deleteHouseholdMember)`.
-    func deleteHouseholdMember(_ input: Operations.DeleteHouseholdMember.Input) async throws -> Operations.DeleteHouseholdMember.Output
-    /// - Remark: HTTP `GET /devices`.
-    /// - Remark: Generated from `#/paths//devices/get(listDevices)`.
-    func listDevices(_ input: Operations.ListDevices.Input) async throws -> Operations.ListDevices.Output
-    /// - Remark: HTTP `GET /devices/{deviceId}`.
-    /// - Remark: Generated from `#/paths//devices/{deviceId}/get(getDevice)`.
-    func getDevice(_ input: Operations.GetDevice.Input) async throws -> Operations.GetDevice.Output
-    /// Renames, revokes or restores a device. Devices are created by signing in or by a device link.
-    ///
-    /// - Remark: HTTP `PUT /devices/{deviceId}`.
-    /// - Remark: Generated from `#/paths//devices/{deviceId}/put(replaceDevice)`.
-    func replaceDevice(_ input: Operations.ReplaceDevice.Input) async throws -> Operations.ReplaceDevice.Output
-    /// Signs a device out and removes it; the sessions it played stay in listSessions.
-    ///
-    /// - Remark: HTTP `DELETE /devices/{deviceId}`.
-    /// - Remark: Generated from `#/paths//devices/{deviceId}/delete(deleteDevice)`.
-    func deleteDevice(_ input: Operations.DeleteDevice.Input) async throws -> Operations.DeleteDevice.Output
-    /// - Remark: HTTP `GET /join-codes`.
-    /// - Remark: Generated from `#/paths//join-codes/get(listJoinCodes)`.
-    func listJoinCodes(_ input: Operations.ListJoinCodes.Input) async throws -> Operations.ListJoinCodes.Output
-    /// Issues a join link for a pending adult.
-    ///
-    /// - Remark: HTTP `POST /join-codes`.
-    /// - Remark: Generated from `#/paths//join-codes/post(createJoinCode)`.
-    func createJoinCode(_ input: Operations.CreateJoinCode.Input) async throws -> Operations.CreateJoinCode.Output
-    /// - Remark: HTTP `GET /join-codes/{joinCodeId}`.
-    /// - Remark: Generated from `#/paths//join-codes/{joinCodeId}/get(getJoinCode)`.
-    func getJoinCode(_ input: Operations.GetJoinCode.Input) async throws -> Operations.GetJoinCode.Output
-    /// Revokes an unused code; the record is kept.
-    ///
-    /// - Remark: HTTP `DELETE /join-codes/{joinCodeId}`.
-    /// - Remark: Generated from `#/paths//join-codes/{joinCodeId}/delete(revokeJoinCode)`.
-    func revokeJoinCode(_ input: Operations.RevokeJoinCode.Input) async throws -> Operations.RevokeJoinCode.Output
-    /// Every admin's keys, newest first, expired ones too.
-    ///
-    /// - Remark: HTTP `GET /api-keys`.
-    /// - Remark: Generated from `#/paths//api-keys/get(listApiKeys)`.
-    func listApiKeys(_ input: Operations.ListApiKeys.Input) async throws -> Operations.ListApiKeys.Output
-    /// Makes a key that acts as the calling admin; its secret is shown only here.
-    ///
-    /// - Remark: HTTP `POST /api-keys`.
-    /// - Remark: Generated from `#/paths//api-keys/post(createApiKey)`.
-    func createApiKey(_ input: Operations.CreateApiKey.Input) async throws -> Operations.CreateApiKey.Output
-    /// - Remark: HTTP `GET /api-keys/{apiKeyId}`.
-    /// - Remark: Generated from `#/paths//api-keys/{apiKeyId}/get(getApiKey)`.
-    func getApiKey(_ input: Operations.GetApiKey.Input) async throws -> Operations.GetApiKey.Output
-    /// Removes a key, live or expired; its secret stops working at once.
-    ///
-    /// - Remark: HTTP `DELETE /api-keys/{apiKeyId}`.
-    /// - Remark: Generated from `#/paths//api-keys/{apiKeyId}/delete(deleteApiKey)`.
-    func deleteApiKey(_ input: Operations.DeleteApiKey.Input) async throws -> Operations.DeleteApiKey.Output
-    /// Gives a key a new secret, shown only here; the old one stops working at once.
-    ///
-    /// Name, access and expiry stay as they are. An expired key answers 409.
-    ///
-    /// - Remark: HTTP `POST /api-keys/{apiKeyId}/rotate`.
-    /// - Remark: Generated from `#/paths//api-keys/{apiKeyId}/rotate/post(rotateApiKey)`.
-    func rotateApiKey(_ input: Operations.RotateApiKey.Input) async throws -> Operations.RotateApiKey.Output
-    /// - Remark: HTTP `GET /sessions`.
-    /// - Remark: Generated from `#/paths//sessions/get(listSessions)`.
-    func listSessions(_ input: Operations.ListSessions.Input) async throws -> Operations.ListSessions.Output
-    /// - Remark: HTTP `GET /sessions/{sessionId}`.
-    /// - Remark: Generated from `#/paths//sessions/{sessionId}/get(getSession)`.
-    func getSession(_ input: Operations.GetSession.Input) async throws -> Operations.GetSession.Output
-    /// Stops a session as endSession does, without a message; the record is kept.
-    ///
-    /// An ended session is left as it is.
-    ///
-    /// - Remark: HTTP `DELETE /sessions/{sessionId}`.
-    /// - Remark: Generated from `#/paths//sessions/{sessionId}/delete(deleteSession)`.
-    func deleteSession(_ input: Operations.DeleteSession.Input) async throws -> Operations.DeleteSession.Output
     /// Stops a session, optionally saying why to its viewer.
     ///
     /// The session ends with endReason admin and the message, its encoder
@@ -1095,18 +600,6 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `POST /sessions/{sessionId}/end`.
     /// - Remark: Generated from `#/paths//sessions/{sessionId}/end/post(endSession)`.
     func endSession(_ input: Operations.EndSession.Input) async throws -> Operations.EndSession.Output
-    /// Live updates of every playback session, held until one changes.
-    ///
-    /// Long polling as listEvents does, over every session of the server:
-    /// started, paused, resumed, stalled, moved and ended, a song's and a
-    /// station's too. An event names its session only; the caller reads
-    /// it with getSession. The cursor and `resync` work as listEvents',
-    /// whose events this stream shares the last 512 of.
-    ///
-    ///
-    /// - Remark: HTTP `GET /session-events`.
-    /// - Remark: Generated from `#/paths//session-events/get(listSessionEvents)`.
-    func listSessionEvents(_ input: Operations.ListSessionEvents.Input) async throws -> Operations.ListSessionEvents.Output
     /// Stores errors a client app met, for the admin Logs page.
     ///
     /// For an error worth an admin's attention: one that put an error screen in front of the person, stopped what they asked for, or was not caught. The device, its platform and the acting profile are the caller's, never the body's. A client sends its text as it is: before anything is stored or logged the server redacts bearer tokens, token-like runs of 32 or more letters, digits, `-` and `_` (one of 40 or more, or one holding a digit, other than a UUID), `name=value` secrets, stream and station keys in media paths and email addresses, drops each URL's user info, query and fragment, escapes control characters, and then cuts each text past its stated length to that many characters. An entry sent without an id is given one, and is stored each time it is sent. An entry whose id is stored already, sent before or replayed, is skipped, and the answer is still 204, so a client that queues a request to resend it gives each entry an id. An `at` ahead of the server's clock is taken as now. listLogs shows each entry at level error with source `client`. A body over 1 MiB answers 413 and one of more than 25 entries 400, storing nothing. More than 100 entries from one device within an hour answer 429 and store none of the batch, so a replayed batch past that is rejected with too_many_requests. The server keeps client entries 30 days, at most the newest 10,000, apart from its own entries, so clients cannot push those out.
@@ -1119,72 +612,6 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `GET /logs`.
     /// - Remark: Generated from `#/paths//logs/get(listLogs)`.
     func listLogs(_ input: Operations.ListLogs.Input) async throws -> Operations.ListLogs.Output
-    /// The filtered entries as plain text, one line each, oldest first.
-    ///
-    /// - Remark: HTTP `GET /logs/download`.
-    /// - Remark: Generated from `#/paths//logs/download/get(downloadLogs)`.
-    func downloadLogs(_ input: Operations.DownloadLogs.Input) async throws -> Operations.DownloadLogs.Output
-    /// - Remark: HTTP `GET /tasks`.
-    /// - Remark: Generated from `#/paths//tasks/get(listTasks)`.
-    func listTasks(_ input: Operations.ListTasks.Input) async throws -> Operations.ListTasks.Output
-    /// - Remark: HTTP `POST /tasks`.
-    /// - Remark: Generated from `#/paths//tasks/post(createTask)`.
-    func createTask(_ input: Operations.CreateTask.Input) async throws -> Operations.CreateTask.Output
-    /// - Remark: HTTP `GET /tasks/{taskId}`.
-    /// - Remark: Generated from `#/paths//tasks/{taskId}/get(getTask)`.
-    func getTask(_ input: Operations.GetTask.Input) async throws -> Operations.GetTask.Output
-    /// - Remark: HTTP `PUT /tasks/{taskId}`.
-    /// - Remark: Generated from `#/paths//tasks/{taskId}/put(replaceTask)`.
-    func replaceTask(_ input: Operations.ReplaceTask.Input) async throws -> Operations.ReplaceTask.Output
-    /// - Remark: HTTP `DELETE /tasks/{taskId}`.
-    /// - Remark: Generated from `#/paths//tasks/{taskId}/delete(deleteTask)`.
-    func deleteTask(_ input: Operations.DeleteTask.Input) async throws -> Operations.DeleteTask.Output
-    /// - Remark: HTTP `GET /tasks/{taskId}/runs`.
-    /// - Remark: Generated from `#/paths//tasks/{taskId}/runs/get(listTaskRuns)`.
-    func listTaskRuns(_ input: Operations.ListTaskRuns.Input) async throws -> Operations.ListTaskRuns.Output
-    /// Run now.
-    ///
-    /// Queues a run that the scheduler starts within seconds, even while
-    /// tasks are paused or the task is disabled. Runs are recorded by the
-    /// scheduler only; this does not create one directly.
-    ///
-    ///
-    /// - Remark: HTTP `POST /tasks/{taskId}/runs`.
-    /// - Remark: Generated from `#/paths//tasks/{taskId}/runs/post(requestTaskRun)`.
-    func requestTaskRun(_ input: Operations.RequestTaskRun.Input) async throws -> Operations.RequestTaskRun.Output
-    /// - Remark: HTTP `GET /tasks/{taskId}/runs/{runId}`.
-    /// - Remark: Generated from `#/paths//tasks/{taskId}/runs/{runId}/get(getTaskRun)`.
-    func getTaskRun(_ input: Operations.GetTaskRun.Input) async throws -> Operations.GetTaskRun.Output
-    /// - Remark: HTTP `GET /settings`.
-    /// - Remark: Generated from `#/paths//settings/get(getSettings)`.
-    func getSettings(_ input: Operations.GetSettings.Input) async throws -> Operations.GetSettings.Output
-    /// - Remark: HTTP `PUT /settings`.
-    /// - Remark: Generated from `#/paths//settings/put(replaceSettings)`.
-    func replaceSettings(_ input: Operations.ReplaceSettings.Input) async throws -> Operations.ReplaceSettings.Output
-    /// Sends one message to the calling admin's own email through the saved mail server, on or off.
-    ///
-    /// Sent before answering. 409 when the mail server or From is not saved, when the admin has no email, or when sending fails; the message then says what the mail server or TLS answered.
-    ///
-    /// - Remark: HTTP `POST /settings/email/test`.
-    /// - Remark: Generated from `#/paths//settings/email/test/post(sendTestEmail)`.
-    func sendTestEmail(_ input: Operations.SendTestEmail.Input) async throws -> Operations.SendTestEmail.Output
-    /// The Dashboard gauges; CPU is sampled at most every 5 seconds.
-    ///
-    /// - Remark: HTTP `GET /stats`.
-    /// - Remark: Generated from `#/paths//stats/get(getStats)`.
-    func getStats(_ input: Operations.GetStats.Input) async throws -> Operations.GetStats.Output
-    /// Danger zone. Deletes cached segments and sidecars, except those of active sessions.
-    ///
-    /// - Remark: HTTP `DELETE /transcode-cache`.
-    /// - Remark: Generated from `#/paths//transcode-cache/delete(clearTranscodeCache)`.
-    func clearTranscodeCache(_ input: Operations.ClearTranscodeCache.Input) async throws -> Operations.ClearTranscodeCache.Output
-    /// Danger zone. Makes every item's metadata due and queues the Refresh metadata task.
-    ///
-    /// The task re-fetches due items in batches of 200 per run.
-    ///
-    /// - Remark: HTTP `POST /metadata/refresh`.
-    /// - Remark: Generated from `#/paths//metadata/refresh/post(refreshAllMetadata)`.
-    func refreshAllMetadata(_ input: Operations.RefreshAllMetadata.Input) async throws -> Operations.RefreshAllMetadata.Output
     /// Artists of Music libraries A to Z by sort name, as the Artists view and CarPlay's Artists tab list them.
     ///
     /// An artist's image is its posterUrl. While a kid is
@@ -1195,16 +622,6 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `GET /music/artists`.
     /// - Remark: Generated from `#/paths//music/artists/get(listMusicArtists)`.
     func listMusicArtists(_ input: Operations.ListMusicArtists.Input) async throws -> Operations.ListMusicArtists.Output
-    /// An artist with counts, genres and bio, for Artist details.
-    ///
-    /// Its albums are `listMusicAlbums` with `artistId`; Popular is
-    /// `listMusicSongs` with `artistId`, `sort=popular` and `limit=5`.
-    /// Not found while a kid is active when listMusicArtists leaves it out.
-    ///
-    ///
-    /// - Remark: HTTP `GET /music/artists/{artistId}`.
-    /// - Remark: Generated from `#/paths//music/artists/{artistId}/get(getMusicArtist)`.
-    func getMusicArtist(_ input: Operations.GetMusicArtist.Input) async throws -> Operations.GetMusicArtist.Output
     /// Albums of Music libraries, for the Albums view, Artist details, More by and CarPlay's Albums tab.
     ///
     /// Recently added (Home and CarPlay's Recent tab) is `sort=added`. An
@@ -1216,13 +633,6 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `GET /music/albums`.
     /// - Remark: Generated from `#/paths//music/albums/get(listMusicAlbums)`.
     func listMusicAlbums(_ input: Operations.ListMusicAlbums.Input) async throws -> Operations.ListMusicAlbums.Output
-    /// An album for Album details; its songs are `listMusicSongs` with `albumId`.
-    ///
-    /// Not found while a kid is active when listMusicAlbums leaves it out.
-    ///
-    /// - Remark: HTTP `GET /music/albums/{albumId}`.
-    /// - Remark: Generated from `#/paths//music/albums/{albumId}/get(getMusicAlbum)`.
-    func getMusicAlbum(_ input: Operations.GetMusicAlbum.Input) async throws -> Operations.GetMusicAlbum.Output
     /// Songs, for the Songs view, an album's track list and an artist's Popular.
     ///
     /// With `albumId` and no `sort`, songs come in disc then track order.
@@ -1233,11 +643,6 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `GET /music/songs`.
     /// - Remark: Generated from `#/paths//music/songs/get(listMusicSongs)`.
     func listMusicSongs(_ input: Operations.ListMusicSongs.Input) async throws -> Operations.ListMusicSongs.Output
-    /// One song, for Now playing and the mini player. Not found while a kid is active when listMusicSongs leaves it out.
-    ///
-    /// - Remark: HTTP `GET /music/songs/{songId}`.
-    /// - Remark: Generated from `#/paths//music/songs/{songId}/get(getMusicSong)`.
-    func getMusicSong(_ input: Operations.GetMusicSong.Input) async throws -> Operations.GetMusicSong.Output
     /// What the profile played last, newest first, for Home's Recently played and CarPlay's Recent tab.
     ///
     /// A song's play counts for its album and artist; a song started with
@@ -1265,19 +670,6 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `GET /youtube/channels`.
     /// - Remark: Generated from `#/paths//youtube/channels/get(listYouTubeChannels)`.
     func listYouTubeChannels(_ input: Operations.ListYouTubeChannels.Input) async throws -> Operations.ListYouTubeChannels.Output
-    /// A channel for Channel details. Not found while a kid is active who may not see it.
-    ///
-    /// - Remark: HTTP `GET /youtube/channels/{channelId}`.
-    /// - Remark: Generated from `#/paths//youtube/channels/{channelId}/get(getYouTubeChannel)`.
-    func getYouTubeChannel(_ input: Operations.GetYouTubeChannel.Input) async throws -> Operations.GetYouTubeChannel.Output
-    /// Marks a channel as for kids or not.
-    ///
-    /// Any adult; while a kid is active this answers 403. true marks it for everyone, and leaves one already marked for kids as it is. false clears the mark.
-    ///
-    /// - Remark: HTTP `PUT /youtube/channels/{channelId}/for-kids`.
-    /// - Remark: Generated from `#/paths//youtube/channels/{channelId}/for-kids/put(setYouTubeChannelForKids)`.
-    @available(*, deprecated)
-    func setYouTubeChannelForKids(_ input: Operations.SetYouTubeChannelForKids.Input) async throws -> Operations.SetYouTubeChannelForKids.Output
     /// Videos of YouTube libraries with the active profile's watch state.
     ///
     /// Home's New from your channels is `sort=newest` with
@@ -1290,13 +682,6 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `GET /youtube/videos`.
     /// - Remark: Generated from `#/paths//youtube/videos/get(listYouTubeVideos)`.
     func listYouTubeVideos(_ input: Operations.ListYouTubeVideos.Input) async throws -> Operations.ListYouTubeVideos.Output
-    /// A video for Video details; its file, chapters and subtitles are `listMediaFiles` with its id.
-    ///
-    /// Not found while a kid is active who may not see its channel.
-    ///
-    /// - Remark: HTTP `GET /youtube/videos/{videoId}`.
-    /// - Remark: Generated from `#/paths//youtube/videos/{videoId}/get(getYouTubeVideo)`.
-    func getYouTubeVideo(_ input: Operations.GetYouTubeVideo.Input) async throws -> Operations.GetYouTubeVideo.Output
     /// Mark all watched, or all unwatched, for every video of the channel.
     ///
     /// Marks each video as `putWatchState` does. A channel the profile may not see is not found; while a kid is active, another profile answers 403.
@@ -1397,9 +782,6 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `GET /profiles/{profileId}/playlists/{playlistId}/play-order`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/play-order/get(listPlaylistPlayOrder)`.
     func listPlaylistPlayOrder(_ input: Operations.ListPlaylistPlayOrder.Input) async throws -> Operations.ListPlaylistPlayOrder.Output
-    /// - Remark: HTTP `GET /profiles/{profileId}/playlists/{playlistId}/entries/{entryId}`.
-    /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/entries/{entryId}/get(getPlaylistEntry)`.
-    func getPlaylistEntry(_ input: Operations.GetPlaylistEntry.Input) async throws -> Operations.GetPlaylistEntry.Output
     /// Reorder. Moves the entry to position, shifting the others; absent position moves it to the end. Access as addPlaylistEntry.
     ///
     /// The body names the entry's own item or collection; any other answers 400. A smart playlist answers 409.
@@ -1442,11 +824,6 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `PUT /profiles/{profileId}/playlists/{playlistId}/rules`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/rules/put(replacePlaylistRules)`.
     func replacePlaylistRules(_ input: Operations.ReplacePlaylistRules.Input) async throws -> Operations.ReplacePlaylistRules.Output
-    /// Who the playlist is shared with, by name. Only its owner reads them; anyone it is shared with answers 403.
-    ///
-    /// - Remark: HTTP `GET /profiles/{profileId}/playlists/{playlistId}/shares`.
-    /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/shares/get(listPlaylistShares)`.
-    func listPlaylistShares(_ input: Operations.ListPlaylistShares.Input) async throws -> Operations.ListPlaylistShares.Output
     /// Shares the playlist with one person. Only its owner shares it.
     ///
     /// The owner shares with someone they see on the calling device, as
@@ -1460,11 +837,6 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `POST /profiles/{profileId}/playlists/{playlistId}/shares`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/shares/post(createPlaylistShare)`.
     func createPlaylistShare(_ input: Operations.CreatePlaylistShare.Input) async throws -> Operations.CreatePlaylistShare.Output
-    /// One share, by the profile it is shared with. Owner only, as listPlaylistShares.
-    ///
-    /// - Remark: HTTP `GET /profiles/{profileId}/playlists/{playlistId}/shares/{shareProfileId}`.
-    /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/shares/{shareProfileId}/get(getPlaylistShare)`.
-    func getPlaylistShare(_ input: Operations.GetPlaylistShare.Input) async throws -> Operations.GetPlaylistShare.Output
     /// Changes a share's access. Owner only; write for a kid answers 400.
     ///
     /// - Remark: HTTP `PUT /profiles/{profileId}/playlists/{playlistId}/shares/{shareProfileId}`.
@@ -1475,11 +847,6 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `DELETE /profiles/{profileId}/playlists/{playlistId}/shares/{shareProfileId}`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/shares/{shareProfileId}/delete(deletePlaylistShare)`.
     func deletePlaylistShare(_ input: Operations.DeletePlaylistShare.Input) async throws -> Operations.DeletePlaylistShare.Output
-    /// Which households the playlist is shared with, by name. Only its owner reads them; anyone it reaches answers 403.
-    ///
-    /// - Remark: HTTP `GET /profiles/{profileId}/playlists/{playlistId}/household-shares`.
-    /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/household-shares/get(listPlaylistHouseholdShares)`.
-    func listPlaylistHouseholdShares(_ input: Operations.ListPlaylistHouseholdShares.Input) async throws -> Operations.ListPlaylistHouseholdShares.Output
     /// Shares the playlist with everyone in one household. Only its owner shares it.
     ///
     /// The owner shares with a household they are in, their own or one
@@ -1494,11 +861,6 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `POST /profiles/{profileId}/playlists/{playlistId}/household-shares`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/household-shares/post(createPlaylistHouseholdShare)`.
     func createPlaylistHouseholdShare(_ input: Operations.CreatePlaylistHouseholdShare.Input) async throws -> Operations.CreatePlaylistHouseholdShare.Output
-    /// One household share, by the household. Owner only, as listPlaylistHouseholdShares.
-    ///
-    /// - Remark: HTTP `GET /profiles/{profileId}/playlists/{playlistId}/household-shares/{householdId}`.
-    /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/household-shares/{householdId}/get(getPlaylistHouseholdShare)`.
-    func getPlaylistHouseholdShare(_ input: Operations.GetPlaylistHouseholdShare.Input) async throws -> Operations.GetPlaylistHouseholdShare.Output
     /// Changes a household share's access. Owner only; its kids still only read.
     ///
     /// - Remark: HTTP `PUT /profiles/{profileId}/playlists/{playlistId}/household-shares/{householdId}`.
@@ -1585,11 +947,6 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `GET /collections`.
     /// - Remark: Generated from `#/paths//collections/get(listCollections)`.
     func listCollections(_ input: Operations.ListCollections.Input) async throws -> Operations.ListCollections.Output
-    /// A collection listCollections would not list is not found.
-    ///
-    /// - Remark: HTTP `GET /collections/{collectionId}`.
-    /// - Remark: Generated from `#/paths//collections/{collectionId}/get(getCollection)`.
-    func getCollection(_ input: Operations.GetCollection.Input) async throws -> Operations.GetCollection.Output
     /// The collection's movies the active profile may see.
     ///
     /// By release date, a movie with only a parsed year first in its year
@@ -1835,46 +1192,6 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `POST /stations/{stationId}/playback`.
     /// - Remark: Generated from `#/paths//stations/{stationId}/playback/post(startStationPlayback)`.
     func startStationPlayback(_ input: Operations.StartStationPlayback.Input) async throws -> Operations.StartStationPlayback.Output
-    /// Every station on the server, by name, for the admin Stations page.
-    ///
-    /// - Remark: HTTP `GET /admin/stations`.
-    /// - Remark: Generated from `#/paths//admin/stations/get(listAdminStations)`.
-    func listAdminStations(_ input: Operations.ListAdminStations.Input) async throws -> Operations.ListAdminStations.Output
-    /// Everything matching a query, whoever may see it, for the admin pages.
-    ///
-    /// Matches as search does, every list unfiltered: an admin operation
-    /// is never filtered by the active profile's hideKidsContent.
-    ///
-    ///
-    /// - Remark: HTTP `GET /admin/search`.
-    /// - Remark: Generated from `#/paths//admin/search/get(adminSearch)`.
-    func adminSearch(_ input: Operations.AdminSearch.Input) async throws -> Operations.AdminSearch.Output
-    /// The Server wide switch. On makes the station server visible; off returns it to household.
-    ///
-    /// - Remark: HTTP `PUT /admin/stations/{stationId}/server-wide`.
-    /// - Remark: Generated from `#/paths//admin/stations/{stationId}/server-wide/put(setStationServerWide)`.
-    func setStationServerWide(_ input: Operations.SetStationServerWide.Input) async throws -> Operations.SetStationServerWide.Output
-    /// Every single sign-on provider, by name.
-    ///
-    /// - Remark: HTTP `GET /admin/sso-providers`.
-    /// - Remark: Generated from `#/paths//admin/sso-providers/get(listSsoProviders)`.
-    func listSsoProviders(_ input: Operations.ListSsoProviders.Input) async throws -> Operations.ListSsoProviders.Output
-    /// Adds a provider once its issuer's discovery document answers and names the same issuer, else a bad_request on issuer.
-    ///
-    /// - Remark: HTTP `POST /admin/sso-providers`.
-    /// - Remark: Generated from `#/paths//admin/sso-providers/post(createSsoProvider)`.
-    func createSsoProvider(_ input: Operations.CreateSsoProvider.Input) async throws -> Operations.CreateSsoProvider.Output
-    /// - Remark: HTTP `GET /admin/sso-providers/{providerId}`.
-    /// - Remark: Generated from `#/paths//admin/sso-providers/{providerId}/get(getSsoProvider)`.
-    func getSsoProvider(_ input: Operations.GetSsoProvider.Input) async throws -> Operations.GetSsoProvider.Output
-    /// Edits, enables or disables a provider, checking the issuer as create does.
-    ///
-    /// - Remark: HTTP `PUT /admin/sso-providers/{providerId}`.
-    /// - Remark: Generated from `#/paths//admin/sso-providers/{providerId}/put(replaceSsoProvider)`.
-    func replaceSsoProvider(_ input: Operations.ReplaceSsoProvider.Input) async throws -> Operations.ReplaceSsoProvider.Output
-    /// - Remark: HTTP `DELETE /admin/sso-providers/{providerId}`.
-    /// - Remark: Generated from `#/paths//admin/sso-providers/{providerId}/delete(deleteSsoProvider)`.
-    func deleteSsoProvider(_ input: Operations.DeleteSsoProvider.Input) async throws -> Operations.DeleteSsoProvider.Output
     /// What downloading the targets at a quality would keep on this device.
     ///
     /// A movie, episode, song or YouTube video stands for itself, playing
@@ -1921,41 +1238,6 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `POST /profiles/{profileId}/downloads/sync`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/downloads/sync/post(syncDownloads)`.
     func syncDownloads(_ input: Operations.SyncDownloads.Input) async throws -> Operations.SyncDownloads.Output
-    /// This device's downloads for the profile, oldest first.
-    ///
-    /// Only downloads of titles the profile may still see are listed.
-    ///
-    /// - Remark: HTTP `GET /profiles/{profileId}/downloads`.
-    /// - Remark: Generated from `#/paths//profiles/{profileId}/downloads/get(listDownloads)`.
-    func listDownloads(_ input: Operations.ListDownloads.Input) async throws -> Operations.ListDownloads.Output
-    /// Claims one title's file for the profile on this device.
-    ///
-    /// The item is a movie, episode, song or YouTube video the profile may
-    /// see; its file is decided as resolveDownloads decides it, with
-    /// audioTrackId or else the default audio track. The file itself is
-    /// ready at once. A conversion is queued: the client polls getDownload
-    /// every few seconds until status is ready, then fetches url, or
-    /// fetches the file with wait=1 at once, as Download describes. Asked
-    /// again for the same file, the answer is the same download.
-    ///
-    /// Conversions are made one at a time, and only while no live video
-    /// transcode is encoding: one running pauses for live playback, and
-    /// none takes a live transcode slot. The devices with conversions
-    /// queued take turns, the one served longest ago first, each served in
-    /// the order it claimed; a conversion several devices claim is a turn
-    /// for each. A conversion that failed is status failed with an error;
-    /// asking again queues it again. One a restart interrupted starts
-    /// again.
-    ///
-    /// A download goes 3 days after it was made or its conversion finished,
-    /// whichever is later, or when deleted; its conversion goes when no
-    /// download needs it. A title with no file on disk this device can
-    /// keep answers 409.
-    ///
-    ///
-    /// - Remark: HTTP `POST /profiles/{profileId}/downloads`.
-    /// - Remark: Generated from `#/paths//profiles/{profileId}/downloads/post(createDownload)`.
-    func createDownload(_ input: Operations.CreateDownload.Input) async throws -> Operations.CreateDownload.Output
     /// Claims many titles' files for the profile on this device, in order.
     ///
     /// Claims each title as createDownload claims it, at the one quality
@@ -1988,24 +1270,6 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `DELETE /profiles/{profileId}/downloads/{downloadId}`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/downloads/{downloadId}/delete(deleteDownload)`.
     func deleteDownload(_ input: Operations.DeleteDownload.Input) async throws -> Operations.DeleteDownload.Output
-    /// The files the server is making or has made for downloads, newest first.
-    ///
-    /// - Remark: HTTP `GET /conversions`.
-    /// - Remark: Generated from `#/paths//conversions/get(listConversions)`.
-    func listConversions(_ input: Operations.ListConversions.Input) async throws -> Operations.ListConversions.Output
-    /// How many things need an admin, as the lists they count show them.
-    ///
-    /// - Remark: HTTP `GET /attention`.
-    /// - Remark: Generated from `#/paths//attention/get(getAttention)`.
-    func getAttention(_ input: Operations.GetAttention.Input) async throws -> Operations.GetAttention.Output
-    /// - Remark: HTTP `GET /conversions/{conversionId}`.
-    /// - Remark: Generated from `#/paths//conversions/{conversionId}/get(getConversion)`.
-    func getConversion(_ input: Operations.GetConversion.Input) async throws -> Operations.GetConversion.Output
-    /// Stops a conversion and removes it, its file and the downloads that need it.
-    ///
-    /// - Remark: HTTP `DELETE /conversions/{conversionId}`.
-    /// - Remark: Generated from `#/paths//conversions/{conversionId}/delete(deleteConversion)`.
-    func deleteConversion(_ input: Operations.DeleteConversion.Input) async throws -> Operations.DeleteConversion.Output
     /// Live updates. What changed for the active profile since `after`, held until something has.
     ///
     /// Plain HTTP long polling, as Watch together's, so every client can
@@ -2173,28 +1437,6 @@ extension APIProtocol {
     public func getHealth(headers: Operations.GetHealth.Input.Headers = .init()) async throws -> Operations.GetHealth.Output {
         try await getHealth(Operations.GetHealth.Input(headers: headers))
     }
-    /// Credit text metadata providers require on an About screen.
-    ///
-    /// - Remark: HTTP `GET /attribution`.
-    /// - Remark: Generated from `#/paths//attribution/get(getAttribution)`.
-    public func getAttribution(headers: Operations.GetAttribution.Input.Headers = .init()) async throws -> Operations.GetAttribution.Output {
-        try await getAttribution(Operations.GetAttribution.Input(headers: headers))
-    }
-    /// First run. Creates the only admin, names the server, signs this device in.
-    ///
-    /// Only from the server's own network, as Health.setupFromHere tells; from elsewhere 403.
-    ///
-    /// - Remark: HTTP `POST /setup`.
-    /// - Remark: Generated from `#/paths//setup/post(setup)`.
-    public func setup(
-        headers: Operations.Setup.Input.Headers = .init(),
-        body: Operations.Setup.Input.Body
-    ) async throws -> Operations.Setup.Output {
-        try await setup(Operations.Setup.Input(
-            headers: headers,
-            body: body
-        ))
-    }
     /// Ten failed sign-ins from one source address (an IPv6 source counts by its /64), or for one email from any sources, within ten minutes answer 429 to that source or for that email, even with the right password, until the oldest failure is ten minutes old. An email no account has counts the same. Devices signed in already are unaffected.
     ///
     /// - Remark: HTTP `POST /auth/sign-in`.
@@ -2208,98 +1450,12 @@ extension APIProtocol {
             body: body
         ))
     }
-    /// Mails a link that sets a new password to the adult who holds an email.
-    ///
-    /// Answers 202 alike whether or not an account holds the email, and mails nothing when none does, or when it is a kid's, a pending or a revoked adult's. The link, `<publicUrl>/reset/<token>`, works once and for an hour; mailing another invalidates the one before. 409 while the server sends no email (Health.passwordReset is false). Every request counts toward the limit of `signIn` from its source, and ten for one email within ten minutes answer 429 for it.
-    ///
-    /// - Remark: HTTP `POST /auth/password-resets`.
-    /// - Remark: Generated from `#/paths//auth/password-resets/post(requestPasswordReset)`.
-    public func requestPasswordReset(
-        headers: Operations.RequestPasswordReset.Input.Headers = .init(),
-        body: Operations.RequestPasswordReset.Input.Body
-    ) async throws -> Operations.RequestPasswordReset.Output {
-        try await requestPasswordReset(Operations.RequestPasswordReset.Input(
-            headers: headers,
-            body: body
-        ))
-    }
-    /// Sets the new password a reset link was mailed for and signs this device in.
-    ///
-    /// Every other device of the adult is signed out. A token that is not usable (used, expired or replaced) answers 404 and counts toward the limit of `signIn`, as `acceptJoin`'s do.
-    ///
-    /// - Remark: HTTP `POST /auth/password-resets/{token}`.
-    /// - Remark: Generated from `#/paths//auth/password-resets/{token}/post(resetPassword)`.
-    public func resetPassword(
-        path: Operations.ResetPassword.Input.Path,
-        headers: Operations.ResetPassword.Input.Headers = .init(),
-        body: Operations.ResetPassword.Input.Body
-    ) async throws -> Operations.ResetPassword.Output {
-        try await resetPassword(Operations.ResetPassword.Input(
-            path: path,
-            headers: headers,
-            body: body
-        ))
-    }
     /// Revokes the calling device's token.
     ///
     /// - Remark: HTTP `POST /auth/sign-out`.
     /// - Remark: Generated from `#/paths//auth/sign-out/post(signOut)`.
     public func signOut(headers: Operations.SignOut.Input.Headers = .init()) async throws -> Operations.SignOut.Output {
         try await signOut(Operations.SignOut.Input(headers: headers))
-    }
-    /// The enabled single sign-on providers, by name, for the sign-in page's buttons.
-    ///
-    /// - Remark: HTTP `GET /auth/sso-providers`.
-    /// - Remark: Generated from `#/paths//auth/sso-providers/get(listSsoOptions)`.
-    public func listSsoOptions(headers: Operations.ListSsoOptions.Input.Headers = .init()) async throws -> Operations.ListSsoOptions.Output {
-        try await listSsoOptions(Operations.ListSsoOptions.Input(headers: headers))
-    }
-    /// Sends the browser to the provider to sign in with the authorization code flow and PKCE.
-    ///
-    /// The redirect URI sent to the provider is this server's `/api/v2/auth/sso/callback` at the host the request names, over https when the connection is TLS or a reverse proxy on this host sent `X-Forwarded-Proto: https`. A request naming the host of the server's `publicUrl` has that address's scheme instead. The cookie binds the sign-in to this browser for 10 minutes. A provider that is unknown, disabled or does not answer sends the browser back to the sign-in page with `#sso_error=provider_error`. While 10 sign-ins from the source address (an IPv6 source counts by its /64), or too many from all, are in flight, it answers 429 and drops none.
-    ///
-    /// - Remark: HTTP `GET /auth/sso/{providerId}/start`.
-    /// - Remark: Generated from `#/paths//auth/sso/{providerId}/start/get(startSso)`.
-    public func startSso(
-        path: Operations.StartSso.Input.Path,
-        query: Operations.StartSso.Input.Query = .init(),
-        headers: Operations.StartSso.Input.Headers = .init()
-    ) async throws -> Operations.StartSso.Output {
-        try await startSso(Operations.StartSso.Input(
-            path: path,
-            query: query,
-            headers: headers
-        ))
-    }
-    /// Where every provider returns the browser after sign in.
-    ///
-    /// Redirects to `/` or `/admin/`, as the sign-in started, with `#sso=<code>`, a code for exchangeSsoCode that works once within a minute, and only from this browser, which the cookie now binds to it. On failure the fragment is `#sso_error=<reason>`: `expired` (unknown, used or expired state, or a browser other than the one that started), `provider_error` (the provider refused or its tokens failed verification), `not_allowed` (the required group is missing, or the account may not sign in) or `no_account` (no account is linked and none could be). Single sign-on never creates an account.
-    ///
-    /// - Remark: HTTP `GET /auth/sso/callback`.
-    /// - Remark: Generated from `#/paths//auth/sso/callback/get(finishSso)`.
-    public func finishSso(
-        query: Operations.FinishSso.Input.Query = .init(),
-        headers: Operations.FinishSso.Input.Headers = .init()
-    ) async throws -> Operations.FinishSso.Output {
-        try await finishSso(Operations.FinishSso.Input(
-            query: query,
-            headers: headers
-        ))
-    }
-    /// Exchanges a callback's one-time code for a device token, as signIn does.
-    ///
-    /// The code works only with the cookie the callback left this browser. An unknown, spent or expired code, or one sent without its cookie, answers 401 and is spent. Either way the cookie is cleared.
-    ///
-    /// - Remark: HTTP `POST /auth/sso/exchange`.
-    /// - Remark: Generated from `#/paths//auth/sso/exchange/post(exchangeSsoCode)`.
-    public func exchangeSsoCode(
-        headers: Operations.ExchangeSsoCode.Input.Headers = .init(),
-        body: Operations.ExchangeSsoCode.Input.Body
-    ) async throws -> Operations.ExchangeSsoCode.Output {
-        try await exchangeSsoCode(Operations.ExchangeSsoCode.Input(
-            headers: headers,
-            body: body
-        ))
     }
     /// Who sent this join link, before the invitee accepts.
     ///
@@ -2458,17 +1614,6 @@ extension APIProtocol {
             body: body
         ))
     }
-    /// - Remark: HTTP `GET /device-links`.
-    /// - Remark: Generated from `#/paths//device-links/get(listDeviceLinks)`.
-    public func listDeviceLinks(
-        query: Operations.ListDeviceLinks.Input.Query = .init(),
-        headers: Operations.ListDeviceLinks.Input.Headers = .init()
-    ) async throws -> Operations.ListDeviceLinks.Output {
-        try await listDeviceLinks(Operations.ListDeviceLinks.Input(
-            query: query,
-            headers: headers
-        ))
-    }
     /// Link a TV. A device asks for a code that an adult signed in elsewhere approves.
     ///
     /// The device shows the code and the QR image of `link`, then polls the
@@ -2504,36 +1649,6 @@ extension APIProtocol {
         headers: Operations.PollDeviceLink.Input.Headers = .init()
     ) async throws -> Operations.PollDeviceLink.Output {
         try await pollDeviceLink(Operations.PollDeviceLink.Input(
-            path: path,
-            query: query,
-            headers: headers
-        ))
-    }
-    /// Deletes a link; a pending one stops working. A device it linked stays signed in.
-    ///
-    /// - Remark: HTTP `DELETE /device-links/{linkId}`.
-    /// - Remark: Generated from `#/paths//device-links/{linkId}/delete(deleteDeviceLink)`.
-    public func deleteDeviceLink(
-        path: Operations.DeleteDeviceLink.Input.Path,
-        headers: Operations.DeleteDeviceLink.Input.Headers = .init()
-    ) async throws -> Operations.DeleteDeviceLink.Output {
-        try await deleteDeviceLink(Operations.DeleteDeviceLink.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// A QR code of the web `/link` URL carrying the code, for the device to show.
-    ///
-    /// The URL is at the server's `publicUrl` when it has one, else at the address this request reached the server at.
-    ///
-    /// - Remark: HTTP `GET /device-links/{linkId}/qr`.
-    /// - Remark: Generated from `#/paths//device-links/{linkId}/qr/get(getDeviceLinkQr)`.
-    public func getDeviceLinkQr(
-        path: Operations.GetDeviceLinkQr.Input.Path,
-        query: Operations.GetDeviceLinkQr.Input.Query,
-        headers: Operations.GetDeviceLinkQr.Input.Headers = .init()
-    ) async throws -> Operations.GetDeviceLinkQr.Output {
-        try await getDeviceLinkQr(Operations.GetDeviceLinkQr.Input(
             path: path,
             query: query,
             headers: headers
@@ -2598,45 +1713,6 @@ extension APIProtocol {
         try await renameHousehold(Operations.RenameHousehold.Input(
             headers: headers,
             body: body
-        ))
-    }
-    /// The household's owner adds an adult to it. They join with the code, then sign in to this household with their email and password.
-    ///
-    /// - Remark: HTTP `POST /household/adults`.
-    /// - Remark: Generated from `#/paths//household/adults/post(addHouseholdAdult)`.
-    public func addHouseholdAdult(
-        headers: Operations.AddHouseholdAdult.Input.Headers = .init(),
-        body: Operations.AddHouseholdAdult.Input.Body
-    ) async throws -> Operations.AddHouseholdAdult.Output {
-        try await addHouseholdAdult(Operations.AddHouseholdAdult.Input(
-            headers: headers,
-            body: body
-        ))
-    }
-    /// Links that adults of the device household approved or denied, newest first. Kids get 403.
-    ///
-    /// - Remark: HTTP `GET /household/device-links`.
-    /// - Remark: Generated from `#/paths//household/device-links/get(listHouseholdDeviceLinks)`.
-    public func listHouseholdDeviceLinks(
-        query: Operations.ListHouseholdDeviceLinks.Input.Query = .init(),
-        headers: Operations.ListHouseholdDeviceLinks.Input.Headers = .init()
-    ) async throws -> Operations.ListHouseholdDeviceLinks.Output {
-        try await listHouseholdDeviceLinks(Operations.ListHouseholdDeviceLinks.Input(
-            query: query,
-            headers: headers
-        ))
-    }
-    /// An adult deletes one of the household's links. A device it linked stays signed in.
-    ///
-    /// - Remark: HTTP `DELETE /household/device-links/{linkId}`.
-    /// - Remark: Generated from `#/paths//household/device-links/{linkId}/delete(deleteHouseholdDeviceLink)`.
-    public func deleteHouseholdDeviceLink(
-        path: Operations.DeleteHouseholdDeviceLink.Input.Path,
-        headers: Operations.DeleteHouseholdDeviceLink.Input.Headers = .init()
-    ) async throws -> Operations.DeleteHouseholdDeviceLink.Output {
-        try await deleteHouseholdDeviceLink(Operations.DeleteHouseholdDeviceLink.Input(
-            path: path,
-            headers: headers
         ))
     }
     /// The profile offers the active adult received and has not declined, and, to an adult of the device household who is not only present there, the offers of its profiles, newest first, until each expires. Kids get 403.
@@ -2763,42 +1839,6 @@ extension APIProtocol {
             headers: headers
         ))
     }
-    /// Everyone in the device household, owner first, then adults, then kids.
-    ///
-    /// A profile may be in several households: a kid shared with another
-    /// household stands in each alike, and an adult of another household
-    /// may be `present` here. Pending adults are listed only while the
-    /// owner is the active profile, with the expiry of their usable join
-    /// code. What the active profile may do follows from
-    /// `Me.household.adultId` and kinds: any adult of the household edits
-    /// kids and their PINs; each adult sets their own PIN; only the owner
-    /// adds adults, resends a pending adult's code, removes any member
-    /// other than themselves, and makes a kid an adult. No adult is ever
-    /// made a kid. A kid may do none of it, and neither may a present
-    /// adult: every operation that changes another profile, the
-    /// household's name, adults and invites, its device links, its profile
-    /// offers answers them 403, while their own
-    /// PIN, preferences, watch state and playlists stay theirs.
-    ///
-    ///
-    /// - Remark: HTTP `GET /profiles`.
-    /// - Remark: Generated from `#/paths//profiles/get(listProfiles)`.
-    public func listProfiles(headers: Operations.ListProfiles.Input.Headers = .init()) async throws -> Operations.ListProfiles.Output {
-        try await listProfiles(Operations.ListProfiles.Input(headers: headers))
-    }
-    /// Adds a kid to the device household. Missing ceilings under ratings are suggested from the birthday.
-    ///
-    /// - Remark: HTTP `POST /profiles`.
-    /// - Remark: Generated from `#/paths//profiles/post(createProfile)`.
-    public func createProfile(
-        headers: Operations.CreateProfile.Input.Headers = .init(),
-        body: Operations.CreateProfile.Input.Body
-    ) async throws -> Operations.CreateProfile.Output {
-        try await createProfile(Operations.CreateProfile.Input(
-            headers: headers,
-            body: body
-        ))
-    }
     /// A pending adult is not found unless the owner is the active profile.
     ///
     /// - Remark: HTTP `GET /profiles/{profileId}`.
@@ -2891,36 +1931,6 @@ extension APIProtocol {
             body: body
         ))
     }
-    /// The owner gives a pending adult a new 7-day code, revoking their unused ones.
-    ///
-    /// - Remark: HTTP `POST /profiles/{profileId}/join-code`.
-    /// - Remark: Generated from `#/paths//profiles/{profileId}/join-code/post(resendProfileJoinCode)`.
-    public func resendProfileJoinCode(
-        path: Operations.ResendProfileJoinCode.Input.Path,
-        headers: Operations.ResendProfileJoinCode.Input.Headers = .init(),
-        body: Operations.ResendProfileJoinCode.Input.Body? = nil
-    ) async throws -> Operations.ResendProfileJoinCode.Output {
-        try await resendProfileJoinCode(Operations.ResendProfileJoinCode.Input(
-            path: path,
-            headers: headers,
-            body: body
-        ))
-    }
-    /// The owner turns a kid into a pending adult of the same household, keeping their watch state. They join with the code like any added adult. A kid shared with other households leaves them: the device household becomes their own and only one.
-    ///
-    /// - Remark: HTTP `POST /profiles/{profileId}/make-adult`.
-    /// - Remark: Generated from `#/paths//profiles/{profileId}/make-adult/post(makeProfileAdult)`.
-    public func makeProfileAdult(
-        path: Operations.MakeProfileAdult.Input.Path,
-        headers: Operations.MakeProfileAdult.Input.Headers = .init(),
-        body: Operations.MakeProfileAdult.Input.Body
-    ) async throws -> Operations.MakeProfileAdult.Output {
-        try await makeProfileAdult(Operations.MakeProfileAdult.Input(
-            path: path,
-            headers: headers,
-            body: body
-        ))
-    }
     /// Sets a profile's color, autoplay, skip amounts and Home rows, and the active adult's own hideKidsContent.
     ///
     /// The active adult sets their own color, autoplay, skip amounts, Home rows and hideKidsContent, and the color, autoplay, skip amounts and Home rows of any kid of the household. An active kid sets their own autoplay, skip amounts and Home rows only. Another adult's profile, a kid's hideKidsContent, and anything else while a kid is active answer 403.
@@ -2953,32 +1963,6 @@ extension APIProtocol {
             headers: headers
         ))
     }
-    /// Rating ceilings suggested for a kid born on this date, for the Add a kid form.
-    ///
-    /// - Remark: HTTP `GET /ratings/suggestion`.
-    /// - Remark: Generated from `#/paths//ratings/suggestion/get(suggestCeilings)`.
-    public func suggestCeilings(
-        query: Operations.SuggestCeilings.Input.Query,
-        headers: Operations.SuggestCeilings.Input.Headers = .init()
-    ) async throws -> Operations.SuggestCeilings.Output {
-        try await suggestCeilings(Operations.SuggestCeilings.Input(
-            query: query,
-            headers: headers
-        ))
-    }
-    /// A kid's manual allow list. An allowed show or season allows its episodes, an allowed YouTube channel its videos.
-    ///
-    /// - Remark: HTTP `GET /profiles/{profileId}/allowed-items`.
-    /// - Remark: Generated from `#/paths//profiles/{profileId}/allowed-items/get(listAllowedItems)`.
-    public func listAllowedItems(
-        path: Operations.ListAllowedItems.Input.Path,
-        headers: Operations.ListAllowedItems.Input.Headers = .init()
-    ) async throws -> Operations.ListAllowedItems.Output {
-        try await listAllowedItems(Operations.ListAllowedItems.Input(
-            path: path,
-            headers: headers
-        ))
-    }
     /// - Remark: HTTP `PUT /profiles/{profileId}/allowed-items/{itemId}`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/allowed-items/{itemId}/put(allowItem)`.
     public func allowItem(
@@ -2986,17 +1970,6 @@ extension APIProtocol {
         headers: Operations.AllowItem.Input.Headers = .init()
     ) async throws -> Operations.AllowItem.Output {
         try await allowItem(Operations.AllowItem.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// - Remark: HTTP `DELETE /profiles/{profileId}/allowed-items/{itemId}`.
-    /// - Remark: Generated from `#/paths//profiles/{profileId}/allowed-items/{itemId}/delete(disallowItem)`.
-    public func disallowItem(
-        path: Operations.DisallowItem.Input.Path,
-        headers: Operations.DisallowItem.Input.Headers = .init()
-    ) async throws -> Operations.DisallowItem.Output {
-        try await disallowItem(Operations.DisallowItem.Input(
             path: path,
             headers: headers
         ))
@@ -3015,19 +1988,6 @@ extension APIProtocol {
         try await listFavorites(Operations.ListFavorites.Input(
             path: path,
             query: query,
-            headers: headers
-        ))
-    }
-    /// One of the profile's favorites; not found when the item is no favorite or is one listFavorites leaves out.
-    ///
-    /// - Remark: HTTP `GET /profiles/{profileId}/favorites/{itemId}`.
-    /// - Remark: Generated from `#/paths//profiles/{profileId}/favorites/{itemId}/get(getFavorite)`.
-    public func getFavorite(
-        path: Operations.GetFavorite.Input.Path,
-        headers: Operations.GetFavorite.Input.Headers = .init()
-    ) async throws -> Operations.GetFavorite.Output {
-        try await getFavorite(Operations.GetFavorite.Input(
-            path: path,
             headers: headers
         ))
     }
@@ -3073,17 +2033,6 @@ extension APIProtocol {
         try await listWatchStates(Operations.ListWatchStates.Input(
             path: path,
             query: query,
-            headers: headers
-        ))
-    }
-    /// - Remark: HTTP `GET /profiles/{profileId}/watch-state/{itemId}`.
-    /// - Remark: Generated from `#/paths//profiles/{profileId}/watch-state/{itemId}/get(getWatchState)`.
-    public func getWatchState(
-        path: Operations.GetWatchState.Input.Path,
-        headers: Operations.GetWatchState.Input.Headers = .init()
-    ) async throws -> Operations.GetWatchState.Output {
-        try await getWatchState(Operations.GetWatchState.Input(
-            path: path,
             headers: headers
         ))
     }
@@ -3149,23 +2098,6 @@ extension APIProtocol {
             body: body
         ))
     }
-    /// The profile's progress through each show it may see, by Item.sortTitle.
-    ///
-    /// Counts and the next episode cover only the seasons and episodes the profile may see. Episodes play in season order, specials (season 0 or none) last, then by episode number. An adult with hideKidsContent is not listed kids' content (Item.kidsContent, YouTubeChannel.audience kids).
-    ///
-    /// - Remark: HTTP `GET /profiles/{profileId}/show-progress`.
-    /// - Remark: Generated from `#/paths//profiles/{profileId}/show-progress/get(listShowProgress)`.
-    public func listShowProgress(
-        path: Operations.ListShowProgress.Input.Path,
-        query: Operations.ListShowProgress.Input.Query = .init(),
-        headers: Operations.ListShowProgress.Input.Headers = .init()
-    ) async throws -> Operations.ListShowProgress.Output {
-        try await listShowProgress(Operations.ListShowProgress.Input(
-            path: path,
-            query: query,
-            headers: headers
-        ))
-    }
     /// What plays when a movie, episode or video ends.
     ///
     /// From a playlist, the next row of its play order (listPlaylistPlayOrder): after row index when given, else after the item's first row. Otherwise an episode's next episode in play order, seasons by number with specials (season 0 or none) last, then by episode number; a movie's next movie in its TMDB collection as listCollectionMovies orders them; a video's next video in its channel by publish date, oldest first. Only what the active profile may see and with a file on disk counts; anything else is skipped. A client asks for neither a station nor a Watch together, which close at their end.
@@ -3215,22 +2147,6 @@ extension APIProtocol {
             body: body
         ))
     }
-    /// Marks many movies, shows and YouTube channels as kids' content or not.
-    ///
-    /// A movie or show is set as `setKidsContent` sets it, a channel as `setYouTubeChannelForKids` does. Any adult; while a kid is active this answers 403. Any other kind of item is not found, and nothing is set unless every item may be.
-    ///
-    /// - Remark: HTTP `PUT /items/kids-content/batch`.
-    /// - Remark: Generated from `#/paths//items/kids-content/batch/put(setKidsContents)`.
-    @available(*, deprecated)
-    public func setKidsContents(
-        headers: Operations.SetKidsContents.Input.Headers = .init(),
-        body: Operations.SetKidsContents.Input.Body
-    ) async throws -> Operations.SetKidsContents.Output {
-        try await setKidsContents(Operations.SetKidsContents.Input(
-            headers: headers,
-            body: body
-        ))
-    }
     /// Add many to a playlist, appended in order.
     ///
     /// Each entry is checked as `addPlaylistEntry` checks it, and its position and rank are ignored: the entries take the ranks of generateNKeysBetween after the last entry's; a title of several editions without an editionId takes its default edition. A station's own playlist is written through its owner's profile, as `addPlaylistEntry` writes it. Nothing is added unless every entry may be; a smart playlist answers 409.
@@ -3259,41 +2175,6 @@ extension APIProtocol {
             headers: headers
         ))
     }
-    /// - Remark: HTTP `POST /libraries`.
-    /// - Remark: Generated from `#/paths//libraries/post(createLibrary)`.
-    public func createLibrary(
-        headers: Operations.CreateLibrary.Input.Headers = .init(),
-        body: Operations.CreateLibrary.Input.Body
-    ) async throws -> Operations.CreateLibrary.Output {
-        try await createLibrary(Operations.CreateLibrary.Input(
-            headers: headers,
-            body: body
-        ))
-    }
-    /// - Remark: HTTP `GET /libraries/{libraryId}`.
-    /// - Remark: Generated from `#/paths//libraries/{libraryId}/get(getLibrary)`.
-    public func getLibrary(
-        path: Operations.GetLibrary.Input.Path,
-        headers: Operations.GetLibrary.Input.Headers = .init()
-    ) async throws -> Operations.GetLibrary.Output {
-        try await getLibrary(Operations.GetLibrary.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// - Remark: HTTP `PUT /libraries/{libraryId}`.
-    /// - Remark: Generated from `#/paths//libraries/{libraryId}/put(replaceLibrary)`.
-    public func replaceLibrary(
-        path: Operations.ReplaceLibrary.Input.Path,
-        headers: Operations.ReplaceLibrary.Input.Headers = .init(),
-        body: Operations.ReplaceLibrary.Input.Body
-    ) async throws -> Operations.ReplaceLibrary.Output {
-        try await replaceLibrary(Operations.ReplaceLibrary.Input(
-            path: path,
-            headers: headers,
-            body: body
-        ))
-    }
     /// Deletes the library and every title in it as deleteItem does each:
     /// their files' records, watch state, allow-list entries and playlist,
     /// collection and station entries go, and so do the seek previews and
@@ -3308,74 +2189,6 @@ extension APIProtocol {
         headers: Operations.DeleteLibrary.Input.Headers = .init()
     ) async throws -> Operations.DeleteLibrary.Output {
         try await deleteLibrary(Operations.DeleteLibrary.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// - Remark: HTTP `GET /libraries/{libraryId}/folders`.
-    /// - Remark: Generated from `#/paths//libraries/{libraryId}/folders/get(listLibraryFolders)`.
-    public func listLibraryFolders(
-        path: Operations.ListLibraryFolders.Input.Path,
-        headers: Operations.ListLibraryFolders.Input.Headers = .init()
-    ) async throws -> Operations.ListLibraryFolders.Output {
-        try await listLibraryFolders(Operations.ListLibraryFolders.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// Requests the library's scan, which reads the new path.
-    ///
-    /// - Remark: HTTP `POST /libraries/{libraryId}/folders`.
-    /// - Remark: Generated from `#/paths//libraries/{libraryId}/folders/post(addLibraryFolder)`.
-    public func addLibraryFolder(
-        path: Operations.AddLibraryFolder.Input.Path,
-        headers: Operations.AddLibraryFolder.Input.Headers = .init(),
-        body: Operations.AddLibraryFolder.Input.Body
-    ) async throws -> Operations.AddLibraryFolder.Output {
-        try await addLibraryFolder(Operations.AddLibraryFolder.Input(
-            path: path,
-            headers: headers,
-            body: body
-        ))
-    }
-    /// - Remark: HTTP `GET /libraries/{libraryId}/folders/{folderId}`.
-    /// - Remark: Generated from `#/paths//libraries/{libraryId}/folders/{folderId}/get(getLibraryFolder)`.
-    public func getLibraryFolder(
-        path: Operations.GetLibraryFolder.Input.Path,
-        headers: Operations.GetLibraryFolder.Input.Headers = .init()
-    ) async throws -> Operations.GetLibraryFolder.Output {
-        try await getLibraryFolder(Operations.GetLibraryFolder.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// Gives the folder a new path. Its files stay until the library's
-    /// scan, which this requests, reads the new path and marks those it
-    /// does not find missing.
-    ///
-    ///
-    /// - Remark: HTTP `PUT /libraries/{libraryId}/folders/{folderId}`.
-    /// - Remark: Generated from `#/paths//libraries/{libraryId}/folders/{folderId}/put(replaceLibraryFolder)`.
-    public func replaceLibraryFolder(
-        path: Operations.ReplaceLibraryFolder.Input.Path,
-        headers: Operations.ReplaceLibraryFolder.Input.Headers = .init(),
-        body: Operations.ReplaceLibraryFolder.Input.Body
-    ) async throws -> Operations.ReplaceLibraryFolder.Output {
-        try await replaceLibraryFolder(Operations.ReplaceLibraryFolder.Input(
-            path: path,
-            headers: headers,
-            body: body
-        ))
-    }
-    /// Requests the library's scan, which marks the folder's files missing.
-    ///
-    /// - Remark: HTTP `DELETE /libraries/{libraryId}/folders/{folderId}`.
-    /// - Remark: Generated from `#/paths//libraries/{libraryId}/folders/{folderId}/delete(removeLibraryFolder)`.
-    public func removeLibraryFolder(
-        path: Operations.RemoveLibraryFolder.Input.Path,
-        headers: Operations.RemoveLibraryFolder.Input.Headers = .init()
-    ) async throws -> Operations.RemoveLibraryFolder.Output {
-        try await removeLibraryFolder(Operations.RemoveLibraryFolder.Input(
             path: path,
             headers: headers
         ))
@@ -3419,17 +2232,6 @@ extension APIProtocol {
             headers: headers
         ))
     }
-    /// - Remark: HTTP `POST /items`.
-    /// - Remark: Generated from `#/paths//items/post(createItem)`.
-    public func createItem(
-        headers: Operations.CreateItem.Input.Headers = .init(),
-        body: Operations.CreateItem.Input.Body
-    ) async throws -> Operations.CreateItem.Output {
-        try await createItem(Operations.CreateItem.Input(
-            headers: headers,
-            body: body
-        ))
-    }
     /// - Remark: HTTP `GET /items/{itemId}`.
     /// - Remark: Generated from `#/paths//items/{itemId}/get(getItem)`.
     public func getItem(
@@ -3437,64 +2239,6 @@ extension APIProtocol {
         headers: Operations.GetItem.Input.Headers = .init()
     ) async throws -> Operations.GetItem.Output {
         try await getItem(Operations.GetItem.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// - Remark: HTTP `PUT /items/{itemId}`.
-    /// - Remark: Generated from `#/paths//items/{itemId}/put(replaceItem)`.
-    public func replaceItem(
-        path: Operations.ReplaceItem.Input.Path,
-        headers: Operations.ReplaceItem.Input.Headers = .init(),
-        body: Operations.ReplaceItem.Input.Body
-    ) async throws -> Operations.ReplaceItem.Output {
-        try await replaceItem(Operations.ReplaceItem.Input(
-            path: path,
-            headers: headers,
-            body: body
-        ))
-    }
-    /// - Remark: HTTP `DELETE /items/{itemId}`.
-    /// - Remark: Generated from `#/paths//items/{itemId}/delete(deleteItem)`.
-    public func deleteItem(
-        path: Operations.DeleteItem.Input.Path,
-        headers: Operations.DeleteItem.Input.Headers = .init()
-    ) async throws -> Operations.DeleteItem.Output {
-        try await deleteItem(Operations.DeleteItem.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// Sets provider metadata by hand (a manual match), stored as the item's remote data.
-    ///
-    /// A providerId other than the one the item had is a rematch: its
-    /// identity reviews end, a show's episodes lose their remote data, and
-    /// the metadata task then fetches the title's own details, artwork,
-    /// rating, genres, credits and episodes over what was sent.
-    ///
-    ///
-    /// - Remark: HTTP `PUT /items/{itemId}/metadata`.
-    /// - Remark: Generated from `#/paths//items/{itemId}/metadata/put(putItemMetadata)`.
-    public func putItemMetadata(
-        path: Operations.PutItemMetadata.Input.Path,
-        headers: Operations.PutItemMetadata.Input.Headers = .init(),
-        body: Operations.PutItemMetadata.Input.Body
-    ) async throws -> Operations.PutItemMetadata.Output {
-        try await putItemMetadata(Operations.PutItemMetadata.Input(
-            path: path,
-            headers: headers,
-            body: body
-        ))
-    }
-    /// Unmatches an item, dropping its remote data; the next lookup fetches again while the settings use remote data.
-    ///
-    /// - Remark: HTTP `DELETE /items/{itemId}/metadata`.
-    /// - Remark: Generated from `#/paths//items/{itemId}/metadata/delete(deleteItemMetadata)`.
-    public func deleteItemMetadata(
-        path: Operations.DeleteItemMetadata.Input.Path,
-        headers: Operations.DeleteItemMetadata.Input.Headers = .init()
-    ) async throws -> Operations.DeleteItemMetadata.Output {
-        try await deleteItemMetadata(Operations.DeleteItemMetadata.Input(
             path: path,
             headers: headers
         ))
@@ -3523,21 +2267,6 @@ extension APIProtocol {
         try await getItemCredits(Operations.GetItemCredits.Input(
             path: path,
             headers: headers
-        ))
-    }
-    /// Replaces an item's credits by hand; the next metadata refresh of a matched item replaces them again.
-    ///
-    /// - Remark: HTTP `PUT /items/{itemId}/credits`.
-    /// - Remark: Generated from `#/paths//items/{itemId}/credits/put(replaceItemCredits)`.
-    public func replaceItemCredits(
-        path: Operations.ReplaceItemCredits.Input.Path,
-        headers: Operations.ReplaceItemCredits.Input.Headers = .init(),
-        body: Operations.ReplaceItemCredits.Input.Body
-    ) async throws -> Operations.ReplaceItemCredits.Output {
-        try await replaceItemCredits(Operations.ReplaceItemCredits.Input(
-            path: path,
-            headers: headers,
-            body: body
         ))
     }
     /// - Remark: HTTP `GET /items/{itemId}/related`.
@@ -3603,235 +2332,6 @@ extension APIProtocol {
             headers: headers
         ))
     }
-    /// Marks a movie or show as kids' content or not, whatever its rating.
-    ///
-    /// Any adult; while a kid is active this answers 403. Any other kind of item is not found. true marks it for kids. false marks it for everyone where its rating alone would make it kids' content, and clears the mark otherwise.
-    ///
-    /// - Remark: HTTP `PUT /items/{itemId}/kids-content`.
-    /// - Remark: Generated from `#/paths//items/{itemId}/kids-content/put(setKidsContent)`.
-    @available(*, deprecated)
-    public func setKidsContent(
-        path: Operations.SetKidsContent.Input.Path,
-        headers: Operations.SetKidsContent.Input.Headers = .init(),
-        body: Operations.SetKidsContent.Input.Body
-    ) async throws -> Operations.SetKidsContent.Output {
-        try await setKidsContent(Operations.SetKidsContent.Input(
-            path: path,
-            headers: headers,
-            body: body
-        ))
-    }
-    /// Clears the mark, so the rating decides again.
-    ///
-    /// Any adult; while a kid is active this answers 403. Any other kind of item is not found.
-    ///
-    /// - Remark: HTTP `DELETE /items/{itemId}/kids-content`.
-    /// - Remark: Generated from `#/paths//items/{itemId}/kids-content/delete(clearKidsContent)`.
-    @available(*, deprecated)
-    public func clearKidsContent(
-        path: Operations.ClearKidsContent.Input.Path,
-        headers: Operations.ClearKidsContent.Input.Headers = .init()
-    ) async throws -> Operations.ClearKidsContent.Output {
-        try await clearKidsContent(Operations.ClearKidsContent.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// Which kids on a manual allow list allow this movie, show or YouTube channel, for an item menu's Allow for.
-    ///
-    /// Pair with allowItem and disallowItem per kid. While a kid is active this answers 403.
-    ///
-    /// - Remark: HTTP `GET /items/{itemId}/allowed-for`.
-    /// - Remark: Generated from `#/paths//items/{itemId}/allowed-for/get(listAllowedFor)`.
-    public func listAllowedFor(
-        path: Operations.ListAllowedFor.Input.Path,
-        headers: Operations.ListAllowedFor.Input.Headers = .init()
-    ) async throws -> Operations.ListAllowedFor.Output {
-        try await listAllowedFor(Operations.ListAllowedFor.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// Genres by name. A kid sees only genres of items visible to them.
-    ///
-    /// - Remark: HTTP `GET /genres`.
-    /// - Remark: Generated from `#/paths//genres/get(listGenres)`.
-    public func listGenres(
-        query: Operations.ListGenres.Input.Query = .init(),
-        headers: Operations.ListGenres.Input.Headers = .init()
-    ) async throws -> Operations.ListGenres.Output {
-        try await listGenres(Operations.ListGenres.Input(
-            query: query,
-            headers: headers
-        ))
-    }
-    /// - Remark: HTTP `POST /genres`.
-    /// - Remark: Generated from `#/paths//genres/post(createGenre)`.
-    public func createGenre(
-        headers: Operations.CreateGenre.Input.Headers = .init(),
-        body: Operations.CreateGenre.Input.Body
-    ) async throws -> Operations.CreateGenre.Output {
-        try await createGenre(Operations.CreateGenre.Input(
-            headers: headers,
-            body: body
-        ))
-    }
-    /// - Remark: HTTP `GET /genres/{genreId}`.
-    /// - Remark: Generated from `#/paths//genres/{genreId}/get(getGenre)`.
-    public func getGenre(
-        path: Operations.GetGenre.Input.Path,
-        headers: Operations.GetGenre.Input.Headers = .init()
-    ) async throws -> Operations.GetGenre.Output {
-        try await getGenre(Operations.GetGenre.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// - Remark: HTTP `PUT /genres/{genreId}`.
-    /// - Remark: Generated from `#/paths//genres/{genreId}/put(replaceGenre)`.
-    public func replaceGenre(
-        path: Operations.ReplaceGenre.Input.Path,
-        headers: Operations.ReplaceGenre.Input.Headers = .init(),
-        body: Operations.ReplaceGenre.Input.Body
-    ) async throws -> Operations.ReplaceGenre.Output {
-        try await replaceGenre(Operations.ReplaceGenre.Input(
-            path: path,
-            headers: headers,
-            body: body
-        ))
-    }
-    /// - Remark: HTTP `DELETE /genres/{genreId}`.
-    /// - Remark: Generated from `#/paths//genres/{genreId}/delete(deleteGenre)`.
-    public func deleteGenre(
-        path: Operations.DeleteGenre.Input.Path,
-        headers: Operations.DeleteGenre.Input.Headers = .init()
-    ) async throws -> Operations.DeleteGenre.Output {
-        try await deleteGenre(Operations.DeleteGenre.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// Occasions by name; an admin's include those not active.
-    ///
-    /// - Remark: HTTP `GET /occasions`.
-    /// - Remark: Generated from `#/paths//occasions/get(listOccasions)`.
-    public func listOccasions(
-        query: Operations.ListOccasions.Input.Query = .init(),
-        headers: Operations.ListOccasions.Input.Headers = .init()
-    ) async throws -> Operations.ListOccasions.Output {
-        try await listOccasions(Operations.ListOccasions.Input(
-            query: query,
-            headers: headers
-        ))
-    }
-    /// - Remark: HTTP `POST /occasions`.
-    /// - Remark: Generated from `#/paths//occasions/post(createOccasion)`.
-    public func createOccasion(
-        headers: Operations.CreateOccasion.Input.Headers = .init(),
-        body: Operations.CreateOccasion.Input.Body
-    ) async throws -> Operations.CreateOccasion.Output {
-        try await createOccasion(Operations.CreateOccasion.Input(
-            headers: headers,
-            body: body
-        ))
-    }
-    /// One not active is not found except by an admin.
-    ///
-    /// - Remark: HTTP `GET /occasions/{occasionId}`.
-    /// - Remark: Generated from `#/paths//occasions/{occasionId}/get(getOccasion)`.
-    public func getOccasion(
-        path: Operations.GetOccasion.Input.Path,
-        headers: Operations.GetOccasion.Input.Headers = .init()
-    ) async throws -> Operations.GetOccasion.Output {
-        try await getOccasion(Operations.GetOccasion.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// - Remark: HTTP `PUT /occasions/{occasionId}`.
-    /// - Remark: Generated from `#/paths//occasions/{occasionId}/put(replaceOccasion)`.
-    public func replaceOccasion(
-        path: Operations.ReplaceOccasion.Input.Path,
-        headers: Operations.ReplaceOccasion.Input.Headers = .init(),
-        body: Operations.ReplaceOccasion.Input.Body
-    ) async throws -> Operations.ReplaceOccasion.Output {
-        try await replaceOccasion(Operations.ReplaceOccasion.Input(
-            path: path,
-            headers: headers,
-            body: body
-        ))
-    }
-    /// - Remark: HTTP `DELETE /occasions/{occasionId}`.
-    /// - Remark: Generated from `#/paths//occasions/{occasionId}/delete(deleteOccasion)`.
-    public func deleteOccasion(
-        path: Operations.DeleteOccasion.Input.Path,
-        headers: Operations.DeleteOccasion.Input.Headers = .init()
-    ) async throws -> Operations.DeleteOccasion.Output {
-        try await deleteOccasion(Operations.DeleteOccasion.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// Every member of an occasion, whoever may see it, by title.
-    ///
-    /// Members are movies and shows carrying any of the occasion's keywordIds while the metadata settings use remote data, and those added with addOccasionMember, less those removed with removeOccasionMember.
-    ///
-    /// - Remark: HTTP `GET /occasions/{occasionId}/members`.
-    /// - Remark: Generated from `#/paths//occasions/{occasionId}/members/get(listOccasionMembers)`.
-    public func listOccasionMembers(
-        path: Operations.ListOccasionMembers.Input.Path,
-        query: Operations.ListOccasionMembers.Input.Query = .init(),
-        headers: Operations.ListOccasionMembers.Input.Headers = .init()
-    ) async throws -> Operations.ListOccasionMembers.Output {
-        try await listOccasionMembers(Operations.ListOccasionMembers.Input(
-            path: path,
-            query: query,
-            headers: headers
-        ))
-    }
-    /// Make a movie or show a member by hand, undoing any removal of it.
-    ///
-    /// - Remark: HTTP `PUT /occasions/{occasionId}/members/{itemId}`.
-    /// - Remark: Generated from `#/paths//occasions/{occasionId}/members/{itemId}/put(addOccasionMember)`.
-    public func addOccasionMember(
-        path: Operations.AddOccasionMember.Input.Path,
-        headers: Operations.AddOccasionMember.Input.Headers = .init()
-    ) async throws -> Operations.AddOccasionMember.Output {
-        try await addOccasionMember(Operations.AddOccasionMember.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// Keep a movie or show out of an occasion, whatever keywords it carries now or later.
-    ///
-    /// - Remark: HTTP `DELETE /occasions/{occasionId}/members/{itemId}`.
-    /// - Remark: Generated from `#/paths//occasions/{occasionId}/members/{itemId}/delete(removeOccasionMember)`.
-    public func removeOccasionMember(
-        path: Operations.RemoveOccasionMember.Input.Path,
-        headers: Operations.RemoveOccasionMember.Input.Headers = .init()
-    ) async throws -> Operations.RemoveOccasionMember.Output {
-        try await removeOccasionMember(Operations.RemoveOccasionMember.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// The active occasions in season on a day, nearest its anchor first.
-    ///
-    /// An active occasion is listed when the day falls in its window for some year's anchor and at least one of its members is one the profile lists with listItems and occasionId. Ties in distance go by name. Each occasion's headline is one of its phrases, the same for the profile throughout each six-hour UTC window from midnight, and picked again for the next.
-    ///
-    /// - Remark: HTTP `GET /profiles/{profileId}/occasions`.
-    /// - Remark: Generated from `#/paths//profiles/{profileId}/occasions/get(listActiveOccasions)`.
-    public func listActiveOccasions(
-        path: Operations.ListActiveOccasions.Input.Path,
-        query: Operations.ListActiveOccasions.Input.Query,
-        headers: Operations.ListActiveOccasions.Input.Headers = .init()
-    ) async throws -> Operations.ListActiveOccasions.Output {
-        try await listActiveOccasions(Operations.ListActiveOccasions.Input(
-            path: path,
-            query: query,
-            headers: headers
-        ))
-    }
     /// The profile's Home rows, in the order Home shows them.
     ///
     /// Every row is one HomeRowKind. continue_watching is first; the rest
@@ -3881,65 +2381,6 @@ extension APIProtocol {
             headers: headers
         ))
     }
-    /// People by name. A kid sees only people credited on items visible to them.
-    ///
-    /// - Remark: HTTP `GET /people`.
-    /// - Remark: Generated from `#/paths//people/get(listPeople)`.
-    public func listPeople(
-        query: Operations.ListPeople.Input.Query = .init(),
-        headers: Operations.ListPeople.Input.Headers = .init()
-    ) async throws -> Operations.ListPeople.Output {
-        try await listPeople(Operations.ListPeople.Input(
-            query: query,
-            headers: headers
-        ))
-    }
-    /// - Remark: HTTP `POST /people`.
-    /// - Remark: Generated from `#/paths//people/post(createPerson)`.
-    public func createPerson(
-        headers: Operations.CreatePerson.Input.Headers = .init(),
-        body: Operations.CreatePerson.Input.Body
-    ) async throws -> Operations.CreatePerson.Output {
-        try await createPerson(Operations.CreatePerson.Input(
-            headers: headers,
-            body: body
-        ))
-    }
-    /// - Remark: HTTP `GET /people/{personId}`.
-    /// - Remark: Generated from `#/paths//people/{personId}/get(getPerson)`.
-    public func getPerson(
-        path: Operations.GetPerson.Input.Path,
-        headers: Operations.GetPerson.Input.Headers = .init()
-    ) async throws -> Operations.GetPerson.Output {
-        try await getPerson(Operations.GetPerson.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// - Remark: HTTP `PUT /people/{personId}`.
-    /// - Remark: Generated from `#/paths//people/{personId}/put(replacePerson)`.
-    public func replacePerson(
-        path: Operations.ReplacePerson.Input.Path,
-        headers: Operations.ReplacePerson.Input.Headers = .init(),
-        body: Operations.ReplacePerson.Input.Body
-    ) async throws -> Operations.ReplacePerson.Output {
-        try await replacePerson(Operations.ReplacePerson.Input(
-            path: path,
-            headers: headers,
-            body: body
-        ))
-    }
-    /// - Remark: HTTP `DELETE /people/{personId}`.
-    /// - Remark: Generated from `#/paths//people/{personId}/delete(deletePerson)`.
-    public func deletePerson(
-        path: Operations.DeletePerson.Input.Path,
-        headers: Operations.DeletePerson.Input.Headers = .init()
-    ) async throws -> Operations.DeletePerson.Output {
-        try await deletePerson(Operations.DeletePerson.Input(
-            path: path,
-            headers: headers
-        ))
-    }
     /// Takes itemId or problem; neither is a 400. Listing by problem is for admins only.
     ///
     /// - Remark: HTTP `GET /media-files`.
@@ -3951,138 +2392,6 @@ extension APIProtocol {
         try await listMediaFiles(Operations.ListMediaFiles.Input(
             query: query,
             headers: headers
-        ))
-    }
-    /// - Remark: HTTP `POST /media-files`.
-    /// - Remark: Generated from `#/paths//media-files/post(createMediaFile)`.
-    public func createMediaFile(
-        headers: Operations.CreateMediaFile.Input.Headers = .init(),
-        body: Operations.CreateMediaFile.Input.Body
-    ) async throws -> Operations.CreateMediaFile.Output {
-        try await createMediaFile(Operations.CreateMediaFile.Input(
-            headers: headers,
-            body: body
-        ))
-    }
-    /// - Remark: HTTP `GET /media-files/{mediaFileId}`.
-    /// - Remark: Generated from `#/paths//media-files/{mediaFileId}/get(getMediaFile)`.
-    public func getMediaFile(
-        path: Operations.GetMediaFile.Input.Path,
-        headers: Operations.GetMediaFile.Input.Headers = .init()
-    ) async throws -> Operations.GetMediaFile.Output {
-        try await getMediaFile(Operations.GetMediaFile.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// - Remark: HTTP `PUT /media-files/{mediaFileId}`.
-    /// - Remark: Generated from `#/paths//media-files/{mediaFileId}/put(replaceMediaFile)`.
-    public func replaceMediaFile(
-        path: Operations.ReplaceMediaFile.Input.Path,
-        headers: Operations.ReplaceMediaFile.Input.Headers = .init(),
-        body: Operations.ReplaceMediaFile.Input.Body
-    ) async throws -> Operations.ReplaceMediaFile.Output {
-        try await replaceMediaFile(Operations.ReplaceMediaFile.Input(
-            path: path,
-            headers: headers,
-            body: body
-        ))
-    }
-    /// - Remark: HTTP `DELETE /media-files/{mediaFileId}`.
-    /// - Remark: Generated from `#/paths//media-files/{mediaFileId}/delete(deleteMediaFile)`.
-    public func deleteMediaFile(
-        path: Operations.DeleteMediaFile.Input.Path,
-        headers: Operations.DeleteMediaFile.Input.Headers = .init()
-    ) async throws -> Operations.DeleteMediaFile.Output {
-        try await deleteMediaFile(Operations.DeleteMediaFile.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// Read again. Forgets the file's probe and queues its library's scan, which probes it again.
-    ///
-    /// Until that scan reads it, probedAt is absent and its tracks are the ones last read.
-    ///
-    /// - Remark: HTTP `POST /media-files/{mediaFileId}/probe`.
-    /// - Remark: Generated from `#/paths//media-files/{mediaFileId}/probe/post(probeMediaFile)`.
-    public func probeMediaFile(
-        path: Operations.ProbeMediaFile.Input.Path,
-        headers: Operations.ProbeMediaFile.Input.Headers = .init()
-    ) async throws -> Operations.ProbeMediaFile.Output {
-        try await probeMediaFile(Operations.ProbeMediaFile.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// The Seek previews task alone makes and replaces a file's previews,
-    /// and they go with their file, so there is no create, update or delete.
-    ///
-    ///
-    /// - Remark: HTTP `GET /seek-previews`.
-    /// - Remark: Generated from `#/paths//seek-previews/get(listSeekPreviews)`.
-    public func listSeekPreviews(
-        query: Operations.ListSeekPreviews.Input.Query = .init(),
-        headers: Operations.ListSeekPreviews.Input.Headers = .init()
-    ) async throws -> Operations.ListSeekPreviews.Output {
-        try await listSeekPreviews(Operations.ListSeekPreviews.Input(
-            query: query,
-            headers: headers
-        ))
-    }
-    /// - Remark: HTTP `GET /seek-previews/{seekPreviewId}`.
-    /// - Remark: Generated from `#/paths//seek-previews/{seekPreviewId}/get(getSeekPreview)`.
-    public func getSeekPreview(
-        path: Operations.GetSeekPreview.Input.Path,
-        headers: Operations.GetSeekPreview.Input.Headers = .init()
-    ) async throws -> Operations.GetSeekPreview.Output {
-        try await getSeekPreview(Operations.GetSeekPreview.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// The titles and files whose identity a scan would not decide alone.
-    ///
-    /// A scan alone raises a review, with its evidence, and removes it once
-    /// its reason is gone; matching or unmatching the item by hand through
-    /// /items/{itemId}/metadata removes it too. So there is no create or
-    /// delete, and an update only dismisses or reopens.
-    ///
-    ///
-    /// - Remark: HTTP `GET /identity-reviews`.
-    /// - Remark: Generated from `#/paths//identity-reviews/get(listIdentityReviews)`.
-    public func listIdentityReviews(
-        query: Operations.ListIdentityReviews.Input.Query = .init(),
-        headers: Operations.ListIdentityReviews.Input.Headers = .init()
-    ) async throws -> Operations.ListIdentityReviews.Output {
-        try await listIdentityReviews(Operations.ListIdentityReviews.Input(
-            query: query,
-            headers: headers
-        ))
-    }
-    /// - Remark: HTTP `GET /identity-reviews/{identityReviewId}`.
-    /// - Remark: Generated from `#/paths//identity-reviews/{identityReviewId}/get(getIdentityReview)`.
-    public func getIdentityReview(
-        path: Operations.GetIdentityReview.Input.Path,
-        headers: Operations.GetIdentityReview.Input.Headers = .init()
-    ) async throws -> Operations.GetIdentityReview.Output {
-        try await getIdentityReview(Operations.GetIdentityReview.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// Dismisses a review, which then stays dismissed while its reason lasts, or reopens it.
-    ///
-    /// - Remark: HTTP `PUT /identity-reviews/{identityReviewId}`.
-    /// - Remark: Generated from `#/paths//identity-reviews/{identityReviewId}/put(updateIdentityReview)`.
-    public func updateIdentityReview(
-        path: Operations.UpdateIdentityReview.Input.Path,
-        headers: Operations.UpdateIdentityReview.Input.Headers = .init(),
-        body: Operations.UpdateIdentityReview.Input.Body
-    ) async throws -> Operations.UpdateIdentityReview.Output {
-        try await updateIdentityReview(Operations.UpdateIdentityReview.Input(
-            path: path,
-            headers: headers,
-            body: body
         ))
     }
     /// What the active profile is playing now, on any device, newest first.
@@ -4309,56 +2618,6 @@ extension APIProtocol {
             body: body
         ))
     }
-    /// - Remark: HTTP `GET /accounts`.
-    /// - Remark: Generated from `#/paths//accounts/get(listAccounts)`.
-    public func listAccounts(
-        query: Operations.ListAccounts.Input.Query = .init(),
-        headers: Operations.ListAccounts.Input.Headers = .init()
-    ) async throws -> Operations.ListAccounts.Output {
-        try await listAccounts(Operations.ListAccounts.Input(
-            query: query,
-            headers: headers
-        ))
-    }
-    /// Adds an adult, pending until they accept a join link. Kids are added through profiles.
-    ///
-    /// - Remark: HTTP `POST /accounts`.
-    /// - Remark: Generated from `#/paths//accounts/post(createAccount)`.
-    public func createAccount(
-        headers: Operations.CreateAccount.Input.Headers = .init(),
-        body: Operations.CreateAccount.Input.Body
-    ) async throws -> Operations.CreateAccount.Output {
-        try await createAccount(Operations.CreateAccount.Input(
-            headers: headers,
-            body: body
-        ))
-    }
-    /// - Remark: HTTP `GET /accounts/{accountId}`.
-    /// - Remark: Generated from `#/paths//accounts/{accountId}/get(getAccount)`.
-    public func getAccount(
-        path: Operations.GetAccount.Input.Path,
-        headers: Operations.GetAccount.Input.Headers = .init()
-    ) async throws -> Operations.GetAccount.Output {
-        try await getAccount(Operations.GetAccount.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// Edits, promotes, revokes or restores an account. Kind is fixed at creation; the last active admin cannot be demoted or revoked (409).
-    ///
-    /// - Remark: HTTP `PUT /accounts/{accountId}`.
-    /// - Remark: Generated from `#/paths//accounts/{accountId}/put(replaceAccount)`.
-    public func replaceAccount(
-        path: Operations.ReplaceAccount.Input.Path,
-        headers: Operations.ReplaceAccount.Input.Headers = .init(),
-        body: Operations.ReplaceAccount.Input.Body
-    ) async throws -> Operations.ReplaceAccount.Output {
-        try await replaceAccount(Operations.ReplaceAccount.Input(
-            path: path,
-            headers: headers,
-            body: body
-        ))
-    }
     /// - Remark: HTTP `DELETE /accounts/{accountId}`.
     /// - Remark: Generated from `#/paths//accounts/{accountId}/delete(deleteAccount)`.
     public func deleteAccount(
@@ -4366,336 +2625,6 @@ extension APIProtocol {
         headers: Operations.DeleteAccount.Input.Headers = .init()
     ) async throws -> Operations.DeleteAccount.Output {
         try await deleteAccount(Operations.DeleteAccount.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// Replaces an adult's password, such as with a temporary one after they forgot theirs. Kids, pending and revoked adults answer 409.
-    ///
-    /// Every device of the adult is signed out at once, but the calling one when the adult is the caller: its open playback sessions end and its next call answers 401.
-    ///
-    /// - Remark: HTTP `PUT /accounts/{accountId}/password`.
-    /// - Remark: Generated from `#/paths//accounts/{accountId}/password/put(setAccountPassword)`.
-    public func setAccountPassword(
-        path: Operations.SetAccountPassword.Input.Path,
-        headers: Operations.SetAccountPassword.Input.Headers = .init(),
-        body: Operations.SetAccountPassword.Input.Body
-    ) async throws -> Operations.SetAccountPassword.Output {
-        try await setAccountPassword(Operations.SetAccountPassword.Input(
-            path: path,
-            headers: headers,
-            body: body
-        ))
-    }
-    /// The account's single sign-on identities. Signing in creates them; there is no create or update.
-    ///
-    /// - Remark: HTTP `GET /accounts/{accountId}/identities`.
-    /// - Remark: Generated from `#/paths//accounts/{accountId}/identities/get(listAccountIdentities)`.
-    public func listAccountIdentities(
-        path: Operations.ListAccountIdentities.Input.Path,
-        query: Operations.ListAccountIdentities.Input.Query = .init(),
-        headers: Operations.ListAccountIdentities.Input.Headers = .init()
-    ) async throws -> Operations.ListAccountIdentities.Output {
-        try await listAccountIdentities(Operations.ListAccountIdentities.Input(
-            path: path,
-            query: query,
-            headers: headers
-        ))
-    }
-    /// Unlinks an identity. With linksByEmail its provider may link the account again by email.
-    ///
-    /// - Remark: HTTP `DELETE /accounts/{accountId}/identities/{identityId}`.
-    /// - Remark: Generated from `#/paths//accounts/{accountId}/identities/{identityId}/delete(deleteAccountIdentity)`.
-    public func deleteAccountIdentity(
-        path: Operations.DeleteAccountIdentity.Input.Path,
-        headers: Operations.DeleteAccountIdentity.Input.Headers = .init()
-    ) async throws -> Operations.DeleteAccountIdentity.Output {
-        try await deleteAccountIdentity(Operations.DeleteAccountIdentity.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// - Remark: HTTP `GET /households`.
-    /// - Remark: Generated from `#/paths//households/get(listHouseholds)`.
-    public func listHouseholds(
-        query: Operations.ListHouseholds.Input.Query = .init(),
-        headers: Operations.ListHouseholds.Input.Headers = .init()
-    ) async throws -> Operations.ListHouseholds.Output {
-        try await listHouseholds(Operations.ListHouseholds.Input(
-            query: query,
-            headers: headers
-        ))
-    }
-    /// - Remark: HTTP `POST /households`.
-    /// - Remark: Generated from `#/paths//households/post(createHousehold)`.
-    public func createHousehold(
-        headers: Operations.CreateHousehold.Input.Headers = .init(),
-        body: Operations.CreateHousehold.Input.Body
-    ) async throws -> Operations.CreateHousehold.Output {
-        try await createHousehold(Operations.CreateHousehold.Input(
-            headers: headers,
-            body: body
-        ))
-    }
-    /// - Remark: HTTP `GET /households/{householdId}`.
-    /// - Remark: Generated from `#/paths//households/{householdId}/get(getHousehold)`.
-    public func getHousehold(
-        path: Operations.GetHousehold.Input.Path,
-        headers: Operations.GetHousehold.Input.Headers = .init()
-    ) async throws -> Operations.GetHousehold.Output {
-        try await getHousehold(Operations.GetHousehold.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// Renames a household. Its adult is fixed.
-    ///
-    /// - Remark: HTTP `PUT /households/{householdId}`.
-    /// - Remark: Generated from `#/paths//households/{householdId}/put(replaceHousehold)`.
-    public func replaceHousehold(
-        path: Operations.ReplaceHousehold.Input.Path,
-        headers: Operations.ReplaceHousehold.Input.Headers = .init(),
-        body: Operations.ReplaceHousehold.Input.Body
-    ) async throws -> Operations.ReplaceHousehold.Output {
-        try await replaceHousehold(Operations.ReplaceHousehold.Input(
-            path: path,
-            headers: headers,
-            body: body
-        ))
-    }
-    /// - Remark: HTTP `DELETE /households/{householdId}`.
-    /// - Remark: Generated from `#/paths//households/{householdId}/delete(deleteHousehold)`.
-    public func deleteHousehold(
-        path: Operations.DeleteHousehold.Input.Path,
-        headers: Operations.DeleteHousehold.Input.Headers = .init()
-    ) async throws -> Operations.DeleteHousehold.Output {
-        try await deleteHousehold(Operations.DeleteHousehold.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// Puts a kid or a joined, unrevoked adult into a household besides those it is in, as an accepted offer does. A kid stands in it as in any other; an adult is only present there and manages nothing. A profile in it already is left as it is. Anyone else answers 409.
-    ///
-    /// - Remark: HTTP `PUT /households/{householdId}/members/{accountId}`.
-    /// - Remark: Generated from `#/paths//households/{householdId}/members/{accountId}/put(putHouseholdMember)`.
-    public func putHouseholdMember(
-        path: Operations.PutHouseholdMember.Input.Path,
-        headers: Operations.PutHouseholdMember.Input.Headers = .init()
-    ) async throws -> Operations.PutHouseholdMember.Output {
-        try await putHouseholdMember(Operations.PutHouseholdMember.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// Takes a profile out of a household, as leaving it does: devices there acting as it go back to Who's watching, and an adult's own devices there sign out. A kid leaving the household its `householdId` names gets another it is in as that; an adult leaving their own household is left without one, as their household's deletion leaves its owner. A profile's only household answers 409; deleting the profile is deleteAccount. A profile not in it is 404.
-    ///
-    /// - Remark: HTTP `DELETE /households/{householdId}/members/{accountId}`.
-    /// - Remark: Generated from `#/paths//households/{householdId}/members/{accountId}/delete(deleteHouseholdMember)`.
-    public func deleteHouseholdMember(
-        path: Operations.DeleteHouseholdMember.Input.Path,
-        headers: Operations.DeleteHouseholdMember.Input.Headers = .init()
-    ) async throws -> Operations.DeleteHouseholdMember.Output {
-        try await deleteHouseholdMember(Operations.DeleteHouseholdMember.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// - Remark: HTTP `GET /devices`.
-    /// - Remark: Generated from `#/paths//devices/get(listDevices)`.
-    public func listDevices(
-        query: Operations.ListDevices.Input.Query = .init(),
-        headers: Operations.ListDevices.Input.Headers = .init()
-    ) async throws -> Operations.ListDevices.Output {
-        try await listDevices(Operations.ListDevices.Input(
-            query: query,
-            headers: headers
-        ))
-    }
-    /// - Remark: HTTP `GET /devices/{deviceId}`.
-    /// - Remark: Generated from `#/paths//devices/{deviceId}/get(getDevice)`.
-    public func getDevice(
-        path: Operations.GetDevice.Input.Path,
-        headers: Operations.GetDevice.Input.Headers = .init()
-    ) async throws -> Operations.GetDevice.Output {
-        try await getDevice(Operations.GetDevice.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// Renames, revokes or restores a device. Devices are created by signing in or by a device link.
-    ///
-    /// - Remark: HTTP `PUT /devices/{deviceId}`.
-    /// - Remark: Generated from `#/paths//devices/{deviceId}/put(replaceDevice)`.
-    public func replaceDevice(
-        path: Operations.ReplaceDevice.Input.Path,
-        headers: Operations.ReplaceDevice.Input.Headers = .init(),
-        body: Operations.ReplaceDevice.Input.Body
-    ) async throws -> Operations.ReplaceDevice.Output {
-        try await replaceDevice(Operations.ReplaceDevice.Input(
-            path: path,
-            headers: headers,
-            body: body
-        ))
-    }
-    /// Signs a device out and removes it; the sessions it played stay in listSessions.
-    ///
-    /// - Remark: HTTP `DELETE /devices/{deviceId}`.
-    /// - Remark: Generated from `#/paths//devices/{deviceId}/delete(deleteDevice)`.
-    public func deleteDevice(
-        path: Operations.DeleteDevice.Input.Path,
-        headers: Operations.DeleteDevice.Input.Headers = .init()
-    ) async throws -> Operations.DeleteDevice.Output {
-        try await deleteDevice(Operations.DeleteDevice.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// - Remark: HTTP `GET /join-codes`.
-    /// - Remark: Generated from `#/paths//join-codes/get(listJoinCodes)`.
-    public func listJoinCodes(
-        query: Operations.ListJoinCodes.Input.Query,
-        headers: Operations.ListJoinCodes.Input.Headers = .init()
-    ) async throws -> Operations.ListJoinCodes.Output {
-        try await listJoinCodes(Operations.ListJoinCodes.Input(
-            query: query,
-            headers: headers
-        ))
-    }
-    /// Issues a join link for a pending adult.
-    ///
-    /// - Remark: HTTP `POST /join-codes`.
-    /// - Remark: Generated from `#/paths//join-codes/post(createJoinCode)`.
-    public func createJoinCode(
-        headers: Operations.CreateJoinCode.Input.Headers = .init(),
-        body: Operations.CreateJoinCode.Input.Body
-    ) async throws -> Operations.CreateJoinCode.Output {
-        try await createJoinCode(Operations.CreateJoinCode.Input(
-            headers: headers,
-            body: body
-        ))
-    }
-    /// - Remark: HTTP `GET /join-codes/{joinCodeId}`.
-    /// - Remark: Generated from `#/paths//join-codes/{joinCodeId}/get(getJoinCode)`.
-    public func getJoinCode(
-        path: Operations.GetJoinCode.Input.Path,
-        headers: Operations.GetJoinCode.Input.Headers = .init()
-    ) async throws -> Operations.GetJoinCode.Output {
-        try await getJoinCode(Operations.GetJoinCode.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// Revokes an unused code; the record is kept.
-    ///
-    /// - Remark: HTTP `DELETE /join-codes/{joinCodeId}`.
-    /// - Remark: Generated from `#/paths//join-codes/{joinCodeId}/delete(revokeJoinCode)`.
-    public func revokeJoinCode(
-        path: Operations.RevokeJoinCode.Input.Path,
-        headers: Operations.RevokeJoinCode.Input.Headers = .init()
-    ) async throws -> Operations.RevokeJoinCode.Output {
-        try await revokeJoinCode(Operations.RevokeJoinCode.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// Every admin's keys, newest first, expired ones too.
-    ///
-    /// - Remark: HTTP `GET /api-keys`.
-    /// - Remark: Generated from `#/paths//api-keys/get(listApiKeys)`.
-    public func listApiKeys(
-        query: Operations.ListApiKeys.Input.Query = .init(),
-        headers: Operations.ListApiKeys.Input.Headers = .init()
-    ) async throws -> Operations.ListApiKeys.Output {
-        try await listApiKeys(Operations.ListApiKeys.Input(
-            query: query,
-            headers: headers
-        ))
-    }
-    /// Makes a key that acts as the calling admin; its secret is shown only here.
-    ///
-    /// - Remark: HTTP `POST /api-keys`.
-    /// - Remark: Generated from `#/paths//api-keys/post(createApiKey)`.
-    public func createApiKey(
-        headers: Operations.CreateApiKey.Input.Headers = .init(),
-        body: Operations.CreateApiKey.Input.Body
-    ) async throws -> Operations.CreateApiKey.Output {
-        try await createApiKey(Operations.CreateApiKey.Input(
-            headers: headers,
-            body: body
-        ))
-    }
-    /// - Remark: HTTP `GET /api-keys/{apiKeyId}`.
-    /// - Remark: Generated from `#/paths//api-keys/{apiKeyId}/get(getApiKey)`.
-    public func getApiKey(
-        path: Operations.GetApiKey.Input.Path,
-        headers: Operations.GetApiKey.Input.Headers = .init()
-    ) async throws -> Operations.GetApiKey.Output {
-        try await getApiKey(Operations.GetApiKey.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// Removes a key, live or expired; its secret stops working at once.
-    ///
-    /// - Remark: HTTP `DELETE /api-keys/{apiKeyId}`.
-    /// - Remark: Generated from `#/paths//api-keys/{apiKeyId}/delete(deleteApiKey)`.
-    public func deleteApiKey(
-        path: Operations.DeleteApiKey.Input.Path,
-        headers: Operations.DeleteApiKey.Input.Headers = .init()
-    ) async throws -> Operations.DeleteApiKey.Output {
-        try await deleteApiKey(Operations.DeleteApiKey.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// Gives a key a new secret, shown only here; the old one stops working at once.
-    ///
-    /// Name, access and expiry stay as they are. An expired key answers 409.
-    ///
-    /// - Remark: HTTP `POST /api-keys/{apiKeyId}/rotate`.
-    /// - Remark: Generated from `#/paths//api-keys/{apiKeyId}/rotate/post(rotateApiKey)`.
-    public func rotateApiKey(
-        path: Operations.RotateApiKey.Input.Path,
-        headers: Operations.RotateApiKey.Input.Headers = .init()
-    ) async throws -> Operations.RotateApiKey.Output {
-        try await rotateApiKey(Operations.RotateApiKey.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// - Remark: HTTP `GET /sessions`.
-    /// - Remark: Generated from `#/paths//sessions/get(listSessions)`.
-    public func listSessions(
-        query: Operations.ListSessions.Input.Query = .init(),
-        headers: Operations.ListSessions.Input.Headers = .init()
-    ) async throws -> Operations.ListSessions.Output {
-        try await listSessions(Operations.ListSessions.Input(
-            query: query,
-            headers: headers
-        ))
-    }
-    /// - Remark: HTTP `GET /sessions/{sessionId}`.
-    /// - Remark: Generated from `#/paths//sessions/{sessionId}/get(getSession)`.
-    public func getSession(
-        path: Operations.GetSession.Input.Path,
-        headers: Operations.GetSession.Input.Headers = .init()
-    ) async throws -> Operations.GetSession.Output {
-        try await getSession(Operations.GetSession.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// Stops a session as endSession does, without a message; the record is kept.
-    ///
-    /// An ended session is left as it is.
-    ///
-    /// - Remark: HTTP `DELETE /sessions/{sessionId}`.
-    /// - Remark: Generated from `#/paths//sessions/{sessionId}/delete(deleteSession)`.
-    public func deleteSession(
-        path: Operations.DeleteSession.Input.Path,
-        headers: Operations.DeleteSession.Input.Headers = .init()
-    ) async throws -> Operations.DeleteSession.Output {
-        try await deleteSession(Operations.DeleteSession.Input(
             path: path,
             headers: headers
         ))
@@ -4720,26 +2649,6 @@ extension APIProtocol {
             path: path,
             headers: headers,
             body: body
-        ))
-    }
-    /// Live updates of every playback session, held until one changes.
-    ///
-    /// Long polling as listEvents does, over every session of the server:
-    /// started, paused, resumed, stalled, moved and ended, a song's and a
-    /// station's too. An event names its session only; the caller reads
-    /// it with getSession. The cursor and `resync` work as listEvents',
-    /// whose events this stream shares the last 512 of.
-    ///
-    ///
-    /// - Remark: HTTP `GET /session-events`.
-    /// - Remark: Generated from `#/paths//session-events/get(listSessionEvents)`.
-    public func listSessionEvents(
-        query: Operations.ListSessionEvents.Input.Query = .init(),
-        headers: Operations.ListSessionEvents.Input.Headers = .init()
-    ) async throws -> Operations.ListSessionEvents.Output {
-        try await listSessionEvents(Operations.ListSessionEvents.Input(
-            query: query,
-            headers: headers
         ))
     }
     /// Stores errors a client app met, for the admin Logs page.
@@ -4770,166 +2679,6 @@ extension APIProtocol {
             headers: headers
         ))
     }
-    /// The filtered entries as plain text, one line each, oldest first.
-    ///
-    /// - Remark: HTTP `GET /logs/download`.
-    /// - Remark: Generated from `#/paths//logs/download/get(downloadLogs)`.
-    public func downloadLogs(
-        query: Operations.DownloadLogs.Input.Query = .init(),
-        headers: Operations.DownloadLogs.Input.Headers = .init()
-    ) async throws -> Operations.DownloadLogs.Output {
-        try await downloadLogs(Operations.DownloadLogs.Input(
-            query: query,
-            headers: headers
-        ))
-    }
-    /// - Remark: HTTP `GET /tasks`.
-    /// - Remark: Generated from `#/paths//tasks/get(listTasks)`.
-    public func listTasks(
-        query: Operations.ListTasks.Input.Query = .init(),
-        headers: Operations.ListTasks.Input.Headers = .init()
-    ) async throws -> Operations.ListTasks.Output {
-        try await listTasks(Operations.ListTasks.Input(
-            query: query,
-            headers: headers
-        ))
-    }
-    /// - Remark: HTTP `POST /tasks`.
-    /// - Remark: Generated from `#/paths//tasks/post(createTask)`.
-    public func createTask(
-        headers: Operations.CreateTask.Input.Headers = .init(),
-        body: Operations.CreateTask.Input.Body
-    ) async throws -> Operations.CreateTask.Output {
-        try await createTask(Operations.CreateTask.Input(
-            headers: headers,
-            body: body
-        ))
-    }
-    /// - Remark: HTTP `GET /tasks/{taskId}`.
-    /// - Remark: Generated from `#/paths//tasks/{taskId}/get(getTask)`.
-    public func getTask(
-        path: Operations.GetTask.Input.Path,
-        headers: Operations.GetTask.Input.Headers = .init()
-    ) async throws -> Operations.GetTask.Output {
-        try await getTask(Operations.GetTask.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// - Remark: HTTP `PUT /tasks/{taskId}`.
-    /// - Remark: Generated from `#/paths//tasks/{taskId}/put(replaceTask)`.
-    public func replaceTask(
-        path: Operations.ReplaceTask.Input.Path,
-        headers: Operations.ReplaceTask.Input.Headers = .init(),
-        body: Operations.ReplaceTask.Input.Body
-    ) async throws -> Operations.ReplaceTask.Output {
-        try await replaceTask(Operations.ReplaceTask.Input(
-            path: path,
-            headers: headers,
-            body: body
-        ))
-    }
-    /// - Remark: HTTP `DELETE /tasks/{taskId}`.
-    /// - Remark: Generated from `#/paths//tasks/{taskId}/delete(deleteTask)`.
-    public func deleteTask(
-        path: Operations.DeleteTask.Input.Path,
-        headers: Operations.DeleteTask.Input.Headers = .init()
-    ) async throws -> Operations.DeleteTask.Output {
-        try await deleteTask(Operations.DeleteTask.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// - Remark: HTTP `GET /tasks/{taskId}/runs`.
-    /// - Remark: Generated from `#/paths//tasks/{taskId}/runs/get(listTaskRuns)`.
-    public func listTaskRuns(
-        path: Operations.ListTaskRuns.Input.Path,
-        query: Operations.ListTaskRuns.Input.Query = .init(),
-        headers: Operations.ListTaskRuns.Input.Headers = .init()
-    ) async throws -> Operations.ListTaskRuns.Output {
-        try await listTaskRuns(Operations.ListTaskRuns.Input(
-            path: path,
-            query: query,
-            headers: headers
-        ))
-    }
-    /// Run now.
-    ///
-    /// Queues a run that the scheduler starts within seconds, even while
-    /// tasks are paused or the task is disabled. Runs are recorded by the
-    /// scheduler only; this does not create one directly.
-    ///
-    ///
-    /// - Remark: HTTP `POST /tasks/{taskId}/runs`.
-    /// - Remark: Generated from `#/paths//tasks/{taskId}/runs/post(requestTaskRun)`.
-    public func requestTaskRun(
-        path: Operations.RequestTaskRun.Input.Path,
-        headers: Operations.RequestTaskRun.Input.Headers = .init()
-    ) async throws -> Operations.RequestTaskRun.Output {
-        try await requestTaskRun(Operations.RequestTaskRun.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// - Remark: HTTP `GET /tasks/{taskId}/runs/{runId}`.
-    /// - Remark: Generated from `#/paths//tasks/{taskId}/runs/{runId}/get(getTaskRun)`.
-    public func getTaskRun(
-        path: Operations.GetTaskRun.Input.Path,
-        headers: Operations.GetTaskRun.Input.Headers = .init()
-    ) async throws -> Operations.GetTaskRun.Output {
-        try await getTaskRun(Operations.GetTaskRun.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// - Remark: HTTP `GET /settings`.
-    /// - Remark: Generated from `#/paths//settings/get(getSettings)`.
-    public func getSettings(headers: Operations.GetSettings.Input.Headers = .init()) async throws -> Operations.GetSettings.Output {
-        try await getSettings(Operations.GetSettings.Input(headers: headers))
-    }
-    /// - Remark: HTTP `PUT /settings`.
-    /// - Remark: Generated from `#/paths//settings/put(replaceSettings)`.
-    public func replaceSettings(
-        headers: Operations.ReplaceSettings.Input.Headers = .init(),
-        body: Operations.ReplaceSettings.Input.Body
-    ) async throws -> Operations.ReplaceSettings.Output {
-        try await replaceSettings(Operations.ReplaceSettings.Input(
-            headers: headers,
-            body: body
-        ))
-    }
-    /// Sends one message to the calling admin's own email through the saved mail server, on or off.
-    ///
-    /// Sent before answering. 409 when the mail server or From is not saved, when the admin has no email, or when sending fails; the message then says what the mail server or TLS answered.
-    ///
-    /// - Remark: HTTP `POST /settings/email/test`.
-    /// - Remark: Generated from `#/paths//settings/email/test/post(sendTestEmail)`.
-    public func sendTestEmail(headers: Operations.SendTestEmail.Input.Headers = .init()) async throws -> Operations.SendTestEmail.Output {
-        try await sendTestEmail(Operations.SendTestEmail.Input(headers: headers))
-    }
-    /// The Dashboard gauges; CPU is sampled at most every 5 seconds.
-    ///
-    /// - Remark: HTTP `GET /stats`.
-    /// - Remark: Generated from `#/paths//stats/get(getStats)`.
-    public func getStats(headers: Operations.GetStats.Input.Headers = .init()) async throws -> Operations.GetStats.Output {
-        try await getStats(Operations.GetStats.Input(headers: headers))
-    }
-    /// Danger zone. Deletes cached segments and sidecars, except those of active sessions.
-    ///
-    /// - Remark: HTTP `DELETE /transcode-cache`.
-    /// - Remark: Generated from `#/paths//transcode-cache/delete(clearTranscodeCache)`.
-    public func clearTranscodeCache(headers: Operations.ClearTranscodeCache.Input.Headers = .init()) async throws -> Operations.ClearTranscodeCache.Output {
-        try await clearTranscodeCache(Operations.ClearTranscodeCache.Input(headers: headers))
-    }
-    /// Danger zone. Makes every item's metadata due and queues the Refresh metadata task.
-    ///
-    /// The task re-fetches due items in batches of 200 per run.
-    ///
-    /// - Remark: HTTP `POST /metadata/refresh`.
-    /// - Remark: Generated from `#/paths//metadata/refresh/post(refreshAllMetadata)`.
-    public func refreshAllMetadata(headers: Operations.RefreshAllMetadata.Input.Headers = .init()) async throws -> Operations.RefreshAllMetadata.Output {
-        try await refreshAllMetadata(Operations.RefreshAllMetadata.Input(headers: headers))
-    }
     /// Artists of Music libraries A to Z by sort name, as the Artists view and CarPlay's Artists tab list them.
     ///
     /// An artist's image is its posterUrl. While a kid is
@@ -4945,24 +2694,6 @@ extension APIProtocol {
     ) async throws -> Operations.ListMusicArtists.Output {
         try await listMusicArtists(Operations.ListMusicArtists.Input(
             query: query,
-            headers: headers
-        ))
-    }
-    /// An artist with counts, genres and bio, for Artist details.
-    ///
-    /// Its albums are `listMusicAlbums` with `artistId`; Popular is
-    /// `listMusicSongs` with `artistId`, `sort=popular` and `limit=5`.
-    /// Not found while a kid is active when listMusicArtists leaves it out.
-    ///
-    ///
-    /// - Remark: HTTP `GET /music/artists/{artistId}`.
-    /// - Remark: Generated from `#/paths//music/artists/{artistId}/get(getMusicArtist)`.
-    public func getMusicArtist(
-        path: Operations.GetMusicArtist.Input.Path,
-        headers: Operations.GetMusicArtist.Input.Headers = .init()
-    ) async throws -> Operations.GetMusicArtist.Output {
-        try await getMusicArtist(Operations.GetMusicArtist.Input(
-            path: path,
             headers: headers
         ))
     }
@@ -4985,21 +2716,6 @@ extension APIProtocol {
             headers: headers
         ))
     }
-    /// An album for Album details; its songs are `listMusicSongs` with `albumId`.
-    ///
-    /// Not found while a kid is active when listMusicAlbums leaves it out.
-    ///
-    /// - Remark: HTTP `GET /music/albums/{albumId}`.
-    /// - Remark: Generated from `#/paths//music/albums/{albumId}/get(getMusicAlbum)`.
-    public func getMusicAlbum(
-        path: Operations.GetMusicAlbum.Input.Path,
-        headers: Operations.GetMusicAlbum.Input.Headers = .init()
-    ) async throws -> Operations.GetMusicAlbum.Output {
-        try await getMusicAlbum(Operations.GetMusicAlbum.Input(
-            path: path,
-            headers: headers
-        ))
-    }
     /// Songs, for the Songs view, an album's track list and an artist's Popular.
     ///
     /// With `albumId` and no `sort`, songs come in disc then track order.
@@ -5015,19 +2731,6 @@ extension APIProtocol {
     ) async throws -> Operations.ListMusicSongs.Output {
         try await listMusicSongs(Operations.ListMusicSongs.Input(
             query: query,
-            headers: headers
-        ))
-    }
-    /// One song, for Now playing and the mini player. Not found while a kid is active when listMusicSongs leaves it out.
-    ///
-    /// - Remark: HTTP `GET /music/songs/{songId}`.
-    /// - Remark: Generated from `#/paths//music/songs/{songId}/get(getMusicSong)`.
-    public func getMusicSong(
-        path: Operations.GetMusicSong.Input.Path,
-        headers: Operations.GetMusicSong.Input.Headers = .init()
-    ) async throws -> Operations.GetMusicSong.Output {
-        try await getMusicSong(Operations.GetMusicSong.Input(
-            path: path,
             headers: headers
         ))
     }
@@ -5076,37 +2779,6 @@ extension APIProtocol {
             headers: headers
         ))
     }
-    /// A channel for Channel details. Not found while a kid is active who may not see it.
-    ///
-    /// - Remark: HTTP `GET /youtube/channels/{channelId}`.
-    /// - Remark: Generated from `#/paths//youtube/channels/{channelId}/get(getYouTubeChannel)`.
-    public func getYouTubeChannel(
-        path: Operations.GetYouTubeChannel.Input.Path,
-        headers: Operations.GetYouTubeChannel.Input.Headers = .init()
-    ) async throws -> Operations.GetYouTubeChannel.Output {
-        try await getYouTubeChannel(Operations.GetYouTubeChannel.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// Marks a channel as for kids or not.
-    ///
-    /// Any adult; while a kid is active this answers 403. true marks it for everyone, and leaves one already marked for kids as it is. false clears the mark.
-    ///
-    /// - Remark: HTTP `PUT /youtube/channels/{channelId}/for-kids`.
-    /// - Remark: Generated from `#/paths//youtube/channels/{channelId}/for-kids/put(setYouTubeChannelForKids)`.
-    @available(*, deprecated)
-    public func setYouTubeChannelForKids(
-        path: Operations.SetYouTubeChannelForKids.Input.Path,
-        headers: Operations.SetYouTubeChannelForKids.Input.Headers = .init(),
-        body: Operations.SetYouTubeChannelForKids.Input.Body
-    ) async throws -> Operations.SetYouTubeChannelForKids.Output {
-        try await setYouTubeChannelForKids(Operations.SetYouTubeChannelForKids.Input(
-            path: path,
-            headers: headers,
-            body: body
-        ))
-    }
     /// Videos of YouTube libraries with the active profile's watch state.
     ///
     /// Home's New from your channels is `sort=newest` with
@@ -5124,21 +2796,6 @@ extension APIProtocol {
     ) async throws -> Operations.ListYouTubeVideos.Output {
         try await listYouTubeVideos(Operations.ListYouTubeVideos.Input(
             query: query,
-            headers: headers
-        ))
-    }
-    /// A video for Video details; its file, chapters and subtitles are `listMediaFiles` with its id.
-    ///
-    /// Not found while a kid is active who may not see its channel.
-    ///
-    /// - Remark: HTTP `GET /youtube/videos/{videoId}`.
-    /// - Remark: Generated from `#/paths//youtube/videos/{videoId}/get(getYouTubeVideo)`.
-    public func getYouTubeVideo(
-        path: Operations.GetYouTubeVideo.Input.Path,
-        headers: Operations.GetYouTubeVideo.Input.Headers = .init()
-    ) async throws -> Operations.GetYouTubeVideo.Output {
-        try await getYouTubeVideo(Operations.GetYouTubeVideo.Input(
-            path: path,
             headers: headers
         ))
     }
@@ -5328,17 +2985,6 @@ extension APIProtocol {
             headers: headers
         ))
     }
-    /// - Remark: HTTP `GET /profiles/{profileId}/playlists/{playlistId}/entries/{entryId}`.
-    /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/entries/{entryId}/get(getPlaylistEntry)`.
-    public func getPlaylistEntry(
-        path: Operations.GetPlaylistEntry.Input.Path,
-        headers: Operations.GetPlaylistEntry.Input.Headers = .init()
-    ) async throws -> Operations.GetPlaylistEntry.Output {
-        try await getPlaylistEntry(Operations.GetPlaylistEntry.Input(
-            path: path,
-            headers: headers
-        ))
-    }
     /// Reorder. Moves the entry to position, shifting the others; absent position moves it to the end. Access as addPlaylistEntry.
     ///
     /// The body names the entry's own item or collection; any other answers 400. A smart playlist answers 409.
@@ -5417,21 +3063,6 @@ extension APIProtocol {
             body: body
         ))
     }
-    /// Who the playlist is shared with, by name. Only its owner reads them; anyone it is shared with answers 403.
-    ///
-    /// - Remark: HTTP `GET /profiles/{profileId}/playlists/{playlistId}/shares`.
-    /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/shares/get(listPlaylistShares)`.
-    public func listPlaylistShares(
-        path: Operations.ListPlaylistShares.Input.Path,
-        query: Operations.ListPlaylistShares.Input.Query = .init(),
-        headers: Operations.ListPlaylistShares.Input.Headers = .init()
-    ) async throws -> Operations.ListPlaylistShares.Output {
-        try await listPlaylistShares(Operations.ListPlaylistShares.Input(
-            path: path,
-            query: query,
-            headers: headers
-        ))
-    }
     /// Shares the playlist with one person. Only its owner shares it.
     ///
     /// The owner shares with someone they see on the calling device, as
@@ -5453,19 +3084,6 @@ extension APIProtocol {
             path: path,
             headers: headers,
             body: body
-        ))
-    }
-    /// One share, by the profile it is shared with. Owner only, as listPlaylistShares.
-    ///
-    /// - Remark: HTTP `GET /profiles/{profileId}/playlists/{playlistId}/shares/{shareProfileId}`.
-    /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/shares/{shareProfileId}/get(getPlaylistShare)`.
-    public func getPlaylistShare(
-        path: Operations.GetPlaylistShare.Input.Path,
-        headers: Operations.GetPlaylistShare.Input.Headers = .init()
-    ) async throws -> Operations.GetPlaylistShare.Output {
-        try await getPlaylistShare(Operations.GetPlaylistShare.Input(
-            path: path,
-            headers: headers
         ))
     }
     /// Changes a share's access. Owner only; write for a kid answers 400.
@@ -5496,21 +3114,6 @@ extension APIProtocol {
             headers: headers
         ))
     }
-    /// Which households the playlist is shared with, by name. Only its owner reads them; anyone it reaches answers 403.
-    ///
-    /// - Remark: HTTP `GET /profiles/{profileId}/playlists/{playlistId}/household-shares`.
-    /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/household-shares/get(listPlaylistHouseholdShares)`.
-    public func listPlaylistHouseholdShares(
-        path: Operations.ListPlaylistHouseholdShares.Input.Path,
-        query: Operations.ListPlaylistHouseholdShares.Input.Query = .init(),
-        headers: Operations.ListPlaylistHouseholdShares.Input.Headers = .init()
-    ) async throws -> Operations.ListPlaylistHouseholdShares.Output {
-        try await listPlaylistHouseholdShares(Operations.ListPlaylistHouseholdShares.Input(
-            path: path,
-            query: query,
-            headers: headers
-        ))
-    }
     /// Shares the playlist with everyone in one household. Only its owner shares it.
     ///
     /// The owner shares with a household they are in, their own or one
@@ -5533,19 +3136,6 @@ extension APIProtocol {
             path: path,
             headers: headers,
             body: body
-        ))
-    }
-    /// One household share, by the household. Owner only, as listPlaylistHouseholdShares.
-    ///
-    /// - Remark: HTTP `GET /profiles/{profileId}/playlists/{playlistId}/household-shares/{householdId}`.
-    /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/household-shares/{householdId}/get(getPlaylistHouseholdShare)`.
-    public func getPlaylistHouseholdShare(
-        path: Operations.GetPlaylistHouseholdShare.Input.Path,
-        headers: Operations.GetPlaylistHouseholdShare.Input.Headers = .init()
-    ) async throws -> Operations.GetPlaylistHouseholdShare.Output {
-        try await getPlaylistHouseholdShare(Operations.GetPlaylistHouseholdShare.Input(
-            path: path,
-            headers: headers
         ))
     }
     /// Changes a household share's access. Owner only; its kids still only read.
@@ -5731,19 +3321,6 @@ extension APIProtocol {
     ) async throws -> Operations.ListCollections.Output {
         try await listCollections(Operations.ListCollections.Input(
             query: query,
-            headers: headers
-        ))
-    }
-    /// A collection listCollections would not list is not found.
-    ///
-    /// - Remark: HTTP `GET /collections/{collectionId}`.
-    /// - Remark: Generated from `#/paths//collections/{collectionId}/get(getCollection)`.
-    public func getCollection(
-        path: Operations.GetCollection.Input.Path,
-        headers: Operations.GetCollection.Input.Headers = .init()
-    ) async throws -> Operations.GetCollection.Output {
-        try await getCollection(Operations.GetCollection.Input(
-            path: path,
             headers: headers
         ))
     }
@@ -6128,114 +3705,6 @@ extension APIProtocol {
             body: body
         ))
     }
-    /// Every station on the server, by name, for the admin Stations page.
-    ///
-    /// - Remark: HTTP `GET /admin/stations`.
-    /// - Remark: Generated from `#/paths//admin/stations/get(listAdminStations)`.
-    public func listAdminStations(
-        query: Operations.ListAdminStations.Input.Query = .init(),
-        headers: Operations.ListAdminStations.Input.Headers = .init()
-    ) async throws -> Operations.ListAdminStations.Output {
-        try await listAdminStations(Operations.ListAdminStations.Input(
-            query: query,
-            headers: headers
-        ))
-    }
-    /// Everything matching a query, whoever may see it, for the admin pages.
-    ///
-    /// Matches as search does, every list unfiltered: an admin operation
-    /// is never filtered by the active profile's hideKidsContent.
-    ///
-    ///
-    /// - Remark: HTTP `GET /admin/search`.
-    /// - Remark: Generated from `#/paths//admin/search/get(adminSearch)`.
-    public func adminSearch(
-        query: Operations.AdminSearch.Input.Query,
-        headers: Operations.AdminSearch.Input.Headers = .init()
-    ) async throws -> Operations.AdminSearch.Output {
-        try await adminSearch(Operations.AdminSearch.Input(
-            query: query,
-            headers: headers
-        ))
-    }
-    /// The Server wide switch. On makes the station server visible; off returns it to household.
-    ///
-    /// - Remark: HTTP `PUT /admin/stations/{stationId}/server-wide`.
-    /// - Remark: Generated from `#/paths//admin/stations/{stationId}/server-wide/put(setStationServerWide)`.
-    public func setStationServerWide(
-        path: Operations.SetStationServerWide.Input.Path,
-        headers: Operations.SetStationServerWide.Input.Headers = .init(),
-        body: Operations.SetStationServerWide.Input.Body
-    ) async throws -> Operations.SetStationServerWide.Output {
-        try await setStationServerWide(Operations.SetStationServerWide.Input(
-            path: path,
-            headers: headers,
-            body: body
-        ))
-    }
-    /// Every single sign-on provider, by name.
-    ///
-    /// - Remark: HTTP `GET /admin/sso-providers`.
-    /// - Remark: Generated from `#/paths//admin/sso-providers/get(listSsoProviders)`.
-    public func listSsoProviders(
-        query: Operations.ListSsoProviders.Input.Query = .init(),
-        headers: Operations.ListSsoProviders.Input.Headers = .init()
-    ) async throws -> Operations.ListSsoProviders.Output {
-        try await listSsoProviders(Operations.ListSsoProviders.Input(
-            query: query,
-            headers: headers
-        ))
-    }
-    /// Adds a provider once its issuer's discovery document answers and names the same issuer, else a bad_request on issuer.
-    ///
-    /// - Remark: HTTP `POST /admin/sso-providers`.
-    /// - Remark: Generated from `#/paths//admin/sso-providers/post(createSsoProvider)`.
-    public func createSsoProvider(
-        headers: Operations.CreateSsoProvider.Input.Headers = .init(),
-        body: Operations.CreateSsoProvider.Input.Body
-    ) async throws -> Operations.CreateSsoProvider.Output {
-        try await createSsoProvider(Operations.CreateSsoProvider.Input(
-            headers: headers,
-            body: body
-        ))
-    }
-    /// - Remark: HTTP `GET /admin/sso-providers/{providerId}`.
-    /// - Remark: Generated from `#/paths//admin/sso-providers/{providerId}/get(getSsoProvider)`.
-    public func getSsoProvider(
-        path: Operations.GetSsoProvider.Input.Path,
-        headers: Operations.GetSsoProvider.Input.Headers = .init()
-    ) async throws -> Operations.GetSsoProvider.Output {
-        try await getSsoProvider(Operations.GetSsoProvider.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// Edits, enables or disables a provider, checking the issuer as create does.
-    ///
-    /// - Remark: HTTP `PUT /admin/sso-providers/{providerId}`.
-    /// - Remark: Generated from `#/paths//admin/sso-providers/{providerId}/put(replaceSsoProvider)`.
-    public func replaceSsoProvider(
-        path: Operations.ReplaceSsoProvider.Input.Path,
-        headers: Operations.ReplaceSsoProvider.Input.Headers = .init(),
-        body: Operations.ReplaceSsoProvider.Input.Body
-    ) async throws -> Operations.ReplaceSsoProvider.Output {
-        try await replaceSsoProvider(Operations.ReplaceSsoProvider.Input(
-            path: path,
-            headers: headers,
-            body: body
-        ))
-    }
-    /// - Remark: HTTP `DELETE /admin/sso-providers/{providerId}`.
-    /// - Remark: Generated from `#/paths//admin/sso-providers/{providerId}/delete(deleteSsoProvider)`.
-    public func deleteSsoProvider(
-        path: Operations.DeleteSsoProvider.Input.Path,
-        headers: Operations.DeleteSsoProvider.Input.Headers = .init()
-    ) async throws -> Operations.DeleteSsoProvider.Output {
-        try await deleteSsoProvider(Operations.DeleteSsoProvider.Input(
-            path: path,
-            headers: headers
-        ))
-    }
     /// What downloading the targets at a quality would keep on this device.
     ///
     /// A movie, episode, song or YouTube video stands for itself, playing
@@ -6302,61 +3771,6 @@ extension APIProtocol {
             body: body
         ))
     }
-    /// This device's downloads for the profile, oldest first.
-    ///
-    /// Only downloads of titles the profile may still see are listed.
-    ///
-    /// - Remark: HTTP `GET /profiles/{profileId}/downloads`.
-    /// - Remark: Generated from `#/paths//profiles/{profileId}/downloads/get(listDownloads)`.
-    public func listDownloads(
-        path: Operations.ListDownloads.Input.Path,
-        query: Operations.ListDownloads.Input.Query = .init(),
-        headers: Operations.ListDownloads.Input.Headers = .init()
-    ) async throws -> Operations.ListDownloads.Output {
-        try await listDownloads(Operations.ListDownloads.Input(
-            path: path,
-            query: query,
-            headers: headers
-        ))
-    }
-    /// Claims one title's file for the profile on this device.
-    ///
-    /// The item is a movie, episode, song or YouTube video the profile may
-    /// see; its file is decided as resolveDownloads decides it, with
-    /// audioTrackId or else the default audio track. The file itself is
-    /// ready at once. A conversion is queued: the client polls getDownload
-    /// every few seconds until status is ready, then fetches url, or
-    /// fetches the file with wait=1 at once, as Download describes. Asked
-    /// again for the same file, the answer is the same download.
-    ///
-    /// Conversions are made one at a time, and only while no live video
-    /// transcode is encoding: one running pauses for live playback, and
-    /// none takes a live transcode slot. The devices with conversions
-    /// queued take turns, the one served longest ago first, each served in
-    /// the order it claimed; a conversion several devices claim is a turn
-    /// for each. A conversion that failed is status failed with an error;
-    /// asking again queues it again. One a restart interrupted starts
-    /// again.
-    ///
-    /// A download goes 3 days after it was made or its conversion finished,
-    /// whichever is later, or when deleted; its conversion goes when no
-    /// download needs it. A title with no file on disk this device can
-    /// keep answers 409.
-    ///
-    ///
-    /// - Remark: HTTP `POST /profiles/{profileId}/downloads`.
-    /// - Remark: Generated from `#/paths//profiles/{profileId}/downloads/post(createDownload)`.
-    public func createDownload(
-        path: Operations.CreateDownload.Input.Path,
-        headers: Operations.CreateDownload.Input.Headers = .init(),
-        body: Operations.CreateDownload.Input.Body
-    ) async throws -> Operations.CreateDownload.Output {
-        try await createDownload(Operations.CreateDownload.Input(
-            path: path,
-            headers: headers,
-            body: body
-        ))
-    }
     /// Claims many titles' files for the profile on this device, in order.
     ///
     /// Claims each title as createDownload claims it, at the one quality
@@ -6411,50 +3825,6 @@ extension APIProtocol {
         headers: Operations.DeleteDownload.Input.Headers = .init()
     ) async throws -> Operations.DeleteDownload.Output {
         try await deleteDownload(Operations.DeleteDownload.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// The files the server is making or has made for downloads, newest first.
-    ///
-    /// - Remark: HTTP `GET /conversions`.
-    /// - Remark: Generated from `#/paths//conversions/get(listConversions)`.
-    public func listConversions(
-        query: Operations.ListConversions.Input.Query = .init(),
-        headers: Operations.ListConversions.Input.Headers = .init()
-    ) async throws -> Operations.ListConversions.Output {
-        try await listConversions(Operations.ListConversions.Input(
-            query: query,
-            headers: headers
-        ))
-    }
-    /// How many things need an admin, as the lists they count show them.
-    ///
-    /// - Remark: HTTP `GET /attention`.
-    /// - Remark: Generated from `#/paths//attention/get(getAttention)`.
-    public func getAttention(headers: Operations.GetAttention.Input.Headers = .init()) async throws -> Operations.GetAttention.Output {
-        try await getAttention(Operations.GetAttention.Input(headers: headers))
-    }
-    /// - Remark: HTTP `GET /conversions/{conversionId}`.
-    /// - Remark: Generated from `#/paths//conversions/{conversionId}/get(getConversion)`.
-    public func getConversion(
-        path: Operations.GetConversion.Input.Path,
-        headers: Operations.GetConversion.Input.Headers = .init()
-    ) async throws -> Operations.GetConversion.Output {
-        try await getConversion(Operations.GetConversion.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// Stops a conversion and removes it, its file and the downloads that need it.
-    ///
-    /// - Remark: HTTP `DELETE /conversions/{conversionId}`.
-    /// - Remark: Generated from `#/paths//conversions/{conversionId}/delete(deleteConversion)`.
-    public func deleteConversion(
-        path: Operations.DeleteConversion.Input.Path,
-        headers: Operations.DeleteConversion.Input.Headers = .init()
-    ) async throws -> Operations.DeleteConversion.Output {
-        try await deleteConversion(Operations.DeleteConversion.Input(
             path: path,
             headers: headers
         ))
