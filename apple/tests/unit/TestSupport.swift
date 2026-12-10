@@ -152,7 +152,7 @@ enum Fixtures {
     static func item(
         _ id: UID, _ kind: String, _ title: String, parent: UID? = nil, season: Int? = nil,
         episode: Int? = nil, added: String = "2026-01-01T00:00:00Z", runtime: Int? = nil, rating: String? = nil,
-        year: Int? = nil, genres: [(UID, String)] = [], kids: Bool? = nil
+        year: Int? = nil, genres: [(UID, String)] = [], kids: Bool? = nil, shown: String? = nil
     ) -> String {
         var fields = [
             #""id":"\#(id)""#, #""libraryId":"\#(UID.n(1))""#, #""kind":"\#(kind)""#, #""parsedTitle":"\#(title)""#,
@@ -163,6 +163,9 @@ enum Fixtures {
         if let episode { fields.append(#""episodeNumber":\#(episode)"#) }
         if let year { fields.append(#""parsedYear":\#(year)"#) }
         if let kids { fields.append(#""kidsContent":\#(kids)"#) }
+        if let shown = shown ?? shownAudience(kind, audience: kids.map { $0 ? "kids" : "everyone" }, rating: rating) {
+            fields.append(#""shownAudience":"\#(shown)""#)
+        }
         var meta = [#""status":"matched""#]
         if let runtime { meta.append(#""runtimeMinutes":\#(runtime)"#) }
         if let rating { meta.append(#""contentRating":"\#(rating)""#) }
@@ -170,6 +173,17 @@ enum Fixtures {
         let genreList = genres.map { #"{"id":"\#($0.0)","name":"\#($0.1)"}"# }.joined(separator: ",")
         fields.append(#""genres":[\#(genreList)]"#)
         return "{\(fields.joined(separator: ","))}"
+    }
+
+    /// A movie's or show's audience as the server shows it: its own mark, else by rating.
+    static func shownAudience(_ kind: String, audience: String?, rating: String?) -> String? {
+        guard kind == "movie" || kind == "show" else { return nil }
+        if let audience { return audience }
+        switch rating {
+        case "G", "TV-Y", "TV-Y7", "TV-G": return "kids"
+        case "PG", "PG-13", "TV-PG", "TV-14": return "everyone"
+        default: return "adults"
+        }
     }
 
     /// `total` is the match count across every page; it defaults to this page's rows.

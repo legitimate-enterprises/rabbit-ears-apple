@@ -16,9 +16,9 @@ enum ReplicaRows {
     static let itemSQL = """
         SELECT \(art("poster_url", "i.id", "?")) AS poster_url, \(art("backdrop_url", "i.id", "?")) AS backdrop_url,
             i.id, i.library_id, i.parent_id, i.kind, i.parsed_title, i.sort_title, i.parsed_year, i.season_number,
-            i.episode_number, i.added_at, i.audience, m.item_id IS NOT NULL AS described, m.provider, m.provider_id,
-            m.status, m.title, m.overview, m.release_date, m.runtime_minutes, m.content_rating, m.poster_path,
-            m.backdrop_path, m.fetched_at,
+            i.episode_number, i.added_at, i.audience, i.shown_audience, m.item_id IS NOT NULL AS described,
+            m.provider, m.provider_id, m.status, m.title, m.overview, m.release_date, m.runtime_minutes,
+            m.content_rating, m.poster_path, m.backdrop_path, m.fetched_at,
             (SELECT COUNT(*) > 0 AND COUNT(*) = COUNT(uf.missing_at) FROM item_file ux
                 JOIN media_file uf ON uf.id = ux.media_file_id WHERE ux.item_id = i.id) AS unavailable
         FROM item i LEFT JOIN item_shown m ON m.item_id = i.id
@@ -51,6 +51,7 @@ enum ReplicaRows {
         if kind == .movie || kind == .show {
             let audience = (row["audience"] as String?).flatMap(Audience.init)
             item.audience = audience.map { .init(value1: $0) }
+            item.shownAudience = (row["shown_audience"] as String?).flatMap(Audience.init).map { .init(value1: $0) }
             item.kidsContent = audience.map { $0 == .kids } ?? kidsRatings[kind, default: []].contains(rating ?? "")
             item.sortTitle = row["sort_title"]
         }

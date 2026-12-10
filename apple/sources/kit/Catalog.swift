@@ -146,23 +146,23 @@ public struct Catalog: Sendable {
     }
 
     /// The titles of a kind matching every filter in `filters`. `onDevice`, while
-    /// Downloaded is on, is what `DownloadStore.playable` names; Kids alone reaches the titles held apart.
+    /// Downloaded is on, is what `DownloadStore.playable` names; `audience` kids alone reaches the titles held apart.
     public func grid(
         _ kind: ItemKind, filters: Set<ListFilter> = [], sort: LibrarySort = .recentlyAdded, reversed: Bool = false,
-        genre: Genre.ID? = nil,
+        genre: Genre.ID? = nil, audience: Audience? = nil,
         favorites: Set<Item.ID> = [], onDevice: Set<Item.ID>? = nil
     ) -> [Item] {
         items.values
-            .filter { $0.kind == kind && (filters.contains(.kids) || !apart.contains($0.id)) }
+            .filter { $0.kind == kind && (audience == .kids || !apart.contains($0.id)) }
             .filter { onDevice?.contains($0.id) ?? true }
             .filter { item in genre.map { id in item.genres?.contains { $0.id == id } ?? false } ?? true }
+            .filter { item in audience.map { item.shownAudience?.value1 == $0 } ?? true }
             .filter { item in
                 filters.allSatisfy { filter in
                     switch filter {
                     case .unwatched: unwatchedCount(item.id) > 0
                     case .inProgress: isInProgress(item.id) || showStarted(item)
                     case .favorites: favorites.contains(item.id)
-                    case .kids: item.kidsContent == true
                     case .downloaded: true
                     }
                 }

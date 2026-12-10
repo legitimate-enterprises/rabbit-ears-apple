@@ -56,6 +56,7 @@ struct GridView: View {
         let filters = app.filters(list)
         let items = model.catalog.grid(
             kind, filters: filters.on, sort: app.sort(list), reversed: app.reversed(list), genre: filters.pick,
+            audience: filters.audience,
             favorites: app.favorites.ids, onDevice: app.downloadedFilter)
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
@@ -83,7 +84,7 @@ struct GridView: View {
         .onChange(of: view) { selection.end() }
         .navigationSubtitle(
             list.count(
-                items.count, of: model.catalog.total(kind, kids: filters.on.contains(.kids)), filtered: !filters.isEmpty
+                items.count, of: model.catalog.total(kind, kids: filters.audience == .kids), filtered: !filters.isEmpty
             ))
     }
 

@@ -19,16 +19,16 @@ public enum LibraryList: String, CaseIterable, Sendable {
         }
     }
 
-    /// Its filters in order. Kids is an adult's alone, and Downloaded only where the device keeps downloads.
-    public func filters(adult: Bool, downloads: Bool) -> [ListFilter] {
+    /// Its filters in order. Downloaded only where the device keeps downloads.
+    public func filters(downloads: Bool) -> [ListFilter] {
         let filters: [ListFilter] =
             switch self {
-            case .movies, .shows: [.unwatched, .inProgress, .favorites, .kids, .downloaded]
+            case .movies, .shows: [.unwatched, .inProgress, .favorites, .downloaded]
             case .albums, .artists, .songs: [.favorites, .downloaded]
             case .videos: [.unwatched, .inProgress, .favorites, .downloaded]
             case .channels: [.unwatched]
             }
-        return filters.filter { ($0 != .kids || adult) && ($0 != .downloaded || downloads) }
+        return filters.filter { $0 != .downloaded || downloads }
     }
 
     /// The one-value filter it offers after its toggles, if any.
@@ -39,6 +39,9 @@ public enum LibraryList: String, CaseIterable, Sendable {
         case .channels: nil
         }
     }
+
+    /// Whether it offers the For pick: movies and shows, to an adult alone.
+    public func offersAudience(adult: Bool) -> Bool { adult && (self == .movies || self == .shows) }
 
     /// What a row of it is called, as the count says it.
     public var noun: String {
@@ -106,7 +109,6 @@ public enum ListFilter: String, CaseIterable, Sendable {
     case unwatched = "Unwatched"
     case inProgress = "In progress"
     case favorites = "Favorites"
-    case kids = "Kids"
     case downloaded = "Downloaded"
 }
 
@@ -120,6 +122,27 @@ public enum ListPick: String, Sendable {
 
     /// The tag's label: `Genre`, or `Genre: Comedy` once one is picked.
     public func label(_ name: String?) -> String { name.map { "\(rawValue): \($0)" } ?? rawValue }
+}
+
+/// The For pick: who a movie or show is for. Anyone, which filters nothing, then each audience.
+public enum ListFor {
+    public static let title = "For"
+    public static let any = "Anyone"
+
+    /// The options in menu order, Anyone first as nil.
+    public static let options: [Audience?] = [nil] + Audience.allCases
+
+    public static func name(_ audience: Audience?) -> String {
+        switch audience {
+        case nil: any
+        case .adults: "Adults"
+        case .everyone: "Everyone"
+        case .kids: "Kids"
+        }
+    }
+
+    /// The tag's label: `For`, or `For: Kids` once one is picked.
+    public static func label(_ audience: Audience?) -> String { audience.map { "\(title): \(name($0))" } ?? title }
 }
 
 /// One value a list's Genre or Channel filter can take.
@@ -142,14 +165,17 @@ public struct ListFilters: Hashable, Sendable {
     public var on: Set<ListFilter> = []
     /// The genre or channel picked; nil is any.
     public var pick: UID?
+    /// Who the titles are for; nil is anyone.
+    public var audience: Audience?
 
-    public init(on: Set<ListFilter> = [], pick: UID? = nil) {
+    public init(on: Set<ListFilter> = [], pick: UID? = nil, audience: Audience? = nil) {
         self.on = on
         self.pick = pick
+        self.audience = audience
     }
 
     /// How many are on, as the Filter button's badge counts them.
-    public var count: Int { on.count + (pick == nil ? 0 : 1) }
+    public var count: Int { on.count + (pick == nil ? 0 : 1) + (audience == nil ? 0 : 1) }
 
     public var isEmpty: Bool { count == 0 }
 
@@ -159,7 +185,9 @@ public struct ListFilters: Hashable, Sendable {
 
     /// What is on, as a TV's Filter button says it: `Unwatched · Comedy`, or `None`.
     public func summary(_ offered: [ListFilter], pickName: String?) -> String {
-        let parts = offered.filter(on.contains).map(\.rawValue) + (pick == nil ? [] : [pickName].compactMap { $0 })
+        let parts =
+            offered.filter(on.contains).map(\.rawValue) + (pick == nil ? [] : [pickName].compactMap { $0 })
+            + (audience.map { [ListFor.name($0)] } ?? [])
         return parts.isEmpty ? "None" : parts.joined(separator: " · ")
     }
 }
@@ -220,7 +248,12 @@ public final class ListControls {
 extension AppModel {
     /// The filters `list` offers the active profile on this device, in order.
     public func filtersOffered(_ list: LibraryList) -> [ListFilter] {
-        list.filters(adult: activeProfile?.kind == .adult, downloads: downloads != nil)
+        list.filters(downloads: downloads != nil)
+    }
+
+    /// Whether `list` offers the active profile the For pick.
+    public func offersAudience(_ list: LibraryList) -> Bool {
+        list.offersAudience(adult: activeProfile?.kind == .adult)
     }
 
     public func sort(_ list: LibraryList) -> LibrarySort {
@@ -257,6 +290,7 @@ extension AppModel {
         var filters = lists.filters(list, profile: profile)
         if downloads?.downloadedOnly == true { filters.on.insert(.downloaded) }
         filters.on.formIntersection(filtersOffered(list))
+        if !offersAudience(list) { filters.audience = nil }
         return filters
     }
 

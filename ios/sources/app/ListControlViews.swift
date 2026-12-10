@@ -158,6 +158,20 @@ private struct FilterSheet: View {
                         }
                         .buttonStyle(.plain)
                     }
+                    if app.offersAudience(spec.list) {
+                        NavigationLink {
+                            AudienceList(selection: filters.audience)
+                        } label: {
+                            HStack {
+                                Text(ListFor.title)
+                                Spacer()
+                                Text(ListFor.name(filters.wrappedValue.audience)).foregroundStyle(Theme.secondary)
+                                Image(systemName: "chevron.right").foregroundStyle(Theme.secondary)
+                            }
+                            .font(.system(size: 16)).frame(minHeight: 46).contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                    }
                     Button(showLabel) { dismiss() }.buttonStyle(PrimaryButtonStyle(fullWidth: true, height: 50))
                         .padding(.top, 4)
                 }
@@ -250,7 +264,7 @@ private struct SortSheet: View {
     }
 }
 
-/// At regular width: the check tags, the Genre or Channel tag, Clear, and Sort at the end. Too narrow
+/// At regular width: the check tags, the Genre or Channel tag, the For tag, Clear, and Sort at the end. Too narrow
 /// for that, every filter folds into a Filter menu beside a Sort icon.
 private struct InlineFilters: View {
     @Environment(AppModel.self) private var app
@@ -262,6 +276,7 @@ private struct InlineFilters: View {
             HStack(spacing: 8) {
                 CheckTags(list: spec.list)
                 pickMenu(filters)
+                AudienceTag(spec: spec)
                 if !filters.wrappedValue.isEmpty { Button("Clear") { filters.wrappedValue = .init() } }
                 Spacer(minLength: 12)
                 sortMenu(label: true)
@@ -332,6 +347,12 @@ private struct FilterMenu: View {
                 Picker(pick.rawValue, selection: filters.pick) {
                     Text(pick.any).tag(UID?.none)
                     ForEach(spec.choices) { Text($0.name).tag(Optional($0.id)) }
+                }
+                .pickerStyle(.menu)
+            }
+            if app.offersAudience(spec.list) {
+                Picker(ListFor.title, selection: filters.audience) {
+                    ForEach(ListFor.options, id: \.self) { Text(ListFor.name($0)) }
                 }
                 .pickerStyle(.menu)
             }

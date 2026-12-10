@@ -55,6 +55,7 @@ struct GridView: View {
     private func titles(_ filters: ListFilters) -> [Item] {
         model.catalog.grid(
             kind, filters: filters.on, sort: app.sort(list), reversed: app.reversed(list), genre: filters.pick,
+            audience: filters.audience,
             favorites: app.favorites.ids, onDevice: app.downloadedFilter)
     }
 

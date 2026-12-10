@@ -33,4 +33,9 @@ extension Binding<ListFilters> {
     public var pick: Binding<UID?> {
         Binding<UID?>(get: { wrappedValue.pick }, set: { wrappedValue.pick = $0 })
     }
+
+    /// The audience picked, for the For menu.
+    public var audience: Binding<Audience?> {
+        Binding<Audience?>(get: { wrappedValue.audience }, set: { wrappedValue.audience = $0 })
+    }
 }

@@ -2,15 +2,15 @@ import RabbitEarsAPI
 import RabbitEarsKit
 import SwiftUI
 
-/// The line under the view tabs: check tags, the Genre or Channel tag, Clear while anything is on, then
-/// Sort at the end. As the window narrows, Sort drops its label, then In progress, Favorites and Kids fold
+/// The line under the view tabs: check tags, the Genre or Channel tag, the For tag, Clear while anything is on, then
+/// Sort at the end. As the window narrows, Sort drops its label, then In progress and Favorites fold
 /// into a Filter menu and Sort becomes an icon, then every filter folds into Filter.
 struct ListBar: View {
     @Environment(AppModel.self) private var app
     let list: LibraryList
     var choices: [ListChoice] = []
 
-    private static var folding: Set<ListFilter> { [.inProgress, .favorites, .kids] }
+    private static var folding: Set<ListFilter> { [.inProgress, .favorites] }
 
     var body: some View {
         let offered = app.filtersOffered(list)
@@ -29,7 +29,10 @@ struct ListBar: View {
         let filters = app.filtersBinding(list)
         return HStack(spacing: 8) {
             ForEach(tags, id: \.self) { CheckTag(title: $0.rawValue, isOn: filters.isOn($0)) }
-            if pick { PickTag(list: list, choices: choices) }
+            if pick {
+                PickTag(list: list, choices: choices)
+                ForTag(list: list)
+            }
             if !folded.isEmpty || !pick { FilterMenu(list: list, only: folded, pick: !pick, choices: choices) }
             if !filters.wrappedValue.isEmpty { Button("Clear") { filters.wrappedValue = .init() }.fixedSize() }
             Spacer(minLength: 12)
@@ -75,6 +78,29 @@ private struct PickTag: View {
     }
 }
 
+/// The For tag: `For`, or `For: Kids` checked, opening Anyone and each audience.
+private struct ForTag: View {
+    @Environment(AppModel.self) private var app
+    let list: LibraryList
+
+    var body: some View {
+        if app.offersAudience(list) {
+            let filters = app.filtersBinding(list)
+            let audience = filters.wrappedValue.audience
+            Menu {
+                Picker(ListFor.title, selection: filters.audience) {
+                    ForEach(ListFor.options, id: \.self) { Text(ListFor.name($0)) }
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+            } label: {
+                Label(ListFor.label(audience), systemImage: audience == nil ? "square" : "checkmark.square.fill")
+            }
+            .fixedSize()
+        }
+    }
+}
+
 /// The folded filters: their toggles, the genre or channel a level down when `pick`, and Clear all. Its
 /// label counts what is on.
 private struct FilterMenu: View {
@@ -88,12 +114,19 @@ private struct FilterMenu: View {
         let filters = app.filtersBinding(list)
         let on =
             only.filter(filters.wrappedValue.on.contains).count + (pick && filters.wrappedValue.pick != nil ? 1 : 0)
+            + (pick && filters.wrappedValue.audience != nil ? 1 : 0)
         Menu {
             ForEach(only, id: \.self) { Toggle($0.rawValue, isOn: filters.isOn($0)) }
             if pick, let kind = list.pick, !choices.isEmpty {
                 Picker(kind.rawValue, selection: filters.pick) {
                     Text(kind.any).tag(UID?.none)
                     ForEach(choices) { Text($0.name).tag(Optional($0.id)) }
+                }
+                .pickerStyle(.menu)
+            }
+            if pick, app.offersAudience(list) {
+                Picker(ListFor.title, selection: filters.audience) {
+                    ForEach(ListFor.options, id: \.self) { Text(ListFor.name($0)) }
                 }
                 .pickerStyle(.menu)
             }

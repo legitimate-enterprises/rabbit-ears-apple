@@ -41,7 +41,8 @@ extension ViewTabs where Trailing == EmptyView {
 }
 
 /// The count, then two dropdowns: Filter, its label saying what is on, with each toggle, the genre or
-/// channel a level down and Clear all; and Sort, one choice and Reverse order. `list` nil leaves the count alone.
+/// channel and For a level down and Clear all; and Sort, one choice and Reverse order. `list` nil leaves the
+/// count alone.
 struct ListMenus: View {
     @Environment(AppModel.self) private var app
     let caption: String
@@ -59,6 +60,12 @@ struct ListMenus: View {
                     Picker(pick.rawValue, selection: filters.pick) {
                         Text(pick.any).tag(UID?.none)
                         ForEach(choices) { Text($0.name).tag(Optional($0.id)) }
+                    }
+                    .pickerStyle(.menu)
+                }
+                if app.offersAudience(list) {
+                    Picker(ListFor.title, selection: filters.audience) {
+                        ForEach(ListFor.options, id: \.self) { Text(ListFor.name($0)) }
                     }
                     .pickerStyle(.menu)
                 }
@@ -103,6 +110,7 @@ struct GridView: View {
         let filters = app.filters(list)
         let items = catalog.grid(
             kind, filters: filters.on, sort: app.sort(list), reversed: app.reversed(list), genre: filters.pick,
+            audience: filters.audience,
             favorites: app.favorites.ids)
         ScrollView {
             VStack(alignment: .leading, spacing: 44) {
@@ -131,7 +139,7 @@ struct GridView: View {
         switch view {
         case .titles:
             return list.count(
-                shown, of: model.catalog.total(kind, kids: filters.on.contains(.kids)), filtered: !filters.isEmpty)
+                shown, of: model.catalog.total(kind, kids: filters.audience == .kids), filtered: !filters.isEmpty)
         case .playlists:
             let count = playlists.playlists(PlaylistKind(holding: kind)).count
             return Format.count(count, "playlist")

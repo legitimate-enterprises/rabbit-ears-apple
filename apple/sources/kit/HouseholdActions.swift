@@ -86,6 +86,15 @@ extension ActionQueue {
     }
 
     private static func setAudience(_ value: Audience?, _ ids: [UID], _ db: Database) throws {
-        try db.execute(literal: "UPDATE item SET audience = \(value?.rawValue) WHERE id IN \(ids)")
+        // shown_audience is what the server's projection will say; until then a cleared mark falls back to the rating.
+        try db.execute(
+            literal: """
+                UPDATE item SET audience = \(value?.rawValue), shown_audience = COALESCE(\(value?.rawValue),
+                    CASE kind WHEN 'channel' THEN 'adults' ELSE (
+                        SELECT CASE WHEN s.content_rating IN ('G', 'TV-Y', 'TV-Y7', 'TV-G') THEN 'kids'
+                            WHEN s.content_rating IN ('PG', 'PG-13', 'TV-PG', 'TV-14') THEN 'everyone'
+                            ELSE 'adults' END FROM item_shown s WHERE s.item_id = item.id) END)
+                WHERE id IN \(ids)
+                """)
     }
 }

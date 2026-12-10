@@ -167,19 +167,20 @@ final class ReplicaRowsTests: XCTestCase {
             found[2],
             item(
                 #""id":\#(jsonID(2)),"kind":"movie","parsedTitle":"PG Movie","sortTitle":"PG Movie","#
-                    + #""kidsContent":false,"#
+                    + #""kidsContent":false,"shownAudience":"everyone","#
                     + #""metadata":{"provider":"tmdb","status":"unmatched","contentRating":"PG"}"#),
             "the rating is the local row's, the provider and status the remote row's")
         XCTAssertEqual(
             found[3],
             item(
                 #""id":\#(jsonID(3)),"kind":"movie","parsedTitle":"PG-13 Movie","sortTitle":"PG-13 Movie","#
-                    + #""kidsContent":false,"#
+                    + #""kidsContent":false,"shownAudience":"everyone","#
                     + #""metadata":{"status":"unmatched","contentRating":"PG-13"}"#))
         XCTAssertEqual(
             found[1],
             item(
                 #""id":\#(jsonID(1)),"kind":"movie","parsedTitle":"G Movie","sortTitle":"G Movie","kidsContent":true,"#
+                    + #""shownAudience":"kids","#
                     + #""metadata":{"status":"unmatched","contentRating":"G"}"#,
                 genres: #"[{"id":\#(jsonID(1)),"name":"Drama"}]"#))
         XCTAssertEqual(found[9]?.kidsContent, true, "rated R, marked for kids")
@@ -187,7 +188,10 @@ final class ReplicaRowsTests: XCTestCase {
         XCTAssertEqual(found[8]?.kidsContent, false, "rated G, marked for everyone")
         XCTAssertEqual(found[8]?.audience?.value1, .everyone)
         XCTAssertNil(found[1]?.audience, "unmarked, the rating decides")
+        XCTAssertEqual(found[9]?.shownAudience?.value1, .kids, "its own mark outranks the rating")
+        XCTAssertEqual(found[8]?.shownAudience?.value1, .everyone)
         XCTAssertEqual(found[17]?.kidsContent, true)
+        XCTAssertNil(found[11]?.shownAudience, "movies and shows only")
         XCTAssertEqual(
             found[11],
             item(#""id":\#(jsonID(11)),"parentId":\#(jsonID(10)),"kind":"season","parsedTitle":"Tots""#, library: 2),

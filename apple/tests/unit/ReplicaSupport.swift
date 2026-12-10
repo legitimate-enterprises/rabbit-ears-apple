@@ -183,9 +183,12 @@ extension Database {
         try execute(
             sql: """
                 INSERT INTO item(id, library_id, parent_id, kind, parsed_title, parsed_year, season_number,
-                    episode_number, added_at, audience) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    episode_number, added_at, audience, shown_audience) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-            arguments: [id, library, parent, kind, title, year, season, episode, Self.ms(added), audience?.rawValue])
+            arguments: [
+                id, library, parent, kind, title, year, season, episode, Self.ms(added), audience?.rawValue,
+                Fixtures.shownAudience(kind, audience: audience?.rawValue, rating: rating),
+            ])
         try execute(
             sql: """
                 INSERT INTO item_metadata(item_id, source, provider, status, runtime_minutes, content_rating)
@@ -272,12 +275,12 @@ extension Database {
         try execute(
             sql: """
                 INSERT INTO item(id, library_id, parent_id, kind, parsed_title, parsed_year, season_number,
-                    episode_number, added_at, audience) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    episode_number, added_at, audience, shown_audience) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
             arguments: [
                 item.id, item.libraryId, item.parentId, item.kind.rawValue, item.parsedTitle, item.parsedYear,
                 item.seasonNumber, item.episodeNumber, Int64(item.addedAt.timeIntervalSince1970 * 1000),
-                item.audience?.value1.rawValue,
+                item.audience?.value1.rawValue, item.shownAudience?.value1.rawValue,
             ])
         if let metadata = item.metadata {
             try execute(

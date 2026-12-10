@@ -97,16 +97,13 @@ final class ListControlsTests: XCTestCase {
         }
     }
 
-    func testEachListOffersItsFiltersKidsToAdultsAndDownloadedWhereKept() {
+    func testEachListOffersItsFiltersAndDownloadedWhereKept() {
         XCTAssertEqual(
-            LibraryList.movies.filters(adult: true, downloads: true),
-            [.unwatched, .inProgress, .favorites, .kids, .downloaded])
-        XCTAssertEqual(
-            LibraryList.shows.filters(adult: false, downloads: false), [.unwatched, .inProgress, .favorites])
-        XCTAssertEqual(LibraryList.songs.filters(adult: true, downloads: true), [.favorites, .downloaded])
-        XCTAssertEqual(
-            LibraryList.videos.filters(adult: true, downloads: false), [.unwatched, .inProgress, .favorites])
-        XCTAssertEqual(LibraryList.channels.filters(adult: true, downloads: true), [.unwatched], "no star on a channel")
+            LibraryList.movies.filters(downloads: true), [.unwatched, .inProgress, .favorites, .downloaded])
+        XCTAssertEqual(LibraryList.shows.filters(downloads: false), [.unwatched, .inProgress, .favorites])
+        XCTAssertEqual(LibraryList.songs.filters(downloads: true), [.favorites, .downloaded])
+        XCTAssertEqual(LibraryList.videos.filters(downloads: false), [.unwatched, .inProgress, .favorites])
+        XCTAssertEqual(LibraryList.channels.filters(downloads: true), [.unwatched], "no star on a channel")
         XCTAssertEqual(LibraryList.artists.pick, .genre)
         XCTAssertEqual(LibraryList.videos.pick, .channel)
         XCTAssertNil(LibraryList.channels.pick)
@@ -114,6 +111,29 @@ final class ListControlsTests: XCTestCase {
         XCTAssertEqual(ListPick.channel.any, "Any channel")
         XCTAssertEqual(ListPick.genre.label("Comedy"), "Genre: Comedy")
         XCTAssertEqual(ListPick.genre.label(nil), "Genre")
+    }
+
+    func testTheForPickOffersEachAudienceAndIsAnAdultsOnMoviesAndShows() {
+        XCTAssertEqual(ListFor.options, [nil, .adults, .everyone, .kids])
+        XCTAssertEqual(ListFor.options.map(ListFor.name), ["Anyone", "Adults", "Everyone", "Kids"])
+        XCTAssertEqual(ListFor.label(nil), "For")
+        XCTAssertEqual(ListFor.label(.kids), "For: Kids")
+        for list in LibraryList.allCases {
+            let offered = list == .movies || list == .shows
+            XCTAssertEqual(list.offersAudience(adult: true), offered, "\(list)")
+            XCTAssertFalse(list.offersAudience(adult: false), "\(list) for a kid")
+        }
+    }
+
+    func testForCountsAndSummarizesWithTheOtherFilters() {
+        var filters = ListFilters(on: [.unwatched], pick: 7, audience: .kids)
+        XCTAssertEqual(filters.count, 3)
+        XCTAssertEqual(filters.summary([.unwatched], pickName: "Comedy"), "Unwatched · Comedy · Kids")
+        filters.pick = nil
+        filters.on = []
+        XCTAssertEqual(filters.summary([.unwatched], pickName: nil), "Kids")
+        filters.audience = nil
+        XCTAssertTrue(filters.isEmpty)
     }
 
     func testTheSortIsRememberedPerProfileAndListAcrossLaunches() {
@@ -171,7 +191,7 @@ final class ListControlsTests: XCTestCase {
     func testDownloadedIsOneFilterEveryListOfferingItShares() async throws {
         let harness = DownloadHarness()
         let model = try await signedIn(downloads: harness.store)
-        XCTAssertEqual(model.filtersOffered(.movies), [.unwatched, .inProgress, .favorites, .kids, .downloaded])
+        XCTAssertEqual(model.filtersOffered(.movies), [.unwatched, .inProgress, .favorites, .downloaded])
         model.setFilters(.init(on: [.unwatched, .downloaded]), for: .movies)
         XCTAssertTrue(harness.store.downloadedOnly)
         XCTAssertEqual(model.filters(.movies).on, [.unwatched, .downloaded])
@@ -184,11 +204,36 @@ final class ListControlsTests: XCTestCase {
 
     func testADeviceWithoutDownloadsOffersNoDownloaded() async throws {
         let model = try await signedIn(downloads: nil)
-        XCTAssertEqual(model.filtersOffered(.movies), [.unwatched, .inProgress, .favorites, .kids])
+        XCTAssertEqual(model.filtersOffered(.movies), [.unwatched, .inProgress, .favorites])
         model.setFilters(.init(on: [.downloaded, .favorites]), for: .movies)
         XCTAssertEqual(model.filters(.movies).on, [.favorites])
-        XCTAssertEqual(
-            LibraryList.movies.filters(adult: false, downloads: false), [.unwatched, .inProgress, .favorites])
+    }
+
+    func testAnAdultPicksForAndItCombinesWithTheOtherFiltersOnMoviesAndShows() async throws {
+        let model = try await signedIn(downloads: nil)
+        let key = ListControls.key(.movies, try XCTUnwrap(model.activeProfile?.id))
+        addTeardownBlock { UserDefaults.standard.removeObject(forKey: key) }
+        XCTAssertTrue(model.offersAudience(.movies))
+        XCTAssertTrue(model.offersAudience(.shows))
+        XCTAssertFalse(model.offersAudience(.albums))
+        XCTAssertNil(model.filters(.movies).audience, "Anyone to begin with")
+        let filters = model.filtersBinding(.movies)
+        filters.audience.wrappedValue = .kids
+        filters.pick.wrappedValue = 5
+        filters.isOn(.favorites).wrappedValue = true
+        XCTAssertEqual(model.filters(.movies), .init(on: [.favorites], pick: 5, audience: .kids))
+        XCTAssertNil(model.filters(.shows).audience, "each list keeps its own")
+        filters.audience.wrappedValue = nil
+        XCTAssertEqual(model.filters(.movies), .init(on: [.favorites], pick: 5, audience: nil))
+    }
+
+    func testAKidIsOfferedNoForPickAndKeepsNoAudience() async throws {
+        let model = try await signedIn(downloads: nil, asKid: true)
+        XCTAssertFalse(model.offersAudience(.movies))
+        XCTAssertFalse(model.offersAudience(.shows))
+        model.setFilters(.init(audience: .kids), for: .movies)
+        XCTAssertNil(model.filters(.movies).audience, "a stored audience is not applied")
+        XCTAssertTrue(model.filters(.movies).isEmpty)
     }
 
     func testThePickersKeepTheDirectionOfTheSortAlreadyChosen() async throws {
@@ -212,17 +257,22 @@ final class ListControlsTests: XCTestCase {
         XCTAssertTrue(model.reversedBinding(.movies).wrappedValue)
     }
 
-    private func signedIn(downloads: DownloadStore?) async throws -> AppModel {
+    private func signedIn(downloads: DownloadStore?, asKid: Bool = false) async throws -> AppModel {
         let transport = RoutingTransport([
             "POST /auth/sign-in": (.created, Fixtures.signedIn),
             "GET /me": (.ok, Fixtures.me),
             "POST /profiles/\(UID.n(1))/unlock": (.noContent, ""),
+            "POST /profiles/\(UID.n(2))/unlock": (.noContent, ""),
         ])
         let model = AppModel(
             store: MemoryCredentialStore(), deviceName: "Test", transport: transport, downloads: downloads,
             replicaDirectory: Fixtures.replicas)
         try await model.signIn(server: "127.0.0.1", email: "a@example.test", password: "x")
-        try await model.choose(model.profiles[0])
+        if asKid {
+            try await model.choose(model.profiles[1], pin: "1234")
+        } else {
+            try await model.choose(model.profiles[0])
+        }
         return model
     }
 }

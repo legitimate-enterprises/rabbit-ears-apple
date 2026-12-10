@@ -36,16 +36,16 @@ final class KidsHiddenTests: XCTestCase {
 
     func testWithHideOffThePillFiltersTheCatalog() async throws {
         let model = try await model(hiding: false)
-        XCTAssertEqual(model.catalog.grid(.movie, filters: [.kids]).map(\.id), [60])
-        XCTAssertEqual(model.catalog.grid(.movie, filters: [.kids]).count, 1)
+        XCTAssertEqual(model.catalog.grid(.movie, audience: .kids).map(\.id), [60])
+        XCTAssertEqual(model.catalog.grid(.movie, audience: .kids).count, 1)
         XCTAssertEqual(model.catalog.total(.movie), 2)
     }
 
     func testWithHideOnKidsTitlesAreHeldApartForThePillAndNothingElseSeesThem() async throws {
         let model = try await model(hiding: true)
-        XCTAssertEqual(model.catalog.grid(.movie, filters: [.kids]).map(\.id), [60])
-        XCTAssertEqual(model.catalog.grid(.show, filters: [.kids]).map(\.id), [50])
-        XCTAssertEqual(model.catalog.grid(.movie, filters: [.kids]).count, 1)
+        XCTAssertEqual(model.catalog.grid(.movie, audience: .kids).map(\.id), [60])
+        XCTAssertEqual(model.catalog.grid(.show, audience: .kids).map(\.id), [50])
+        XCTAssertEqual(model.catalog.grid(.movie, audience: .kids).count, 1)
 
         // Opening and playing one works: its tree is there.
         XCTAssertNotNil(model.catalog.item(60))
@@ -61,6 +61,19 @@ final class KidsHiddenTests: XCTestCase {
         XCTAssertEqual(model.catalog.total(.show), 1)
         XCTAssertEqual(model.catalog.total(.movie, kids: true), 2, "under Kids, of every title it can reach")
         XCTAssertEqual(model.catalog.genres(.movie).map(\.name), ["Science Fiction"])
+    }
+
+    func testEachForOptionOverTheHiddenAndShownTitles() async throws {
+        for hiding in [false, true] {
+            let model = try await model(hiding: hiding)
+            let catalog = model.catalog
+            XCTAssertEqual(catalog.grid(.movie, audience: .kids).map(\.id), [60], "hiding \(hiding)")
+            XCTAssertEqual(catalog.grid(.movie, audience: .everyone).map(\.id), [20], "hiding \(hiding)")
+            XCTAssertEqual(catalog.grid(.show, audience: .adults).map(\.id), [10], "hiding \(hiding)")
+            XCTAssertEqual(catalog.grid(.movie, audience: .adults).map(\.id), [], "hiding \(hiding)")
+            XCTAssertEqual(
+                catalog.grid(.movie).map(\.id).sorted(), hiding ? [20] : [20, 60], "Anyone, hiding \(hiding)")
+        }
     }
 
     private func profile(_ id: UID, hiding: Bool) -> Account {
@@ -83,7 +96,7 @@ final class KidsHiddenTests: XCTestCase {
         try await hide(true, model)
         await model.profileChanged(profile(2, hiding: true))
         XCTAssertEqual(model.catalog.grid(.movie).map(\.id), [20])
-        XCTAssertEqual(model.catalog.grid(.movie, filters: [.kids]).map(\.id), [60])
+        XCTAssertEqual(model.catalog.grid(.movie, audience: .kids).map(\.id), [60])
         XCTAssertTrue(model.hidingKids)
     }
 
