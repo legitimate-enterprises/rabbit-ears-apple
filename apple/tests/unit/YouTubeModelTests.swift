@@ -19,7 +19,7 @@ extension Fixtures {
     static func channel(_ id: UID, _ title: String, videos: Int = 214, unwatched: Int = 12) -> String {
         #"{"id":"\#(id)","libraryId":"\#(UID.n(4))","title":"\#(title)","videoCount":\#(videos),"#
             + #""unwatchedCount":\#(unwatched),"lastVideoOn":"2026-11-14","#
-            + #""addedAt":"2026-01-01T00:00:00Z"}"#
+            + #""shownAudience":"adults","addedAt":"2026-01-01T00:00:00Z"}"#
     }
 }
 
@@ -159,10 +159,12 @@ final class YouTubeModelTests: XCTestCase {
                 id: 60, libraryId: 4, title: "Workbench Weekly", overview: "Shop talk.", videoCount: 3,
                 unwatchedCount: 2, lastVideoOn: "2026-11-14", externalId: "UCwork",
                 sourceUrl: "https://www.youtube.com/channel/UCwork", audience: .init(value1: .adults),
-                addedAt: at("2026-01-01T00:00:00Z")))
+                shownAudience: .init(value1: .adults), addedAt: at("2026-01-01T00:00:00Z")))
         XCTAssertEqual(channels[1].sourceUrl, "https://www.youtube.com/playlist?list=PLabc")
         XCTAssertEqual(channels[0].audience?.value1, .kids)
         XCTAssertNil(channels[1].audience, "unmarked")
+        XCTAssertEqual(channels[0].shownAudience.value1, .kids)
+        XCTAssertEqual(channels[1].shownAudience.value1, .adults, "unmarked is for adults")
         let latest = try await youTube.channels(sort: .latest)
         XCTAssertEqual(latest.map(\.id), [60, 61, 63])
         let watched = model(try library { db in try db.watch(74, for: 1, watched: true) })

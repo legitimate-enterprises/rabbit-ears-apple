@@ -3204,6 +3204,14 @@ extension Components {
             public var libraryId: Components.Schemas.Id
             /// - Remark: Generated from `#/components/schemas/Item/parentId`.
             public var parentId: Components.Schemas.Id?
+            /// A season's or episode's show, in every response that returns one; absent on other items.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Item/showId`.
+            public var showId: Components.Schemas.Id?
+            /// The show's title as its own item shows it, metadata.title else parsedTitle; present with showId.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Item/showTitle`.
+            public var showTitle: Swift.String?
             /// - Remark: Generated from `#/components/schemas/Item/kind`.
             public var kind: Components.Schemas.ItemKind
             /// The base name unless the caller is an admin.
@@ -3274,6 +3282,30 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/Item/audience`.
             public var audience: Components.Schemas.Item.AudiencePayload?
+            /// Movies and shows only, always present on them: who it is for, to show and filter by. It is audience when set, else by rating: G, TV-Y, TV-Y7 and TV-G are kids; PG, PG-13, TV-PG and TV-14 are everyone; R, NC-17 and TV-MA are adults, as is a title unrated or rated otherwise. kidsContent is true exactly when it is kids. It decides no visibility.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Item/shownAudience`.
+            public struct ShownAudiencePayload: Codable, Hashable, Sendable {
+                /// - Remark: Generated from `#/components/schemas/Item/shownAudience/value1`.
+                public var value1: Components.Schemas.Audience
+                /// Creates a new `ShownAudiencePayload`.
+                ///
+                /// - Parameters:
+                ///   - value1:
+                public init(value1: Components.Schemas.Audience) {
+                    self.value1 = value1
+                }
+                public init(from decoder: any Swift.Decoder) throws {
+                    self.value1 = try decoder.decodeFromSingleValueContainer()
+                }
+                public func encode(to encoder: any Swift.Encoder) throws {
+                    try encoder.encodeToSingleValueContainer(self.value1)
+                }
+            }
+            /// Movies and shows only, always present on them: who it is for, to show and filter by. It is audience when set, else by rating: G, TV-Y, TV-Y7 and TV-G are kids; PG, PG-13, TV-PG and TV-14 are everyone; R, NC-17 and TV-MA are adults, as is a title unrated or rated otherwise. kidsContent is true exactly when it is kids. It decides no visibility.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Item/shownAudience`.
+            public var shownAudience: Components.Schemas.Item.ShownAudiencePayload?
             /// Movies and shows only: whether it is kids' content, which an adult with hideKidsContent does not browse. It is whether audience is kids when audience is set, else whether it is rated G (a movie) or TV-Y, TV-Y7 or TV-G (a show). A show's seasons and episodes follow it.
             ///
             /// - Remark: Generated from `#/components/schemas/Item/kidsContent`.
@@ -3297,6 +3329,8 @@ extension Components {
             ///   - id:
             ///   - libraryId:
             ///   - parentId:
+            ///   - showId: A season's or episode's show, in every response that returns one; absent on other items.
+            ///   - showTitle: The show's title as its own item shows it, metadata.title else parsedTitle; present with showId.
             ///   - kind:
             ///   - path: The base name unless the caller is an admin.
             ///   - parsedTitle: Title parsed from the file or folder name.
@@ -3313,6 +3347,7 @@ extension Components {
             ///   - modifiedAt:
             ///   - unavailable: A movie or episode with files, every one of them marked missing (MediaFile.missingAt): it stays listed and startPlayback answers 409 until a file is back. Absent means false.
             ///   - audience: Movies and shows only. An adult's setAudience; absent when none is set and the rating decides.
+            ///   - shownAudience: Movies and shows only, always present on them: who it is for, to show and filter by. It is audience when set, else by rating: G, TV-Y, TV-Y7 and TV-G are kids; PG, PG-13, TV-PG and TV-14 are everyone; R, NC-17 and TV-MA are adults, as is a title unrated or rated otherwise. kidsContent is true exactly when it is kids. It decides no visibility.
             ///   - kidsContent: Movies and shows only: whether it is kids' content, which an adult with hideKidsContent does not browse. It is whether audience is kids when audience is set, else whether it is rated G (a movie) or TV-Y, TV-Y7 or TV-G (a show). A show's seasons and episodes follow it.
             ///   - kidsContentOverride: Movies and shows only. Whether audience is kids; absent when audience is.
             ///   - posterUrl: Server-relative URL of the poster the item shows, served by getArtwork; it changes exactly when the image does. It is the item's own under the metadata settings, else its nearest ancestor's: a season's or episode's show, a song's album, a video's channel. An artist's is its newest album's that the active profile may hear. Absent when there is none.
@@ -3321,6 +3356,8 @@ extension Components {
                 id: Components.Schemas.Id,
                 libraryId: Components.Schemas.Id,
                 parentId: Components.Schemas.Id? = nil,
+                showId: Components.Schemas.Id? = nil,
+                showTitle: Swift.String? = nil,
                 kind: Components.Schemas.ItemKind,
                 path: Swift.String? = nil,
                 parsedTitle: Swift.String,
@@ -3337,6 +3374,7 @@ extension Components {
                 modifiedAt: Foundation.Date,
                 unavailable: Swift.Bool? = nil,
                 audience: Components.Schemas.Item.AudiencePayload? = nil,
+                shownAudience: Components.Schemas.Item.ShownAudiencePayload? = nil,
                 kidsContent: Swift.Bool? = nil,
                 kidsContentOverride: Swift.Bool? = nil,
                 posterUrl: Swift.String? = nil,
@@ -3345,6 +3383,8 @@ extension Components {
                 self.id = id
                 self.libraryId = libraryId
                 self.parentId = parentId
+                self.showId = showId
+                self.showTitle = showTitle
                 self.kind = kind
                 self.path = path
                 self.parsedTitle = parsedTitle
@@ -3361,6 +3401,7 @@ extension Components {
                 self.modifiedAt = modifiedAt
                 self.unavailable = unavailable
                 self.audience = audience
+                self.shownAudience = shownAudience
                 self.kidsContent = kidsContent
                 self.kidsContentOverride = kidsContentOverride
                 self.posterUrl = posterUrl
@@ -3370,6 +3411,8 @@ extension Components {
                 case id
                 case libraryId
                 case parentId
+                case showId
+                case showTitle
                 case kind
                 case path
                 case parsedTitle
@@ -3386,6 +3429,7 @@ extension Components {
                 case modifiedAt
                 case unavailable
                 case audience
+                case shownAudience
                 case kidsContent
                 case kidsContentOverride
                 case posterUrl
@@ -4527,7 +4571,7 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/Credit/character`.
             public var character: Swift.String?
-            /// Crew only: Director, Writer, Screenplay or Creator.
+            /// Crew only: any TMDB job, such as Director, Writer, Producer or Editor, or Creator for a show's creator.
             ///
             /// - Remark: Generated from `#/components/schemas/Credit/job`.
             public var job: Swift.String?
@@ -4541,7 +4585,7 @@ extension Components {
             ///   - profilePath:
             ///   - headshotUrl: Server-relative URL of the person's headshot, served by getArtwork; it changes exactly when the image does. Absent when there is none.
             ///   - character: Cast only.
-            ///   - job: Crew only: Director, Writer, Screenplay or Creator.
+            ///   - job: Crew only: any TMDB job, such as Director, Writer, Producer or Editor, or Creator for a show's creator.
             ///   - department:
             public init(
                 personId: Components.Schemas.Id,
@@ -9123,6 +9167,30 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/YouTubeChannel/audience`.
             public var audience: Components.Schemas.YouTubeChannel.AudiencePayload?
+            /// Always present: who the channel is for, to show and filter by. It is audience when set, else adults. It decides no visibility.
+            ///
+            /// - Remark: Generated from `#/components/schemas/YouTubeChannel/shownAudience`.
+            public struct ShownAudiencePayload: Codable, Hashable, Sendable {
+                /// - Remark: Generated from `#/components/schemas/YouTubeChannel/shownAudience/value1`.
+                public var value1: Components.Schemas.Audience
+                /// Creates a new `ShownAudiencePayload`.
+                ///
+                /// - Parameters:
+                ///   - value1:
+                public init(value1: Components.Schemas.Audience) {
+                    self.value1 = value1
+                }
+                public init(from decoder: any Swift.Decoder) throws {
+                    self.value1 = try decoder.decodeFromSingleValueContainer()
+                }
+                public func encode(to encoder: any Swift.Encoder) throws {
+                    try encoder.encodeToSingleValueContainer(self.value1)
+                }
+            }
+            /// Always present: who the channel is for, to show and filter by. It is audience when set, else adults. It decides no visibility.
+            ///
+            /// - Remark: Generated from `#/components/schemas/YouTubeChannel/shownAudience`.
+            public var shownAudience: Components.Schemas.YouTubeChannel.ShownAudiencePayload
             /// Always present. Whether audience is everyone or kids.
             ///
             /// - Remark: Generated from `#/components/schemas/YouTubeChannel/forKids`.
@@ -9147,6 +9215,7 @@ extension Components {
             ///   - externalId: The YouTube channel id (UC...) or playlist id (PL...) the folder follows, when its tvshow.nfo names one.
             ///   - sourceUrl: The channel or playlist on YouTube, for Open on YouTube.
             ///   - audience: An adult's setAudience; absent when none is set, as on a new channel, which is then for adults.
+            ///   - shownAudience: Always present: who the channel is for, to show and filter by. It is audience when set, else adults. It decides no visibility.
             ///   - forKids: Always present. Whether audience is everyone or kids.
             ///   - addedAt:
             ///   - posterUrl: Server-relative URL of the channel's avatar, served by getArtwork; it changes exactly when the image does. Absent when there is none.
@@ -9161,6 +9230,7 @@ extension Components {
                 externalId: Swift.String? = nil,
                 sourceUrl: Swift.String? = nil,
                 audience: Components.Schemas.YouTubeChannel.AudiencePayload? = nil,
+                shownAudience: Components.Schemas.YouTubeChannel.ShownAudiencePayload,
                 forKids: Swift.Bool? = nil,
                 addedAt: Foundation.Date,
                 posterUrl: Swift.String? = nil
@@ -9175,6 +9245,7 @@ extension Components {
                 self.externalId = externalId
                 self.sourceUrl = sourceUrl
                 self.audience = audience
+                self.shownAudience = shownAudience
                 self.forKids = forKids
                 self.addedAt = addedAt
                 self.posterUrl = posterUrl
@@ -9190,6 +9261,7 @@ extension Components {
                 case externalId
                 case sourceUrl
                 case audience
+                case shownAudience
                 case forKids
                 case addedAt
                 case posterUrl
@@ -10424,6 +10496,14 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/Collection/movieCount`.
             public var movieCount: Swift.Int
+            /// Of those, how many the active profile has not marked watched.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Collection/unwatchedCount`.
+            public var unwatchedCount: Swift.Int
+            /// Of those, one has a resume position for the active profile, watched or not.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Collection/inProgress`.
+            public var inProgress: Swift.Bool
             /// Server-relative URL of the collection's poster: its own TMDB image, else its first movie's in listCollectionMovies order for the active profile, served by getArtwork; it changes exactly when the image does. Absent when there is none.
             ///
             /// - Remark: Generated from `#/components/schemas/Collection/posterUrl`.
@@ -10444,6 +10524,8 @@ extension Components {
             ///   - overview: TMDB's overview.
             ///   - tmdbId: The TMDB collection id.
             ///   - movieCount: Its movies the active profile may see.
+            ///   - unwatchedCount: Of those, how many the active profile has not marked watched.
+            ///   - inProgress: Of those, one has a resume position for the active profile, watched or not.
             ///   - posterUrl: Server-relative URL of the collection's poster: its own TMDB image, else its first movie's in listCollectionMovies order for the active profile, served by getArtwork; it changes exactly when the image does. Absent when there is none.
             ///   - backdropUrl: Server-relative URL of the collection's backdrop, as posterUrl, served by getArtwork; it changes exactly when the image does. Absent when there is none.
             ///   - createdAt:
@@ -10454,6 +10536,8 @@ extension Components {
                 overview: Swift.String? = nil,
                 tmdbId: Swift.Int64,
                 movieCount: Swift.Int,
+                unwatchedCount: Swift.Int,
+                inProgress: Swift.Bool,
                 posterUrl: Swift.String? = nil,
                 backdropUrl: Swift.String? = nil,
                 createdAt: Foundation.Date,
@@ -10464,6 +10548,8 @@ extension Components {
                 self.overview = overview
                 self.tmdbId = tmdbId
                 self.movieCount = movieCount
+                self.unwatchedCount = unwatchedCount
+                self.inProgress = inProgress
                 self.posterUrl = posterUrl
                 self.backdropUrl = backdropUrl
                 self.createdAt = createdAt
@@ -10475,6 +10561,8 @@ extension Components {
                 case overview
                 case tmdbId
                 case movieCount
+                case unwatchedCount
+                case inProgress
                 case posterUrl
                 case backdropUrl
                 case createdAt

@@ -19,6 +19,19 @@ enum CollectionRows {
         "(SELECT \(column) FROM profile_collection_art WHERE account_id = \(me) AND collection_id = c.id)"
     }
 
+    /// `unwatched_count` and `in_progress` of collection `c` for the profile `me`, over the movies it may see:
+    /// those not marked watched, and whether one has a resume position.
+    static func progress(_ me: String) -> String {
+        let seen = "cm.item_id IN (SELECT item_id FROM profile_item WHERE account_id = \(me))"
+        return """
+            (SELECT COUNT(*) FROM collection_movie cm WHERE cm.collection_id = c.id AND \(seen)
+                AND NOT EXISTS (SELECT 1 FROM watch_state w WHERE w.account_id = \(me) AND w.item_id = cm.item_id
+                    AND w.watched)) AS unwatched_count,
+            EXISTS (SELECT 1 FROM collection_movie cm JOIN watch_state w ON w.item_id = cm.item_id
+                AND w.account_id = \(me) WHERE cm.collection_id = c.id AND \(seen) AND w.position_ms > 0) AS in_progress
+            """
+    }
+
     /// The collections the profile browses, by name, as listCollections:
     /// those holding two or more while metadata comes from TMDB; a kid sees
     /// none holding nothing it may see, nor does an adult hiding kids'
@@ -31,8 +44,8 @@ enum CollectionRows {
         let rows = try Row.fetchAll(
             db,
             sql: """
-                SELECT c.*, \(seen) AS movie_count, \(art("poster_url", ":profile")) AS poster_url,
-                    \(art("backdrop_url", ":profile")) AS backdrop_url
+                SELECT c.*, \(seen) AS movie_count, \(progress(":profile")),
+                    \(art("poster_url", ":profile")) AS poster_url, \(art("backdrop_url", ":profile")) AS backdrop_url
                 FROM collection c, (SELECT browse_mode AS mode FROM profile_audience WHERE account_id = :profile) a
                 WHERE (SELECT use_remote FROM metadata_setting)
                     AND (SELECT COUNT(*) FROM collection_movie n WHERE n.collection_id = c.id) >= 2
@@ -90,7 +103,8 @@ enum CollectionRows {
         let overview: String? = row["overview"]
         return MovieCollection(
             id: row["id"], name: row["name"], overview: overview?.isEmpty == false ? overview : nil,
-            tmdbId: row["tmdb_id"], movieCount: count, posterUrl: row["poster_url"], backdropUrl: row["backdrop_url"],
+            tmdbId: row["tmdb_id"], movieCount: count, unwatchedCount: row["unwatched_count"] ?? 0,
+            inProgress: row["in_progress"] ?? false, posterUrl: row["poster_url"], backdropUrl: row["backdrop_url"],
             createdAt: ReplicaRows.instant(row["created_at"]), modifiedAt: ReplicaRows.instant(row["modified_at"]))
     }
 }

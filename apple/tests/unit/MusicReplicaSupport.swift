@@ -76,10 +76,10 @@ extension Database {
     ) throws {
         try execute(
             sql: """
-                INSERT INTO item(id, library_id, kind, parsed_title, added_at, audience)
-                VALUES (?, \(sqlID(4)), 'channel', ?, ?, ?)
+                INSERT INTO item(id, library_id, kind, parsed_title, added_at, audience, shown_audience)
+                VALUES (?, \(sqlID(4)), 'channel', ?, ?, ?, ?)
                 """,
-            arguments: [id, title, Self.ms(added), audience?.rawValue])
+            arguments: [id, title, Self.ms(added), audience?.rawValue, (audience ?? .adults).rawValue])
         try youTubeMetadata(id, external: external, overview: overview, published: nil)
     }
 

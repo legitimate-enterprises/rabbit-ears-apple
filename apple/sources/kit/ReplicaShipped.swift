@@ -31,7 +31,7 @@ extension Replica {
         home_row account_id kind position enabled
         household id name adult_id created_at modified_at created_by modified_by
         household_member household_id account_id
-        item id library_id parent_id kind parsed_title parsed_year season_number episode_number disc_number track_number artist_id sort_title added_at audience explicit kids_content
+        item id library_id parent_id kind parsed_title parsed_year season_number episode_number disc_number track_number artist_id sort_title added_at audience explicit kids_content shown_audience
         item_file item_id edition_id media_file_id
         item_genre item_id genre_id source
         item_genre_shown item_id genre_id

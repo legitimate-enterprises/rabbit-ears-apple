@@ -101,6 +101,7 @@ extension ReplicaRows {
         SELECT c.id, c.tmdb_id, c.name, c.overview, c.created_at, c.modified_at,
             (SELECT COUNT(*) FROM collection_movie cm WHERE cm.collection_id = c.id
                 AND cm.item_id IN (SELECT item_id FROM profile_item WHERE account_id = a.account_id)) AS movie_count,
+            \(CollectionRows.progress("a.account_id")),
             \(CollectionRows.art("poster_url", "a.account_id")) AS poster_url,
             \(CollectionRows.art("backdrop_url", "a.account_id")) AS backdrop_url
         FROM collection c JOIN profile_audience a ON a.account_id = ?
@@ -111,7 +112,8 @@ extension ReplicaRows {
         let (created, modified): (Int64, Int64) = (row["created_at"], row["modified_at"])
         return .init(
             id: row["id"], name: row["name"], overview: overview?.isEmpty == false ? overview : nil,
-            tmdbId: row["tmdb_id"], movieCount: row["movie_count"], posterUrl: row["poster_url"],
-            backdropUrl: row["backdrop_url"], createdAt: instant(created), modifiedAt: instant(modified))
+            tmdbId: row["tmdb_id"], movieCount: row["movie_count"], unwatchedCount: row["unwatched_count"],
+            inProgress: row["in_progress"], posterUrl: row["poster_url"], backdropUrl: row["backdrop_url"],
+            createdAt: instant(created), modifiedAt: instant(modified))
     }
 }

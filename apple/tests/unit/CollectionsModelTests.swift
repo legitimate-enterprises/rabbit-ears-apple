@@ -7,6 +7,7 @@ import XCTest
 extension Fixtures {
     static func collection(_ id: UID, _ name: String, count: Int = 0) -> String {
         #"{"id":"\#(id)","name":"\#(name)","movieCount":\#(count),"tmdbId":600,"#
+            + #""unwatchedCount":\#(count),"inProgress":false,"#
             + #""overview":"Three of them.","createdAt":"2026-01-01T00:00:00Z","modifiedAt":"2026-01-01T00:00:00Z"}"#
     }
 }
@@ -69,6 +70,42 @@ final class CollectionsModelTests: XCTestCase {
         await kid.load()
         XCTAssertEqual(kid.collections.map(\.id), [6, 8], "a kid sees none without a movie it may see")
         XCTAssertEqual(kid.collections.map(\.movieCount), [2, 1])
+    }
+
+    func testACollectionCarriesWhatTheProfileHasWatchedForItsDot() async throws {
+        try await synced.replica.write { db in
+            try db.watch(10, for: 1, watched: true)
+            try db.watch(12, for: 1, position: 600_000)
+            try db.watch(13, for: 1, watched: true)
+            try db.watch(11, for: 2, watched: true)
+        }
+        await model.load()
+        let found = Dictionary(uniqueKeysWithValues: model.collections.map { ($0.id, $0) })
+        func dot(_ id: UID) -> WatchStatus? {
+            found[id].map { WatchStatus(unwatched: $0.unwatchedCount, of: $0.movieCount, inProgress: $0.inProgress) }
+        }
+        XCTAssertEqual(found[6]?.unwatchedCount, 2)
+        XCTAssertEqual(found[6]?.inProgress, true)
+        XCTAssertEqual(dot(6), .partial, "one watched, one in progress")
+        XCTAssertEqual(found[8]?.unwatchedCount, 1, "Puddles watched, Comet II not")
+        XCTAssertEqual(found[8]?.inProgress, false)
+        XCTAssertEqual(dot(8), .partial)
+        XCTAssertEqual(found[9]?.unwatchedCount, 2, "another profile's watch is not this one's")
+        XCTAssertEqual(dot(9), .unwatched)
+
+        let kid = synced.collections(2)
+        await kid.load()
+        XCTAssertEqual(kid.collections.map(\.unwatchedCount), [2, 1], "Comet and Comet III; Puddles")
+        XCTAssertEqual(kid.collections.map(\.inProgress), [false, false])
+
+        try await synced.replica.write { db in
+            try db.watch(11, for: 1, watched: true)
+        }
+        await model.load()
+        XCTAssertEqual(
+            model.collections.first { $0.id == 8 }.map {
+                WatchStatus(unwatched: $0.unwatchedCount, of: $0.movieCount, inProgress: $0.inProgress)
+            }, .watched, "every movie watched shows no mark")
     }
 
     func testMoviesComeInReleaseOrderAndOnlyThoseTheProfileMaySee() async throws {
