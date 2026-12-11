@@ -107,10 +107,7 @@ struct HeroTile: View {
                 .buttonStyle(PrimaryButtonStyle(height: 30))
                 .needsServer(.play, entry.itemId)
                 Button("Details") {
-                    switch entry {
-                    case .item(let item): browser.open(catalog.show(of: item) ?? item)
-                    case .video(let video): browser.open(.video(video.id))
-                    }
+                    browser.open(Route(details: entry))
                 }
                 .buttonStyle(SecondaryButtonStyle(height: 30))
             }

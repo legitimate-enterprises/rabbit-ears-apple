@@ -113,10 +113,7 @@ struct HeroTile: View {
                     }
                 }
                 Button("Details") {
-                    switch entry {
-                    case .item(let item): browser.open(catalog.show(of: item) ?? item)
-                    case .video(let video): browser.open(.video(video.id))
-                    }
+                    browser.open(Route(details: entry))
                 }
                 .buttonStyle(TVButtonStyle())
             }

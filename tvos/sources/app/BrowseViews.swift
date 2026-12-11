@@ -18,6 +18,16 @@ enum Route: Hashable {
     case preferencesSection(PreferencesSection)
 }
 
+extension Route {
+    /// What a Resume's Details opens: the entry itself, an episode rather than its show.
+    init(details entry: Resumable) {
+        switch entry {
+        case .item(let item): self = .item(item.id)
+        case .video(let video): self = .video(video.id)
+        }
+    }
+}
+
 /// Navigation shared by every browsing view: the tab, the pages over it, what is playing.
 @MainActor
 @Observable
