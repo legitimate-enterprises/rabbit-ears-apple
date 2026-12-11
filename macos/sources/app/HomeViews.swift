@@ -92,9 +92,6 @@ struct HeroTile: View {
             Text(entry.title(catalog)).font(.system(size: 26, weight: .bold))
             Text(entry.line(catalog)).font(.system(size: 13, weight: .medium))
                 .foregroundStyle(Color(hex: 0xD5D8E6))
-            if let progress = entry.progress(catalog) {
-                ProgressBar(value: progress).frame(width: 240).padding(.top, 4)
-            }
             HStack(spacing: 10) {
                 Button {
                     switch entry {
@@ -122,6 +119,9 @@ struct HeroTile: View {
                     LinearGradient(
                         colors: [.black.opacity(0.85), .black.opacity(0.2)], startPoint: .leading, endPoint: .trailing)
                 )
+                .overlay(alignment: .bottom) {
+                    if let progress = entry.progress(catalog) { ProgressBar(value: progress, height: 4) }
+                }
                 .clipShape(.rect(cornerRadius: 10))
         }
         .contextMenu {

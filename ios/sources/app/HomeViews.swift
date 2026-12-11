@@ -108,7 +108,8 @@ struct HeroTile: View {
                 }
                 .buttonStyle(PrimaryButtonStyle())
                 .needsServer(.play, entry.itemId)
-                if let progress = entry.progress(catalog) { ProgressBar(value: progress) }
+                Button("Details") { browser.open(Route(details: entry)) }
+                    .buttonStyle(SecondaryButtonStyle())
             }
             .padding(.top, 10)
         }
@@ -117,6 +118,9 @@ struct HeroTile: View {
         .background {
             art(catalog)
                 .overlay(LinearGradient(colors: [.clear, .black.opacity(0.8)], startPoint: .top, endPoint: .bottom))
+                .overlay(alignment: .bottom) {
+                    if let progress = entry.progress(catalog) { ProgressBar(value: progress, height: 4) }
+                }
         }
         .clipShape(.rect(cornerRadius: 14))
         .contentShape(.rect)
