@@ -190,10 +190,10 @@ struct ShareProfileView: View {
             if let chosen {
                 Text(FriendsText.offerHelp(chosen.name)).font(.system(size: 13)).foregroundStyle(Theme.secondary)
             }
-            LabeledField(label: "Email", error: error) {
+            LabeledField(label: "Email of an adult in the other household", error: error) {
                 TextField("name@example.com", text: $email).keyboardType(.emailAddress)
                     .textContentType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
-                    .accessibilityLabel("Email").onSubmit(send)
+                    .accessibilityLabel("Email of an adult in the other household").onSubmit(send)
             }
         }
     }

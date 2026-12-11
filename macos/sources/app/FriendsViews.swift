@@ -211,9 +211,10 @@ struct ShareProfileView: View {
                 Text(FriendsText.offerHelp(chosen.name)).font(.system(size: 13)).foregroundStyle(Theme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            LabeledField(label: "Email", error: error) {
+            LabeledField(label: "Email of an adult in the other household", error: error) {
                 TextField("name@example.com", text: $email).textContentType(.emailAddress)
-                    .autocorrectionDisabled().accessibilityLabel("Email").onSubmit(send)
+                    .autocorrectionDisabled().accessibilityLabel("Email of an adult in the other household")
+                    .onSubmit(send)
             }
             HStack {
                 Button("Cancel") { dismiss() }.buttonStyle(SecondaryButtonStyle(fullWidth: true, height: 40))

@@ -338,3 +338,14 @@ final class ProfileViewsTests: XCTestCase {
 
     private func settle() async throws { try await Task.sleep(for: .seconds(1)) }
 }
+
+/// Friends' sheets, drawn as Preferences' panes are.
+@MainActor
+extension ProfileViewsTests {
+    func testSharingAProfileAsksForAnAdultInTheOtherHousehold() async throws {
+        try await model.choose(model.profiles[0])
+        try await show(ShareProfileView(model: FriendsModel(app: model)), height: 400, width: 400)
+        let text = try await shown().map(\.text)
+        XCTAssertTrue(text.contains("Email of an adult in the other household"), "\(text)")
+    }
+}
