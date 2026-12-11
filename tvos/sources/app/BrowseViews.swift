@@ -241,12 +241,12 @@ struct ShellView: View {
                     }
                     .buttonStyle(TabButtonStyle(current: tab == browser.tab))
                     .accessibilityIdentifier("section-\(tab)")
+                    .accessibilityAddTraits(tab == browser.tab ? .isSelected : [])
                     .focused($focus, equals: tab)
                 }
             }
             .padding(6)
             .background(Theme.bar, in: .capsule)
-            .focusSection()
             .frame(maxWidth: .infinity)
             .overlay(alignment: .trailing) {
                 if let profile = model.activeProfile {
@@ -262,6 +262,9 @@ struct ShellView: View {
             .overlay(alignment: .leading) {
                 if browser.tab == .music { NowPlayingChip() }
             }
+            // Full width, so Up from anywhere below reaches the bar, on the tab in view.
+            .focusSection()
+            .defaultFocus($focus, browser.tab, priority: .userInitiated)
             .padding(Theme.safeArea)
         }
         .background(Theme.ground)

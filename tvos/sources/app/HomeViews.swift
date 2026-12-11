@@ -20,6 +20,24 @@ struct HomeView: View {
             }
             .padding(.top, shellTop - 20)
             .padding(.bottom, 60)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(alignment: .top) {
+                if let hero {
+                    HeroTile.art(hero.hero, model.catalog)
+                        .frame(height: 760)
+                        .clipped()
+                        .overlay(
+                            LinearGradient(
+                                colors: [.black.opacity(0.55), .black.opacity(0.1)], startPoint: .leading,
+                                endPoint: .trailing)
+                        )
+                        .overlay(
+                            LinearGradient(colors: [.clear, Theme.ground], startPoint: .center, endPoint: .bottom)
+                        )
+                        .opacity(0.8)
+                        .accessibilityHidden(true)
+                }
+            }
         }
         .scrollClipDisabled()
         // Again when a player closes, so a video just finished leaves.
@@ -31,20 +49,6 @@ struct HomeView: View {
         .task(id: shelf) {
             guard let shelf else { return }
             await TopShelfStore.shared.publish(shelf) { await app.artwork?.data($0, $1) }
-        }
-        .background(alignment: .top) {
-            if let hero {
-                HeroTile.art(hero.hero, model.catalog)
-                    .frame(height: 760)
-                    .overlay(
-                        LinearGradient(
-                            colors: [.black.opacity(0.55), .black.opacity(0.1)], startPoint: .leading,
-                            endPoint: .trailing)
-                    )
-                    .overlay(LinearGradient(colors: [.clear, Theme.ground], startPoint: .center, endPoint: .bottom))
-                    .opacity(0.8)
-                    .accessibilityHidden(true)
-            }
         }
     }
 

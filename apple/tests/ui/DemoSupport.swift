@@ -31,21 +31,26 @@ extension XCTestCase {
     /// Store exports include only these named attachments, never failure diagnostics.
     func captureStoreImage(_ name: String, app: XCUIApplication) {
         guard ProcessInfo.processInfo.environment["RABBIT_EARS_UI_SCREENSHOTS"] == "1" else { return }
-        // Local artwork loads asynchronously; require the rendered page to settle before capture.
-        var previous = app.screenshot().pngRepresentation
-        var stable = 0
-        for _ in 0..<20 {
-            Thread.sleep(forTimeInterval: 0.25)
-            let current = app.screenshot().pngRepresentation
-            stable = current == previous ? stable + 1 : 0
-            previous = current
-            if stable >= 4 { break }
-        }
-        XCTAssertGreaterThanOrEqual(stable, 4, "The screenshot did not settle: " + name)
-        let attachment = XCTAttachment(screenshot: app.screenshot())
+        guard let settled = settledScreenshot(app) else { return XCTFail("The screenshot did not settle: " + name) }
+        let attachment = XCTAttachment(screenshot: settled)
         attachment.name = "store-" + name
         attachment.lifetime = .keepAlways
         add(attachment)
+    }
+
+    /// The page once local artwork, which loads asynchronously, has rendered and it stops changing; nil if it
+    /// never settles.
+    func settledScreenshot(_ app: XCUIApplication) -> XCUIScreenshot? {
+        var previous = app.screenshot()
+        var stable = 0
+        for _ in 0..<20 {
+            Thread.sleep(forTimeInterval: 0.25)
+            let current = app.screenshot()
+            stable = current.pngRepresentation == previous.pngRepresentation ? stable + 1 : 0
+            previous = current
+            if stable >= 4 { return current }
+        }
+        return nil
     }
 
     func assertPlaybackStarted(in app: XCUIApplication) {
