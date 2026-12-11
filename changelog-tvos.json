@@ -1,5 +1,14 @@
 [
   {
+    "date": "2026-12-10",
+    "changes": [
+      "A movie or episode with more than one audio track has Audio in More. Play, Start over and Watch together start with the track chosen; choosing another edition goes back to its default track.",
+      "Kids have Preferences, with only their Playback settings: autoplay and how far to skip.",
+      "On Home, the Continue watching artwork scrolls with the page and ends where it fades, instead of staying behind the rows below.",
+      "Up reaches the top bar from anywhere below it and lands on the tab you're on, instead of switching tabs."
+    ]
+  },
+  {
     "date": "2026-12-09",
     "changes": [
       "Movies and Shows have a For filter for adults: Anyone, Adults, Everyone or Kids. It replaces the Kids filter.",
