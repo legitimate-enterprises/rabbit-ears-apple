@@ -148,19 +148,26 @@ final class ProfileViewsTests: XCTestCase {
 
     func testOnlyWhatAProfileHasIsListed() {
         XCTAssertEqual(
-            PreferencesPane.shown(downloads: true, household: true, friends: true),
+            PreferencesPane.shown(kid: false, downloads: true, household: true, friends: true),
             [.browsing, .playback, .downloads, .thisMac, .household, .friends, .account, .whatsNew])
         XCTAssertEqual(
-            PreferencesPane.shown(downloads: false, household: false, friends: false),
+            PreferencesPane.shown(kid: false, downloads: false, household: false, friends: false),
             [.browsing, .playback, .thisMac, .account, .whatsNew])
+        XCTAssertEqual(PreferencesPane.shown(kid: true, downloads: true, household: true, friends: true), [.playback])
         XCTAssertEqual(PreferencesPane.thisMac.title, "This Mac")
     }
 
-    func testAKidsPreferencesHaveNoFriendsOrHousehold() async throws {
+    func testAKidsPreferencesAreTheirPlaybackAlone() async throws {
         try await model.choose(model.profiles[1], pin: "1234")
-        try await show(PreferencesView(pane: .playback), height: 900)
+        try await show(PreferencesView(), height: 900)
         let text = try await shown().map(\.text)
-        XCTAssertTrue(text.contains("Autoplay"), "\(text)")
+        for expected in ["Robin", "Playback", "Autoplay", "Skip forward", "Skip back"] {
+            XCTAssertTrue(text.contains(expected), "\(expected) in \(text)")
+        }
+        for gone in ["Browsing", "Downloads", "This Mac", "Account", "Home", "Hide kids' content"] {
+            XCTAssertFalse(text.contains(gone), "\(gone) in \(text)")
+        }
+        XCTAssertFalse(text.contains { $0.hasPrefix("What") }, "no What's new: \(text)")
         XCTAssertFalse(
             text.contains { $0.contains("Friend") || $0.contains("request") || $0.contains("Household") }, "\(text)")
     }
@@ -214,13 +221,13 @@ final class ProfileViewsTests: XCTestCase {
         XCTAssertGreaterThan(scroll.documentView?.frame.height ?? 0, scroll.contentView.bounds.height)
     }
 
-    func testPreferencesAreOnlyForAnAdultBrowsing() async throws {
+    func testPreferencesAreForAnyProfileBrowsing() async throws {
         XCTAssertFalse(model.offersPreferences, "at Who's watching")
         try await model.choose(model.profiles[0])
         XCTAssertTrue(model.offersPreferences)
         await model.switchProfile()
         try await model.choose(model.profiles[1], pin: "1234")
-        XCTAssertFalse(model.offersPreferences, "for a kid")
+        XCTAssertTrue(model.offersPreferences, "for a kid, their Playback")
         await model.signOut()
         XCTAssertFalse(model.offersPreferences, "signed out")
     }

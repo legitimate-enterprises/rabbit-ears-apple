@@ -36,7 +36,7 @@ final class MainWindowState {
 }
 
 extension AppModel {
-    var offersPreferences: Bool { phase == .browsing && isAdult }
+    var offersPreferences: Bool { phase == .browsing }
 }
 
 /// Preferences… in the app menu, where Settings… would be, opening the main window if it is closed.

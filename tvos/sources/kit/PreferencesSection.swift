@@ -14,6 +14,11 @@ public enum PreferencesSection: CaseIterable, Hashable, Sendable {
         }
     }
 
+    /// The top level's sections: a kid's Playback alone, Household only where there is one to show.
+    public static func shown(kid: Bool, household: Bool) -> [PreferencesSection] {
+        kid ? [.playback] : allCases.filter { $0 != .household || household }
+    }
+
     /// Beneath the page's title, what its settings are for.
     public var detail: String {
         switch self {

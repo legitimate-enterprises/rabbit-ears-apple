@@ -17,8 +17,8 @@ struct PreferencesView: View {
             }
             Text("Preferences").font(.system(size: 72, weight: .bold))
         } rows: {
-            // Household is an adult's only.
-            let sections = PreferencesSection.allCases.filter { $0 != .household || model.householdPage != nil }
+            let sections = PreferencesSection.shown(
+                kid: model.activeProfile?.kind == .kid, household: model.householdPage != nil)
             ForEach(sections, id: \.self) { section in
                 Button {
                     opened = section
@@ -42,6 +42,7 @@ struct PreferencesView: View {
             }
         }
         .defaultFocus($focus, opened)
+        .onAppear { if model.activeProfile?.kind == .kid { opened = .playback } }
     }
 }
 

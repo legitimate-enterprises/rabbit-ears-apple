@@ -2,8 +2,8 @@ import RabbitEarsAPI
 import RabbitEarsKit
 import SwiftUI
 
-/// The active adult's own preferences, pushed onto the tab's stack: Color
-/// here, and a page for each section, every setting saved as it is changed.
+/// The active profile's own preferences, pushed onto the tab's stack: Color
+/// here, and a page for each section, every setting saved as it is changed. A kid's are their Playback.
 /// This iPhone's settings are this iPhone's alone. On a wide iPad the sections' pages open beside
 /// the list instead.
 struct PreferencesView: View {
@@ -27,6 +27,7 @@ struct PreferencesView: View {
             }
         }
         .preferencesPage("Preferences")
+        .onAppear { if model.activeProfile?.kind == .kid { chosen = .playback } }
         // A household live event, as a request received or accepted elsewhere, reads them again.
         .task(id: model.live.household) {
             let next = friends ?? FriendsModel(app: model)
@@ -45,7 +46,8 @@ struct PreferencesView: View {
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isHeader)
-                    if profile.avatarUrl == nil {
+                    // A kid cannot set their own color.
+                    if profile.avatarUrl == nil, profile.kind != .kid {
                         VStack(alignment: .leading, spacing: 6) {
                             Text("Color").font(.system(size: 13)).foregroundStyle(Theme.secondary)
                             ColorSwatches(selected: profile.color) { save(profile, color: $0) }
@@ -56,7 +58,7 @@ struct PreferencesView: View {
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: 6, leading: 4, bottom: 6, trailing: 4))
                 let sections = PreferencesLayout.sections(
-                    downloads: model.downloads != nil, household: model.householdPage != nil,
+                    kid: profile.kind == .kid, downloads: model.downloads != nil, household: model.householdPage != nil,
                     friends: friends?.offered == true)
                 ForEach(sections, id: \.self) { group in
                     Section {

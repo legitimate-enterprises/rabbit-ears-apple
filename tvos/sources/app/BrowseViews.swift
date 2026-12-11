@@ -274,7 +274,7 @@ struct ShellView: View {
         .onChange(of: model.librarySections) { if !shows(browser.tab) { browser.tab = .home } }
         .confirmationDialog(model.activeProfile?.name ?? "", isPresented: $profileMenu) {
             Button("Switch profile") { Task { await model.switchProfile() } }
-            if model.activeProfile?.kind == .adult { Button("Preferences") { browser.open(.preferences) } }
+            Button("Preferences") { browser.open(.preferences) }
             Button("Sign out", role: .destructive) { Task { await model.signOut() } }
         }
         .toolbar(.hidden, for: .navigationBar)

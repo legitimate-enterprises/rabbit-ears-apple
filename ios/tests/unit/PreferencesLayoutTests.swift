@@ -6,20 +6,25 @@ import XCTest
 final class PreferencesLayoutTests: XCTestCase {
     func testWithDownloadsHouseholdAndFriendsEverySectionShowsInOrder() {
         XCTAssertEqual(
-            PreferencesLayout.sections(downloads: true, household: true, friends: true),
+            PreferencesLayout.sections(kid: false, downloads: true, household: true, friends: true),
             [[.browsing, .playback, .downloads, .device], [.household, .friends, .account], [.whatsNew]])
     }
 
     func testWithoutDownloadsHouseholdOrFriendsTheirRowsGoAndTheirGroupsStay() {
         XCTAssertEqual(
-            PreferencesLayout.sections(downloads: false, household: false, friends: false),
+            PreferencesLayout.sections(kid: false, downloads: false, household: false, friends: false),
             [[.browsing, .playback, .device], [.account], [.whatsNew]])
         XCTAssertEqual(
-            PreferencesLayout.sections(downloads: true, household: false, friends: false),
+            PreferencesLayout.sections(kid: false, downloads: true, household: false, friends: false),
             [[.browsing, .playback, .downloads, .device], [.account], [.whatsNew]])
         XCTAssertEqual(
-            PreferencesLayout.sections(downloads: false, household: true, friends: false),
+            PreferencesLayout.sections(kid: false, downloads: false, household: true, friends: false),
             [[.browsing, .playback, .device], [.household, .account], [.whatsNew]])
+    }
+
+    func testAKidHasTheirPlaybackAlone() {
+        XCTAssertEqual(
+            PreferencesLayout.sections(kid: true, downloads: true, household: true, friends: true), [[.playback]])
     }
 
     func testTitlesAreThePagesNames() {

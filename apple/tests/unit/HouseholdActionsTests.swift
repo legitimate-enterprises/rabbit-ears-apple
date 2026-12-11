@@ -100,6 +100,21 @@ final class HouseholdActionsTests: XCTestCase {
         XCTAssertNil(body["autoplay"])
     }
 
+    func testAnActiveKidSavesTheirOwnAutoplayAndSkipAmountsAsThemselves() async throws {
+        _ = try await app.synced()
+        app.routes.routes["POST /profiles/\(UID.n(2))/unlock"] = (.noContent, "")
+        try await app.model.choose(try XCTUnwrap(app.model.profiles.first { $0.id == 2 }), pin: "1234")
+        app.offline()
+        let kid = try XCTUnwrap(app.model.activeProfile)
+        try await app.model.savePreferences(
+            for: kid, color: nil, hideKidsContent: nil, autoplay: false, skipForward: ._30, skipBack: ._20)
+        let saved = try XCTUnwrap(app.model.activeProfile)
+        XCTAssertEqual(saved.autoplay, false)
+        XCTAssertEqual([saved.skipForward, saved.skipBack], [._30, ._20])
+        let acting: UID? = try await app.value("SELECT profile_id FROM queue.action")
+        XCTAssertEqual(acting, 2, "sent as the kid, whom the server lets set their own")
+    }
+
     /// Continue watching is never among them; each kind's place and switch is the profile's.
     func testHomeRowsAreSavedHereAtOnceInTheirOrderAndTheProfileWearsThem() async throws {
         let sync = try await app.synced()

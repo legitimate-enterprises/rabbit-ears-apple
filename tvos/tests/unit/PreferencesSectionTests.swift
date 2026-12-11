@@ -13,6 +13,13 @@ final class PreferencesSectionTests: XCTestCase {
             ["Browsing", "Playback", "This Apple TV", "Household", "What\u{2019}s new"])
     }
 
+    func testAnAdultSeesEverySectionHouseholdWhereThereIsOneAndAKidOnlyPlayback() {
+        XCTAssertEqual(PreferencesSection.shown(kid: false, household: true), PreferencesSection.allCases)
+        XCTAssertEqual(
+            PreferencesSection.shown(kid: false, household: false), [.browsing, .playback, .thisAppleTV, .whatsNew])
+        XCTAssertEqual(PreferencesSection.shown(kid: true, household: true), [.playback])
+    }
+
     func testBrowsingSaysWhetherKidsContentIsHiddenForAnAdult() {
         var adult = Fixtures.decode(Fixtures.adult, as: Account.self)
         adult.hideKidsContent = true

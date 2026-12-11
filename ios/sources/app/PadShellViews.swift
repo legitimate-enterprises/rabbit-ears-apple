@@ -48,9 +48,7 @@ struct ProfileActions: View {
 
     var body: some View {
         Button("Switch profile", systemImage: "person.2") { Task { await model.switchProfile() } }
-        if model.activeProfile?.kind == .adult {
-            Button("Preferences", systemImage: "paintpalette") { browser.open(.preferences) }
-        }
+        Button("Preferences", systemImage: "paintpalette") { browser.open(.preferences) }
         Button("Sign out", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
             Task { await model.signOut() }
         }

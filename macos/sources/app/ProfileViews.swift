@@ -43,17 +43,18 @@ enum PreferencesPane: Hashable, CaseIterable {
         }
     }
 
-    /// Downloads only where this Mac downloads, Household only for an adult, Friends only once the server
-    /// offers them.
-    static func shown(downloads: Bool, household: Bool, friends: Bool) -> [PreferencesPane] {
-        allCases.filter {
+    /// A kid's Playback alone. Downloads only where this Mac downloads, Household only for an adult, Friends
+    /// only once the server offers them.
+    static func shown(kid: Bool, downloads: Bool, household: Bool, friends: Bool) -> [PreferencesPane] {
+        guard !kid else { return [.playback] }
+        return allCases.filter {
             ($0 != .downloads || downloads) && ($0 != .household || household) && ($0 != .friends || friends)
         }
     }
 }
 
-/// The active adult's preferences, a page of the main window: each saved as
-/// it is changed, with what they manage of their own account, and their friends.
+/// The active profile's preferences, a page of the main window: each saved as
+/// it is changed, with what an adult manages of their own account, and their friends. A kid's are their Playback.
 struct PreferencesView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openURL) private var openURL
@@ -81,6 +82,7 @@ struct PreferencesView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .pageTitle("Preferences")
+        .onAppear { if model.activeProfile?.kind == .kid { pane = .playback } }
         .sheet(isPresented: $settingPin) { if let profile = model.activeProfile { PinSheet(member: profile) } }
         .sheet(isPresented: $changingPassword) { ChangePasswordView() }
         .sheet(isPresented: $deleting) { DeleteAccountView() }
@@ -103,15 +105,16 @@ struct PreferencesView: View {
         let received = friends?.waiting ?? 0
         let offers = friends?.householdOffers.count ?? 0
         let panes = PreferencesPane.shown(
-            downloads: model.downloads != nil, household: model.householdPage != nil, friends: friends?.offered == true)
+            kid: profile.kind == .kid, downloads: model.downloads != nil, household: model.householdPage != nil,
+            friends: friends?.offered == true)
         return VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 10) {
                 Avatar(account: profile, size: 36)
                 Text(profile.name).font(.system(size: 14, weight: .semibold)).lineLimit(1)
             }
             .accessibilityElement(children: .combine)
-            // A Gravatar picture covers the color, so it is not offered.
-            if profile.avatarUrl == nil {
+            // A Gravatar picture covers the color, so it is not offered; nor to a kid, who cannot set it.
+            if profile.avatarUrl == nil, profile.kind != .kid {
                 ColorSwatches(selection: Binding(get: { profile.color }, set: { save(profile, color: $0) }))
             }
             List(selection: $pane) {
