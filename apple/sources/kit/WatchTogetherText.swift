@@ -33,7 +33,8 @@ extension WatchTogetherModel {
 
     /// "Helga paused", while another member's pause holds.
     public var pausedNotice: String? {
-        guard let current, !current.playing, current.pausedById != profileId, let name = current.pausedByName
+        guard let current, !current.playing, current.hold == nil, current.pausedById != profileId,
+            let name = current.pausedByName
         else { return nil }
         return "\(name) paused"
     }
@@ -42,6 +43,22 @@ extension WatchTogetherModel {
     public var joinLabel: String? {
         guard current == nil, let first = invite?.members.first else { return nil }
         return "Join \(name(first))"
+    }
+
+    /// "Alex · iPad" in the waiting list: the profile, and its device when the server names that.
+    public static func waitName(_ device: WatchTogetherHoldDevice) -> String {
+        device.deviceName.map { "\(device.name) · \($0)" } ?? device.name
+    }
+
+    /// "(buffering)", after a device's name in the waiting list.
+    public static func waitDetails(_ status: Components.Schemas.WatchTogetherHoldStatus) -> String {
+        switch status {
+        case .opening: "(opening the player)"
+        case .starting: "(starting the stream)"
+        case .buffering: "(buffering)"
+        case .ready: "(ready)"
+        case .notResponding: "(not responding)"
+        }
     }
 
     /// "Helga", "Helga and Jason", "Helga, Jason and Wren".

@@ -1,0 +1,31 @@
+import Foundation
+import RabbitEarsAPI
+
+/// What plays the stream; AVPlayer in the app, a recorder in tests.
+@MainActor
+public protocol VideoOutput: AnyObject {
+    /// bufferGoal is the seconds past the playhead to hold; zero leaves the output its own buffer.
+    func load(_ url: URL, startingAt seconds: Double, bufferGoal: TimeInterval)
+    func play()
+    func pause()
+    func stop()
+    func seek(toMs ms: Int64)
+    /// Plays from ms once delay seconds have passed, as precisely as the output can.
+    func play(atMs ms: Int64, after delay: TimeInterval)
+    var positionMs: Int64 { get }
+    var isPaused: Bool { get }
+    /// Waiting for media to play, as while a seek fills the buffer.
+    var isBuffering: Bool { get }
+    var readiness: VideoReadiness { get }
+    func telemetry() async -> Components.Schemas.ThroughputTelemetry
+    var onFailure: ((String) -> Void)? { get set }
+    var onStall: (() -> Void)? { get set }
+}
+
+/// How near a paused output is to playing at once from where it is.
+public enum VideoReadiness: Sendable {
+    /// Nothing to load yet, as while the server prepares a transcode.
+    case starting
+    case buffering
+    case ready
+}

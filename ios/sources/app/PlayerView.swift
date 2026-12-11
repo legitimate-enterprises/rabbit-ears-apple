@@ -85,7 +85,9 @@ struct PlayerSurface: View {
                     if !controlsGone { controls(now: now, next: next).opacity(showControls ? 1 : 0) }
                 }
             }
-            if let notice = request.together?.leftNotice ?? request.together?.pausedNotice {
+            if let devices = request.together?.waiting {
+                WaitingCard(devices: devices).transition(.opacity)
+            } else if let notice = request.together?.leftNotice ?? request.together?.pausedNotice {
                 Label(notice, systemImage: request.together?.leftNotice == nil ? "pause.fill" : "person.fill.xmark")
                     .font(.system(size: 14, weight: .semibold))
                     .padding(.horizontal, 14).padding(.vertical, 8)
@@ -285,7 +287,7 @@ struct PlayerSurface: View {
     private func togglePlay() {
         let paused = output.player.timeControlStatus == .paused
         if let shared {
-            Task { paused ? await shared.play() : await shared.pause() }
+            Task { paused && !shared.held ? await shared.play() : await shared.pause() }
         } else if paused {
             output.play()
         } else {

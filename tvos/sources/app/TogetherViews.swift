@@ -215,3 +215,39 @@ struct LeaveDialog: View {
         }
     }
 }
+
+/// Over the paused player while a start waits for everyone: each device and how far along it is, marked as
+/// the launch splash marks its steps.
+struct WaitingCard: View {
+    let devices: [WatchTogetherHoldDevice]
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.6).ignoresSafeArea()
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Waiting for everyone").font(.system(size: 40, weight: .bold))
+                Text("Playback starts when everyone is ready.").font(.system(size: 28))
+                    .foregroundStyle(Theme.synopsis).padding(.top, 8).padding(.bottom, 32)
+                ForEach(Array(devices.enumerated()), id: \.offset) { _, device in
+                    HStack(spacing: 20) {
+                        LaunchMark(
+                            spinning: device.status == .starting || device.status == .buffering,
+                            done: device.status == .ready)
+                        Text(WatchTogetherModel.waitName(device)).lineLimit(1)
+                        Text(WatchTogetherModel.waitDetails(device.status)).foregroundStyle(Theme.secondary)
+                            .layoutPriority(1)
+                    }
+                    .font(.system(size: 30))
+                    .frame(height: 56)
+                    .opacity(device.status == .notResponding ? 0.45 : 1)
+                }
+            }
+            .padding(48)
+            .frame(width: 820, alignment: .leading)
+            .background(Theme.card, in: .rect(cornerRadius: 28))
+            .shadow(color: .black.opacity(0.6), radius: 40, y: 20)
+        }
+        .allowsHitTesting(false)
+        .accessibilityElement(children: .combine)
+    }
+}

@@ -1,9 +1,11 @@
 import Foundation
 import Observation
 import RabbitEarsAPI
+import SwiftUI
 
 public typealias WatchTogether = Components.Schemas.WatchTogether
 public typealias WatchTogetherMember = Components.Schemas.WatchTogetherMember
+public typealias WatchTogetherHoldDevice = Components.Schemas.WatchTogetherHoldDevice
 
 extension AppModel {
     /// Watch together on one title as the active profile, adult or kid: the
@@ -18,7 +20,8 @@ extension AppModel {
 /// The server holds the shared state and answers each change at once to a
 /// held poll; its answer always wins. Every play, pause and seek takes effect
 /// at one instant on the server's clock, which this model estimates, and the
-/// attached player follows it there.
+/// attached player follows it there. This device waits for everyone: a play
+/// holds every player paused on one frame until each reports itself ready.
 @MainActor
 @Observable
 public final class WatchTogetherModel {
@@ -45,18 +48,29 @@ public final class WatchTogetherModel {
     public private(set) var ending: Ending?
     /// "Helga left", for a few seconds after members leave one that goes on.
     public private(set) var leftNotice: String?
+    /// "Waiting for everyone": a row per device once a hold has lasted a second, each ticked for a moment
+    /// once all are ready, as playback starts. Cleared at once when the start is cancelled.
+    public internal(set) var waiting: [WatchTogetherHoldDevice]?
     /// Opens the player at a position. Called once when playing turns true
     /// while no player is attached, as for a member still on details.
     @ObservationIgnored public var onStart: ((Int64) -> Void)?
     /// The server's clock less this device's, in milliseconds.
     @ObservationIgnored public private(set) var offsetMs: Int64 = 0
 
-    private let client: Client
+    let client: Client
     let profileId: UID
-    private let now: () -> Date
-    @ObservationIgnored private weak var output: (any VideoOutput)?
+    let now: () -> Date
+    @ObservationIgnored weak var output: (any VideoOutput)?
     /// Asked at each correction: the stream in play changes when a plan entry fails.
     @ObservationIgnored private var transcoding: () -> Bool = { false }
+    /// Told how far the player was from the shared position each time it is seeked there.
+    @ObservationIgnored private var jumped: (Int64) -> Void = { _ in }
+    /// The player is open and asks for its stream; it attaches once that loads.
+    @ObservationIgnored var playerOpen = false
+    @ObservationIgnored var heldSince: Date?
+    @ObservationIgnored var waitingEnds: Date?
+    /// The status last reported, and the hold it was for.
+    @ObservationIgnored var reported: (hold: UID, status: Readiness)?
     @ObservationIgnored private var startRequested = false
     @ObservationIgnored private var running = false
     /// Left by this viewer; the server may list one until it notices.
@@ -105,6 +119,7 @@ public final class WatchTogetherModel {
         running = true
         defer { running = false }
         async let corrections: Void = correcting()
+        async let holds: Void = holding()
         while !Task.isCancelled {
             if current == nil {
                 await refresh()
@@ -124,6 +139,7 @@ public final class WatchTogetherModel {
             }
         }
         await corrections
+        await holds
     }
 
     public func refresh() async {
@@ -139,28 +155,9 @@ public final class WatchTogetherModel {
 
     public func join() async {
         guard let invite else { return }
-        await act { try await client.joinWatchTogether(path: .init(watchTogetherId: invite.id)).ok.body.json }
-    }
-
-    /// Opens one from the session playing on another device of the profile, at that session's position.
-    func open(from sessionId: UID) async throws {
-        receive(
-            try await client.openWatchTogether(body: .json(.init(itemId: itemId, fromSessionId: sessionId))).created
-                .body.json)
-    }
-
-    /// Joins the one another device of the profile opened from this device's
-    /// session, and plays for both from where this device is.
-    func join(_ id: UID, playingAt positionMs: Int64) async -> Bool {
-        do {
-            receive(try await client.joinWatchTogether(path: .init(watchTogetherId: id)).ok.body.json)
-            receive(
-                try await client.setWatchTogetherState(
-                    path: .init(watchTogetherId: id), body: .json(.init(playing: true, positionMs: positionMs))
-                ).ok.body.json)
-            return current != nil
-        } catch {
-            return false
+        await act {
+            try await client.joinWatchTogether(path: .init(watchTogetherId: invite.id), query: .init(waits: true)).ok
+                .body.json
         }
     }
 
@@ -188,7 +185,7 @@ public final class WatchTogetherModel {
             let sent = now()
             let next = try await client.getWatchTogether(
                 path: .init(watchTogetherId: id),
-                query: .init(after: held ? current?.version : nil, rttMs: latestRoundTrip)
+                query: .init(after: held ? current?.version : nil, rttMs: latestRoundTrip, waits: true)
             ).ok.body.json
             if !held { clock(next, sent: sent) }
             receive(next)
@@ -204,14 +201,19 @@ public final class WatchTogetherModel {
     }
 
     /// The player this device shows; it is brought to the shared state at once.
-    public func attach(_ output: any VideoOutput, transcoding: @escaping () -> Bool = { false }) {
+    public func attach(
+        _ output: any VideoOutput, transcoding: @escaping () -> Bool = { false },
+        jumped: @escaping (Int64) -> Void = { _ in }
+    ) {
         self.output = output
         self.transcoding = transcoding
+        self.jumped = jumped
         if let current { follow(current) }
     }
 
     public func detach() {
         output = nil
+        playerOpen = false
         due?.cancel()
     }
 
@@ -229,9 +231,10 @@ public final class WatchTogetherModel {
         await send(playing: false, positionMs: at)
     }
 
+    /// During a hold it plays from there, which holds again.
     public func seek(toMs ms: Int64) async {
         output?.seek(toMs: ms)
-        await send(playing: current?.playing ?? false, positionMs: ms)
+        await send(playing: current?.playing == true || held, positionMs: ms)
     }
 
     private var position: Int64 { output?.positionMs ?? sharedPositionMs(at: now()) }
@@ -241,7 +244,7 @@ public final class WatchTogetherModel {
         let sent = now()
         await act {
             let next = try await client.setWatchTogetherState(
-                path: .init(watchTogetherId: id), query: .init(rttMs: latestRoundTrip),
+                path: .init(watchTogetherId: id), query: .init(rttMs: latestRoundTrip, waits: true),
                 body: .json(.init(playing: playing, positionMs: positionMs))
             ).ok.body.json
             clock(next, sent: sent)
@@ -274,7 +277,7 @@ public final class WatchTogetherModel {
     /// An answer older than one already applied is dropped: polls and
     /// actions overlap, and `version` orders them. So is one for a Watch
     /// together this viewer left while the request was in flight.
-    private func receive(_ next: WatchTogether) {
+    func receive(_ next: WatchTogether) {
         if left.contains(next.id) { return }
         if let current, current.id == next.id, next.version < current.version { return }
         guard next.status != .ended else {
@@ -287,6 +290,7 @@ public final class WatchTogetherModel {
         current = next
         invite = nil
         ending = nil
+        heardHold(next)
         follow(next)
     }
 
@@ -305,13 +309,13 @@ public final class WatchTogetherModel {
         }
     }
 
-    /// Applies the state at its instant, or at once if that has passed.
+    /// Applies the state at its instant, or at once if that has passed. A hold opens the player as a play does.
     private func follow(_ state: WatchTogether) {
-        if !state.playing { startRequested = false }
+        if !state.playing && state.hold == nil { startRequested = false }
         guard let output else {
-            if state.playing && !startRequested {
+            if (state.playing || state.hold != nil) && !startRequested {
                 startRequested = true
-                onStart?(sharedPositionMs(at: now()))
+                onStart?(state.hold?.positionMs ?? sharedPositionMs(at: now()))
             }
             return
         }
@@ -341,15 +345,23 @@ public final class WatchTogetherModel {
     }
 
     /// Never while buffering: the shared position runs on during a seek, so
-    /// seeking again then would never let the player catch up.
+    /// seeking again then would never let the player catch up. A held player
+    /// waits on the hold's frame.
     private func correct(_ output: any VideoOutput, force: Bool = false) {
         guard let current, due == nil, !output.isBuffering else { return }
-        if !force && (!current.playing || output.isPaused || now() < settledAt) { return }
-        let shared = sharedPositionMs(at: now())
-        let allowed = transcoding() ? Self.transcodeDriftMs : Self.driftMs
-        guard abs(output.positionMs - shared) > allowed else { return }
-        output.seek(toMs: shared)
+        let target: Int64
+        let allowed: Int64
+        if let hold = current.hold {
+            (target, allowed) = (hold.positionMs, Self.heldDriftMs)
+        } else {
+            if !force && (!current.playing || output.isPaused || now() < settledAt) { return }
+            (target, allowed) = (sharedPositionMs(at: now()), transcoding() ? Self.transcodeDriftMs : Self.driftMs)
+        }
+        let drift = output.positionMs - target
+        guard abs(drift) > allowed else { return }
+        output.seek(toMs: target)
         settledAt = now().addingTimeInterval(Self.settle)
+        jumped(drift)
     }
 
     private func correcting() async {
@@ -362,6 +374,10 @@ public final class WatchTogetherModel {
     private func end() {
         current = nil
         startRequested = false
+        heldSince = nil
+        waitingEnds = nil
+        waiting = nil
+        reported = nil
         due?.cancel()
         due = nil
     }

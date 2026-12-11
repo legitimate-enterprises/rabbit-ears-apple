@@ -4,26 +4,6 @@ import RabbitEarsAPI
 
 public typealias PlaybackStream = Components.Schemas.PlaybackStream
 
-/// What plays the stream; AVPlayer in the app, a recorder in tests.
-@MainActor
-public protocol VideoOutput: AnyObject {
-    /// bufferGoal is the seconds past the playhead to hold; zero leaves the output its own buffer.
-    func load(_ url: URL, startingAt seconds: Double, bufferGoal: TimeInterval)
-    func play()
-    func pause()
-    func stop()
-    func seek(toMs ms: Int64)
-    /// Plays from ms once delay seconds have passed, as precisely as the output can.
-    func play(atMs ms: Int64, after delay: TimeInterval)
-    var positionMs: Int64 { get }
-    var isPaused: Bool { get }
-    /// Waiting for media to play, as while a seek fills the buffer.
-    var isBuffering: Bool { get }
-    func telemetry() async -> Components.Schemas.ThroughputTelemetry
-    var onFailure: ((String) -> Void)? { get set }
-    var onStall: (() -> Void)? { get set }
-}
-
 /// One playback session: starts it with the full snapshot, sends a single
 /// group when the device changes, walks the plan on failure, and reports
 /// position and throughput. The server decides everything else.
@@ -314,7 +294,7 @@ public final class PlayerModel {
     /// exact position. Telemetry neither shows as adjusting nor surfaces its
     /// failures; playback carries on. The answer says whether it was sent.
     @discardableResult
-    private func update(
+    func update(
         telemetry: Bool = false, positioned: Bool = false, surfacing: Bool = true,
         _ send: (Client) async throws -> Components.Schemas.PlaybackUpdate
     ) async -> Bool {

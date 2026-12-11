@@ -127,6 +127,11 @@ public final class AVPlayerOutput: VideoOutput {
     /// viewer's, so the stream that replaces it plays.
     public var isPaused: Bool { player.timeControlStatus == .paused && player.currentItem?.status != .failed }
     public var isBuffering: Bool { player.timeControlStatus == .waitingToPlayAtSpecifiedRate }
+    /// Ready once AVPlayer expects the item to play on from where it is without stalling.
+    public var readiness: VideoReadiness {
+        guard let item = player.currentItem, item.status == .readyToPlay else { return .starting }
+        return seekingToMs == nil && item.isPlaybackLikelyToKeepUp ? .ready : .buffering
+    }
 
     public func telemetry() async -> Components.Schemas.ThroughputTelemetry {
         let item = player.currentItem

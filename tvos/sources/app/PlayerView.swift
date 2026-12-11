@@ -53,7 +53,9 @@ struct PlayerSurface: View {
                     }
                 }
             }
-            if let notice = request.together?.leftNotice ?? request.together?.pausedNotice {
+            if let devices = request.together?.waiting {
+                WaitingCard(devices: devices).transition(.opacity)
+            } else if let notice = request.together?.leftNotice ?? request.together?.pausedNotice {
                 MemberNotice(text: notice).allowsHitTesting(false)
             }
             if let error = model.error {
@@ -228,7 +230,7 @@ struct PlayerSurface: View {
 
     private func togglePlay() {
         if scrubbing != nil { return select() }
-        if output.player.timeControlStatus == .paused { play() } else { pause() }
+        if output.player.timeControlStatus == .paused && together?.held != true { play() } else { pause() }
         poke()
     }
 

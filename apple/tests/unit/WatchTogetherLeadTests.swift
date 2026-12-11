@@ -38,10 +38,11 @@ final class WatchTogetherLeadTests: XCTestCase {
         await model.poll(held: true)
         await model.play()
         XCTAssertEqual(
-            transport.queries(.put, "/watch-together/\(UID.n(5))/state"), ["", "rttMs=0"],
+            transport.queries(.put, "/watch-together/\(UID.n(5))/state"), ["waits=true", "rttMs=0&waits=true"],
             "the first action had no round trip to report")
         XCTAssertEqual(
-            transport.queries(.get, "/watch-together/\(UID.n(5))"), ["after=3&rttMs=0", "rttMs=0", "after=3&rttMs=0"])
+            transport.queries(.get, "/watch-together/\(UID.n(5))"),
+            ["after=3&rttMs=0&waits=true", "rttMs=0&waits=true", "after=3&rttMs=0&waits=true"])
     }
 
     func testAHoldThatRanOutIsAskedAgainAtOnce() async throws {

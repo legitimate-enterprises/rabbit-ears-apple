@@ -95,6 +95,16 @@ final class AVAudioOutputTests: XCTestCase {
 /// The video player's output on a real AVPlayer.
 @MainActor
 final class AVPlayerOutputTests: XCTestCase {
+    func testAPausedItemIsReadyOnceLoadedAtItsPosition() async throws {
+        let output = AVPlayerOutput()
+        XCTAssertEqual(output.readiness, .starting)
+        output.load(try AVAudioOutputTests.audioFile(seconds: 5), startingAt: 2)
+        try await until { output.readiness == .ready }
+        XCTAssertTrue(output.isPaused)
+        XCTAssertEqual(output.positionMs, 2000)
+        output.stop()
+    }
+
     func testARestartReportsWhereItStartsBeforeItsItemIsReady() async throws {
         let output = AVPlayerOutput()
         let file = try AVAudioOutputTests.audioFile(seconds: 5)

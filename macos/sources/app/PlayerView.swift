@@ -32,9 +32,7 @@ struct PlayerScreen: View {
                 item: request.item, output: output, capabilities: capabilities, playlistId: request.queue?.playlistId)
             self.output = output
             self.model = model
-            await model.start(
-                audioTrackId: request.audioTrackId, editionId: request.editionId, positionMs: request.positionMs)
-            request.together?.attach(output)
+            await model.start(request)
         }
     }
 }
@@ -74,7 +72,9 @@ struct PlayerSurface: View {
                     if !controlsGone { controls(now: now).opacity(showControls ? 1 : 0) }
                 }
             }
-            if let together = request.together {
+            if let devices = request.together?.waiting {
+                WaitingCard(devices: devices).transition(.opacity)
+            } else if let together = request.together {
                 TogetherNotice(together: together).offset(y: -76).allowsHitTesting(false)
             }
             if let error = model.error {
@@ -237,7 +237,7 @@ struct PlayerSurface: View {
         let paused = output.player.timeControlStatus == .paused
         if let together {
             Task {
-                if paused { await together.play() } else { await together.pause() }
+                if paused && !together.held { await together.play() } else { await together.pause() }
                 if !paused { await model.reportPosition() }
             }
         } else if paused {

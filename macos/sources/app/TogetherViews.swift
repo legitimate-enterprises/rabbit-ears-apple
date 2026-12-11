@@ -180,3 +180,40 @@ extension View {
         }
     }
 }
+
+/// Over the paused player while a start waits for everyone: each device and how far along it is, marked as
+/// the launch splash marks its steps.
+struct WaitingCard: View {
+    let devices: [WatchTogetherHoldDevice]
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.6).ignoresSafeArea()
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Waiting for everyone").font(.system(size: 17, weight: .bold))
+                Text("Playback starts when everyone is ready.").font(.system(size: 13))
+                    .foregroundStyle(Theme.synopsis).padding(.top, 4).padding(.bottom, 16)
+                ForEach(Array(devices.enumerated()), id: \.offset) { _, device in
+                    HStack(spacing: 10) {
+                        LaunchMark(
+                            spinning: device.status == .starting || device.status == .buffering,
+                            done: device.status == .ready)
+                        Text(WatchTogetherModel.waitName(device)).lineLimit(1)
+                        Text(WatchTogetherModel.waitDetails(device.status)).foregroundStyle(Theme.secondary)
+                            .layoutPriority(1)
+                    }
+                    .font(.system(size: 13))
+                    .frame(height: 24)
+                    .opacity(device.status == .notResponding ? 0.45 : 1)
+                }
+            }
+            .foregroundStyle(Theme.primary)
+            .padding(24)
+            .frame(maxWidth: 360, alignment: .leading)
+            .background(Theme.card, in: .rect(cornerRadius: 14))
+            .padding(24)
+        }
+        .allowsHitTesting(false)
+        .accessibilityElement(children: .combine)
+    }
+}

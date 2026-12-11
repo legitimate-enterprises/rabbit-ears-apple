@@ -92,8 +92,9 @@ private struct LaunchList: View {
     }
 }
 
-/// A row's mark: a ring, a spinner over it while it is the current row, a tick once done.
-private struct LaunchMark: View {
+/// A step's mark: a ring, a spinner over it while under way, a tick once done. Watch Together's waiting list
+/// marks each device with it too.
+struct LaunchMark: View {
     let spinning: Bool
     let done: Bool
 
