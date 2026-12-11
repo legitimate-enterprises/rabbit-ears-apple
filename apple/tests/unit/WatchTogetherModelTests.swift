@@ -109,6 +109,38 @@ final class WatchTogetherModelTests: XCTestCase {
         XCTAssertEqual(model.pausedNotice, "Helga paused")
     }
 
+    /// Polls the shared position 65 s while the player sits `off` ms behind it.
+    private func seeks(whenOff off: Int64, transcoding: Bool) async -> [Int64] {
+        await joined()
+        model.attach(output, transcoding: { transcoding })
+        output.positionMs = 65_000 - off
+        transport.routes["GET /watch-together/\(UID.n(5))"] = (
+            .ok, Fixtures.together(status: "joined", joined: true, playing: true, position: 65_000, version: 3)
+        )
+        await model.poll()
+        return output.seeks
+    }
+
+    func testATranscodeToleratesTwoSecondsOff() async {
+        let tolerated = await seeks(whenOff: 2_000, transcoding: true)
+        XCTAssertEqual(tolerated, [])
+    }
+
+    func testATranscodeSeeksFourSecondsOff() async {
+        let corrected = await seeks(whenOff: 4_000, transcoding: true)
+        XCTAssertEqual(corrected, [65_000])
+    }
+
+    func testATranscodeToleratesBeingAheadToo() async {
+        let tolerated = await seeks(whenOff: -2_000, transcoding: true)
+        XCTAssertEqual(tolerated, [])
+    }
+
+    func testADirectPlayStillSeeksOneSecondOff() async {
+        let corrected = await seeks(whenOff: 1_000, transcoding: false)
+        XCTAssertEqual(corrected, [65_000])
+    }
+
     func testABufferingPlayerIsNotSeekedAgainUntilItPlays() async {
         await joined()
         model.attach(output)

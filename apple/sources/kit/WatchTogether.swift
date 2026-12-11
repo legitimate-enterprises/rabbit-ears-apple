@@ -24,6 +24,9 @@ extension AppModel {
 public final class WatchTogetherModel {
     /// A playing player this far from the shared position seeks to it.
     public static let driftMs: Int64 = 500
+    /// The same for a transcode, whose seek flushes its buffer and may restart the server's encoder, which
+    /// drifts it further.
+    public static let transcodeDriftMs: Int64 = 3000
     /// Quick answers sampled for the clock before polls are held.
     static let samples = 3
     /// A held poll answered unchanged after at least this long ran out its hold.
@@ -52,6 +55,8 @@ public final class WatchTogetherModel {
     let profileId: UID
     private let now: () -> Date
     @ObservationIgnored private weak var output: (any VideoOutput)?
+    /// Asked at each correction: the stream in play changes when a plan entry fails.
+    @ObservationIgnored private var transcoding: () -> Bool = { false }
     @ObservationIgnored private var startRequested = false
     @ObservationIgnored private var running = false
     /// Left by this viewer; the server may list one until it notices.
@@ -199,8 +204,9 @@ public final class WatchTogetherModel {
     }
 
     /// The player this device shows; it is brought to the shared state at once.
-    public func attach(_ output: any VideoOutput) {
+    public func attach(_ output: any VideoOutput, transcoding: @escaping () -> Bool = { false }) {
         self.output = output
+        self.transcoding = transcoding
         if let current { follow(current) }
     }
 
@@ -340,7 +346,8 @@ public final class WatchTogetherModel {
         guard let current, due == nil, !output.isBuffering else { return }
         if !force && (!current.playing || output.isPaused || now() < settledAt) { return }
         let shared = sharedPositionMs(at: now())
-        guard abs(output.positionMs - shared) > Self.driftMs else { return }
+        let allowed = transcoding() ? Self.transcodeDriftMs : Self.driftMs
+        guard abs(output.positionMs - shared) > allowed else { return }
         output.seek(toMs: shared)
         settledAt = now().addingTimeInterval(Self.settle)
     }
