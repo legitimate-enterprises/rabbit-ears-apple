@@ -1,5 +1,13 @@
 [
   {
+    "date": "2026-12-11",
+    "changes": [
+      "A movie in a collection, an episode and a YouTube video end with Next and Previous: the film, episode or video after and before it, each opening in its place. They replace the Previous and Next buttons under Play.",
+      "Continue watching on Home has Details beside Resume, opening that movie, episode or video's own page.",
+      "Continue watching on Home shows how much is watched along the full bottom edge of its picture."
+    ]
+  },
+  {
     "date": "2026-12-10",
     "changes": [
       "A movie or episode with more than one audio track has Audio in More. Play, Start over and Watch together start with the track chosen; choosing another edition goes back to its default track.",
