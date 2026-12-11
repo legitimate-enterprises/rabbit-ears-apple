@@ -3,7 +3,9 @@
     "date": "2026-12-11",
     "changes": [
       "A movie in a collection, an episode and a YouTube video end with Next and Previous: the film, episode or video after and before it, each opening in its place. They replace the Previous and Next buttons under Play.",
-      "Details beside Resume on Home opens the episode itself, not its show."
+      "Details beside Resume on Home opens the episode itself, not its show.",
+      "In Watch together, a transcoded stream seeks back into sync only when more than 3 seconds off, so a slow link is not sent into a stall by each small correction.",
+      "In Watch together, every play, resume and seek waits until everyone's player is ready, then all start on the same frame. A start that takes more than a second shows who it is waiting for; Play/Pause cancels it."
     ]
   },
   {
