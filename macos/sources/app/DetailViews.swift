@@ -115,7 +115,6 @@ struct PlayableDetail: View {
                     }
                     TogetherControl(together: together)
                 }
-                NeighborButtons(related: related)
                 if let overview = item.metadata?.overview {
                     Text(overview).font(.system(size: 13)).foregroundStyle(Theme.synopsis).frame(
                         maxWidth: 560, alignment: .leading)
@@ -140,7 +139,7 @@ struct PlayableDetail: View {
         }
         if !episode { OccasionStrips(itemId: item.id) }
         if let credits { CreditsSection(credits: credits) }
-        if episode { UpNext(after: item) }
+        NeighborSections(related: related)
         Spacer(minLength: 0)
             .watchTogether(itemId: item.id, model: $together) { position, session in
                 browser.play(
@@ -167,23 +166,6 @@ struct PlayableDetail: View {
 extension PlayableDetail {
     fileprivate func describe() {
         media = cuts.file.map(MediaSummary.init)
-    }
-}
-
-struct UpNext: View {
-    @Environment(CatalogModel.self) private var model
-    let after: Item
-
-    var body: some View {
-        let catalog = model.catalog
-        let episodes = catalog.show(of: after).map { catalog.episodes(under: $0.id) } ?? []
-        let next = episodes.firstIndex { $0.id == after.id }.map { Array(episodes.dropFirst($0 + 1).prefix(2)) } ?? []
-        if !next.isEmpty {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Up next").font(.system(size: 15, weight: .bold))
-                ForEach(next) { EpisodeRow(item: $0) }
-            }
-        }
     }
 }
 
@@ -293,11 +275,15 @@ struct EpisodeRow: View {
     @Environment(Browser.self) private var browser
     let item: Item
     var current = false
+    /// A season's own list numbers its episodes; a neighbor on a detail page does not.
+    var numbered = true
+    /// Opens in place of this page, so Back returns to where it was opened from.
+    var replaces = false
 
     var body: some View {
         let catalog = model.catalog
         Button {
-            browser.open(item)
+            if replaces { browser.replace(with: item) } else { browser.open(item) }
         } label: {
             HStack(alignment: .top, spacing: 14) {
                 ArtBlock(item: item, aspect: 16 / 9).frame(width: 160)
@@ -306,7 +292,7 @@ struct EpisodeRow: View {
                     }
                     .overlay(alignment: .topTrailing) { WatchDot(status: catalog.watchStatus(item.id)) }
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("\(item.episodeNumber ?? 0). \(Catalog.title(item))").font(
+                    Text(numbered ? "\(item.episodeNumber ?? 0). \(Catalog.title(item))" : Catalog.title(item)).font(
                         .system(size: 12, weight: .semibold)
                     )
                     .foregroundStyle(current ? Theme.amber : Theme.primary)

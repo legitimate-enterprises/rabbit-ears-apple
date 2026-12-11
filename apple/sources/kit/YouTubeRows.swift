@@ -74,12 +74,14 @@ enum YouTubeRows {
         var audience = Audience.browse
     }
 
+    private static let oldest = "m.published_at IS NULL, m.published_at, v.added_at, v.id"
+
     /// One page of videos with the profile's watch state, and where the next starts.
     static func videos(_ db: Database, _ profile: UID, _ filter: VideoFilter) throws -> ([YouTubeVideo], Int?) {
         let newest = "m.published_at IS NULL, m.published_at DESC, v.added_at DESC, v.id DESC"
         let by =
             [
-                "oldest": "m.published_at IS NULL, m.published_at, v.added_at, v.id",
+                "oldest": oldest,
                 "title": "v.parsed_title COLLATE NOCASE, v.id",
                 "channel": "c.parsed_title COLLATE NOCASE, c.id, \(newest)",
                 "length": "dur IS NULL, dur DESC, v.id",
@@ -120,6 +122,25 @@ enum YouTubeRows {
         }
         guard rows.count > filter.limit else { return (rows, nil) }
         return (Array(rows.prefix(filter.limit)), filter.offset + filter.limit)
+    }
+
+    /// The channel's videos the profile browses just before and after
+    /// `video` in the Oldest sort; the video places them even when the
+    /// profile does not browse it.
+    static func neighbors(
+        _ db: Database, _ profile: UID, of video: YouTubeVideo
+    ) throws -> (previous: UID?, next: UID?) {
+        let row = try Row.fetchOne(
+            db,
+            sql: """
+                WITH o AS (SELECT v.id, LAG(v.id) OVER w AS prev, LEAD(v.id) OVER w AS next
+                    FROM item v LEFT JOIN item_metadata m ON m.item_id = v.id AND m.source = 'local'
+                    WHERE v.kind = 'video' AND v.parent_id = :channel
+                        AND (v.id = :id OR v.id IN (SELECT item_id FROM profile_item WHERE account_id = :me))
+                    WINDOW w AS (ORDER BY \(oldest)))
+                SELECT prev, next FROM o WHERE id = :id
+                """, arguments: ["me": profile, "channel": video.channelId, "id": video.id])
+        return (row.flatMap { $0["prev"] as UID? }, row.flatMap { $0["next"] as UID? })
     }
 
     /// How many videos match `filter`, past its page.

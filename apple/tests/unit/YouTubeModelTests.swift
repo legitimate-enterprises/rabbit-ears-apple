@@ -189,6 +189,30 @@ final class YouTubeModelTests: XCTestCase {
         XCTAssertEqual(detail.moreFromChannel.map(\.id), [70, 72])
     }
 
+    func testAVideosNeighborsAreItsChannelsVideosOldestFirstAndUnpublishedLast() async throws {
+        let replica = try library()
+        let first = try await model(replica).video(71)
+        XCTAssertNil(first.previous)
+        XCTAssertEqual(first.next?.id, 70)
+        let middle = try await model(replica).video(70)
+        XCTAssertEqual(middle.previous?.id, 71)
+        XCTAssertEqual(middle.next?.id, 72)
+        let last = try await model(replica).video(72)
+        XCTAssertEqual(last.previous?.id, 70)
+        XCTAssertNil(last.next)
+        let alone = try await model(replica).video(74)
+        XCTAssertNil(alone.previous)
+        XCTAssertNil(alone.next)
+    }
+
+    func testAVideosNeighborsAreOnlyThoseTheProfileBrowses() async throws {
+        let replica = try library { try $0.video(76, "Springs", channel: 61, published: "2026-11-13T00:00:00Z") }
+        let avery = try await model(replica).video(73)
+        XCTAssertEqual(avery.next?.id, 76)
+        let robin = try await model(replica, 2).video(73)
+        XCTAssertNil(robin.next, "Robin hides kids' channels, so opens 73 directly but browses neither")
+    }
+
     func testAKidSeesOnlyChannelsForKidsAndHidingKidsBrowsesWithoutThem() async throws {
         let replica = try library()
         let kid = model(replica, 3)

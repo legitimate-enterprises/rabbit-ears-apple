@@ -24,6 +24,14 @@ struct VideoDetailView: View {
                             title: "More from \(detail.video.channelTitle)", videos: detail.moreFromChannel,
                             showsChannel: false)
                     }
+                    NeighborShelf {
+                        if let next = detail.next {
+                            NeighborSection(heading: "Next video") { VideoRow(video: next) }
+                        }
+                        if let previous = detail.previous {
+                            NeighborSection(heading: "Previous video") { VideoRow(video: previous) }
+                        }
+                    }
                 } else if loaded {
                     Text("Not available").font(.system(size: 34)).foregroundStyle(Theme.secondary)
                         .frame(maxWidth: .infinity).padding(80)
@@ -127,5 +135,35 @@ struct VideoDetailView: View {
                         }
                     } : nil)
         }
+    }
+}
+
+/// A video as an episode's row, opening in place of this page.
+struct VideoRow: View {
+    @Environment(Browser.self) private var browser
+    let video: YouTubeVideo
+
+    var body: some View {
+        Button {
+            browser.replace(with: .video(video.id))
+        } label: {
+            HStack(alignment: .center, spacing: 28) {
+                ArtBlock(id: video.id, aspect: 16 / 9, radius: 12, placeholder: .video).frame(width: 240)
+                    .overlay(alignment: .bottom) {
+                        if let progress = video.progress { ProgressBar(value: progress, height: 6) }
+                    }
+                    .overlay(alignment: .topTrailing) { WatchDot(status: video.watchStatus) }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(video.title).font(.system(size: 32, weight: .bold)).lineLimit(1)
+                    Text(Format.video(video, inChannel: true)).font(.system(size: 26)).foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .buttonStyle(RowButtonStyle())
+        .contextMenu { VideoContextMenu(video: video) }
     }
 }

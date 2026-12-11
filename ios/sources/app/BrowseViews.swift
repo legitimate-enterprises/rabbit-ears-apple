@@ -57,7 +57,8 @@ final class Browser: VideoBrowser {
         smartNext = nil
         smartRules = next
     }
-    func replace(with item: Item) { paths[section, default: []].replaceTop(with: .item(item.id)) }
+    func replace(with item: Item) { replace(with: .item(item.id)) }
+    func replace(with route: Route) { paths[section, default: []].replaceTop(with: route) }
     func open(person id: Person.ID) { paths[section, default: []].append(.person(id)) }
     func open(_ route: Route) { paths[section, default: []].append(route) }
 
@@ -276,7 +277,8 @@ struct MainView: View {
     @ViewBuilder
     private func destination(_ route: Route) -> some View {
         switch route {
-        case .item(let id): DetailView(id: id)
+        // Keyed by its id, so a page replaced in place starts empty instead of showing the last one's details.
+        case .item(let id): DetailView(id: id).id(id)
         case .person(let id): PersonView(id: id)
         case .search: SearchView()
         case .youtubeSearch: YouTubeSearchView()
@@ -293,7 +295,7 @@ struct MainView: View {
         case .collection(let id): CollectionView(id: id)
         case .occasion(let occasion): OccasionView(occasion: occasion)
         case .channel(let id): ChannelView(id: id)
-        case .video(let id): VideoView(id: id)
+        case .video(let id): VideoView(id: id).id(id)
         case .station(let id): StationView(id: id)
         case .preferences: PreferencesView()
         default: EmptyView()

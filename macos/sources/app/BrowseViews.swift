@@ -345,9 +345,10 @@ private struct RouteDestination: View {
 
     var body: some View {
         switch route {
-        case .item(let id): DetailView(id: id, capabilities: capabilities)
+        // Keyed by its id, so a page replaced in place starts empty instead of showing the last one's details.
+        case .item(let id): DetailView(id: id, capabilities: capabilities).id(id)
         case .person(let id): PersonView(id: id)
-        case .video(let id): VideoScreen(id: id, capabilities: capabilities)
+        case .video(let id): VideoScreen(id: id, capabilities: capabilities).id(id)
         case .station(let id): StationScreen(id: id)
         case .channel(let id): ChannelScreen(id: id)
         default: library

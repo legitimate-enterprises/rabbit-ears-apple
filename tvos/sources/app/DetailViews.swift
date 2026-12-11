@@ -98,7 +98,6 @@ struct PlayableDetail: View {
                         TogetherActions(together: together) {
                             HStack(spacing: 24) { actions(catalog) }.padding(.top, 32).focusSection()
                         }
-                        NeighborButtons(related: related)
                         if let overview = item.metadata?.overview {
                             Text(overview).font(.system(size: 28)).foregroundStyle(Theme.synopsis).lineLimit(4)
                                 .padding(.top, 30)
@@ -111,7 +110,7 @@ struct PlayableDetail: View {
                 if !episode { OccasionShelves(itemId: item.id) }
                 if let credits, !episode, !credits.cast.isEmpty { CastRow(credits: credits) }
                 if let credits, !credits.crewPeople.isEmpty { CrewRow(credits: credits) }
-                if episode { UpNext(after: item) }
+                NeighborSections(related: related)
             }
             .padding(Theme.safeArea)
         }

@@ -67,7 +67,7 @@ struct PlayableDetail: View {
             if let credits, !episode, !credits.cast.isEmpty { CastRow(credits: credits) }
             if let credits { CrewRow(credits: credits) }
             details(episode: episode)
-            if episode { UpNext(after: item) }
+            NeighborSections(related: related)
         }
         .navigationTitle(episode ? "" : Catalog.title(item))
         .addToPlaylist($addTarget)
@@ -180,7 +180,6 @@ struct PlayableDetail: View {
                 cuts: cuts, target: $addTarget)
         }
         .frame(maxWidth: .infinity)
-        NeighborButtons(related: related)
     }
 
     @ViewBuilder

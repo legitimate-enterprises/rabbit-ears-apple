@@ -31,6 +31,12 @@ struct VideoScreen: View {
                                 }
                             }
                         }
+                        if let next = detail.next {
+                            NeighborSection(heading: "Next video") { VideoRow(video: next) }
+                        }
+                        if let previous = detail.previous {
+                            NeighborSection(heading: "Previous video") { VideoRow(video: previous) }
+                        }
                     }
                     .padding(EdgeInsets(top: 18, leading: 22, bottom: 24, trailing: 22))
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -153,5 +159,34 @@ struct VideoScreen: View {
         let time = date.formatted(.dateTime.hour().minute())
         if Calendar.current.isDateInToday(date) { return "Today, \(time)" }
         return "\(date.formatted(.dateTime.month(.abbreviated).day().year())), \(time)"
+    }
+}
+
+/// A video as an episode's row, opening in place of this page.
+struct VideoRow: View {
+    @Environment(Browser.self) private var browser
+    let video: YouTubeVideo
+
+    var body: some View {
+        Button {
+            browser.replace(with: .video(video.id))
+        } label: {
+            HStack(alignment: .top, spacing: 14) {
+                Art(id: video.id, aspect: 16 / 9, placeholder: .video).frame(width: 160)
+                    .overlay(alignment: .bottom) { if let progress = video.progress { ProgressBar(value: progress) } }
+                    .overlay(alignment: .topTrailing) { WatchDot(status: video.watchStatus) }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(video.title).font(.system(size: 12, weight: .semibold)).lineLimit(2)
+                    Text(Format.video(video, inChannel: true)).font(.system(size: 13))
+                        .foregroundStyle(Theme.secondary).lineLimit(1)
+                }
+                Spacer()
+            }
+            .padding(.vertical, 10)
+            .overlay(alignment: .top) { Rectangle().fill(Theme.hairline).frame(height: 1) }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain).dimmedOffline(video.id)
+        .contextMenu { VideoContextMenu(video: video) }
     }
 }

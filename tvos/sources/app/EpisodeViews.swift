@@ -32,11 +32,15 @@ struct EpisodeRow: View {
     @Environment(CatalogModel.self) private var model
     @Environment(Browser.self) private var browser
     let item: Item
+    /// A season's own list numbers its episodes; a neighbor on a detail page does not.
+    var numbered = true
+    /// Opens in place of this page, so Back returns to where it was opened from.
+    var replaces = false
 
     var body: some View {
         let catalog = model.catalog
         Button {
-            browser.open(item)
+            if replaces { browser.replace(with: item) } else { browser.open(item) }
         } label: {
             HStack(alignment: .center, spacing: 28) {
                 ArtBlock(item: item, aspect: 16 / 9, radius: 12).frame(width: 240)
@@ -45,7 +49,8 @@ struct EpisodeRow: View {
                     }
                     .overlay(alignment: .topTrailing) { WatchDot(status: catalog.watchStatus(item.id)) }
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("\(item.episodeNumber ?? 0). \(Catalog.title(item))").font(.system(size: 32, weight: .bold))
+                    Text(numbered ? "\(item.episodeNumber ?? 0). \(Catalog.title(item))" : Catalog.title(item))
+                        .font(.system(size: 32, weight: .bold))
                         .lineLimit(1)
                     Text(
                         Format.episode(
@@ -64,26 +69,6 @@ struct EpisodeRow: View {
         }
         .buttonStyle(RowButtonStyle())
         .contextMenu { ItemContextMenu(item: item) }
-    }
-}
-
-struct UpNext: View {
-    @Environment(CatalogModel.self) private var model
-    let after: Item
-
-    var body: some View {
-        let catalog = model.catalog
-        let episodes = catalog.show(of: after).map { catalog.episodes(under: $0.id) } ?? []
-        let next = episodes.firstIndex { $0.id == after.id }.map { Array(episodes.dropFirst($0 + 1).prefix(2)) } ?? []
-        if !next.isEmpty {
-            VStack(alignment: .leading, spacing: 24) {
-                Text("Up next").font(.system(size: 34, weight: .bold))
-                HStack(alignment: .top, spacing: 28) {
-                    ForEach(next) { EpisodeRow(item: $0).background(Theme.card, in: .rect(cornerRadius: 20)) }
-                }
-            }
-            .focusSection()
-        }
     }
 }
 

@@ -45,7 +45,8 @@ final class Browser: VideoBrowser {
     }
 
     func open(_ item: Item) { path.append(.item(item.id)) }
-    func replace(with item: Item) { path.replaceTop(with: .item(item.id)) }
+    func replace(with item: Item) { replace(with: .item(item.id)) }
+    func replace(with route: Route) { path.replaceTop(with: route) }
     func open(person id: Person.ID) { path.append(.person(id)) }
     func open(_ route: Route) { path.append(route) }
 }
@@ -110,7 +111,9 @@ struct MainView: View {
                     ShellView()
                         .navigationDestination(for: Route.self) { route in
                             switch route {
-                            case .item(let id): DetailView(id: id, capabilities: capabilities)
+                            // Keyed by its id, so a page replaced in place starts empty
+                            // instead of showing the last one's details.
+                            case .item(let id): DetailView(id: id, capabilities: capabilities).id(id)
                             case .person(let id): PersonView(id: id)
                             case .artist(let id): ArtistView(id: id)
                             case .album(let id): AlbumView(id: id)
@@ -119,7 +122,7 @@ struct MainView: View {
                             case .occasion(let occasion): OccasionView(occasion: occasion)
                             case .nowPlaying: NowPlayingView()
                             case .channel(let id): ChannelView(id: id)
-                            case .video(let id): VideoDetailView(id: id, capabilities: capabilities)
+                            case .video(let id): VideoDetailView(id: id, capabilities: capabilities).id(id)
                             case .preferences: PreferencesView()
                             case .preferencesSection(let section): PreferencesSectionView(section: section)
                             }

@@ -204,6 +204,10 @@ struct VideoView: View {
                     }
                 }
             }
+            if let next = detail.next { NeighborSection(heading: "Next video") { VideoRow(video: next) } }
+            if let previous = detail.previous {
+                NeighborSection(heading: "Previous video") { VideoRow(video: previous) }
+            }
         }
         .padding(EdgeInsets(top: 4, leading: 16, bottom: 20, trailing: 16))
     }
@@ -313,5 +317,38 @@ struct VideoView: View {
             }
             KeyValue(key: "Added", value: video.addedAt.formatted(date: .abbreviated, time: .shortened))
         }
+    }
+}
+
+/// A video as an episode's row, opening in place of this page.
+struct VideoRow: View {
+    @Environment(Browser.self) private var browser
+    @Environment(\.shellLayout) private var layout
+    let video: YouTubeVideo
+
+    var body: some View {
+        Button {
+            browser.replace(with: .video(video.id))
+        } label: {
+            HStack(alignment: .top, spacing: 12) {
+                ArtSquare(id: video.id, aspect: 16 / 9, radius: 6, placeholder: .video)
+                    .frame(width: layout.wide ? 220 : 120)
+                    .overlay(alignment: .bottom) { if let progress = video.progress { ProgressBar(value: progress) } }
+                    .overlay(alignment: .topTrailing) { WatchDot(status: video.watchStatus) }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(video.title).font(.system(size: layout.wide ? 16 : 14, weight: .semibold))
+                        .foregroundStyle(Theme.primary).lineLimit(2).multilineTextAlignment(.leading)
+                    Text(Format.video(video, inChannel: true)).font(.system(size: 12))
+                        .foregroundStyle(Theme.secondary).lineLimit(1)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.vertical, 12)
+            .overlay(alignment: .top) { Rectangle().fill(Theme.hairline).frame(height: 1) }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .dimmedOffline(video.id)
+        .contextMenu { VideoContextMenu(video: video) }
     }
 }

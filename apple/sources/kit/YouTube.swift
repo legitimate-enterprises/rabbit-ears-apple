@@ -53,10 +53,14 @@ public struct ChannelDetail: Equatable, Sendable {
     public let videos: [YouTubeVideo]
 }
 
-/// Video: the video and More from its channel, newest first.
+/// Video: the video, More from its channel, newest first, and the
+/// channel's videos the profile browses just before and after it, oldest
+/// first.
 public struct VideoDetail: Equatable, Sendable {
     public let video: YouTubeVideo
     public let moreFromChannel: [YouTubeVideo]
+    public var previous: YouTubeVideo?
+    public var next: YouTubeVideo?
 }
 
 /// Reads the YouTube catalog for the active profile from the replica, as
@@ -114,7 +118,13 @@ public final class YouTubeModel {
         try await read { db, me in
             let video = try found(YouTubeRows.videos(db, me, .init(id: id, audience: .open)).0)
             let more = try YouTubeRows.videos(db, me, .init(channelId: video.channelId, limit: 13)).0
-            return VideoDetail(video: video, moreFromChannel: Array(more.filter { $0.id != id }.prefix(12)))
+            let around = try YouTubeRows.neighbors(db, me, of: video)
+            func one(_ id: UID?) throws -> YouTubeVideo? {
+                try id.flatMap { try YouTubeRows.videos(db, me, .init(id: $0)).0.first }
+            }
+            return VideoDetail(
+                video: video, moreFromChannel: Array(more.filter { $0.id != id }.prefix(12)),
+                previous: try one(around.previous), next: try one(around.next))
         }
     }
 

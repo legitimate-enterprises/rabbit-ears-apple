@@ -1,26 +1,38 @@
 import RabbitEarsKit
 import SwiftUI
 
-/// Previous and Next, each only when there is one, each in place of this page.
-struct NeighborButtons: View {
-    @Environment(Browser.self) private var browser
+/// Next, then Previous, side by side, each only when there is one, each opening in place of this page.
+struct NeighborSections: View {
     let related: ItemRelated?
 
     var body: some View {
-        if let neighbors = related?.neighbors, !neighbors.isEmpty {
-            HStack(spacing: 24) {
-                ForEach(neighbors, id: \.isNext) { neighbor in
-                    Button {
-                        browser.replace(with: neighbor.item)
-                    } label: {
-                        Text(neighbor.title).lineLimit(1)
-                    }
-                    .buttonStyle(TVButtonStyle())
-                    .accessibilityLabel(neighbor.accessibilityLabel)
+        NeighborShelf {
+            ForEach(related?.neighbors ?? [], id: \.isNext) { neighbor in
+                NeighborSection(heading: neighbor.heading) {
+                    EpisodeRow(item: neighbor.item, numbered: false, replaces: true)
                 }
             }
-            .padding(.top, 24)
-            .focusSection()
+        }
+    }
+}
+
+/// The page-wide row the neighbor sections share, so focus moves into it from anywhere above.
+struct NeighborShelf<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 28) { content }.focusSection()
+    }
+}
+
+struct NeighborSection<Card: View>: View {
+    let heading: String
+    @ViewBuilder let card: Card
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            Text(heading).font(.system(size: 34, weight: .bold))
+            card.background(Theme.card, in: .rect(cornerRadius: 20))
         }
     }
 }

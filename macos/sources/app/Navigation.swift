@@ -110,7 +110,8 @@ final class Browser: VideoBrowser {
         smartNext = nil
         smartRules = next
     }
-    func replace(with item: Item) { path.replaceTop(with: .item(item.id)) }
+    func replace(with item: Item) { replace(with: .item(item.id)) }
+    func replace(with route: Route) { path.replaceTop(with: route) }
     func open(person id: Person.ID) { path.append(.person(id)) }
     func open(_ route: Route) { path.append(route) }
 

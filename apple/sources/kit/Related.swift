@@ -9,21 +9,14 @@ public struct Neighbor: Sendable {
     public let item: Item
     public let isNext: Bool
 
-    /// `Previous: The Two Towers`, `Next: S2 E1`.
-    public var title: String { "\(isNext ? "Next" : "Previous"): \(name)" }
-
-    /// `Previous film, The Two Towers`, `Next episode, S2 E1`.
-    public var accessibilityLabel: String {
-        "\(isNext ? "Next" : "Previous") \(item.kind == .episode ? "episode" : "film"), \(name)"
-    }
-
-    private var name: String { item.kind == .episode ? Format.episodeCode(item) : Catalog.title(item) }
+    /// `Next episode`, `Previous film`.
+    public var heading: String { "\(isNext ? "Next" : "Previous") \(item.kind == .episode ? "episode" : "film")" }
 }
 
 extension ItemRelated {
-    /// Previous before Next, each only when there is one.
+    /// Next before Previous, each only when there is one.
     public var neighbors: [Neighbor] {
-        [previous.map { Neighbor(item: $0, isNext: false) }, next.map { Neighbor(item: $0, isNext: true) }]
+        [next.map { Neighbor(item: $0, isNext: true) }, previous.map { Neighbor(item: $0, isNext: false) }]
             .compactMap { $0 }
     }
 }

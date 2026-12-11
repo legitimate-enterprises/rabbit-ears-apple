@@ -47,11 +47,8 @@ final class RelatedTests: XCTestCase {
         XCTAssertEqual(related.collections.map(\.collection.name), ["Long ones", "The Lord of the Rings"])
         XCTAssertEqual(related.collections.map { $0.items.map(\.id) }, [[40, 32], [30, 32, 33]])
         XCTAssertEqual(related.collections.map(\.collection.movieCount), [3, 4])
-        XCTAssertEqual(
-            related.neighbors.map(\.title), ["Previous: The Fellowship of the Ring", "Next: The Return of the King"])
-        XCTAssertEqual(
-            related.neighbors.map(\.accessibilityLabel),
-            ["Previous film, The Fellowship of the Ring", "Next film, The Return of the King"])
+        XCTAssertEqual(related.neighbors.map(\.item.id), [32, 30], "next first")
+        XCTAssertEqual(related.neighbors.map(\.heading), ["Next film", "Previous film"])
     }
 
     func testAKidSeesOnlyWhatTheyMayAndTheNeighborsSkipTheRest() async throws {
@@ -84,9 +81,8 @@ final class RelatedTests: XCTestCase {
         let loaded = await model(replica).related(13)
         let related = try XCTUnwrap(loaded)
         XCTAssertTrue(related.collections.isEmpty)
-        XCTAssertEqual(related.neighbors.map(\.title), ["Previous: S1 E1", "Next: S2 E1"])
-        XCTAssertEqual(related.neighbors.map(\.accessibilityLabel), ["Previous episode, S1 E1", "Next episode, S2 E1"])
-        XCTAssertTrue(related.neighbors[1].isNext)
+        XCTAssertEqual(related.neighbors.map(\.item.id), [15, 12])
+        XCTAssertEqual(related.neighbors.map(\.heading), ["Next episode", "Previous episode"])
         let last = await model(replica).related(15)
         XCTAssertEqual(last?.previous?.id, 13)
         XCTAssertEqual(last?.next?.id, 17, "specials come last")

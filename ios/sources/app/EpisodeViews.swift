@@ -1,23 +1,6 @@
 import RabbitEarsKit
 import SwiftUI
 
-struct UpNext: View {
-    @Environment(CatalogModel.self) private var model
-    let after: Item
-
-    var body: some View {
-        let catalog = model.catalog
-        let episodes = catalog.show(of: after).map { catalog.episodes(under: $0.id) } ?? []
-        let next = episodes.firstIndex { $0.id == after.id }.map { Array(episodes.dropFirst($0 + 1).prefix(2)) } ?? []
-        if !next.isEmpty {
-            VStack(alignment: .leading, spacing: 0) {
-                Text("Next episode").font(.system(size: 17, weight: .bold)).padding(.bottom, 4)
-                ForEach(next) { EpisodeRow(item: $0, numbered: false) }
-            }
-        }
-    }
-}
-
 struct SeasonTile: View {
     @Environment(CatalogModel.self) private var model
     @Environment(Browser.self) private var browser
@@ -56,8 +39,10 @@ struct EpisodeRow: View {
     @Environment(\.shellLayout) private var layout
     let item: Item
     var current = false
-    /// A season's own list numbers its episodes; the next ones on an episode's page do not.
+    /// A season's own list numbers its episodes; a neighbor on a detail page does not.
     var numbered = true
+    /// Opens in place of this page, so Back returns to where it was opened from.
+    var replaces = false
 
     /// The art's size and place, which the play button laid over it matches.
     private var artWidth: CGFloat { layout.wide ? 220 : 120 }
@@ -69,7 +54,7 @@ struct EpisodeRow: View {
         // Offline, an episode not on this device has no play button; the whole row opens its details.
         let plays = !app.needsServer(.play, item.id)
         Button {
-            browser.open(item)
+            if replaces { browser.replace(with: item) } else { browser.open(item) }
         } label: {
             HStack(alignment: .top, spacing: 12) {
                 ArtBlock(item: item, aspect: Self.artAspect, radius: 6).frame(width: artWidth)
