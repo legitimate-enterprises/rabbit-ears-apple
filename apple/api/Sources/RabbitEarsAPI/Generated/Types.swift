@@ -565,7 +565,7 @@ public protocol APIProtocol: Sendable {
     func updatePlaybackNetwork(_ input: Operations.UpdatePlaybackNetwork.Input) async throws -> Operations.UpdatePlaybackNetwork.Output
     /// Telemetry, sent every 10 seconds and on every stall.
     ///
-    /// A position in the body is recorded as a position report is, before the floor decision. Telemetry, like a position report, keeps the session live: one with neither for 30 minutes is ended.
+    /// A position in the body is recorded as a position report is, before the floor decision. In Auto, three reports in a row on the ladder's bottom rung with the stall count rising across them answer restart with a 240p floor rung under the ladder; once it is in, three in a row measuring at least twice the bottom standard rung's bitrate, with no new stall, answer restart without it. Telemetry, like a position report, keeps the session live: one with neither for 30 minutes is ended.
     ///
     /// - Remark: HTTP `PUT /playback/sessions/{sessionId}/throughput`.
     /// - Remark: Generated from `#/paths//playback/sessions/{sessionId}/throughput/put(reportPlaybackThroughput)`.
@@ -575,7 +575,9 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `PUT /playback/sessions/{sessionId}/tracks`.
     /// - Remark: Generated from `#/paths//playback/sessions/{sessionId}/tracks/put(selectPlaybackTracks)`.
     func selectPlaybackTracks(_ input: Operations.SelectPlaybackTracks.Input) async throws -> Operations.SelectPlaybackTracks.Output
-    /// A stall, or a client failure that marks the entry in use bad and moves down the plan.
+    /// A stall, a Watch together sync jump, or a client failure that marks the entry in use bad and moves down the plan.
+    ///
+    /// Stall counts in throughput reports taken within a few seconds after a sync jump, or after the server's encoder for the session started, do not count toward the floor rung.
     ///
     /// - Remark: HTTP `POST /playback/sessions/{sessionId}/events`.
     /// - Remark: Generated from `#/paths//playback/sessions/{sessionId}/events/post(reportPlaybackEvent)`.
@@ -1023,6 +1025,38 @@ public protocol APIProtocol: Sendable {
     /// title see it; others get 404. A member who may no longer see the
     /// title gets 404 too, and has left it.
     ///
+    /// Waiting for everyone. A play from paused, a seek while playing, and
+    /// a device that waits joining one that plays each start a hold
+    /// rather than playing: `hold` appears, every player sits paused on
+    /// `hold.positionMs` (the state reads paused there, so a client that
+    /// knows nothing of holds pauses too) and loads, and once every
+    /// device in `hold.devices` is `ready`, everyone plays from that
+    /// position at `effectiveAtMs`, the usual lead away. There is no
+    /// timeout. A hold waits only for the member devices that wait for
+    /// everyone: one waits from its first poll, action or join sent with
+    /// `waits=true`, or its first readiness report, until it leaves. Every
+    /// other member device, as every client written before holds, is
+    /// listed `ready` and never waited for; with no device that waits, a
+    /// play plays at once as before. While a hold is in progress a play
+    /// within 0.5 seconds of its position changes nothing, a play
+    /// elsewhere is a seek that starts a new hold with a new `id`, and a
+    /// pause cancels it, leaving everyone paused (a client sends a pause
+    /// for its viewer pressing play or pause during a hold). A seek while
+    /// paused does not hold; the next play does. A member device that
+    /// waits opens its player when a hold appears, as it does when
+    /// `playing` turns true, and reports its status with
+    /// reportWatchTogetherReadiness.
+    ///
+    /// Check-ins. Each poll, action and readiness report of a device that
+    /// waits is its check-in. While a hold is in progress a held poll
+    /// answers within 2 seconds, changed or not, so a device that polls
+    /// on as each answer arrives checks in at least that often. A device
+    /// that waits and has not checked in for 5 seconds is listed
+    /// `not_responding` and still waited for; after 30 seconds it is
+    /// neither listed nor waited for. Every status change in a hold raises
+    /// `version`, so a held poll hears it at once; `not_responding`, which
+    /// only time brings, shows in the next answer.
+    ///
     ///
     /// - Remark: HTTP `GET /watch-together/{watchTogetherId}`.
     /// - Remark: Generated from `#/paths//watch-together/{watchTogetherId}/get(getWatchTogether)`.
@@ -1047,7 +1081,9 @@ public protocol APIProtocol: Sendable {
     /// that has ended answers 409, as does a device that is already a
     /// member. A member's profile on another device may join. Joining
     /// takes the active profile out of any other Watch together it is in.
-    /// One on a title the active profile may not see answers 404.
+    /// One on a title the active profile may not see answers 404. With
+    /// `waits=true`, joining one that plays holds everyone at the shared
+    /// position until this device is ready, as getWatchTogether has it.
     ///
     ///
     /// - Remark: HTTP `POST /watch-together/{watchTogetherId}/join`.
@@ -1059,13 +1095,35 @@ public protocol APIProtocol: Sendable {
     /// with its own position; the answer is the new shared state, which
     /// takes effect at its `effectiveAtMs`. Play together on details sends
     /// a play at the shared position, and the first play starts it, with
-    /// one member or many. Pausing records who paused. One that has
-    /// ended answers 409; a profile that is not a member, 403.
+    /// one member or many. Pausing records who paused. With a device
+    /// that waits for everyone, a play or seek holds instead, as
+    /// getWatchTogether has it. One that has ended answers 409; a profile
+    /// that is not a member, 403.
     ///
     ///
     /// - Remark: HTTP `PUT /watch-together/{watchTogetherId}/state`.
     /// - Remark: Generated from `#/paths//watch-together/{watchTogetherId}/state/put(setWatchTogetherState)`.
     func setWatchTogetherState(_ input: Operations.SetWatchTogetherState.Input) async throws -> Operations.SetWatchTogetherState.Output
+    /// This device's status in the hold in progress, sent on every change of it.
+    ///
+    /// A member device that waits for everyone sends its status whenever
+    /// it changes while `hold` is present, and once when it first sees a
+    /// hold: `opening` until its player is open for this hold,
+    /// `starting` while the player is open but the server is still
+    /// preparing a stream with nothing to load yet, `buffering` while it
+    /// loads at `hold.positionMs`, and `ready` once it is paused on that
+    /// position able to start at once. A device that has not reported in
+    /// a hold is `opening`. The report is a check-in and makes the device
+    /// one that waits. A report naming a hold no longer in progress, or
+    /// sent with no hold, changes nothing. The last device to be ready
+    /// starts everyone, and the answer then reads playing. The answer is
+    /// the shared state. One that has ended answers 409; a device that is
+    /// not a member, 403.
+    ///
+    ///
+    /// - Remark: HTTP `PUT /watch-together/{watchTogetherId}/readiness`.
+    /// - Remark: Generated from `#/paths//watch-together/{watchTogetherId}/readiness/put(reportWatchTogetherReadiness)`.
+    func reportWatchTogetherReadiness(_ input: Operations.ReportWatchTogetherReadiness.Input) async throws -> Operations.ReportWatchTogetherReadiness.Output
     /// The stations the active profile may see, by name, each with what is on.
     ///
     /// A station is continuous programming, in the manner of a broadcast
@@ -2558,7 +2616,7 @@ extension APIProtocol {
     }
     /// Telemetry, sent every 10 seconds and on every stall.
     ///
-    /// A position in the body is recorded as a position report is, before the floor decision. Telemetry, like a position report, keeps the session live: one with neither for 30 minutes is ended.
+    /// A position in the body is recorded as a position report is, before the floor decision. In Auto, three reports in a row on the ladder's bottom rung with the stall count rising across them answer restart with a 240p floor rung under the ladder; once it is in, three in a row measuring at least twice the bottom standard rung's bitrate, with no new stall, answer restart without it. Telemetry, like a position report, keeps the session live: one with neither for 30 minutes is ended.
     ///
     /// - Remark: HTTP `PUT /playback/sessions/{sessionId}/throughput`.
     /// - Remark: Generated from `#/paths//playback/sessions/{sessionId}/throughput/put(reportPlaybackThroughput)`.
@@ -2588,7 +2646,9 @@ extension APIProtocol {
             body: body
         ))
     }
-    /// A stall, or a client failure that marks the entry in use bad and moves down the plan.
+    /// A stall, a Watch together sync jump, or a client failure that marks the entry in use bad and moves down the plan.
+    ///
+    /// Stall counts in throughput reports taken within a few seconds after a sync jump, or after the server's encoder for the session started, do not count toward the floor rung.
     ///
     /// - Remark: HTTP `POST /playback/sessions/{sessionId}/events`.
     /// - Remark: Generated from `#/paths//playback/sessions/{sessionId}/events/post(reportPlaybackEvent)`.
@@ -3426,6 +3486,38 @@ extension APIProtocol {
     /// title see it; others get 404. A member who may no longer see the
     /// title gets 404 too, and has left it.
     ///
+    /// Waiting for everyone. A play from paused, a seek while playing, and
+    /// a device that waits joining one that plays each start a hold
+    /// rather than playing: `hold` appears, every player sits paused on
+    /// `hold.positionMs` (the state reads paused there, so a client that
+    /// knows nothing of holds pauses too) and loads, and once every
+    /// device in `hold.devices` is `ready`, everyone plays from that
+    /// position at `effectiveAtMs`, the usual lead away. There is no
+    /// timeout. A hold waits only for the member devices that wait for
+    /// everyone: one waits from its first poll, action or join sent with
+    /// `waits=true`, or its first readiness report, until it leaves. Every
+    /// other member device, as every client written before holds, is
+    /// listed `ready` and never waited for; with no device that waits, a
+    /// play plays at once as before. While a hold is in progress a play
+    /// within 0.5 seconds of its position changes nothing, a play
+    /// elsewhere is a seek that starts a new hold with a new `id`, and a
+    /// pause cancels it, leaving everyone paused (a client sends a pause
+    /// for its viewer pressing play or pause during a hold). A seek while
+    /// paused does not hold; the next play does. A member device that
+    /// waits opens its player when a hold appears, as it does when
+    /// `playing` turns true, and reports its status with
+    /// reportWatchTogetherReadiness.
+    ///
+    /// Check-ins. Each poll, action and readiness report of a device that
+    /// waits is its check-in. While a hold is in progress a held poll
+    /// answers within 2 seconds, changed or not, so a device that polls
+    /// on as each answer arrives checks in at least that often. A device
+    /// that waits and has not checked in for 5 seconds is listed
+    /// `not_responding` and still waited for; after 30 seconds it is
+    /// neither listed nor waited for. Every status change in a hold raises
+    /// `version`, so a held poll hears it at once; `not_responding`, which
+    /// only time brings, shows in the next answer.
+    ///
     ///
     /// - Remark: HTTP `GET /watch-together/{watchTogetherId}`.
     /// - Remark: Generated from `#/paths//watch-together/{watchTogetherId}/get(getWatchTogether)`.
@@ -3470,17 +3562,21 @@ extension APIProtocol {
     /// that has ended answers 409, as does a device that is already a
     /// member. A member's profile on another device may join. Joining
     /// takes the active profile out of any other Watch together it is in.
-    /// One on a title the active profile may not see answers 404.
+    /// One on a title the active profile may not see answers 404. With
+    /// `waits=true`, joining one that plays holds everyone at the shared
+    /// position until this device is ready, as getWatchTogether has it.
     ///
     ///
     /// - Remark: HTTP `POST /watch-together/{watchTogetherId}/join`.
     /// - Remark: Generated from `#/paths//watch-together/{watchTogetherId}/join/post(joinWatchTogether)`.
     public func joinWatchTogether(
         path: Operations.JoinWatchTogether.Input.Path,
+        query: Operations.JoinWatchTogether.Input.Query = .init(),
         headers: Operations.JoinWatchTogether.Input.Headers = .init()
     ) async throws -> Operations.JoinWatchTogether.Output {
         try await joinWatchTogether(Operations.JoinWatchTogether.Input(
             path: path,
+            query: query,
             headers: headers
         ))
     }
@@ -3490,8 +3586,10 @@ extension APIProtocol {
     /// with its own position; the answer is the new shared state, which
     /// takes effect at its `effectiveAtMs`. Play together on details sends
     /// a play at the shared position, and the first play starts it, with
-    /// one member or many. Pausing records who paused. One that has
-    /// ended answers 409; a profile that is not a member, 403.
+    /// one member or many. Pausing records who paused. With a device
+    /// that waits for everyone, a play or seek holds instead, as
+    /// getWatchTogether has it. One that has ended answers 409; a profile
+    /// that is not a member, 403.
     ///
     ///
     /// - Remark: HTTP `PUT /watch-together/{watchTogetherId}/state`.
@@ -3505,6 +3603,36 @@ extension APIProtocol {
         try await setWatchTogetherState(Operations.SetWatchTogetherState.Input(
             path: path,
             query: query,
+            headers: headers,
+            body: body
+        ))
+    }
+    /// This device's status in the hold in progress, sent on every change of it.
+    ///
+    /// A member device that waits for everyone sends its status whenever
+    /// it changes while `hold` is present, and once when it first sees a
+    /// hold: `opening` until its player is open for this hold,
+    /// `starting` while the player is open but the server is still
+    /// preparing a stream with nothing to load yet, `buffering` while it
+    /// loads at `hold.positionMs`, and `ready` once it is paused on that
+    /// position able to start at once. A device that has not reported in
+    /// a hold is `opening`. The report is a check-in and makes the device
+    /// one that waits. A report naming a hold no longer in progress, or
+    /// sent with no hold, changes nothing. The last device to be ready
+    /// starts everyone, and the answer then reads playing. The answer is
+    /// the shared state. One that has ended answers 409; a device that is
+    /// not a member, 403.
+    ///
+    ///
+    /// - Remark: HTTP `PUT /watch-together/{watchTogetherId}/readiness`.
+    /// - Remark: Generated from `#/paths//watch-together/{watchTogetherId}/readiness/put(reportWatchTogetherReadiness)`.
+    public func reportWatchTogetherReadiness(
+        path: Operations.ReportWatchTogetherReadiness.Input.Path,
+        headers: Operations.ReportWatchTogetherReadiness.Input.Headers = .init(),
+        body: Operations.ReportWatchTogetherReadiness.Input.Body
+    ) async throws -> Operations.ReportWatchTogetherReadiness.Output {
+        try await reportWatchTogetherReadiness(Operations.ReportWatchTogetherReadiness.Input(
+            path: path,
             headers: headers,
             body: body
         ))

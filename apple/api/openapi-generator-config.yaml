@@ -124,6 +124,7 @@ filter:
     - reportPlaybackEvent
     - reportPlaybackPosition
     - reportPlaybackThroughput
+    - reportWatchTogetherReadiness
     - rescheduleStation
     - resolveDownloads
     - search

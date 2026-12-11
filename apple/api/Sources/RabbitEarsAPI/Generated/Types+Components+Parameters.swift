@@ -78,6 +78,10 @@ extension Components {
         ///
         /// - Remark: Generated from `#/components/parameters/WatchTogetherRttMs`.
         public typealias WatchTogetherRttMs = Swift.Int
+        /// `true` says this device waits for everyone: a hold waits until it is ready, and it reports its status with reportWatchTogetherReadiness. It holds until the device leaves; `false` or none changes nothing.
+        ///
+        /// - Remark: Generated from `#/components/parameters/WatchTogetherWaits`.
+        public typealias WatchTogetherWaits = Swift.Bool
         /// The least lead, in milliseconds, the member's player needs to start on time, for a platform that starts imprecisely. Used with `rttMs`.
         ///
         /// - Remark: Generated from `#/components/parameters/WatchTogetherFloorMs`.

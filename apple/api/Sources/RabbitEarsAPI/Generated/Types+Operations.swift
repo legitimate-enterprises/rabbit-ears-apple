@@ -14327,7 +14327,7 @@ public enum Operations {
     }
     /// Telemetry, sent every 10 seconds and on every stall.
     ///
-    /// A position in the body is recorded as a position report is, before the floor decision. Telemetry, like a position report, keeps the session live: one with neither for 30 minutes is ended.
+    /// A position in the body is recorded as a position report is, before the floor decision. In Auto, three reports in a row on the ladder's bottom rung with the stall count rising across them answer restart with a 240p floor rung under the ladder; once it is in, three in a row measuring at least twice the bottom standard rung's bitrate, with no new stall, answer restart without it. Telemetry, like a position report, keeps the session live: one with neither for 30 minutes is ended.
     ///
     /// - Remark: HTTP `PUT /playback/sessions/{sessionId}/throughput`.
     /// - Remark: Generated from `#/paths//playback/sessions/{sessionId}/throughput/put(reportPlaybackThroughput)`.
@@ -14683,7 +14683,9 @@ public enum Operations {
             }
         }
     }
-    /// A stall, or a client failure that marks the entry in use bad and moves down the plan.
+    /// A stall, a Watch together sync jump, or a client failure that marks the entry in use bad and moves down the plan.
+    ///
+    /// Stall counts in throughput reports taken within a few seconds after a sync jump, or after the server's encoder for the session started, do not count toward the floor rung.
     ///
     /// - Remark: HTTP `POST /playback/sessions/{sessionId}/events`.
     /// - Remark: Generated from `#/paths//playback/sessions/{sessionId}/events/post(reportPlaybackEvent)`.
@@ -25175,6 +25177,38 @@ public enum Operations {
     /// title see it; others get 404. A member who may no longer see the
     /// title gets 404 too, and has left it.
     ///
+    /// Waiting for everyone. A play from paused, a seek while playing, and
+    /// a device that waits joining one that plays each start a hold
+    /// rather than playing: `hold` appears, every player sits paused on
+    /// `hold.positionMs` (the state reads paused there, so a client that
+    /// knows nothing of holds pauses too) and loads, and once every
+    /// device in `hold.devices` is `ready`, everyone plays from that
+    /// position at `effectiveAtMs`, the usual lead away. There is no
+    /// timeout. A hold waits only for the member devices that wait for
+    /// everyone: one waits from its first poll, action or join sent with
+    /// `waits=true`, or its first readiness report, until it leaves. Every
+    /// other member device, as every client written before holds, is
+    /// listed `ready` and never waited for; with no device that waits, a
+    /// play plays at once as before. While a hold is in progress a play
+    /// within 0.5 seconds of its position changes nothing, a play
+    /// elsewhere is a seek that starts a new hold with a new `id`, and a
+    /// pause cancels it, leaving everyone paused (a client sends a pause
+    /// for its viewer pressing play or pause during a hold). A seek while
+    /// paused does not hold; the next play does. A member device that
+    /// waits opens its player when a hold appears, as it does when
+    /// `playing` turns true, and reports its status with
+    /// reportWatchTogetherReadiness.
+    ///
+    /// Check-ins. Each poll, action and readiness report of a device that
+    /// waits is its check-in. While a hold is in progress a held poll
+    /// answers within 2 seconds, changed or not, so a device that polls
+    /// on as each answer arrives checks in at least that often. A device
+    /// that waits and has not checked in for 5 seconds is listed
+    /// `not_responding` and still waited for; after 30 seconds it is
+    /// neither listed nor waited for. Every status change in a hold raises
+    /// `version`, so a held poll hears it at once; `not_responding`, which
+    /// only time brings, shows in the next answer.
+    ///
     ///
     /// - Remark: HTTP `GET /watch-together/{watchTogetherId}`.
     /// - Remark: Generated from `#/paths//watch-together/{watchTogetherId}/get(getWatchTogether)`.
@@ -25208,20 +25242,27 @@ public enum Operations {
                 ///
                 /// - Remark: Generated from `#/paths/watch-together/{watchTogetherId}/GET/query/floorMs`.
                 public var floorMs: Components.Parameters.WatchTogetherFloorMs?
+                /// `true` says this device waits for everyone: a hold waits until it is ready, and it reports its status with reportWatchTogetherReadiness. It holds until the device leaves; `false` or none changes nothing.
+                ///
+                /// - Remark: Generated from `#/paths/watch-together/{watchTogetherId}/GET/query/waits`.
+                public var waits: Components.Parameters.WatchTogetherWaits?
                 /// Creates a new `Query`.
                 ///
                 /// - Parameters:
                 ///   - after: The `version` the client holds; the answer waits for a later one.
                 ///   - rttMs: The member's latest round trip to the server, in milliseconds, from a request that was not held. Without it the member needs the full second.
                 ///   - floorMs: The least lead, in milliseconds, the member's player needs to start on time, for a platform that starts imprecisely. Used with `rttMs`.
+                ///   - waits: `true` says this device waits for everyone: a hold waits until it is ready, and it reports its status with reportWatchTogetherReadiness. It holds until the device leaves; `false` or none changes nothing.
                 public init(
                     after: Swift.Int? = nil,
                     rttMs: Components.Parameters.WatchTogetherRttMs? = nil,
-                    floorMs: Components.Parameters.WatchTogetherFloorMs? = nil
+                    floorMs: Components.Parameters.WatchTogetherFloorMs? = nil,
+                    waits: Components.Parameters.WatchTogetherWaits? = nil
                 ) {
                     self.after = after
                     self.rttMs = rttMs
                     self.floorMs = floorMs
+                    self.waits = waits
                 }
             }
             public var query: Operations.GetWatchTogether.Input.Query
@@ -25668,7 +25709,9 @@ public enum Operations {
     /// that has ended answers 409, as does a device that is already a
     /// member. A member's profile on another device may join. Joining
     /// takes the active profile out of any other Watch together it is in.
-    /// One on a title the active profile may not see answers 404.
+    /// One on a title the active profile may not see answers 404. With
+    /// `waits=true`, joining one that plays holds everyone at the shared
+    /// position until this device is ready, as getWatchTogether has it.
     ///
     ///
     /// - Remark: HTTP `POST /watch-together/{watchTogetherId}/join`.
@@ -25689,6 +25732,21 @@ public enum Operations {
                 }
             }
             public var path: Operations.JoinWatchTogether.Input.Path
+            /// - Remark: Generated from `#/paths/watch-together/{watchTogetherId}/join/POST/query`.
+            public struct Query: Sendable, Hashable {
+                /// `true` says this device waits for everyone: a hold waits until it is ready, and it reports its status with reportWatchTogetherReadiness. It holds until the device leaves; `false` or none changes nothing.
+                ///
+                /// - Remark: Generated from `#/paths/watch-together/{watchTogetherId}/join/POST/query/waits`.
+                public var waits: Components.Parameters.WatchTogetherWaits?
+                /// Creates a new `Query`.
+                ///
+                /// - Parameters:
+                ///   - waits: `true` says this device waits for everyone: a hold waits until it is ready, and it reports its status with reportWatchTogetherReadiness. It holds until the device leaves; `false` or none changes nothing.
+                public init(waits: Components.Parameters.WatchTogetherWaits? = nil) {
+                    self.waits = waits
+                }
+            }
+            public var query: Operations.JoinWatchTogether.Input.Query
             /// - Remark: Generated from `#/paths/watch-together/{watchTogetherId}/join/POST/header`.
             public struct Headers: Sendable, Hashable {
                 public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.JoinWatchTogether.AcceptableContentType>]
@@ -25705,12 +25763,15 @@ public enum Operations {
             ///
             /// - Parameters:
             ///   - path:
+            ///   - query:
             ///   - headers:
             public init(
                 path: Operations.JoinWatchTogether.Input.Path,
+                query: Operations.JoinWatchTogether.Input.Query = .init(),
                 headers: Operations.JoinWatchTogether.Input.Headers = .init()
             ) {
                 self.path = path
+                self.query = query
                 self.headers = headers
             }
         }
@@ -25918,8 +25979,10 @@ public enum Operations {
     /// with its own position; the answer is the new shared state, which
     /// takes effect at its `effectiveAtMs`. Play together on details sends
     /// a play at the shared position, and the first play starts it, with
-    /// one member or many. Pausing records who paused. One that has
-    /// ended answers 409; a profile that is not a member, 403.
+    /// one member or many. Pausing records who paused. With a device
+    /// that waits for everyone, a play or seek holds instead, as
+    /// getWatchTogether has it. One that has ended answers 409; a profile
+    /// that is not a member, 403.
     ///
     ///
     /// - Remark: HTTP `PUT /watch-together/{watchTogetherId}/state`.
@@ -25950,17 +26013,24 @@ public enum Operations {
                 ///
                 /// - Remark: Generated from `#/paths/watch-together/{watchTogetherId}/state/PUT/query/floorMs`.
                 public var floorMs: Components.Parameters.WatchTogetherFloorMs?
+                /// `true` says this device waits for everyone: a hold waits until it is ready, and it reports its status with reportWatchTogetherReadiness. It holds until the device leaves; `false` or none changes nothing.
+                ///
+                /// - Remark: Generated from `#/paths/watch-together/{watchTogetherId}/state/PUT/query/waits`.
+                public var waits: Components.Parameters.WatchTogetherWaits?
                 /// Creates a new `Query`.
                 ///
                 /// - Parameters:
                 ///   - rttMs: The member's latest round trip to the server, in milliseconds, from a request that was not held. Without it the member needs the full second.
                 ///   - floorMs: The least lead, in milliseconds, the member's player needs to start on time, for a platform that starts imprecisely. Used with `rttMs`.
+                ///   - waits: `true` says this device waits for everyone: a hold waits until it is ready, and it reports its status with reportWatchTogetherReadiness. It holds until the device leaves; `false` or none changes nothing.
                 public init(
                     rttMs: Components.Parameters.WatchTogetherRttMs? = nil,
-                    floorMs: Components.Parameters.WatchTogetherFloorMs? = nil
+                    floorMs: Components.Parameters.WatchTogetherFloorMs? = nil,
+                    waits: Components.Parameters.WatchTogetherWaits? = nil
                 ) {
                     self.rttMs = rttMs
                     self.floorMs = floorMs
+                    self.waits = waits
                 }
             }
             public var query: Operations.SetWatchTogetherState.Input.Query
@@ -26171,6 +26241,296 @@ public enum Operations {
             /// Not available in this server version.
             ///
             /// - Remark: Generated from `#/paths//watch-together/{watchTogetherId}/state/put(setWatchTogetherState)/responses/501`.
+            ///
+            /// HTTP response code: `501 notImplemented`.
+            case notImplemented(Components.Responses.NotImplemented)
+            /// The associated value of the enum case if `self` is `.notImplemented`.
+            ///
+            /// - Throws: An error if `self` is not `.notImplemented`.
+            /// - SeeAlso: `.notImplemented`.
+            public var notImplemented: Components.Responses.NotImplemented {
+                get throws {
+                    switch self {
+                    case let .notImplemented(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "notImplemented",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Undocumented response.
+            ///
+            /// A response with a code that is not documented in the OpenAPI document.
+            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
+        }
+        @frozen public enum AcceptableContentType: AcceptableProtocol {
+            case json
+            case other(Swift.String)
+            public init?(rawValue: Swift.String) {
+                switch rawValue.lowercased() {
+                case "application/json":
+                    self = .json
+                default:
+                    self = .other(rawValue)
+                }
+            }
+            public var rawValue: Swift.String {
+                switch self {
+                case let .other(string):
+                    return string
+                case .json:
+                    return "application/json"
+                }
+            }
+            public static var allCases: [Self] {
+                [
+                    .json
+                ]
+            }
+        }
+    }
+    /// This device's status in the hold in progress, sent on every change of it.
+    ///
+    /// A member device that waits for everyone sends its status whenever
+    /// it changes while `hold` is present, and once when it first sees a
+    /// hold: `opening` until its player is open for this hold,
+    /// `starting` while the player is open but the server is still
+    /// preparing a stream with nothing to load yet, `buffering` while it
+    /// loads at `hold.positionMs`, and `ready` once it is paused on that
+    /// position able to start at once. A device that has not reported in
+    /// a hold is `opening`. The report is a check-in and makes the device
+    /// one that waits. A report naming a hold no longer in progress, or
+    /// sent with no hold, changes nothing. The last device to be ready
+    /// starts everyone, and the answer then reads playing. The answer is
+    /// the shared state. One that has ended answers 409; a device that is
+    /// not a member, 403.
+    ///
+    ///
+    /// - Remark: HTTP `PUT /watch-together/{watchTogetherId}/readiness`.
+    /// - Remark: Generated from `#/paths//watch-together/{watchTogetherId}/readiness/put(reportWatchTogetherReadiness)`.
+    public enum ReportWatchTogetherReadiness {
+        public static let id: Swift.String = "reportWatchTogetherReadiness"
+        public struct Input: Sendable, Hashable {
+            /// - Remark: Generated from `#/paths/watch-together/{watchTogetherId}/readiness/PUT/path`.
+            public struct Path: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/watch-together/{watchTogetherId}/readiness/PUT/path/watchTogetherId`.
+                public var watchTogetherId: Components.Parameters.WatchTogetherId
+                /// Creates a new `Path`.
+                ///
+                /// - Parameters:
+                ///   - watchTogetherId:
+                public init(watchTogetherId: Components.Parameters.WatchTogetherId) {
+                    self.watchTogetherId = watchTogetherId
+                }
+            }
+            public var path: Operations.ReportWatchTogetherReadiness.Input.Path
+            /// - Remark: Generated from `#/paths/watch-together/{watchTogetherId}/readiness/PUT/header`.
+            public struct Headers: Sendable, Hashable {
+                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.ReportWatchTogetherReadiness.AcceptableContentType>]
+                /// Creates a new `Headers`.
+                ///
+                /// - Parameters:
+                ///   - accept:
+                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.ReportWatchTogetherReadiness.AcceptableContentType>] = .defaultValues()) {
+                    self.accept = accept
+                }
+            }
+            public var headers: Operations.ReportWatchTogetherReadiness.Input.Headers
+            /// - Remark: Generated from `#/paths/watch-together/{watchTogetherId}/readiness/PUT/requestBody`.
+            @frozen public enum Body: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/watch-together/{watchTogetherId}/readiness/PUT/requestBody/content/application\/json`.
+                case json(Components.Schemas.WatchTogetherReadinessInput)
+            }
+            public var body: Operations.ReportWatchTogetherReadiness.Input.Body
+            /// Creates a new `Input`.
+            ///
+            /// - Parameters:
+            ///   - path:
+            ///   - headers:
+            ///   - body:
+            public init(
+                path: Operations.ReportWatchTogetherReadiness.Input.Path,
+                headers: Operations.ReportWatchTogetherReadiness.Input.Headers = .init(),
+                body: Operations.ReportWatchTogetherReadiness.Input.Body
+            ) {
+                self.path = path
+                self.headers = headers
+                self.body = body
+            }
+        }
+        @frozen public enum Output: Sendable, Hashable {
+            public struct Ok: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/watch-together/{watchTogetherId}/readiness/PUT/responses/200/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/watch-together/{watchTogetherId}/readiness/PUT/responses/200/content/application\/json`.
+                    case json(Components.Schemas.WatchTogether)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.WatchTogether {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.ReportWatchTogetherReadiness.Output.Ok.Body
+                /// Creates a new `Ok`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.ReportWatchTogetherReadiness.Output.Ok.Body) {
+                    self.body = body
+                }
+            }
+            /// The shared state.
+            ///
+            /// - Remark: Generated from `#/paths//watch-together/{watchTogetherId}/readiness/put(reportWatchTogetherReadiness)/responses/200`.
+            ///
+            /// HTTP response code: `200 ok`.
+            case ok(Operations.ReportWatchTogetherReadiness.Output.Ok)
+            /// The associated value of the enum case if `self` is `.ok`.
+            ///
+            /// - Throws: An error if `self` is not `.ok`.
+            /// - SeeAlso: `.ok`.
+            public var ok: Operations.ReportWatchTogetherReadiness.Output.Ok {
+                get throws {
+                    switch self {
+                    case let .ok(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "ok",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// The request failed validation.
+            ///
+            /// - Remark: Generated from `#/paths//watch-together/{watchTogetherId}/readiness/put(reportWatchTogetherReadiness)/responses/400`.
+            ///
+            /// HTTP response code: `400 badRequest`.
+            case badRequest(Components.Responses.BadRequest)
+            /// The associated value of the enum case if `self` is `.badRequest`.
+            ///
+            /// - Throws: An error if `self` is not `.badRequest`.
+            /// - SeeAlso: `.badRequest`.
+            public var badRequest: Components.Responses.BadRequest {
+                get throws {
+                    switch self {
+                    case let .badRequest(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "badRequest",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Missing, unknown or revoked device token, or bad credentials.
+            ///
+            /// - Remark: Generated from `#/paths//watch-together/{watchTogetherId}/readiness/put(reportWatchTogetherReadiness)/responses/401`.
+            ///
+            /// HTTP response code: `401 unauthorized`.
+            case unauthorized(Components.Responses.Unauthorized)
+            /// The associated value of the enum case if `self` is `.unauthorized`.
+            ///
+            /// - Throws: An error if `self` is not `.unauthorized`.
+            /// - SeeAlso: `.unauthorized`.
+            public var unauthorized: Components.Responses.Unauthorized {
+                get throws {
+                    switch self {
+                    case let .unauthorized(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Authenticated but not allowed, such as a non-admin on an admin operation.
+            ///
+            /// - Remark: Generated from `#/paths//watch-together/{watchTogetherId}/readiness/put(reportWatchTogetherReadiness)/responses/403`.
+            ///
+            /// HTTP response code: `403 forbidden`.
+            case forbidden(Components.Responses.Forbidden)
+            /// The associated value of the enum case if `self` is `.forbidden`.
+            ///
+            /// - Throws: An error if `self` is not `.forbidden`.
+            /// - SeeAlso: `.forbidden`.
+            public var forbidden: Components.Responses.Forbidden {
+                get throws {
+                    switch self {
+                    case let .forbidden(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "forbidden",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// No such resource visible to this device.
+            ///
+            /// - Remark: Generated from `#/paths//watch-together/{watchTogetherId}/readiness/put(reportWatchTogetherReadiness)/responses/404`.
+            ///
+            /// HTTP response code: `404 notFound`.
+            case notFound(Components.Responses.NotFound)
+            /// The associated value of the enum case if `self` is `.notFound`.
+            ///
+            /// - Throws: An error if `self` is not `.notFound`.
+            /// - SeeAlso: `.notFound`.
+            public var notFound: Components.Responses.NotFound {
+                get throws {
+                    switch self {
+                    case let .notFound(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "notFound",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// The write collides with existing state.
+            ///
+            /// - Remark: Generated from `#/paths//watch-together/{watchTogetherId}/readiness/put(reportWatchTogetherReadiness)/responses/409`.
+            ///
+            /// HTTP response code: `409 conflict`.
+            case conflict(Components.Responses.Conflict)
+            /// The associated value of the enum case if `self` is `.conflict`.
+            ///
+            /// - Throws: An error if `self` is not `.conflict`.
+            /// - SeeAlso: `.conflict`.
+            public var conflict: Components.Responses.Conflict {
+                get throws {
+                    switch self {
+                    case let .conflict(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "conflict",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Not available in this server version.
+            ///
+            /// - Remark: Generated from `#/paths//watch-together/{watchTogetherId}/readiness/put(reportWatchTogetherReadiness)/responses/501`.
             ///
             /// HTTP response code: `501 notImplemented`.
             case notImplemented(Components.Responses.NotImplemented)

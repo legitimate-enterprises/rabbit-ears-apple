@@ -114,6 +114,10 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/Health/serverName`.
             public var serverName: Swift.String?
+            /// True for a development server, started with RABBIT_EARS_DEVELOPMENT=1 as make run does; absent otherwise.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Health/development`.
+            public var development: Swift.Bool?
             /// Whether requestPasswordReset mails links: the server sends email and has a publicUrl to link to.
             ///
             /// - Remark: Generated from `#/components/schemas/Health/passwordReset`.
@@ -138,6 +142,7 @@ extension Components {
             ///   - setupRequired: True until first run has created the admin.
             ///   - setupFromHere: With setupRequired, whether this request came from the server's own network, from which alone setup is taken; absent once set up.
             ///   - serverName: Set at first run.
+            ///   - development: True for a development server, started with RABBIT_EARS_DEVELOPMENT=1 as make run does; absent otherwise.
             ///   - passwordReset: Whether requestPasswordReset mails links: the server sends email and has a publicUrl to link to.
             ///   - publicUrl: The address the server is reached at from outside its network: a scheme and host, with a port unless it is the scheme's own, and no path. RABBIT_EARS_URL sets it at start-up; absent when that is unset.
             ///   - timeZone: The IANA name of the time zone the server keeps local time in: station schedules and days, and scan hours. A client draws those, from the API or its replica, in this zone rather than the device's. Absent when the server's zone has no name, as when /etc/localtime is a copy rather than a link.
@@ -148,6 +153,7 @@ extension Components {
                 setupRequired: Swift.Bool,
                 setupFromHere: Swift.Bool? = nil,
                 serverName: Swift.String? = nil,
+                development: Swift.Bool? = nil,
                 passwordReset: Swift.Bool,
                 publicUrl: Swift.String? = nil,
                 timeZone: Swift.String? = nil,
@@ -158,6 +164,7 @@ extension Components {
                 self.setupRequired = setupRequired
                 self.setupFromHere = setupFromHere
                 self.serverName = serverName
+                self.development = development
                 self.passwordReset = passwordReset
                 self.publicUrl = publicUrl
                 self.timeZone = timeZone
@@ -169,6 +176,7 @@ extension Components {
                 case setupRequired
                 case setupFromHere
                 case serverName
+                case development
                 case passwordReset
                 case publicUrl
                 case timeZone
@@ -270,9 +278,8 @@ extension Components {
             /// owns the household, which passes to `newOwnerName`, its adult
             /// who joined it earliest; its kids stay. household: the account is
             /// the household's only adult, so the household goes too, with its
-            /// kids, the adults invited to it and everything of theirs, but for
-            /// the kids and adults another household holds too, who stay with
-            /// all of theirs.
+            /// kids, the adults invited to it and everything of theirs, those
+            /// another household holds too among them.
             /// refused: the account is the server's only admin and stays until
             /// another account is made an admin.
             ///
@@ -288,9 +295,8 @@ extension Components {
             /// owns the household, which passes to `newOwnerName`, its adult
             /// who joined it earliest; its kids stay. household: the account is
             /// the household's only adult, so the household goes too, with its
-            /// kids, the adults invited to it and everything of theirs, but for
-            /// the kids and adults another household holds too, who stay with
-            /// all of theirs.
+            /// kids, the adults invited to it and everything of theirs, those
+            /// another household holds too among them.
             /// refused: the account is the server's only admin and stays until
             /// another account is made an admin.
             ///
@@ -301,7 +307,7 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/AccountDeletion/newOwnerName`.
             public var newOwnerName: Swift.String?
-            /// The kids deleted with the household, never one another household holds; empty unless the household goes.
+            /// The kids deleted with the household; empty unless the household goes.
             ///
             /// - Remark: Generated from `#/components/schemas/AccountDeletion/kidNames`.
             public var kidNames: [Swift.String]
@@ -310,7 +316,7 @@ extension Components {
             /// - Parameters:
             ///   - outcome: account: the household stays as it is. transfer: the account
             ///   - newOwnerName: The adult the household passes to, on transfer.
-            ///   - kidNames: The kids deleted with the household, never one another household holds; empty unless the household goes.
+            ///   - kidNames: The kids deleted with the household; empty unless the household goes.
             public init(
                 outcome: Components.Schemas.AccountDeletion.OutcomePayload,
                 newOwnerName: Swift.String? = nil,
@@ -1549,6 +1555,10 @@ extension Components {
             public var accountId: Components.Schemas.Id
             /// - Remark: Generated from `#/components/schemas/Device/householdId`.
             public var householdId: Components.Schemas.Id
+            /// The household profile in use; absent when the device acts as its adult (accountId).
+            ///
+            /// - Remark: Generated from `#/components/schemas/Device/profileId`.
+            public var profileId: Components.Schemas.Id?
             /// - Remark: Generated from `#/components/schemas/Device/lastSeenAt`.
             public var lastSeenAt: Foundation.Date?
             /// As the device last reported it in X-Device-Model; absent when never reported.
@@ -1573,6 +1583,7 @@ extension Components {
             ///   - platform:
             ///   - accountId:
             ///   - householdId:
+            ///   - profileId: The household profile in use; absent when the device acts as its adult (accountId).
             ///   - lastSeenAt:
             ///   - model: As the device last reported it in X-Device-Model; absent when never reported.
             ///   - appVersion: As the device last reported it in X-Client-Version; absent when never reported.
@@ -1585,6 +1596,7 @@ extension Components {
                 platform: Components.Schemas.Platform,
                 accountId: Components.Schemas.Id,
                 householdId: Components.Schemas.Id,
+                profileId: Components.Schemas.Id? = nil,
                 lastSeenAt: Foundation.Date? = nil,
                 model: Swift.String? = nil,
                 appVersion: Swift.String? = nil,
@@ -1597,6 +1609,7 @@ extension Components {
                 self.platform = platform
                 self.accountId = accountId
                 self.householdId = householdId
+                self.profileId = profileId
                 self.lastSeenAt = lastSeenAt
                 self.model = model
                 self.appVersion = appVersion
@@ -1610,6 +1623,7 @@ extension Components {
                 case platform
                 case accountId
                 case householdId
+                case profileId
                 case lastSeenAt
                 case model
                 case appVersion
@@ -3878,8 +3892,14 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/LogEntry/source`.
             public var source: Swift.String
+            /// The message as plain text, with the objects it names by name, or by id when they have none.
+            ///
             /// - Remark: Generated from `#/components/schemas/LogEntry/message`.
             public var message: Swift.String
+            /// The message as text and references to the objects it names, in order, when the server logged it so. References come only from the server; names and text are never parsed for them.
+            ///
+            /// - Remark: Generated from `#/components/schemas/LogEntry/parts`.
+            public var parts: [Components.Schemas.LogPart]?
             /// - Remark: Generated from `#/components/schemas/LogEntry/sessionId`.
             public var sessionId: Components.Schemas.Id?
             /// - Remark: Generated from `#/components/schemas/LogEntry/itemId`.
@@ -3901,7 +3921,8 @@ extension Components {
             ///   - at:
             ///   - level:
             ///   - source: Subsystem: scan, tmdb, playback, transcode, task, auth, http or server; client for an entry a client app reported.
-            ///   - message:
+            ///   - message: The message as plain text, with the objects it names by name, or by id when they have none.
+            ///   - parts: The message as text and references to the objects it names, in order, when the server logged it so. References come only from the server; names and text are never parsed for them.
             ///   - sessionId:
             ///   - itemId:
             ///   - ffmpegCommand: The exact command line an encoder was started with.
@@ -3913,6 +3934,7 @@ extension Components {
                 level: Components.Schemas.LogLevel,
                 source: Swift.String,
                 message: Swift.String,
+                parts: [Components.Schemas.LogPart]? = nil,
                 sessionId: Components.Schemas.Id? = nil,
                 itemId: Components.Schemas.Id? = nil,
                 ffmpegCommand: Swift.String? = nil,
@@ -3924,6 +3946,7 @@ extension Components {
                 self.level = level
                 self.source = source
                 self.message = message
+                self.parts = parts
                 self.sessionId = sessionId
                 self.itemId = itemId
                 self.ffmpegCommand = ffmpegCommand
@@ -3936,12 +3959,84 @@ extension Components {
                 case level
                 case source
                 case message
+                case parts
                 case sessionId
                 case itemId
                 case ffmpegCommand
                 case transcodeReason
                 case client
             }
+        }
+        /// Exactly one of text and ref.
+        ///
+        /// - Remark: Generated from `#/components/schemas/LogPart`.
+        public struct LogPart: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/LogPart/text`.
+            public var text: Swift.String?
+            /// - Remark: Generated from `#/components/schemas/LogPart/ref`.
+            public var ref: Components.Schemas.LogRef?
+            /// Creates a new `LogPart`.
+            ///
+            /// - Parameters:
+            ///   - text:
+            ///   - ref:
+            public init(
+                text: Swift.String? = nil,
+                ref: Components.Schemas.LogRef? = nil
+            ) {
+                self.text = text
+                self.ref = ref
+            }
+            public enum CodingKeys: String, CodingKey {
+                case text
+                case ref
+            }
+        }
+        /// An object a log message names, as it was when logged; it may since be gone.
+        ///
+        /// - Remark: Generated from `#/components/schemas/LogRef`.
+        public struct LogRef: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/LogRef/kind`.
+            public var kind: Components.Schemas.LogRefKind
+            /// - Remark: Generated from `#/components/schemas/LogRef/id`.
+            public var id: Components.Schemas.Id
+            /// Its name when logged; empty for an object without one, such as a session.
+            ///
+            /// - Remark: Generated from `#/components/schemas/LogRef/name`.
+            public var name: Swift.String
+            /// Creates a new `LogRef`.
+            ///
+            /// - Parameters:
+            ///   - kind:
+            ///   - id:
+            ///   - name: Its name when logged; empty for an object without one, such as a session.
+            public init(
+                kind: Components.Schemas.LogRefKind,
+                id: Components.Schemas.Id,
+                name: Swift.String
+            ) {
+                self.kind = kind
+                self.id = id
+                self.name = name
+            }
+            public enum CodingKeys: String, CodingKey {
+                case kind
+                case id
+                case name
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/LogRefKind`.
+        @frozen public enum LogRefKind: String, Codable, Hashable, Sendable, CaseIterable {
+            case profile = "profile"
+            case household = "household"
+            case device = "device"
+            case deviceLink = "device_link"
+            case library = "library"
+            case session = "session"
+            case task = "task"
+            case conversion = "conversion"
+            case ssoProvider = "sso_provider"
+            case apiKey = "api_key"
         }
         /// With source client, what reported the entry.
         ///
@@ -5044,10 +5139,13 @@ extension Components {
                 case subtitleTrackId
             }
         }
+        /// `sync_jump`: the player seeked on its own to the shared position of the Watch together it is in, to correct its drift; `positionMs` is where it went.
+        ///
         /// - Remark: Generated from `#/components/schemas/PlaybackEventKind`.
         @frozen public enum PlaybackEventKind: String, Codable, Hashable, Sendable, CaseIterable {
             case stall = "stall"
             case clientFailure = "client_failure"
+            case syncJump = "sync_jump"
         }
         /// - Remark: Generated from `#/components/schemas/PlaybackEvent`.
         public struct PlaybackEvent: Codable, Hashable, Sendable {
@@ -5059,25 +5157,33 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/PlaybackEvent/reason`.
             public var reason: Swift.String?
+            /// For `sync_jump`: how far the player was from the shared position before it, positive ahead, negative behind.
+            ///
+            /// - Remark: Generated from `#/components/schemas/PlaybackEvent/driftMs`.
+            public var driftMs: Swift.Int64?
             /// Creates a new `PlaybackEvent`.
             ///
             /// - Parameters:
             ///   - kind:
             ///   - positionMs:
             ///   - reason: The player's own error text.
+            ///   - driftMs: For `sync_jump`: how far the player was from the shared position before it, positive ahead, negative behind.
             public init(
                 kind: Components.Schemas.PlaybackEventKind,
                 positionMs: Swift.Int64,
-                reason: Swift.String? = nil
+                reason: Swift.String? = nil,
+                driftMs: Swift.Int64? = nil
             ) {
                 self.kind = kind
                 self.positionMs = positionMs
                 self.reason = reason
+                self.driftMs = driftMs
             }
             public enum CodingKeys: String, CodingKey {
                 case kind
                 case positionMs
                 case reason
+                case driftMs
             }
         }
         /// - Remark: Generated from `#/components/schemas/PositionReport`.
@@ -8126,7 +8232,7 @@ extension Components {
             public var pausedById: Components.Schemas.Id?
             /// - Remark: Generated from `#/components/schemas/WatchTogether/pausedByName`.
             public var pausedByName: Swift.String?
-            /// Rises on every join, leave, play, pause, seek and end.
+            /// Rises on every join, leave, play, pause, seek and end, and on every hold's start, end and status change.
             ///
             /// - Remark: Generated from `#/components/schemas/WatchTogether/version`.
             public var version: Swift.Int
@@ -8156,6 +8262,8 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/WatchTogether/effectivePositionMs`.
             public var effectivePositionMs: Swift.Int64
+            /// - Remark: Generated from `#/components/schemas/WatchTogether/hold`.
+            public var hold: Components.Schemas.WatchTogetherHold?
             /// Creates a new `WatchTogether`.
             ///
             /// - Parameters:
@@ -8172,7 +8280,7 @@ extension Components {
             ///   - positionMs: The shared position at serverTime.
             ///   - pausedById: Who paused last, while paused, as Helga paused.
             ///   - pausedByName:
-            ///   - version: Rises on every join, leave, play, pause, seek and end.
+            ///   - version: Rises on every join, leave, play, pause, seek and end, and on every hold's start, end and status change.
             ///   - serverTime: When the server answered.
             ///   - openedAt:
             ///   - endedAt:
@@ -8181,6 +8289,7 @@ extension Components {
             ///   - serverTimeMs: serverTime in Unix milliseconds, for estimating the offset from the server's clock.
             ///   - effectiveAtMs: When `playing` and `effectivePositionMs` take effect on every member, in Unix milliseconds on the server's clock. It may be ahead of serverTimeMs.
             ///   - effectivePositionMs: The shared position at effectiveAtMs.
+            ///   - hold:
             public init(
                 id: Components.Schemas.Id,
                 itemId: Components.Schemas.Id,
@@ -8203,7 +8312,8 @@ extension Components {
                 endedByName: Swift.String? = nil,
                 serverTimeMs: Swift.Int64,
                 effectiveAtMs: Swift.Int64,
-                effectivePositionMs: Swift.Int64
+                effectivePositionMs: Swift.Int64,
+                hold: Components.Schemas.WatchTogetherHold? = nil
             ) {
                 self.id = id
                 self.itemId = itemId
@@ -8227,6 +8337,7 @@ extension Components {
                 self.serverTimeMs = serverTimeMs
                 self.effectiveAtMs = effectiveAtMs
                 self.effectivePositionMs = effectivePositionMs
+                self.hold = hold
             }
             public enum CodingKeys: String, CodingKey {
                 case id
@@ -8251,6 +8362,143 @@ extension Components {
                 case serverTimeMs
                 case effectiveAtMs
                 case effectivePositionMs
+                case hold
+            }
+        }
+        /// Playback held for everyone until every device that waits is ready, as getWatchTogether has it. Present only while one is in progress.
+        ///
+        /// - Remark: Generated from `#/components/schemas/WatchTogetherHold`.
+        public struct WatchTogetherHold: Codable, Hashable, Sendable {
+            /// New for every hold; a readiness report names it.
+            ///
+            /// - Remark: Generated from `#/components/schemas/WatchTogetherHold/id`.
+            public var id: Components.Schemas.Id
+            /// Where every player waits, and where all start.
+            ///
+            /// - Remark: Generated from `#/components/schemas/WatchTogetherHold/positionMs`.
+            public var positionMs: Swift.Int64
+            /// A row per member device, the earliest to join first, for every client to show the same list: "Waiting for everyone", then each row's name and status. Devices gone 30 seconds are left out.
+            ///
+            /// - Remark: Generated from `#/components/schemas/WatchTogetherHold/devices`.
+            public var devices: [Components.Schemas.WatchTogetherHoldDevice]
+            /// Creates a new `WatchTogetherHold`.
+            ///
+            /// - Parameters:
+            ///   - id: New for every hold; a readiness report names it.
+            ///   - positionMs: Where every player waits, and where all start.
+            ///   - devices: A row per member device, the earliest to join first, for every client to show the same list: "Waiting for everyone", then each row's name and status. Devices gone 30 seconds are left out.
+            public init(
+                id: Components.Schemas.Id,
+                positionMs: Swift.Int64,
+                devices: [Components.Schemas.WatchTogetherHoldDevice]
+            ) {
+                self.id = id
+                self.positionMs = positionMs
+                self.devices = devices
+            }
+            public enum CodingKeys: String, CodingKey {
+                case id
+                case positionMs
+                case devices
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/WatchTogetherHoldDevice`.
+        public struct WatchTogetherHoldDevice: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/WatchTogetherHoldDevice/accountId`.
+            public var accountId: Components.Schemas.Id
+            /// The profile's name, on the calling device's own row too.
+            ///
+            /// - Remark: Generated from `#/components/schemas/WatchTogetherHoldDevice/name`.
+            public var name: Swift.String
+            /// The device's name, present only when the profile is a member on more than one device, shown after the name as Alex · iPad.
+            ///
+            /// - Remark: Generated from `#/components/schemas/WatchTogetherHoldDevice/deviceName`.
+            public var deviceName: Swift.String?
+            /// - Remark: Generated from `#/components/schemas/WatchTogetherHoldDevice/status`.
+            public var status: Components.Schemas.WatchTogetherHoldStatus
+            /// The row is the calling device.
+            ///
+            /// - Remark: Generated from `#/components/schemas/WatchTogetherHoldDevice/thisDevice`.
+            public var thisDevice: Swift.Bool
+            /// Creates a new `WatchTogetherHoldDevice`.
+            ///
+            /// - Parameters:
+            ///   - accountId:
+            ///   - name: The profile's name, on the calling device's own row too.
+            ///   - deviceName: The device's name, present only when the profile is a member on more than one device, shown after the name as Alex · iPad.
+            ///   - status:
+            ///   - thisDevice: The row is the calling device.
+            public init(
+                accountId: Components.Schemas.Id,
+                name: Swift.String,
+                deviceName: Swift.String? = nil,
+                status: Components.Schemas.WatchTogetherHoldStatus,
+                thisDevice: Swift.Bool
+            ) {
+                self.accountId = accountId
+                self.name = name
+                self.deviceName = deviceName
+                self.status = status
+                self.thisDevice = thisDevice
+            }
+            public enum CodingKeys: String, CodingKey {
+                case accountId
+                case name
+                case deviceName
+                case status
+                case thisDevice
+            }
+        }
+        /// A device's status in a hold, shown as its details:
+        /// - `opening` (opening the player): a member, its player not yet open for this hold.
+        /// - `starting` (starting the stream): its player is open and the server prepares a transcode; nothing to load yet.
+        /// - `buffering` (buffering): loading at the hold's position.
+        /// - `ready` (ready): paused on the hold's position, able to start at once. A device that does not wait for everyone is always ready.
+        /// - `not_responding` (not responding): a device that waits has not checked in for 5 seconds; the row is dimmed. Only the server sets it.
+        ///
+        ///
+        /// - Remark: Generated from `#/components/schemas/WatchTogetherHoldStatus`.
+        @frozen public enum WatchTogetherHoldStatus: String, Codable, Hashable, Sendable, CaseIterable {
+            case opening = "opening"
+            case starting = "starting"
+            case buffering = "buffering"
+            case ready = "ready"
+            case notResponding = "not_responding"
+        }
+        /// - Remark: Generated from `#/components/schemas/WatchTogetherReadinessInput`.
+        public struct WatchTogetherReadinessInput: Codable, Hashable, Sendable {
+            /// The `hold.id` the status is for.
+            ///
+            /// - Remark: Generated from `#/components/schemas/WatchTogetherReadinessInput/holdId`.
+            public var holdId: Components.Schemas.Id
+            /// As WatchTogetherHoldStatus; `not_responding` is the server's alone.
+            ///
+            /// - Remark: Generated from `#/components/schemas/WatchTogetherReadinessInput/status`.
+            @frozen public enum StatusPayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case opening = "opening"
+                case starting = "starting"
+                case buffering = "buffering"
+                case ready = "ready"
+            }
+            /// As WatchTogetherHoldStatus; `not_responding` is the server's alone.
+            ///
+            /// - Remark: Generated from `#/components/schemas/WatchTogetherReadinessInput/status`.
+            public var status: Components.Schemas.WatchTogetherReadinessInput.StatusPayload
+            /// Creates a new `WatchTogetherReadinessInput`.
+            ///
+            /// - Parameters:
+            ///   - holdId: The `hold.id` the status is for.
+            ///   - status: As WatchTogetherHoldStatus; `not_responding` is the server's alone.
+            public init(
+                holdId: Components.Schemas.Id,
+                status: Components.Schemas.WatchTogetherReadinessInput.StatusPayload
+            ) {
+                self.holdId = holdId
+                self.status = status
+            }
+            public enum CodingKeys: String, CodingKey {
+                case holdId
+                case status
             }
         }
         /// - Remark: Generated from `#/components/schemas/WatchTogetherInput`.
