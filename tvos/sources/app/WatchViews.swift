@@ -56,6 +56,8 @@ struct MoreButton: View {
     @Environment(Browser.self) private var browser
     var startOver: (() -> Void)?
     var together: WatchTogetherModel?
+    /// A movie's or episode's, for the Audio More holds.
+    var cuts: EditionChoice?
     var dismiss: (() -> Void)?
     /// A show's or season's episodes, for the Shuffle More holds.
     var shuffling: [Item] = []
@@ -63,7 +65,8 @@ struct MoreButton: View {
     var body: some View {
         let canTogether = together?.canOpen == true
         let shuffles = shuffling.contains(where: VideoQueue.shuffles)
-        if startOver != nil || canTogether || dismiss != nil || shuffles {
+        let picksAudio = cuts?.audioChoices.isEmpty == false
+        if startOver != nil || canTogether || dismiss != nil || shuffles || picksAudio {
             Menu {
                 if shuffles {
                     Button("Shuffle", systemImage: "shuffle") {
@@ -71,6 +74,7 @@ struct MoreButton: View {
                     }
                 }
                 if let startOver { Button("Start over", systemImage: "arrow.counterclockwise", action: startOver) }
+                if let cuts { AudioPicker(cuts: cuts) }
                 if canTogether, let together {
                     Button("Watch together", systemImage: "person.2") { Task { await together.open() } }
                 }

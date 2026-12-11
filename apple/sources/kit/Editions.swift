@@ -52,7 +52,8 @@ public enum Editions {
 @Observable
 public final class EditionChoice {
     public private(set) var editions: [Edition] = []
-    public var editionId: UID?
+    /// A pick of audio names a track of this edition's file, so a change of edition drops it.
+    public var editionId: UID? { didSet { audioTrackId = nil } }
     private var files: [Components.Schemas.MediaFile] = []
 
     public init() {}
@@ -66,6 +67,28 @@ public final class EditionChoice {
 
     public var chosen: Edition? { editions.first { $0.id == editionId } }
     public var offered: Bool { editions.count > 1 }
+
+    /// The audio track picked from `audioChoices`. Nil plays the file's default and leaves the server
+    /// free to pick the copy, which it otherwise picks to hold the track.
+    public var audioTrackId: UID?
+
+    /// The chosen file's audio tracks, when there is more than one to pick from.
+    public var audioChoices: [Track] {
+        let audio = file.map(MediaSummary.init)?.audio ?? []
+        return audio.count > 1 ? audio : []
+    }
+
+    /// The track details name and Audio checks: the pick, else the file's default.
+    public var audio: Track? {
+        let media = file.map(MediaSummary.init)
+        return media?.audio.first { $0.id == audioTrackId } ?? media?.defaultAudio
+    }
+
+    /// What a start names: nothing in Watch together while another edition than the default, whose file
+    /// it plays, is chosen.
+    public func sentAudio(together: Bool) -> UID? {
+        together && chosen?.isDefault == false ? nil : audioTrackId
+    }
 
     /// The file whose tracks details shows: the chosen edition's first copy, else the first.
     public var file: Components.Schemas.MediaFile? {

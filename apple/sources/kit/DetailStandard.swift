@@ -167,3 +167,20 @@ public struct FormatLineView: View {
         }
     }
 }
+
+/// In a movie's or episode's More, with more than one audio track, the pick of the one play starts with.
+public struct AudioPicker: View {
+    let cuts: EditionChoice
+
+    public init(cuts: EditionChoice) { self.cuts = cuts }
+
+    public var body: some View {
+        if let file = cuts.file, !cuts.audioChoices.isEmpty {
+            let media = MediaSummary(file)
+            Picker("Audio", selection: Binding(get: { cuts.audio?.id }, set: { cuts.audioTrackId = $0 })) {
+                ForEach(cuts.audioChoices, id: \.id) { Text(media.label($0)).tag(Optional($0.id)) }
+            }
+            .pickerStyle(.menu)
+        }
+    }
+}

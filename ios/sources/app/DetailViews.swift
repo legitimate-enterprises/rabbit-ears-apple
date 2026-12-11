@@ -74,9 +74,13 @@ struct PlayableDetail: View {
         .onAppear(perform: loadCollections)
         .task(id: item.id) {
             guard let watch = app.watchTogether(itemId: item.id) else { return }
-            let (catalogModel, browser, item) = (model, browser, item)
+            let (catalogModel, browser, item, cuts) = (model, browser, item, cuts)
             watch.onStart = { [weak watch] ms in
-                if let watch { browser.play(item, in: catalogModel.catalog, from: ms, together: watch) }
+                if let watch {
+                    browser.play(
+                        item, in: catalogModel.catalog, audioTrackId: cuts.sentAudio(together: true), from: ms,
+                        together: watch)
+                }
             }
             together = watch
             await watch.run()
@@ -149,6 +153,7 @@ struct PlayableDetail: View {
         let inProgress = cuts.resumes(catalog.watch[item.id])
         let shared = together?.inSync == true ? together : nil
         let sent = cuts.sent(together: together?.current != nil)
+        let audio = cuts.sentAudio(together: together?.current != nil)
         // The lobby card has Play Together.
         let play =
             Button {
@@ -156,7 +161,7 @@ struct PlayableDetail: View {
                 if let shared {
                     Task { await shared.playTogether() }
                 } else {
-                    browser.play(item, in: catalog, edition: sent)
+                    browser.play(item, in: catalog, audioTrackId: audio, edition: sent)
                 }
             } label: {
                 Label(shared != nil ? "Play together" : inProgress ? "Resume" : "Play", systemImage: "play.fill")
@@ -171,8 +176,8 @@ struct PlayableDetail: View {
             ItemMoreMenu(
                 item: item, together: together, editionId: cuts.sent(together: false) ?? nil,
                 startOver: inProgress && shared == nil
-                    ? { browser.play(item, in: catalog, edition: sent, from: 0) } : nil,
-                target: $addTarget)
+                    ? { browser.play(item, in: catalog, audioTrackId: audio, edition: sent, from: 0) } : nil,
+                cuts: cuts, target: $addTarget)
         }
         .frame(maxWidth: .infinity)
         NeighborButtons(related: related)
@@ -197,7 +202,7 @@ struct PlayableDetail: View {
 
     @ViewBuilder
     private func mediaLines(_ media: MediaSummary, episode: Bool) -> some View {
-        if let audio = media.defaultAudio { KeyValue(key: "Audio", value: media.label(audio)) }
+        if let audio = cuts.audio { KeyValue(key: "Audio", value: media.label(audio)) }
         if !media.subtitles.isEmpty { KeyValue(key: "Subtitles", value: media.subtitleLine) }
         if let video = media.videoLine {
             KeyValue(key: "Video") {

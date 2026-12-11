@@ -126,9 +126,13 @@ struct PlayableDetail: View {
         .onChange(of: item.id) { related = nil }
         .task(id: item.id) {
             guard let session = app.watchTogether(itemId: item.id) else { return }
-            let catalog = model
+            let (catalog, cuts) = (model, cuts)
             session.onStart = { [weak session] ms in
-                if let session { browser.play(item, in: catalog.catalog, from: ms, together: session) }
+                if let session {
+                    browser.play(
+                        item, in: catalog.catalog, audioTrackId: cuts.sentAudio(together: true), from: ms,
+                        together: session)
+                }
             }
             together = session
             await session.run()
@@ -152,8 +156,8 @@ struct PlayableDetail: View {
                 Task { await together.playTogether() }
             } else {
                 browser.play(
-                    item, in: catalog, edition: cuts.sent(together: sharing),
-                    together: together)
+                    item, in: catalog, audioTrackId: cuts.sentAudio(together: sharing),
+                    edition: cuts.sent(together: sharing), together: together)
             }
         } label: {
             Label(synced ? "Play together" : inProgress ? "Resume" : "Play", systemImage: "play.fill")
@@ -165,9 +169,10 @@ struct PlayableDetail: View {
             startOver: inProgress && !synced
                 ? {
                     browser.play(
-                        item, in: catalog, edition: cuts.sent(together: sharing), from: 0)
+                        item, in: catalog, audioTrackId: cuts.sentAudio(together: sharing),
+                        edition: cuts.sent(together: sharing), from: 0)
                 } : nil,
-            together: together,
+            together: together, cuts: cuts,
             dismiss: catalog.isInProgress(item.id) ? { Task { await model.dismiss(item) } } : nil)
         if !sharing { EditionMenu(cuts: cuts) }
     }

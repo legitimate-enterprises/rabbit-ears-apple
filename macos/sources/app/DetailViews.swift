@@ -90,7 +90,8 @@ struct PlayableDetail: View {
                             Task { await together.playTogether() }
                         } else {
                             browser.play(
-                                item, in: catalog, edition: sent, together: together)
+                                item, in: catalog, audioTrackId: cuts.sentAudio(together: sharing), edition: sent,
+                                together: together)
                         }
                     } label: {
                         Label(
@@ -103,9 +104,9 @@ struct PlayableDetail: View {
                         startOver: inProgress && together?.inSync != true
                             ? {
                                 browser.play(
-                                    item, in: catalog, edition: sent, from: 0,
-                                    together: together)
-                            } : nil)
+                                    item, in: catalog, audioTrackId: cuts.sentAudio(together: sharing),
+                                    edition: sent, from: 0, together: together)
+                            } : nil, cuts: cuts)
                     if cuts.offered && !sharing {
                         Picker("Edition", selection: $cuts.editionId) {
                             ForEach(cuts.editions, id: \.id) { Text(Editions.label($0)).tag(Optional($0.id)) }
@@ -125,7 +126,7 @@ struct PlayableDetail: View {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Details").font(.system(size: 15, weight: .bold))
                 Grid(alignment: .leading, horizontalSpacing: 24, verticalSpacing: 8) {
-                    if let audio = media.defaultAudio { KeyValue(key: "Audio", value: media.label(audio)) }
+                    if let audio = cuts.audio { KeyValue(key: "Audio", value: media.label(audio)) }
                     if !media.subtitles.isEmpty { KeyValue(key: "Subtitles", value: media.subtitleLine) }
                     if let video = media.videoLine { KeyValue(key: "Video", value: video) }
                     if !episode { KeyValue(key: "File", value: media.fileLine) }
@@ -142,7 +143,9 @@ struct PlayableDetail: View {
         if episode { UpNext(after: item) }
         Spacer(minLength: 0)
             .watchTogether(itemId: item.id, model: $together) { position, session in
-                browser.play(item, in: model.catalog, from: position, together: session)
+                browser.play(
+                    item, in: model.catalog, audioTrackId: cuts.sentAudio(together: true), from: position,
+                    together: session)
             }
             .task(id: item.id) {
                 await cuts.load(item.id, from: model)

@@ -10,6 +10,8 @@ struct ItemMoreMenu: View {
     var together: WatchTogetherModel?
     var editionId: UID?
     var startOver: (() -> Void)?
+    /// A movie's or episode's, for the Audio More holds.
+    var cuts: EditionChoice?
     /// A show's or season's Episodes and Shuffle, which More holds so the row stays four buttons.
     var episodes: (() -> Void)?
     var shuffle: (() -> Void)?
@@ -26,6 +28,7 @@ struct ItemMoreMenu: View {
                 Button("Start over", systemImage: "arrow.counterclockwise", action: startOver)
                     .needsServer(.play, item.id)
             }
+            if let cuts { AudioPicker(cuts: cuts) }
             ItemMenuContent(item: item, together: together, editionId: editionId, target: $target)
         } label: {
             Image(systemName: "ellipsis")

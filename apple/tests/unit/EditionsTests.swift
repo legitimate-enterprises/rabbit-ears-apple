@@ -154,4 +154,43 @@ final class EditionsTests: XCTestCase {
         XCTAssertEqual(choice.file?.id, 50)
         XCTAssertFalse(choice.resumes(model.catalog.watch[20]))
     }
+
+    @MainActor
+    func testAudioIsPickedAmongSeveralTracksOfTheChosenFileAndANewEditionDropsThePick() async throws {
+        func file(_ id: UID, audio: [(UID, Bool)]) -> String {
+            let tracks = audio.enumerated().map { index, track in
+                #"{"id":"\#(track.0)","streamIndex":\#(index),"kind":"audio","codec":"aac","language":"eng","#
+                    + #""channels":2,"isDefault":\#(track.1),"isForced":false}"#
+            }
+            return #"{"id":"\#(id)","itemId":"\#(UID.n(20))","path":"/media/f\#(id).mkv","sizeBytes":1,"#
+                + #""fileModifiedAt":"2026-01-01T00:00:00Z","createdAt":"2026-01-01T00:00:00Z","#
+                + #""modifiedAt":"2026-01-01T00:00:00Z","chapters":[],"tracks":[\#(tracks.joined(separator: ","))]}"#
+        }
+        let transport = RoutingTransport([
+            "GET /media-files": (
+                .ok, Fixtures.page([file(50, audio: [(51, true)]), file(60, audio: [(61, false), (62, true)])])
+            )
+        ])
+        let replica = try dune()
+        try await replica.write { try $0.watch(20, for: 1, position: 600_000, edition: 6) }
+        let model = CatalogModel(
+            client: ServerEndpoint(userInput: "192.168.1.9")!.client(token: "t", transport: transport),
+            replica: replica, profileId: 1)
+        await model.load()
+        let choice = EditionChoice()
+        await choice.load(20, from: model)
+        XCTAssertEqual(choice.audioChoices.map(\.id), [61, 62])
+        XCTAssertEqual(choice.audio?.id, 62, "unpicked: the file's default")
+        XCTAssertNil(choice.sentAudio(together: false), "unpicked: the server picks the copy and its default")
+        choice.audioTrackId = 61
+        XCTAssertEqual(choice.audio?.id, 61)
+        XCTAssertEqual(choice.sentAudio(together: false), 61)
+        XCTAssertNil(choice.sentAudio(together: true), "Watch together plays the default edition, another file")
+        choice.editionId = 5
+        XCTAssertNil(choice.audioTrackId, "a pick names a track of the last edition's file")
+        XCTAssertEqual(choice.audioChoices.map(\.id), [], "one track is no choice")
+        XCTAssertEqual(choice.audio?.id, 51)
+        choice.audioTrackId = 51
+        XCTAssertEqual(choice.sentAudio(together: true), 51, "the default edition is what Watch together plays")
+    }
 }

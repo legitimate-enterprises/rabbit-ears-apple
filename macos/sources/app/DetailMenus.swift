@@ -11,6 +11,8 @@ struct DetailMoreMenu: View {
     var together: WatchTogetherModel?
     var editionId: UID?
     var startOver: (() -> Void)?
+    /// A movie's or episode's, for the Audio More holds.
+    var cuts: EditionChoice?
     /// A show's or season's Shuffle, which More holds so the row stays four buttons.
     var shuffle: (() -> Void)?
 
@@ -21,6 +23,7 @@ struct DetailMoreMenu: View {
         Menu {
             if let shuffle { Button("Shuffle", action: shuffle) }
             if let startOver { Button("Start over", action: startOver).needsServer(.play, item.id) }
+            if let cuts { AudioPicker(cuts: cuts) }
             if let together, together.canOpen { Button("Watch together") { Task { await together.open() } } }
             ItemMenuContent(item: item, editionId: editionId)
         } label: {
