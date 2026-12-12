@@ -310,9 +310,17 @@ class AppStoreSubmitTests(unittest.TestCase):
         self.assertFalse([w for w in self.fake.writes if "whatsNew" in json.dumps(w) and "first-tv" in w[1]])
         self.assertEqual(len([w for w in self.fake.writes if w[1].startswith("/appStoreVersionLocalizations/")]), 4)
 
-    def test_live_version_without_a_tag_fails_before_any_write(self):
-        self.fake.versions[3]["attributes"]["versionString"] = "1.0.7"  # macOS live
-        self.assertFails("MAC_OS", "v1.0.7")
+    def test_live_version_without_a_tag_is_read_at_the_commit_its_build_number_counts(self):
+        self.fake.versions[3]["attributes"]["versionString"] = "1.0.1"  # macOS live: commit 1, tagged v1.0.5
+        result = self.run_script("submit", VERSION)
+        self.assertEqual(result.returncode, 0, self.output)
+        self.assertEqual(whats_new("v-MAC_OS", NOTES["MAC_OS"] + "\n· Second"),
+                         [w for w in self.fake.writes if w[1].startswith("/appStoreVersionLocalizations/v-MAC_OS-")])
+        self.assertIn(f"MAC_OS: submitted {VERSION}", result.stdout)
+
+    def test_live_version_without_a_tag_or_a_commit_its_build_number_counts_fails_before_any_write(self):
+        self.fake.versions[3]["attributes"]["versionString"] = "1.0.7"  # macOS live; v1.0.20 has 3 commits
+        self.assertFails("MAC_OS", "1.0.7", "v1.0.20")
 
     def test_no_new_changelog_entry_fails_before_any_write(self):
         subprocess.run(["rm", "-rf", str(self.repo)], check=True, timeout=30)

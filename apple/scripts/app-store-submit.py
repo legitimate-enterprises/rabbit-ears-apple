@@ -14,7 +14,8 @@ the rest go on; rerun `submit` once it settles. `release` puts on sale any
 approved version left waiting for a manual release.
 Run `submit` from the repository: each platform's What's New is the
 changelog days newer than the newest day at the tag of the version on sale,
-newest first, whole days up to Apple's limit. --dry-run prints each write
+newest first, whole days up to Apple's limit; a version on sale without a
+tag is read at the commit its build number counts. --dry-run prints each write
 instead.
 """
 import argparse
@@ -125,19 +126,35 @@ def versions_of(app):
     return found
 
 
-def changelog(platform, tag):
-    path = f"changelog-{PLATFORMS[platform]}.json"
-    if subprocess.run(["git", "rev-parse", "--quiet", "--verify", f"refs/tags/{tag}"], stdout=subprocess.DEVNULL).returncode:
-        fail(f"{platform}: git has no tag {tag} to read {path} at")
-    shown = subprocess.run(["git", "show", f"{tag}:{path}"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-    # A tag from before the file existed has no entries.
+def git(*args):
+    return subprocess.run(["git", *args], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=60)
+
+
+def commit_of(platform, version, head):
+    """The tag v<version>, or, for a version released without one, the commit
+    of head's history that its build number N counts, as `git rev-list --count`."""
+    tag = f"v{version}"
+    if git("rev-parse", "--quiet", "--verify", f"refs/tags/{tag}").returncode == 0:
+        return tag
+    number = int(version.rsplit(".", 1)[1])
+    commits = git("rev-list", "--reverse", head).stdout.split()
+    commit = commits[number - 1] if number <= len(commits) else None
+    if not commit or git("rev-list", "--count", commit).stdout.strip() != str(number):
+        fail(f"{platform}: {version} is on sale, and neither a tag {tag} nor commit {number} of {head} names it")
+    return commit
+
+
+def changelog(platform, commit):
+    shown = git("show", f"{commit}:changelog-{PLATFORMS[platform]}.json")
+    # A commit from before the file existed has no entries.
     return json.loads(shown.stdout) if shown.returncode == 0 else []
 
 
 def whats_new(platform, version, live):
     path = f"changelog-{PLATFORMS[platform]}.json"
-    cutoff = max((e["date"] for e in changelog(platform, f"v{live}")), default=None) if live else None
-    newer = [e for e in changelog(platform, f"v{version}") if cutoff is None or e["date"] > cutoff]
+    head = commit_of(platform, version, "HEAD")
+    cutoff = max((e["date"] for e in changelog(platform, commit_of(platform, live, head))), default=None) if live else None
+    newer = [e for e in changelog(platform, head) if cutoff is None or e["date"] > cutoff]
     if not newer:
         since = f"newer than {cutoff}, the newest at v{live}, the version on sale" if cutoff else "at all"
         fail(f"{platform}: {path} has no entry {since}; add an entry to {path}")
