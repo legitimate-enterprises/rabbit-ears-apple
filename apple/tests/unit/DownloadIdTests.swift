@@ -66,6 +66,36 @@ extension DownloadStoreTests {
         XCTAssertEqual(store.settings(1).quality(library: 2, kind: .movie), ._1080p)
     }
 
+    func testOnlyANewInstallKeepsEveryLibrarysWatchedTitlesByDefault() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "old keep \(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        // Profile 1 set nothing but asked for a show; profile 2 set its preferences.
+        let old = #"""
+            {"wifiOnly":true,
+             "settings":{"\#(UID.n(2))":{"preferLocal":true,"keep":{},"confirmBig":true}},
+             "requests":[{"profileId":"\#(UID.n(1))",
+                          "target":{"scope":"item","id":"\#(UID.n(10))","name":"Show","standing":true,"music":false},
+                          "quality":"original","titles":[],"createdAt":"2026-01-01T00:00:00Z"}],
+             "titles":{},"shelf":{"art":[]}}
+            """#
+        try Data(old.utf8).write(to: directory.appending(path: "ledger.json"))
+        let upgraded = DownloadStore(directory: directory, downloader: FakeDownloader(), facts: { fatalError() })
+        for profile: UID in [1, 2] {
+            let settings = upgraded.settings(profile)
+            XCTAssertTrue(settings.keeps(library: 3, kind: .movie), "profile \(profile)")
+            XCTAssertFalse(settings.keeps(library: 3, kind: .episode), "profile \(profile)")
+            XCTAssertFalse(settings.keeps(library: 3, kind: .video), "profile \(profile)")
+        }
+        XCTAssertTrue(upgraded.settings(3).keeps(library: 3, kind: .episode), "a profile with nothing here yet")
+
+        harness.resolves["item/\(UID.n(10))"] = [Fixtures.downloadTitle(101, "episode", library: 2)]
+        try await harness.download(.show(10))
+        let reopened = DownloadStore(
+            directory: harness.directory, downloader: FakeDownloader(), facts: { fatalError() })
+        XCTAssertTrue(reopened.settings(1).keeps(library: 2, kind: .episode), "a new install's stays new")
+    }
+
     func testANumericLedgerLoadsEmptyAndWhatItKeptIsSwept() throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: "v1 ledger \(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: directory) }

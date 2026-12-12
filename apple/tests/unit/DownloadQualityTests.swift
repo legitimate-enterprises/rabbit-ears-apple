@@ -42,5 +42,7 @@ extension DownloadStoreTests {
             (try? JSONSerialization.jsonObject(with: Data($0.body.utf8)) as? [String: Any])?["quality"] as? String
         }
         XCTAssertEqual(Set(claimed), ["720p", "1080p", "480p", "aac256"])
+        let resolves = harness.transport.sent.filter { $0.path.hasSuffix("/downloads/resolve") }
+        XCTAssertEqual(resolves.count, 2, "one resolve per download, whatever qualities its titles take")
     }
 }

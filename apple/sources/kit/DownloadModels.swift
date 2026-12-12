@@ -155,12 +155,13 @@ public struct StoredTitle: Codable, Equatable, Sendable, Identifiable {
     var above: [UID]?
     public var id: UID { itemId }
 
-    init(_ title: DownloadTitle, quality: DownloadQuality) {
+    /// At its library's `quality`; the server's own answer only when it was resolved at that quality.
+    init(_ title: DownloadTitle, quality: DownloadQuality, resolvedAt: DownloadQuality) {
         itemId = title.itemId
         kind = title.kind
         libraryId = title.libraryId
         editionId = title.editionId
-        self.quality = title.quality ?? quality
+        self.quality = quality == resolvedAt ? title.quality ?? quality : quality
         sizeBytes = title.sizeBytes ?? 0
         runtimeMs = title.runtimeMs
     }
@@ -195,8 +196,11 @@ public struct DownloadSettings: Codable, Equatable, Sendable {
     /// By library: the quality its titles download at; absent is the kind's default. Optional, so a ledger
     /// written before it loads.
     public var qualities: [UID: DownloadQuality]?
-    /// By library: whether a watched title stays; absent keeps it.
+    /// By library: whether a watched title stays; absent is `keepsWatched`.
     public var keep: [UID: Bool] = [:]
+    /// Whether a library not set keeps watched titles. Nil, as settings from an install before it read, keeps only
+    /// movies'.
+    public var keepsWatched: Bool? = true
     /// Off after Don't ask again on a big request.
     public var confirmBig = true
 
@@ -204,11 +208,11 @@ public struct DownloadSettings: Codable, Equatable, Sendable {
 
     /// Every library keeps watched titles unless set; music always keeps.
     public func keeps(library: UID, kind: DownloadTitle.KindPayload) -> Bool {
-        kind == .song || (keep[library] ?? true)
+        kind == .song || (keep[library] ?? keepsWatched ?? (kind == .movie))
     }
 
     public func keeps(_ library: DownloadLibrary) -> Bool {
-        library.kind == .music || (keep[library.id] ?? true)
+        library.kind == .music || (keep[library.id] ?? keepsWatched ?? (library.kind == .movies))
     }
 
     /// Movies 1080p, music AAC 256, and TV and YouTube 720p, unless set.
@@ -251,9 +255,29 @@ public struct DownloadLibrary: Equatable, Sendable {
 public struct DownloadPlan: Sendable {
     public let profileId: UID
     public let target: DownloadTarget
-    /// Its first title's, which the request resolves at first when it is brought up to date.
+    /// What it was resolved at, and a standing request is again.
     public let quality: DownloadQuality
     public let titles: [DownloadTitle]
     public var count: Int { titles.count }
     public var sizeBytes: Int64 { titles.reduce(0) { $0 + ($1.sizeBytes ?? 0) } }
+}
+
+/// Everything the device keeps for offline play, written to one file
+/// beside the media it describes.
+struct DownloadLedger: Codable, Sendable {
+    var server: URL?
+    var wifiOnly = true
+    var settings: [UID: DownloadSettings] = [:]
+    var requests: [DownloadRequest] = []
+    var titles: [UID: StoredTitle] = [:]
+    var shelf = OfflineShelf()
+
+    /// Every profile with a request has settings since `keepsWatched`, so
+    /// one without is from an install before it and keeps its old rules.
+    mutating func keepOldInstallsKeepRules() {
+        for profile in Set(requests.map(\.profileId)) where settings[profile] == nil {
+            settings[profile] = DownloadSettings()
+            settings[profile]?.keepsWatched = nil
+        }
+    }
 }

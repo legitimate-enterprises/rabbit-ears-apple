@@ -9,9 +9,9 @@ extension DownloadStore {
     public func plan(_ target: DownloadTarget, profile: UID) async throws -> DownloadPlan {
         guard let link else { throw AppError.signedOut }
         let titles: [DownloadTitle]
-        let first = await firstQuality(target, profile: profile)
+        let quality = await resolveQuality(target, profile: profile)
         do {
-            titles = try await resolve(target, first: first, profile: profile, link)
+            titles = try await resolve(target, quality: quality, profile: profile, link)
         } catch {
             throw AppError.from(error, unauthorized: .signedOut)
         }
@@ -20,8 +20,7 @@ extension DownloadStore {
             title.available
                 && !(target.standing && title.watched && !settings.keeps(library: title.libraryId, kind: title.kind))
         }
-        return DownloadPlan(
-            profileId: profile, target: target, quality: kept.first?.quality ?? first, titles: kept)
+        return DownloadPlan(profileId: profile, target: target, quality: quality, titles: kept)
     }
 
     /// Plans and keeps a request in one go, unless it is big enough to ask about first; then the plan is answered.
@@ -32,10 +31,10 @@ extension DownloadStore {
         return nil
     }
 
-    /// The quality of the library holding the target's own item, which
-    /// its titles most likely share; a collection's or playlist's is a
-    /// movie's, or a song's for music.
-    private func firstQuality(_ target: DownloadTarget, profile: UID) async -> DownloadQuality {
+    /// What the one resolve asks for: the profile's quality for the
+    /// library holding the target's own item, else its kind's default, a
+    /// movie's or a song's. Each title still keeps at its own library's.
+    private func resolveQuality(_ target: DownloadTarget, profile: UID) async -> DownloadQuality {
         let settings = settings(profile)
         let id = target.id
         let library =
@@ -52,25 +51,6 @@ extension DownloadStore {
             } : nil
         if let library { return settings.quality(library) }
         return target.music ? .aac256 : ._1080p
-    }
-
-    /// What the target covers, each title as its library's quality for the
-    /// profile keeps it, in the target's order: resolved at `first`, then
-    /// again at each other quality its titles' libraries take.
-    private func resolve(
-        _ target: DownloadTarget, first: DownloadQuality, profile: UID, _ link: Link
-    ) async throws -> [DownloadTitle] {
-        let settings = settings(profile)
-        let byId = { (titles: [DownloadTitle]) in Dictionary(titles.map { ($0.itemId, $0) }) { kept, _ in kept } }
-        let titles = try await resolve(target, quality: first, profile: profile, link)
-        var at: [DownloadQuality: [UID: DownloadTitle]] = [first: byId(titles)]
-        for title in titles {
-            let quality = settings.quality(library: title.libraryId, kind: title.kind)
-            if at[quality] == nil {
-                at[quality] = byId(try await resolve(target, quality: quality, profile: profile, link))
-            }
-        }
-        return titles.compactMap { at[settings.quality(library: $0.libraryId, kind: $0.kind)]?[$0.itemId] }
     }
 
     private func resolve(
@@ -116,7 +96,7 @@ extension DownloadStore {
             }
             for request in requests(for: profile) where request.target.standing {
                 do {
-                    let titles = try await resolve(request.target, first: request.quality, profile: profile, link)
+                    let titles = try await resolve(request.target, quality: request.quality, profile: profile, link)
                     apply(titles, to: request.target, profile: profile, quality: request.quality)
                     await describe(request.target, profile: profile, link)
                 } catch {

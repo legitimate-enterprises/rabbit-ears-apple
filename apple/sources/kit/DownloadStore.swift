@@ -3,17 +3,6 @@ import GRDB
 import Observation
 import RabbitEarsAPI
 
-/// Everything the device keeps for offline play, written to one file
-/// beside the media it describes.
-struct DownloadLedger: Codable, Sendable {
-    var server: URL?
-    var wifiOnly = true
-    var settings: [UID: DownloadSettings] = [:]
-    var requests: [DownloadRequest] = []
-    var titles: [UID: StoredTitle] = [:]
-    var shelf = OfflineShelf()
-}
-
 /// The device's downloads: each profile's requests, the one stored copy of
 /// each title they cover, reference counted across requests and profiles,
 /// and the artwork they show with offline. What the titles are and how far
@@ -76,6 +65,7 @@ public final class DownloadStore {
         if let data = try? Data(contentsOf: ledgerFile) {
             if let saved = try? Self.decoder.decode(DownloadLedger.self, from: data) {
                 ledger = saved
+                ledger.keepOldInstallsKeepRules()
             } else {
                 // A ledger this version cannot read holds nothing; the files it described go.
                 collect()
@@ -290,9 +280,9 @@ public final class DownloadStore {
 
     /// Sets what a request covers from a resolution: everything available,
     /// but in a standing request not the watched titles of a library that
-    /// removes them. New titles wait to download, each at the quality the
-    /// resolution names, else its library's; dropped ones go when nothing
-    /// else holds them.
+    /// removes them. New titles wait to download, each at its library's
+    /// quality; dropped ones go when nothing else holds them. `quality` is
+    /// what the titles were resolved at.
     func apply(_ resolved: [DownloadTitle], to target: DownloadTarget, profile: UID, quality: DownloadQuality) {
         let settings = settings(profile)
         let covered = resolved.filter { title in
@@ -300,6 +290,7 @@ public final class DownloadStore {
                 && !(target.standing && title.watched && !settings.keeps(library: title.libraryId, kind: title.kind))
         }
         let ids = covered.map(\.itemId)
+        ledger.settings[profile] = settings
         if let index = ledger.requests.firstIndex(where: { $0.profileId == profile && $0.target == target }) {
             ledger.requests[index].titles = ids
         } else {
@@ -308,7 +299,7 @@ public final class DownloadStore {
         }
         for title in covered where ledger.titles[title.itemId] == nil {
             ledger.titles[title.itemId] = StoredTitle(
-                title, quality: settings.quality(library: title.libraryId, kind: title.kind))
+                title, quality: settings.quality(library: title.libraryId, kind: title.kind), resolvedAt: quality)
         }
         collect()
     }
