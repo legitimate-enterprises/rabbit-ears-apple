@@ -20,11 +20,16 @@ extension ActionQueue {
         }
     }
 
+    /// watchstate.MinResumeMs: a position under it is stored as 0.
+    static let minResumeMs: Int64 = 5000
+
     /// putWatchState: marks the item, counting a play when it becomes
     /// watched, resumes at `positionMs` in `edition`, else the default one.
+    /// A position under `minResumeMs` is no resume point.
     public func putWatchState(
-        _ watched: Bool, positionMs: Int64? = nil, edition: UID? = nil, item: UID, as profileId: UID
+        _ watched: Bool, positionMs reported: Int64? = nil, edition: UID? = nil, item: UID, as profileId: UID
     ) async throws {
+        let positionMs = reported.map { $0 < Self.minResumeMs ? 0 : $0 }
         try await act(
             as: profileId, touching: [try Self.watchKey(profileId, item)],
             call: { client, at in

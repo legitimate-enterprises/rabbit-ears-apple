@@ -107,6 +107,22 @@ final class WatchActionsTests: ActionQueueCase {
         XCTAssertEqual(queued, [])
     }
 
+    /// watchstate.MinResumeMs: a position under five seconds is no resume point.
+    func testAPositionUnderFiveSecondsIsStoredAsNoResumePointAndFiveSecondsIsKept() async throws {
+        let replica = try library()
+        let queue = queue(replica)
+        try await queue.putWatchState(false, positionMs: 600_000, item: 20, as: 1)
+        try await queue.putWatchState(false, positionMs: 4_999, item: 20, as: 1)
+        let opened = try await state(replica, 20)
+        XCTAssertEqual(opened?.first, 0, "a mistaken open clears the position, as the server does")
+        try await queue.putWatchState(false, positionMs: 5_000, item: 20, as: 1)
+        let kept = try await state(replica, 20)
+        XCTAssertEqual(kept?.first, 5_000)
+        try await queue.putWatchState(true, positionMs: 3_000, item: 20, as: 1)
+        let watched = try await state(replica, 20)
+        XCTAssertEqual(watched?.prefix(2).map { $0 }, [0, 1])
+    }
+
     /// A title played offline reports its position every few seconds; one
     /// position per title and profile waits to be sent, the last.
     func testAPositionReplacesTheOneUnsentForTheSameTitleAndProfile() async throws {
