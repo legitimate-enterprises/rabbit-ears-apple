@@ -101,22 +101,57 @@ final class SmartRulesViewsTests: XCTestCase {
         XCTAssertNil(request.smartRules(named: "  ", smart: true), "Return in a blank name goes nowhere")
     }
 
+    /// The sparkle is a symbol, which Vision does not read as text, so it is
+    /// found as marks drawn on the app's ground beside the name.
     func testASmartPlaylistsBadgeIsTheSparkleAlone() async throws {
+        let plain = try await playlistPage(smart: false)
+        let smart = try await playlistPage(smart: true)
+        XCTAssertEqual(plain.marks, 0, "a plain playlist has nothing beside its name: \(plain.text)")
+        XCTAssertGreaterThan(smart.marks, 0, "a smart playlist has the sparkle beside its name: \(smart.text)")
+        XCTAssertFalse(smart.text.contains { $0.contains("Smart") }, "the badge shows no word: \(smart.text)")
+    }
+
+    // MARK: Drawing and reading back
+
+    /// Playlist 4's page on the app's ground: the text it shows and the pixels
+    /// beside its name that differ from that ground.
+    private func playlistPage(smart: Bool) async throws -> (text: [String], marks: Int) {
         let playlists = synced.playlists()
         await playlists.load()
         playlists.playlists = playlists.playlists.map { playlist in
             var playlist = playlist
-            playlist.smart = true
+            playlist.smart = smart
             return playlist
         }
         let app = try await signedIn()
-        try await show(PlaylistScreen(id: 4).environment(playlists).environment(Browser()).environment(app))
-        let text = try await shown()
-        XCTAssertFalse(text.contains { $0.contains("Smart") }, "the badge shows no word: \(text)")
-        XCTAssertTrue(text.contains { $0.hasPrefix("Movie night") && $0.count > "Movie night".count }, "\(text)")
+        let page = PlaylistScreen(id: 4).environment(playlists).environment(Browser()).environment(app)
+        try await show(page.frame(maxWidth: .infinity, maxHeight: .infinity).background(Theme.ground))
+        try await TextRecognition.require()
+        let view = try XCTUnwrap(window?.contentView)
+        let bitmap = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+        view.cacheDisplay(in: view.bounds, to: bitmap)
+        var request = RecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        request.usesLanguageCorrection = false
+        let lines = try await request.perform(on: try XCTUnwrap(bitmap.cgImage)).compactMap { line in
+            line.topCandidates(1).first.map { (text: $0.string, box: line.boundingBox) }
+        }
+        let name = try XCTUnwrap(lines.first { $0.text.hasPrefix("Movie night") }, "\(lines.map(\.text))")
+        let size = CGSize(width: bitmap.pixelsWide, height: bitmap.pixelsHigh)
+        let row = name.box.toImageCoordinates(size, origin: .upperLeft)
+        let ground = try XCTUnwrap(NSColor(Theme.ground).usingColorSpace(.sRGB))
+        var marks = 0
+        for column in Int(row.maxX) + 8..<min(bitmap.pixelsWide, Int(row.maxX) + 60) {
+            for line in Int(row.minY)..<Int(row.maxY) {
+                guard let pixel = bitmap.colorAt(x: column, y: line)?.usingColorSpace(.sRGB) else { continue }
+                let distance =
+                    abs(pixel.redComponent - ground.redComponent) + abs(pixel.greenComponent - ground.greenComponent)
+                    + abs(pixel.blueComponent - ground.blueComponent)
+                if distance > 0.1 { marks += 1 }
+            }
+        }
+        return (lines.map(\.text), marks)
     }
-
-    // MARK: Drawing and reading back
 
     private func signedIn() async throws -> AppModel {
         let transport = RoutingTransport([
