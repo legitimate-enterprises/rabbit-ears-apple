@@ -4,7 +4,7 @@
 STACKS := apple macos ios tvos
 
 .DEFAULT_GOAL := help
-.PHONY: help deps generate spec build run test test-unit test-integration test-ui style lint format clean deploy sim
+.PHONY: help deps generate spec build run test test-unit test-integration test-ui style lint format clean deploy sim sims-up sims-down
 
 help: ## Print this target list
 	@grep -hE '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) \
@@ -32,6 +32,28 @@ run: ## Build and launch the macOS app under the dev identity
 
 sim: ## Install this checkout's iOS and Apple TV Debug apps on every iPhone, iPad and Apple TV simulator
 	scripts/sim.sh
+
+sims-up: ## Boot every configured iPhone, iPad and Apple TV simulator and open its window
+sims-down: ## Shut down every configured iPhone, iPad and Apple TV simulator
+
+sims-up sims-down:
+	@set -eu; \
+	simctl() { xcrun simctl $${SIM_SET:+--set "$$SIM_SET"} "$$@"; }; \
+	json="$$(simctl list devices available -j)"; \
+	devices="$$(printf '%s' "$$json" | jq -r '\
+		.devices | to_entries[] \
+		| select(.key | test("SimRuntime\\.(iOS|tvOS)-")) \
+		| .value[] | select(.deviceTypeIdentifier | test("iPhone|iPad|Apple-TV")) \
+		| [.udid, .state] | @tsv')"; \
+	printf '%s\n' "$$devices" | while read -r udid state; do \
+		[ -n "$$udid" ] || continue; \
+		if [ "$@" = sims-up ]; then \
+			perl -e 'alarm shift; exec @ARGV' 600 xcrun simctl $${SIM_SET:+--set "$$SIM_SET"} bootstatus "$$udid" -b; \
+			open -a DeviceHub "devices:///device/open?deviceIdentifiers=$$udid"; \
+		elif [ "$$state" != Shutdown ]; then \
+			simctl shutdown "$$udid"; \
+		fi; \
+	done
 
 # Fastest first; exits with the last failure's status. CI runs each group
 # as one job per stack instead.
