@@ -100,7 +100,7 @@ public final class UpNextModel {
             try Bool.fetchOne(
                 db,
                 sql: """
-                    SELECT 1 FROM playlist p WHERE p.id = ?1 AND (p.account_id = ?2
+                    SELECT 1 FROM playlist p WHERE p.id = ?1 AND (p.owner_id = ?2
                         OR p.id IN (SELECT playlist_id FROM profile_playlist WHERE account_id = ?2))
                     """, arguments: [queue.playlistId, profile]) == true
         else { return nil }

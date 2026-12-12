@@ -164,7 +164,7 @@ final class SyncEndToEndTests: XCTestCase {
         let (rest, who) = (profile.rest, profile.name)
         let stations = StationsModel(
             client: rest, replica: device.replica, queue: device.queue, profileId: profile.id)
-        let tuned = try await rest.listStations().ok.body.json.items
+        let tuned = try await rest.listStationsV3().ok.body.json.items
         let read = await stations.list() ?? []
         // The live position is each answer's own instant's.
         let unpositioned = { (stations: [Station]) in

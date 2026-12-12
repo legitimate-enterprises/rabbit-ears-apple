@@ -8,6 +8,7 @@ extension Replica {
         account id kind email name is_admin household_id birthday filter_mode movie_ceiling tv_ceiling revoked_at created_at modified_at created_by modified_by hide_kids_content color no_autoplay skip_forward_seconds skip_back_seconds has_pin pending
         account_allow account_id item_id
         account_card id name kind color household_id revoked_at pending
+        account_visible profile_id account_id
         adult_link a_id b_id tv created_at
         chapter id media_file_id position start_ms end_ms title
         collection id tmdb_id name overview poster_path backdrop_path created_at modified_at
@@ -54,7 +55,7 @@ extension Replica {
         occasion_member occasion_id item_id
         occasion_phrase occasion_id phrase
         person id tmdb_id name profile_path headshot_url
-        playlist id account_id name kind last_played_at created_at modified_at created_by modified_by station_owned
+        playlist id account_id name kind last_played_at created_at modified_at created_by modified_by station_owned owner_id
         playlist_entry id playlist_id item_id collection_id rank added_at edition_id created_at modified_at created_by modified_by
         playlist_household_share playlist_id household_id access created_at
         playlist_reach playlist_id account_id access
@@ -74,7 +75,7 @@ extension Replica {
         replica_meta schema version household_id
         server_info id name metadata_source metadata_mode
         smart_list id playlist_id created_at
-        station id account_id playlist_id name shuffled visibility rating loop created_at modified_at created_by modified_by timing household_id
+        station id account_id playlist_id name shuffled visibility rating loop created_at modified_at created_by modified_by timing household_id owner_id owner_household_id
         station_day station_id weekday
         station_loop station_id position entry_id item_id
         station_program id station_id item_id edition_id entry_id loop position starts_at ends_at

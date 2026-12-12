@@ -42,7 +42,7 @@ extension Fixtures {
     ) -> String {
         let rated = rating.map { #","rating":"\#($0)""# } ?? ""
         let dayList = days.map { #""\#($0)""# }.joined(separator: ",")
-        return #"{"id":"\#(id)","name":"\#(name)","kind":"\#(kind)","ownerId":"\#(owner)","#
+        return #"{"id":"\#(id)","name":"\#(name)","kind":"\#(kind)","mine":\#(owner == 1),"ownerId":"\#(owner)","#
             + #""householdId":"\#(UID.n(1))","playlistId":"\#(UID.n(3))","order":"random","#
             + #""visibility":"\#(visibility)","timing":"hour","days":[\#(dayList)],"#
             + #""times":\#(times)\#(rated),"onAir":\#(onAir),"#

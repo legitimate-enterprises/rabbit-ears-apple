@@ -2956,15 +2956,15 @@ extension Components {
                 case lastDate
             }
         }
-        /// - Remark: Generated from `#/components/schemas/Home`.
-        public struct Home: Codable, Hashable, Sendable {
-            /// - Remark: Generated from `#/components/schemas/Home/rows`.
-            public var rows: [Components.Schemas.HomeRow]
-            /// Creates a new `Home`.
+        /// - Remark: Generated from `#/components/schemas/HomeV3`.
+        public struct HomeV3: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/HomeV3/rows`.
+            public var rows: [Components.Schemas.HomeRowV3]
+            /// Creates a new `HomeV3`.
             ///
             /// - Parameters:
             ///   - rows:
-            public init(rows: [Components.Schemas.HomeRow]) {
+            public init(rows: [Components.Schemas.HomeRowV3]) {
                 self.rows = rows
             }
             public enum CodingKeys: String, CodingKey {
@@ -2980,17 +2980,17 @@ extension Components {
             case recentlyAdded = "recently_added"
             case newVideos = "new_videos"
         }
-        /// - Remark: Generated from `#/components/schemas/HomeRow`.
-        public struct HomeRow: Codable, Hashable, Sendable {
-            /// - Remark: Generated from `#/components/schemas/HomeRow/kind`.
+        /// - Remark: Generated from `#/components/schemas/HomeRowV3`.
+        public struct HomeRowV3: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/HomeRowV3/kind`.
             public var kind: Components.Schemas.HomeRowKind
             /// An occasion row's occasion, which titles it and links to its members.
             ///
-            /// - Remark: Generated from `#/components/schemas/HomeRow/occasion`.
+            /// - Remark: Generated from `#/components/schemas/HomeRowV3/occasion`.
             public var occasion: Components.Schemas.ActiveOccasion?
-            /// - Remark: Generated from `#/components/schemas/HomeRow/entries`.
-            public var entries: [Components.Schemas.HomeEntry]
-            /// Creates a new `HomeRow`.
+            /// - Remark: Generated from `#/components/schemas/HomeRowV3/entries`.
+            public var entries: [Components.Schemas.HomeEntryV3]
+            /// Creates a new `HomeRowV3`.
             ///
             /// - Parameters:
             ///   - kind:
@@ -2999,7 +2999,7 @@ extension Components {
             public init(
                 kind: Components.Schemas.HomeRowKind,
                 occasion: Components.Schemas.ActiveOccasion? = nil,
-                entries: [Components.Schemas.HomeEntry]
+                entries: [Components.Schemas.HomeEntryV3]
             ) {
                 self.kind = kind
                 self.occasion = occasion
@@ -3013,33 +3013,33 @@ extension Components {
         }
         /// One tile: exactly one of item, video and station. Its ids are the ones every other operation and the sync replica use.
         ///
-        /// - Remark: Generated from `#/components/schemas/HomeEntry`.
-        public struct HomeEntry: Codable, Hashable, Sendable {
+        /// - Remark: Generated from `#/components/schemas/HomeEntryV3`.
+        public struct HomeEntryV3: Codable, Hashable, Sendable {
             /// A movie, show or episode.
             ///
-            /// - Remark: Generated from `#/components/schemas/HomeEntry/item`.
+            /// - Remark: Generated from `#/components/schemas/HomeEntryV3/item`.
             public var item: Components.Schemas.Item?
             /// An episode's show.
             ///
-            /// - Remark: Generated from `#/components/schemas/HomeEntry/show`.
+            /// - Remark: Generated from `#/components/schemas/HomeEntryV3/show`.
             public var show: Components.Schemas.Item?
             /// The profile's state of item; absent when it has none.
             ///
-            /// - Remark: Generated from `#/components/schemas/HomeEntry/watchState`.
+            /// - Remark: Generated from `#/components/schemas/HomeEntryV3/watchState`.
             public var watchState: Components.Schemas.WatchState?
             /// A show's, as listShowProgress has it.
             ///
-            /// - Remark: Generated from `#/components/schemas/HomeEntry/showProgress`.
+            /// - Remark: Generated from `#/components/schemas/HomeEntryV3/showProgress`.
             public var showProgress: Components.Schemas.ShowProgress?
             /// A video, with the profile's watch state.
             ///
-            /// - Remark: Generated from `#/components/schemas/HomeEntry/video`.
+            /// - Remark: Generated from `#/components/schemas/HomeEntryV3/video`.
             public var video: Components.Schemas.YouTubeVideo?
             /// A station, with what is on air.
             ///
-            /// - Remark: Generated from `#/components/schemas/HomeEntry/station`.
-            public var station: Components.Schemas.Station?
-            /// Creates a new `HomeEntry`.
+            /// - Remark: Generated from `#/components/schemas/HomeEntryV3/station`.
+            public var station: Components.Schemas.StationV3?
+            /// Creates a new `HomeEntryV3`.
             ///
             /// - Parameters:
             ///   - item: A movie, show or episode.
@@ -3054,7 +3054,7 @@ extension Components {
                 watchState: Components.Schemas.WatchState? = nil,
                 showProgress: Components.Schemas.ShowProgress? = nil,
                 video: Components.Schemas.YouTubeVideo? = nil,
-                station: Components.Schemas.Station? = nil
+                station: Components.Schemas.StationV3? = nil
             ) {
                 self.item = item
                 self.show = show
@@ -6852,11 +6852,11 @@ extension Components {
             public var createdAt: Foundation.Date
             /// - Remark: Generated from `#/components/schemas/Playlist/modifiedAt`.
             public var modifiedAt: Foundation.Date
-            /// The profile that created it; absent when none did, as for what the server made, or when that profile is gone.
+            /// The profile that created it; absent when none did, as for what the server made, when that profile is gone, or, outside an admin operation, when the active profile does not see it.
             ///
             /// - Remark: Generated from `#/components/schemas/Playlist/createdBy`.
             public var createdBy: Components.Schemas.Id?
-            /// The profile that last changed it; absent when none did, as for what the server made, or when that profile is gone.
+            /// The profile that last changed it; absent when none did, as for what the server made, when that profile is gone, or, outside an admin operation, when the active profile does not see it.
             ///
             /// - Remark: Generated from `#/components/schemas/Playlist/modifiedBy`.
             public var modifiedBy: Components.Schemas.Id?
@@ -6879,8 +6879,8 @@ extension Components {
             ///   - imageUrl: Server-relative URL of the custom image the owner set, served by getPlaylistImage with the device token like artwork; it changes whenever the image does. Absent while none is set, and while getPlaylistImage would not find it; the client then shows artItemId's poster.
             ///   - createdAt:
             ///   - modifiedAt:
-            ///   - createdBy: The profile that created it; absent when none did, as for what the server made, or when that profile is gone.
-            ///   - modifiedBy: The profile that last changed it; absent when none did, as for what the server made, or when that profile is gone.
+            ///   - createdBy: The profile that created it; absent when none did, as for what the server made, when that profile is gone, or, outside an admin operation, when the active profile does not see it.
+            ///   - modifiedBy: The profile that last changed it; absent when none did, as for what the server made, when that profile is gone, or, outside an admin operation, when the active profile does not see it.
             public init(
                 id: Components.Schemas.Id,
                 profileId: Components.Schemas.Id,
@@ -7426,11 +7426,11 @@ extension Components {
             public var createdAt: Foundation.Date
             /// - Remark: Generated from `#/components/schemas/PlaylistEntry/modifiedAt`.
             public var modifiedAt: Foundation.Date
-            /// The profile that created it; absent when none did, as for what the server made, or when that profile is gone.
+            /// The profile that created it; absent when none did, as for what the server made, when that profile is gone, or, outside an admin operation, when the active profile does not see it.
             ///
             /// - Remark: Generated from `#/components/schemas/PlaylistEntry/createdBy`.
             public var createdBy: Components.Schemas.Id?
-            /// The profile that last changed it; absent when none did, as for what the server made, or when that profile is gone.
+            /// The profile that last changed it; absent when none did, as for what the server made, when that profile is gone, or, outside an admin operation, when the active profile does not see it.
             ///
             /// - Remark: Generated from `#/components/schemas/PlaylistEntry/modifiedBy`.
             public var modifiedBy: Components.Schemas.Id?
@@ -7457,8 +7457,8 @@ extension Components {
             ///   - addedAt:
             ///   - createdAt:
             ///   - modifiedAt:
-            ///   - createdBy: The profile that created it; absent when none did, as for what the server made, or when that profile is gone.
-            ///   - modifiedBy: The profile that last changed it; absent when none did, as for what the server made, or when that profile is gone.
+            ///   - createdBy: The profile that created it; absent when none did, as for what the server made, when that profile is gone, or, outside an admin operation, when the active profile does not see it.
+            ///   - modifiedBy: The profile that last changed it; absent when none did, as for what the server made, when that profile is gone, or, outside an admin operation, when the active profile does not see it.
             public init(
                 id: Components.Schemas.Id,
                 playlistId: Components.Schemas.Id,
@@ -8651,8 +8651,7 @@ extension Components {
         /// The identity image is imageUrl when present, else the client's
         /// own, drawn from the name. A
         /// client offers Edit station, Reschedule now and Delete only when
-        /// ownerId is the active profile, and shows visibility server as a
-        /// read-only Server.
+        /// mine, and shows visibility server as a read-only Server.
         ///
         ///
         /// - Remark: Generated from `#/components/schemas/Station`.
@@ -8667,6 +8666,10 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/Station/smart`.
             public var smart: Swift.Bool?
+            /// Whether the active profile owns it. Always sent; optional so a copy a client stored before the field existed still reads.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Station/mine`.
+            public var mine: Swift.Bool?
             /// The adult profile that owns it.
             ///
             /// - Remark: Generated from `#/components/schemas/Station/ownerId`.
@@ -8703,11 +8706,11 @@ extension Components {
             public var createdAt: Foundation.Date
             /// - Remark: Generated from `#/components/schemas/Station/modifiedAt`.
             public var modifiedAt: Foundation.Date
-            /// The profile that created it; absent when none did, as for what the server made, or when that profile is gone.
+            /// The profile that created it; absent when none did, as for what the server made, when that profile is gone, or, outside an admin operation, when the active profile does not see it.
             ///
             /// - Remark: Generated from `#/components/schemas/Station/createdBy`.
             public var createdBy: Components.Schemas.Id?
-            /// The profile that last changed it; absent when none did, as for what the server made, or when that profile is gone.
+            /// The profile that last changed it; absent when none did, as for what the server made, when that profile is gone, or, outside an admin operation, when the active profile does not see it.
             ///
             /// - Remark: Generated from `#/components/schemas/Station/modifiedBy`.
             public var modifiedBy: Components.Schemas.Id?
@@ -8718,6 +8721,7 @@ extension Components {
             ///   - name:
             ///   - kind:
             ///   - smart: True while rules choose what its playlist plays (getPlaylistRules on playlistId). Always sent; optional so a copy a client stored before the field existed still reads.
+            ///   - mine: Whether the active profile owns it. Always sent; optional so a copy a client stored before the field existed still reads.
             ///   - ownerId: The adult profile that owns it.
             ///   - householdId: The owner's household.
             ///   - playlistId: The owner's playlist it plays. A station made without a playlistId owns its own playlist, which no playlist listing shows; the owner edits what the station plays through that playlist's entries (addPlaylistEntry, replacePlaylistEntry, removePlaylistEntry), and deleting the station deletes it.
@@ -8731,13 +8735,14 @@ extension Components {
             ///   - imageUrl: Server-relative URL of the custom image the owner set, served by getStationImage with the device token like artwork; it changes whenever the image does. Absent while none is set, and while getStationImage would not find it.
             ///   - createdAt:
             ///   - modifiedAt:
-            ///   - createdBy: The profile that created it; absent when none did, as for what the server made, or when that profile is gone.
-            ///   - modifiedBy: The profile that last changed it; absent when none did, as for what the server made, or when that profile is gone.
+            ///   - createdBy: The profile that created it; absent when none did, as for what the server made, when that profile is gone, or, outside an admin operation, when the active profile does not see it.
+            ///   - modifiedBy: The profile that last changed it; absent when none did, as for what the server made, when that profile is gone, or, outside an admin operation, when the active profile does not see it.
             public init(
                 id: Components.Schemas.Id,
                 name: Swift.String,
                 kind: Components.Schemas.PlaylistKind,
                 smart: Swift.Bool? = nil,
+                mine: Swift.Bool? = nil,
                 ownerId: Components.Schemas.Id,
                 householdId: Components.Schemas.Id,
                 playlistId: Components.Schemas.Id,
@@ -8758,6 +8763,7 @@ extension Components {
                 self.name = name
                 self.kind = kind
                 self.smart = smart
+                self.mine = mine
                 self.ownerId = ownerId
                 self.householdId = householdId
                 self.playlistId = playlistId
@@ -8779,6 +8785,173 @@ extension Components {
                 case name
                 case kind
                 case smart
+                case mine
+                case ownerId
+                case householdId
+                case playlistId
+                case order
+                case visibility
+                case timing
+                case days
+                case times
+                case rating
+                case onAir
+                case imageUrl
+                case createdAt
+                case modifiedAt
+                case createdBy
+                case modifiedBy
+            }
+        }
+        /// A station and what is on it, as Station but naming its owner and
+        /// household only to a profile that sees the owner: the owner, a
+        /// profile sharing one of the owner's households, and the owner's
+        /// friends. days and times are its schedule: both
+        /// empty is continuous; otherwise programs start only on those days
+        /// (any day when days is empty) within those times (all day when times
+        /// is empty), and one still running when its window closes plays to
+        /// its end. timing places each program after the one before ends.
+        /// Hours, half hours, days and times are the server's local time,
+        /// in Health.timeZone.
+        ///
+        /// The identity image is imageUrl when present, else the client's
+        /// own, drawn from the name. A
+        /// client offers Edit station, Reschedule now and Delete only when
+        /// mine, and shows visibility server as a read-only Server.
+        ///
+        ///
+        /// - Remark: Generated from `#/components/schemas/StationV3`.
+        public struct StationV3: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/StationV3/id`.
+            public var id: Components.Schemas.Id
+            /// - Remark: Generated from `#/components/schemas/StationV3/name`.
+            public var name: Swift.String
+            /// - Remark: Generated from `#/components/schemas/StationV3/kind`.
+            public var kind: Components.Schemas.PlaylistKind
+            /// True while rules choose what its playlist plays (getPlaylistRules on playlistId). Always sent; optional so a copy a client stored before the field existed still reads.
+            ///
+            /// - Remark: Generated from `#/components/schemas/StationV3/smart`.
+            public var smart: Swift.Bool?
+            /// Whether the active profile owns it.
+            ///
+            /// - Remark: Generated from `#/components/schemas/StationV3/mine`.
+            public var mine: Swift.Bool
+            /// The adult profile that owns it; absent when the active profile does not see it.
+            ///
+            /// - Remark: Generated from `#/components/schemas/StationV3/ownerId`.
+            public var ownerId: Components.Schemas.Id?
+            /// The owner's household; absent when ownerId is.
+            ///
+            /// - Remark: Generated from `#/components/schemas/StationV3/householdId`.
+            public var householdId: Components.Schemas.Id?
+            /// The owner's playlist it plays. A station made without a playlistId owns its own playlist, which no playlist listing shows; the owner edits what the station plays through that playlist's entries (addPlaylistEntry, replacePlaylistEntry, removePlaylistEntry), and deleting the station deletes it.
+            ///
+            /// - Remark: Generated from `#/components/schemas/StationV3/playlistId`.
+            public var playlistId: Components.Schemas.Id
+            /// - Remark: Generated from `#/components/schemas/StationV3/order`.
+            public var order: Components.Schemas.StationOrder
+            /// - Remark: Generated from `#/components/schemas/StationV3/visibility`.
+            public var visibility: Components.Schemas.StationVisibility
+            /// - Remark: Generated from `#/components/schemas/StationV3/timing`.
+            public var timing: Components.Schemas.StationTiming
+            /// - Remark: Generated from `#/components/schemas/StationV3/days`.
+            public var days: [Components.Schemas.Weekday]
+            /// - Remark: Generated from `#/components/schemas/StationV3/times`.
+            public var times: [Components.Schemas.StationTimeRange]
+            /// For display: the highest rating of anything the playlist contains, on the MPAA scale for movies and the TV Parental Guidelines for tv. Absent for music, for an empty playlist, and when anything it contains is unrated or rated off that scale. Recalculated hourly and by rescheduleStation only. Which kids see the station does not follow it; see listStations.
+            ///
+            /// - Remark: Generated from `#/components/schemas/StationV3/rating`.
+            public var rating: Swift.String?
+            /// - Remark: Generated from `#/components/schemas/StationV3/onAir`.
+            public var onAir: Components.Schemas.StationOnAir
+            /// Server-relative URL of the custom image the owner set, served by getStationImage with the device token like artwork; it changes whenever the image does. Absent while none is set, and while getStationImage would not find it.
+            ///
+            /// - Remark: Generated from `#/components/schemas/StationV3/imageUrl`.
+            public var imageUrl: Swift.String?
+            /// - Remark: Generated from `#/components/schemas/StationV3/createdAt`.
+            public var createdAt: Foundation.Date
+            /// - Remark: Generated from `#/components/schemas/StationV3/modifiedAt`.
+            public var modifiedAt: Foundation.Date
+            /// The profile that created it; absent when none did, as for what the server made, when that profile is gone, or, outside an admin operation, when the active profile does not see it.
+            ///
+            /// - Remark: Generated from `#/components/schemas/StationV3/createdBy`.
+            public var createdBy: Components.Schemas.Id?
+            /// The profile that last changed it; absent when none did, as for what the server made, when that profile is gone, or, outside an admin operation, when the active profile does not see it.
+            ///
+            /// - Remark: Generated from `#/components/schemas/StationV3/modifiedBy`.
+            public var modifiedBy: Components.Schemas.Id?
+            /// Creates a new `StationV3`.
+            ///
+            /// - Parameters:
+            ///   - id:
+            ///   - name:
+            ///   - kind:
+            ///   - smart: True while rules choose what its playlist plays (getPlaylistRules on playlistId). Always sent; optional so a copy a client stored before the field existed still reads.
+            ///   - mine: Whether the active profile owns it.
+            ///   - ownerId: The adult profile that owns it; absent when the active profile does not see it.
+            ///   - householdId: The owner's household; absent when ownerId is.
+            ///   - playlistId: The owner's playlist it plays. A station made without a playlistId owns its own playlist, which no playlist listing shows; the owner edits what the station plays through that playlist's entries (addPlaylistEntry, replacePlaylistEntry, removePlaylistEntry), and deleting the station deletes it.
+            ///   - order:
+            ///   - visibility:
+            ///   - timing:
+            ///   - days:
+            ///   - times:
+            ///   - rating: For display: the highest rating of anything the playlist contains, on the MPAA scale for movies and the TV Parental Guidelines for tv. Absent for music, for an empty playlist, and when anything it contains is unrated or rated off that scale. Recalculated hourly and by rescheduleStation only. Which kids see the station does not follow it; see listStations.
+            ///   - onAir:
+            ///   - imageUrl: Server-relative URL of the custom image the owner set, served by getStationImage with the device token like artwork; it changes whenever the image does. Absent while none is set, and while getStationImage would not find it.
+            ///   - createdAt:
+            ///   - modifiedAt:
+            ///   - createdBy: The profile that created it; absent when none did, as for what the server made, when that profile is gone, or, outside an admin operation, when the active profile does not see it.
+            ///   - modifiedBy: The profile that last changed it; absent when none did, as for what the server made, when that profile is gone, or, outside an admin operation, when the active profile does not see it.
+            public init(
+                id: Components.Schemas.Id,
+                name: Swift.String,
+                kind: Components.Schemas.PlaylistKind,
+                smart: Swift.Bool? = nil,
+                mine: Swift.Bool,
+                ownerId: Components.Schemas.Id? = nil,
+                householdId: Components.Schemas.Id? = nil,
+                playlistId: Components.Schemas.Id,
+                order: Components.Schemas.StationOrder,
+                visibility: Components.Schemas.StationVisibility,
+                timing: Components.Schemas.StationTiming,
+                days: [Components.Schemas.Weekday],
+                times: [Components.Schemas.StationTimeRange],
+                rating: Swift.String? = nil,
+                onAir: Components.Schemas.StationOnAir,
+                imageUrl: Swift.String? = nil,
+                createdAt: Foundation.Date,
+                modifiedAt: Foundation.Date,
+                createdBy: Components.Schemas.Id? = nil,
+                modifiedBy: Components.Schemas.Id? = nil
+            ) {
+                self.id = id
+                self.name = name
+                self.kind = kind
+                self.smart = smart
+                self.mine = mine
+                self.ownerId = ownerId
+                self.householdId = householdId
+                self.playlistId = playlistId
+                self.order = order
+                self.visibility = visibility
+                self.timing = timing
+                self.days = days
+                self.times = times
+                self.rating = rating
+                self.onAir = onAir
+                self.imageUrl = imageUrl
+                self.createdAt = createdAt
+                self.modifiedAt = modifiedAt
+                self.createdBy = createdBy
+                self.modifiedBy = modifiedBy
+            }
+            public enum CodingKeys: String, CodingKey {
+                case id
+                case name
+                case kind
+                case smart
+                case mine
                 case ownerId
                 case householdId
                 case playlistId
@@ -9045,24 +9218,24 @@ extension Components {
                 case nextOffset
             }
         }
-        /// - Remark: Generated from `#/components/schemas/StationPage`.
-        public struct StationPage: Codable, Hashable, Sendable {
-            /// - Remark: Generated from `#/components/schemas/StationPage/items`.
-            public var items: [Components.Schemas.Station]
-            /// - Remark: Generated from `#/components/schemas/StationPage/nextOffset`.
+        /// - Remark: Generated from `#/components/schemas/StationPageV3`.
+        public struct StationPageV3: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/StationPageV3/items`.
+            public var items: [Components.Schemas.StationV3]
+            /// - Remark: Generated from `#/components/schemas/StationPageV3/nextOffset`.
             public var nextOffset: Swift.Int?
             /// Rows matching the request, ignoring limit and offset.
             ///
-            /// - Remark: Generated from `#/components/schemas/StationPage/total`.
+            /// - Remark: Generated from `#/components/schemas/StationPageV3/total`.
             public var total: Swift.Int
-            /// Creates a new `StationPage`.
+            /// Creates a new `StationPageV3`.
             ///
             /// - Parameters:
             ///   - items:
             ///   - nextOffset:
             ///   - total: Rows matching the request, ignoring limit and offset.
             public init(
-                items: [Components.Schemas.Station],
+                items: [Components.Schemas.StationV3],
                 nextOffset: Swift.Int? = nil,
                 total: Swift.Int
             ) {

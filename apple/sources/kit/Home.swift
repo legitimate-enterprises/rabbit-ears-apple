@@ -4,10 +4,10 @@ import Observation
 import RabbitEarsAPI
 import SwiftUI
 
-public typealias Home = Components.Schemas.Home
-public typealias HomeRow = Components.Schemas.HomeRow
+public typealias Home = Components.Schemas.HomeV3
+public typealias HomeRow = Components.Schemas.HomeRowV3
 public typealias HomeRowKind = Components.Schemas.HomeRowKind
-public typealias HomeEntry = Components.Schemas.HomeEntry
+public typealias HomeEntry = Components.Schemas.HomeEntryV3
 public typealias HomeRowSetting = Components.Schemas.HomeRowSetting
 
 extension HomeRow {
@@ -60,7 +60,7 @@ public final class HomeModel {
         rows = shown
         let fresh: Home
         do {
-            fresh = try await catalog.client.getHome(
+            fresh = try await catalog.client.getHomeV3(
                 path: .init(profileId: profile), query: .init(date: OccasionsModel.day(now, in: timeZone))
             ).ok.body.json
         } catch {
@@ -87,7 +87,7 @@ public final class HomeModel {
         guard profileId == profile else { return false }
         let fresh: Home
         do {
-            fresh = try await catalog.client.getHome(
+            fresh = try await catalog.client.getHomeV3(
                 path: .init(profileId: profile),
                 query: .init(date: OccasionsModel.day(now, in: timeZone), rows: Self.watchRows)
             ).ok.body.json

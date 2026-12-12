@@ -21,7 +21,7 @@ enum PlaylistRows {
     /// One playlist the profile owns or that profile_playlist lists, as getPlaylist answers; nil when neither.
     static func playlist(_ db: Database, profile: UID, id: UID) throws -> Playlist? {
         try playlists(
-            db, profile: profile, id: id, where: "p.id = :id AND (p.account_id = :profile OR p.id IN \(listed))"
+            db, profile: profile, id: id, where: "p.id = :id AND (p.owner_id = :profile OR p.id IN \(listed))"
         )
         .first
     }
@@ -37,7 +37,7 @@ enum PlaylistRows {
                 SELECT q.*, \(ReplicaRows.art("poster_url", "q.art_item_id", ":profile")) AS poster_url FROM (
                 SELECT p.id, p.account_id, p.name, p.kind, p.last_played_at, p.created_at, p.modified_at, p.created_by,
                     p.modified_by,
-                    CASE WHEN p.account_id = :profile THEN 'owner'
+                    CASE WHEN p.owner_id = :profile THEN 'owner'
                         WHEN (SELECT MAX(ra.access = 'write') FROM playlist_reach ra
                             WHERE ra.playlist_id = p.id AND ra.account_id = :profile)
                             AND (SELECT kind FROM account WHERE id = :profile) <> 'kid' THEN 'write'
@@ -57,7 +57,7 @@ enum PlaylistRows {
                         OR EXISTS (SELECT 1 FROM playlist_entry ce
                                 WHERE ce.playlist_id = p.id AND ce.item_id = c.item_id)
                             AND \(seen("c.item_id")))) AS cover_id,
-                    (SELECT o.name FROM account_card o WHERE o.id = p.account_id) AS owner_name,
+                    (SELECT o.name FROM account_card o WHERE o.id = p.owner_id) AS owner_name,
                     EXISTS (SELECT 1 FROM smart_list l WHERE l.playlist_id = p.id) AS smart
                 FROM playlist p WHERE \(condition)) q
                 ORDER BY q.name COLLATE NOCASE, q.id

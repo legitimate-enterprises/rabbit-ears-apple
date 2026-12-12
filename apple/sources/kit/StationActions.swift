@@ -24,14 +24,16 @@ extension ActionQueue {
                 let ms = Self.ms(at)
                 try db.execute(
                     sql: """
-                        INSERT INTO playlist(id, account_id, name, kind, created_at, modified_at, created_by,
-                            modified_by, station_owned) VALUES (?1, ?2, ?3, ?4, ?5, ?5, ?2, ?2, 1)
+                        INSERT INTO playlist(id, account_id, owner_id, name, kind, created_at, modified_at,
+                            created_by, modified_by, station_owned) VALUES (?1, ?2, ?2, ?3, ?4, ?5, ?5, ?2, ?2, 1)
                         """, arguments: [ownPlaylist, profile, input.name, kind.rawValue, ms])
                 try db.execute(
                     sql: """
-                        INSERT INTO station(id, account_id, playlist_id, name, shuffled, visibility, created_at,
-                            modified_at, created_by, modified_by, timing, household_id)
-                        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7, ?2, ?2, ?8,
+                        INSERT INTO station(id, account_id, owner_id, playlist_id, name, shuffled, visibility,
+                            created_at, modified_at, created_by, modified_by, timing, household_id,
+                            owner_household_id)
+                        VALUES (?1, ?2, ?2, ?3, ?4, ?5, ?6, ?7, ?7, ?2, ?2, ?8,
+                            (SELECT household_id FROM account WHERE id = ?2),
                             (SELECT household_id FROM account WHERE id = ?2))
                         """,
                     arguments: [

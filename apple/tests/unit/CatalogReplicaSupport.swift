@@ -98,8 +98,8 @@ extension Database {
     /// A video playlist of `owner` whose entries name `items` in order.
     func playlist(_ id: UID, of owner: UID, items: [(item: UID, edition: UID?)]) throws {
         try execute(
-            sql: "INSERT INTO playlist(id, account_id, name, kind, created_at, modified_at, station_owned)"
-                + " VALUES (?, ?, 'Mix', 'video', 0, 0, 0)", arguments: [id, owner])
+            sql: "INSERT INTO playlist(id, account_id, owner_id, name, kind, created_at, modified_at, station_owned)"
+                + " VALUES (?1, ?2, ?2, 'Mix', 'video', 0, 0, 0)", arguments: [id, owner])
         for (index, entry) in items.enumerated() {
             try execute(
                 sql: "INSERT INTO playlist_entry(id, playlist_id, item_id, rank, added_at, edition_id, created_at,"

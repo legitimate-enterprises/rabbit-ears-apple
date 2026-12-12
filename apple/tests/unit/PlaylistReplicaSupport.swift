@@ -100,9 +100,9 @@ extension Database {
     ) throws {
         try execute(
             sql: """
-                INSERT INTO playlist(id, account_id, name, kind, last_played_at, created_at, modified_at, created_by,
-                    modified_by, station_owned)
-                VALUES (?1, ?2, ?3, ?4, ?5, 1000, 2000, ?2, ?2, ?6)
+                INSERT INTO playlist(id, account_id, owner_id, name, kind, last_played_at, created_at, modified_at,
+                    created_by, modified_by, station_owned)
+                VALUES (?1, ?2, ?2, ?3, ?4, ?5, 1000, 2000, ?2, ?2, ?6)
                 """, arguments: [id, owner, name, kind, played, station])
     }
 
@@ -177,7 +177,7 @@ extension Database {
 
     func station(_ id: UID, of owner: UID, playing playlist: UID) throws {
         try execute(
-            sql: "INSERT INTO station(id, account_id, playlist_id, name) VALUES (?, ?, ?, 'Channel')",
+            sql: "INSERT INTO station(id, account_id, owner_id, playlist_id, name) VALUES (?1, ?2, ?2, ?3, 'Channel')",
             arguments: [id, owner, playlist])
     }
 

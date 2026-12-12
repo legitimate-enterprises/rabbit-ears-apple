@@ -64,7 +64,7 @@ final class HomeModelTests: XCTestCase {
 
     private func answer(_ profile: UID, _ rows: [HomeRow]) throws {
         let body = try XCTUnwrap(String(bytes: DownloadStore.encoder.encode(Home(rows: rows)), encoding: .utf8))
-        transport.routes["GET /profiles/\(profile)/home"] = (.ok, body)
+        transport.routes["GET /v3/profiles/\(profile)/home"] = (.ok, body)
     }
 
     private func rows(_ kind: HomeRowKind, _ entries: HomeEntry...) -> HomeRow {
@@ -191,7 +191,7 @@ final class HomeModelTests: XCTestCase {
         await home.load(catalog(replica), server: server)
 
         for status in [HTTPResponse.Status.internalServerError, .forbidden] {
-            transport.routes["GET /profiles/\(UID.n(1))/home"] = (status, Fixtures.error("nope"))
+            transport.routes["GET /v3/profiles/\(UID.n(1))/home"] = (status, Fixtures.error("nope"))
             await home.load(catalog(replica), server: server)
             XCTAssertEqual(titles(home), [["Arrival"]], "\(status)")
             XCTAssertTrue(home.loaded)
@@ -244,7 +244,7 @@ final class HomeModelTests: XCTestCase {
         XCTAssertTrue(reloaded)
 
         XCTAssertEqual(
-            transport.queries(.get, "/profiles/\(UID.n(1))/home").last,
+            transport.queries(.get, "/v3/profiles/\(UID.n(1))/home").last,
             "date=\(OccasionsModel.day(day, in: .current))&rows=continue_watching&rows=next_up&rows=on_now")
         XCTAssertEqual(titles(home), [["Heat"], ["Arrival"]])
         transport.failure = URLError(.notConnectedToInternet)
@@ -278,7 +278,7 @@ final class HomeModelTests: XCTestCase {
         let eastern = TimeZone(identifier: "America/New_York")!
         await HomeModel().load(
             catalog(try library()), server: server, now: at("2026-12-25T03:00:00Z"), timeZone: eastern)
-        XCTAssertEqual(transport.queries(.get, "/profiles/\(UID.n(1))/home"), ["date=2026-12-24"])
+        XCTAssertEqual(transport.queries(.get, "/v3/profiles/\(UID.n(1))/home"), ["date=2026-12-24"])
     }
 
     func testASwitchedProfileShowsOnlyItsOwnKeptAnswer() async throws {
@@ -299,7 +299,7 @@ final class HomeModelTests: XCTestCase {
         try answer(1, [rows(.recentlyAdded, movie(22, "Heat"))])
         try answer(2, [rows(.recentlyAdded, movie(21, "Arrival"))])
         let latch = latch
-        let adult = "/profiles/\(UID.n(1))/home"
+        let adult = "/v3/profiles/\(UID.n(1))/home"
         transport.hold = { sent in if sent.path == adult { await latch.wait() } }
 
         let home = HomeModel()
@@ -330,7 +330,7 @@ final class HomeSignOutTests: XCTestCase {
             "GET /me": (.ok, Fixtures.me),
             "POST /me/lock": (.noContent, ""),
             "POST /profiles/\(UID.n(1))/unlock": (.noContent, ""),
-            "GET /profiles/\(UID.n(1))/home": (.ok, #"{"rows":[]}"#),
+            "GET /v3/profiles/\(UID.n(1))/home": (.ok, #"{"rows":[]}"#),
         ])
         let model = AppModel(
             store: MemoryCredentialStore(), deviceName: "Test Mac", transport: transport,

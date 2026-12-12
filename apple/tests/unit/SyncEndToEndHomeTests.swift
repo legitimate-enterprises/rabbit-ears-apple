@@ -29,7 +29,7 @@ extension SyncEndToEndTests {
                 CatalogModel(
                     client: profile.rest, replica: device.replica, queue: device.queue, profileId: profile.id),
                 server: endpoint)
-            let theirs = try await profile.rest.getHome(
+            let theirs = try await profile.rest.getHomeV3(
                 path: .init(profileId: profile.id), query: .init(date: OccasionsModel.day(Date(), in: .current))
             ).ok.body.json.rows
             return (home, theirs)

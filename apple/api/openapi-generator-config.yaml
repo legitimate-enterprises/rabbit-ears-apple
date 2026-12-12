@@ -51,7 +51,7 @@ filter:
     - getDeviceLinkByCode
     - getDownload
     - getHealth
-    - getHome
+    - getHomeV3
     - getItem
     - getItemCredits
     - getItemRelated
@@ -63,7 +63,7 @@ filter:
     - getPlaylistRules
     - getProfile
     - getProfileAvatar
-    - getStation
+    - getStationV3
     - getStationImage
     - getSyncChanges
     - getSyncSnapshot
@@ -93,7 +93,7 @@ filter:
     - listShareCandidates
     - listShareHouseholds
     - listStationSchedule
-    - listStations
+    - listStationsV3
     - listWatchStates
     - listWatchTogethers
     - listYouTubeChannels

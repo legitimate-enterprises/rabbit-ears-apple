@@ -3171,7 +3171,7 @@ public struct Client: APIProtocol {
     }
     /// Either friend ends a friendship, and the other is not told.
     ///
-    /// Neither then offers the other as a target anew. What they shared already stays as it is: a playlist shared with the other stays shared until its owner stops sharing it, and a Watch together both are in plays on. One who is not the active adult's friend is 404. Kids get 403.
+    /// Neither then offers the other as a target anew. A playlist either shared with the other stops being shared with them, as deletePlaylistShare does, unless they still share a household; a Watch together both are in plays on. One who is not the active adult's friend is 404. Kids get 403.
     ///
     /// - Remark: HTTP `DELETE /friends/{profileId}`.
     /// - Remark: Generated from `#/paths//friends/{profileId}/delete(deleteFriend)`.
@@ -8176,204 +8176,6 @@ public struct Client: APIProtocol {
                         preconditionFailure("bestContentType chose an invalid content type.")
                     }
                     return .notImplemented(.init(body: body))
-                default:
-                    return .undocumented(
-                        statusCode: response.status.code,
-                        .init(
-                            headerFields: response.headerFields,
-                            body: responseBody
-                        )
-                    )
-                }
-            }
-        )
-    }
-    /// The profile's Home rows, in the order Home shows them.
-    ///
-    /// Every row is one HomeRowKind. continue_watching is first; the rest
-    /// follow in the order of the profile's Account.homeRows, which
-    /// leaves out those it turns off, and is by default the order below.
-    /// A row with no entries is left out:
-    ///
-    /// - continue_watching: movies, episodes and YouTube videos with a
-    ///   resume position, watched or not, most recently played first;
-    ///   titles before videos on a tie. At most 20. Clients feature the
-    ///   first.
-    /// - next_up: of the shows the profile has played (ShowProgress
-    ///   lastPlayedAt), the episode ShowProgress.nextEpisodeId names,
-    ///   most recently played show first, then by Item.sortTitle. One
-    ///   every file of which is missing gives way to the first unwatched
-    ///   episode after it in play order that has a file on disk, as
-    ///   getUpNext skips; a show with none is left out. A show whose next
-    ///   episode is in progress is left out, since continue_watching
-    ///   holds it. Specials (season 0) are in play order, last. At most
-    ///   12.
-    /// - on_now: the stations listStations lists with something on air,
-    ///   by name. At most 20.
-    /// - occasion: one row per occasion listActiveOccasions lists for
-    ///   date, in its order, of the members listItems lists with that
-    ///   occasionId and sort daily. At most 20 each.
-    /// - recently_added: movies and shows, newest added first. At most
-    ///   20.
-    /// - new_videos: unwatched YouTube videos, newest published first.
-    ///   At most 20.
-    ///
-    /// Every row holds only what the profile may see, as the operation
-    /// each row names would list it for the profile. An adult with
-    /// hideKidsContent is not listed kids' content (Item.kidsContent,
-    /// YouTubeChannel.audience kids).
-    ///
-    ///
-    /// - Remark: HTTP `GET /profiles/{profileId}/home`.
-    /// - Remark: Generated from `#/paths//profiles/{profileId}/home/get(getHome)`.
-    public func getHome(_ input: Operations.GetHome.Input) async throws -> Operations.GetHome.Output {
-        try await client.send(
-            input: input,
-            forOperation: Operations.GetHome.id,
-            serializer: { input in
-                let path = try converter.renderedPath(
-                    template: "/profiles/{}/home",
-                    parameters: [
-                        input.path.profileId
-                    ]
-                )
-                var request: HTTPTypes.HTTPRequest = .init(
-                    soar_path: path,
-                    method: .get
-                )
-                suppressMutabilityWarning(&request)
-                try converter.setQueryItemAsURI(
-                    in: &request,
-                    style: .form,
-                    explode: true,
-                    name: "date",
-                    value: input.query.date
-                )
-                try converter.setQueryItemAsURI(
-                    in: &request,
-                    style: .form,
-                    explode: true,
-                    name: "rows",
-                    value: input.query.rows
-                )
-                converter.setAcceptHeader(
-                    in: &request.headerFields,
-                    contentTypes: input.headers.accept
-                )
-                return (request, nil)
-            },
-            deserializer: { response, responseBody in
-                switch response.status.code {
-                case 200:
-                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
-                    let body: Operations.GetHome.Output.Ok.Body
-                    let chosenContentType = try converter.bestContentType(
-                        received: contentType,
-                        options: [
-                            "application/json"
-                        ]
-                    )
-                    switch chosenContentType {
-                    case "application/json":
-                        body = try await converter.getResponseBodyAsJSON(
-                            Components.Schemas.Home.self,
-                            from: responseBody,
-                            transforming: { value in
-                                .json(value)
-                            }
-                        )
-                    default:
-                        preconditionFailure("bestContentType chose an invalid content type.")
-                    }
-                    return .ok(.init(body: body))
-                case 400:
-                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
-                    let body: Components.Responses.BadRequest.Body
-                    let chosenContentType = try converter.bestContentType(
-                        received: contentType,
-                        options: [
-                            "application/json"
-                        ]
-                    )
-                    switch chosenContentType {
-                    case "application/json":
-                        body = try await converter.getResponseBodyAsJSON(
-                            Components.Schemas._Error.self,
-                            from: responseBody,
-                            transforming: { value in
-                                .json(value)
-                            }
-                        )
-                    default:
-                        preconditionFailure("bestContentType chose an invalid content type.")
-                    }
-                    return .badRequest(.init(body: body))
-                case 401:
-                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
-                    let body: Components.Responses.Unauthorized.Body
-                    let chosenContentType = try converter.bestContentType(
-                        received: contentType,
-                        options: [
-                            "application/json"
-                        ]
-                    )
-                    switch chosenContentType {
-                    case "application/json":
-                        body = try await converter.getResponseBodyAsJSON(
-                            Components.Schemas._Error.self,
-                            from: responseBody,
-                            transforming: { value in
-                                .json(value)
-                            }
-                        )
-                    default:
-                        preconditionFailure("bestContentType chose an invalid content type.")
-                    }
-                    return .unauthorized(.init(body: body))
-                case 403:
-                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
-                    let body: Components.Responses.Forbidden.Body
-                    let chosenContentType = try converter.bestContentType(
-                        received: contentType,
-                        options: [
-                            "application/json"
-                        ]
-                    )
-                    switch chosenContentType {
-                    case "application/json":
-                        body = try await converter.getResponseBodyAsJSON(
-                            Components.Schemas._Error.self,
-                            from: responseBody,
-                            transforming: { value in
-                                .json(value)
-                            }
-                        )
-                    default:
-                        preconditionFailure("bestContentType chose an invalid content type.")
-                    }
-                    return .forbidden(.init(body: body))
-                case 404:
-                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
-                    let body: Components.Responses.NotFound.Body
-                    let chosenContentType = try converter.bestContentType(
-                        received: contentType,
-                        options: [
-                            "application/json"
-                        ]
-                    )
-                    switch chosenContentType {
-                    case "application/json":
-                        body = try await converter.getResponseBodyAsJSON(
-                            Components.Schemas._Error.self,
-                            from: responseBody,
-                            transforming: { value in
-                                .json(value)
-                            }
-                        )
-                    default:
-                        preconditionFailure("bestContentType chose an invalid content type.")
-                    }
-                    return .notFound(.init(body: body))
                 default:
                     return .undocumented(
                         statusCode: response.status.code,
@@ -14343,8 +14145,11 @@ public struct Client: APIProtocol {
     /// listShareCandidates lists them. Anyone else, the owner
     /// themselves, or write access for a kid answers 400; a person it is
     /// already shared with answers 409, as does a station's own
-    /// playlist. A share with someone the owner no longer sees stays,
-    /// and its access may still be changed or the share removed.
+    /// playlist. A share ends, as deletePlaylistShare does, when the owner
+    /// and that person stop sharing a household and are not friends; a
+    /// household share ends when its owner leaves the household. A share
+    /// with someone the owner no longer sees otherwise, as one revoked,
+    /// stays, and its access may still be changed or the share removed.
     ///
     ///
     /// - Remark: HTTP `POST /profiles/{profileId}/playlists/{playlistId}/shares`.
@@ -16934,10 +16739,14 @@ public struct Client: APIProtocol {
     }
     /// Open Watch togethers the active profile finds, newest first, for the Join banner and a details screen.
     ///
-    /// Those of the device household, and those whose earliest member the
-    /// active profile sees (a friend; a member of another household of a
-    /// shared kid), that have not ended, started or not. Others answer
-    /// 404 throughout Watch together. Only titles the active profile may
+    /// Those the active profile is a member of, and those every one of
+    /// whose members it sees (someone of a household it is in, a shared
+    /// profile's other households included, or a friend), that have not
+    /// ended, started or not. The device's household counts for nothing:
+    /// one with a member the profile does not see is not found, even on a
+    /// device of its opener's household. Others answer 404 throughout
+    /// Watch together, joining included, so nobody joins one with someone
+    /// in it they do not see. Only titles the active profile may
     /// see count: a kid is never told of one on a title their filters
     /// keep from them. A client asks when it hears a watch_together
     /// event, and shows a banner with Join and Dismiss on every screen
@@ -17315,9 +17124,9 @@ public struct Client: APIProtocol {
     /// title see it; others get 404. A member who may no longer see the
     /// title gets 404 too, and has left it.
     ///
-    /// Waiting for everyone. A play from paused, a seek while playing, and
-    /// a device that waits joining one that plays each start a hold
-    /// rather than playing: `hold` appears, every player sits paused on
+    /// Waiting for everyone. A play from paused (the first play from the
+    /// lobby included) and a seek while playing each start a hold rather
+    /// than playing: `hold` appears, every player sits paused on
     /// `hold.positionMs` (the state reads paused there, so a client that
     /// knows nothing of holds pauses too) and loads, and once every
     /// device in `hold.devices` is `ready`, everyone plays from that
@@ -17671,14 +17480,16 @@ public struct Client: APIProtocol {
     }
     /// The active profile joins on this device.
     ///
-    /// Any number may join, in the lobby or once it plays; a member who
-    /// joins one that plays opens its player at the shared position. One
-    /// that has ended answers 409, as does a device that is already a
-    /// member. A member's profile on another device may join. Joining
-    /// takes the active profile out of any other Watch together it is in.
-    /// One on a title the active profile may not see answers 404. With
-    /// `waits=true`, joining one that plays holds everyone at the shared
-    /// position until this device is ready, as getWatchTogether has it.
+    /// Any number may join, in the lobby or once it plays. One that has
+    /// ended answers 409, as does a device that is already a member. A
+    /// member's profile on another device may join. Joining takes the
+    /// active profile out of any other Watch together it is in. One on a
+    /// title the active profile may not see answers 404. A device that
+    /// joins one that plays, or joins it again, catches up on its own: the
+    /// others play on and no hold starts; its player opens at the shared
+    /// position, loads, and plays from the shared position once it can.
+    /// With `waits=true`, the holds that start after it joins wait for it,
+    /// as getWatchTogether has it.
     ///
     ///
     /// - Remark: HTTP `POST /watch-together/{watchTogetherId}/join`.
@@ -18310,146 +18121,6 @@ public struct Client: APIProtocol {
             }
         )
     }
-    /// The stations the active profile may see, by name, each with what is on.
-    ///
-    /// A station is continuous programming, in the manner of a broadcast
-    /// channel, from exactly one playlist of its owner, whose kind it
-    /// takes: movies, tv or music. The server alone decides its order and
-    /// what is on; nobody pauses or seeks a station, and tuning in joins
-    /// what is on at its live position.
-    ///
-    /// A private station is seen by its owner only; a household one by
-    /// every profile of the owner's household; a server one by every
-    /// household. While a kid is active, a station is listed only when
-    /// the kid may watch or hear every item of its play order now; its
-    /// rating does not decide it.
-    ///
-    /// Each station carries onAir, so a tile is drawn from this one call.
-    ///
-    ///
-    /// - Remark: HTTP `GET /stations`.
-    /// - Remark: Generated from `#/paths//stations/get(listStations)`.
-    public func listStations(_ input: Operations.ListStations.Input) async throws -> Operations.ListStations.Output {
-        try await client.send(
-            input: input,
-            forOperation: Operations.ListStations.id,
-            serializer: { input in
-                let path = try converter.renderedPath(
-                    template: "/stations",
-                    parameters: []
-                )
-                var request: HTTPTypes.HTTPRequest = .init(
-                    soar_path: path,
-                    method: .get
-                )
-                suppressMutabilityWarning(&request)
-                try converter.setQueryItemAsURI(
-                    in: &request,
-                    style: .form,
-                    explode: true,
-                    name: "kind",
-                    value: input.query.kind
-                )
-                try converter.setQueryItemAsURI(
-                    in: &request,
-                    style: .form,
-                    explode: true,
-                    name: "limit",
-                    value: input.query.limit
-                )
-                try converter.setQueryItemAsURI(
-                    in: &request,
-                    style: .form,
-                    explode: true,
-                    name: "offset",
-                    value: input.query.offset
-                )
-                converter.setAcceptHeader(
-                    in: &request.headerFields,
-                    contentTypes: input.headers.accept
-                )
-                return (request, nil)
-            },
-            deserializer: { response, responseBody in
-                switch response.status.code {
-                case 200:
-                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
-                    let body: Operations.ListStations.Output.Ok.Body
-                    let chosenContentType = try converter.bestContentType(
-                        received: contentType,
-                        options: [
-                            "application/json"
-                        ]
-                    )
-                    switch chosenContentType {
-                    case "application/json":
-                        body = try await converter.getResponseBodyAsJSON(
-                            Components.Schemas.StationPage.self,
-                            from: responseBody,
-                            transforming: { value in
-                                .json(value)
-                            }
-                        )
-                    default:
-                        preconditionFailure("bestContentType chose an invalid content type.")
-                    }
-                    return .ok(.init(body: body))
-                case 400:
-                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
-                    let body: Components.Responses.BadRequest.Body
-                    let chosenContentType = try converter.bestContentType(
-                        received: contentType,
-                        options: [
-                            "application/json"
-                        ]
-                    )
-                    switch chosenContentType {
-                    case "application/json":
-                        body = try await converter.getResponseBodyAsJSON(
-                            Components.Schemas._Error.self,
-                            from: responseBody,
-                            transforming: { value in
-                                .json(value)
-                            }
-                        )
-                    default:
-                        preconditionFailure("bestContentType chose an invalid content type.")
-                    }
-                    return .badRequest(.init(body: body))
-                case 401:
-                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
-                    let body: Components.Responses.Unauthorized.Body
-                    let chosenContentType = try converter.bestContentType(
-                        received: contentType,
-                        options: [
-                            "application/json"
-                        ]
-                    )
-                    switch chosenContentType {
-                    case "application/json":
-                        body = try await converter.getResponseBodyAsJSON(
-                            Components.Schemas._Error.self,
-                            from: responseBody,
-                            transforming: { value in
-                                .json(value)
-                            }
-                        )
-                    default:
-                        preconditionFailure("bestContentType chose an invalid content type.")
-                    }
-                    return .unauthorized(.init(body: body))
-                default:
-                    return .undocumented(
-                        statusCode: response.status.code,
-                        .init(
-                            headerFields: response.headerFields,
-                            body: responseBody
-                        )
-                    )
-                }
-            }
-        )
-    }
     /// Makes a station owned by the active adult, and schedules it at once.
     ///
     /// Without playlistId the station owns a new empty playlist of kind,
@@ -18604,112 +18275,6 @@ public struct Client: APIProtocol {
                         preconditionFailure("bestContentType chose an invalid content type.")
                     }
                     return .conflict(.init(body: body))
-                default:
-                    return .undocumented(
-                        statusCode: response.status.code,
-                        .init(
-                            headerFields: response.headerFields,
-                            body: responseBody
-                        )
-                    )
-                }
-            }
-        )
-    }
-    /// A station listStations would not list is not found.
-    ///
-    /// - Remark: HTTP `GET /stations/{stationId}`.
-    /// - Remark: Generated from `#/paths//stations/{stationId}/get(getStation)`.
-    public func getStation(_ input: Operations.GetStation.Input) async throws -> Operations.GetStation.Output {
-        try await client.send(
-            input: input,
-            forOperation: Operations.GetStation.id,
-            serializer: { input in
-                let path = try converter.renderedPath(
-                    template: "/stations/{}",
-                    parameters: [
-                        input.path.stationId
-                    ]
-                )
-                var request: HTTPTypes.HTTPRequest = .init(
-                    soar_path: path,
-                    method: .get
-                )
-                suppressMutabilityWarning(&request)
-                converter.setAcceptHeader(
-                    in: &request.headerFields,
-                    contentTypes: input.headers.accept
-                )
-                return (request, nil)
-            },
-            deserializer: { response, responseBody in
-                switch response.status.code {
-                case 200:
-                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
-                    let body: Operations.GetStation.Output.Ok.Body
-                    let chosenContentType = try converter.bestContentType(
-                        received: contentType,
-                        options: [
-                            "application/json"
-                        ]
-                    )
-                    switch chosenContentType {
-                    case "application/json":
-                        body = try await converter.getResponseBodyAsJSON(
-                            Components.Schemas.Station.self,
-                            from: responseBody,
-                            transforming: { value in
-                                .json(value)
-                            }
-                        )
-                    default:
-                        preconditionFailure("bestContentType chose an invalid content type.")
-                    }
-                    return .ok(.init(body: body))
-                case 401:
-                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
-                    let body: Components.Responses.Unauthorized.Body
-                    let chosenContentType = try converter.bestContentType(
-                        received: contentType,
-                        options: [
-                            "application/json"
-                        ]
-                    )
-                    switch chosenContentType {
-                    case "application/json":
-                        body = try await converter.getResponseBodyAsJSON(
-                            Components.Schemas._Error.self,
-                            from: responseBody,
-                            transforming: { value in
-                                .json(value)
-                            }
-                        )
-                    default:
-                        preconditionFailure("bestContentType chose an invalid content type.")
-                    }
-                    return .unauthorized(.init(body: body))
-                case 404:
-                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
-                    let body: Components.Responses.NotFound.Body
-                    let chosenContentType = try converter.bestContentType(
-                        received: contentType,
-                        options: [
-                            "application/json"
-                        ]
-                    )
-                    switch chosenContentType {
-                    case "application/json":
-                        body = try await converter.getResponseBodyAsJSON(
-                            Components.Schemas._Error.self,
-                            from: responseBody,
-                            transforming: { value in
-                                .json(value)
-                            }
-                        )
-                    default:
-                        preconditionFailure("bestContentType chose an invalid content type.")
-                    }
-                    return .notFound(.init(body: body))
                 default:
                     return .undocumented(
                         statusCode: response.status.code,
@@ -18946,6 +18511,408 @@ public struct Client: APIProtocol {
                 switch response.status.code {
                 case 204:
                     return .noContent(.init())
+                case 401:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Components.Responses.Unauthorized.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas._Error.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .unauthorized(.init(body: body))
+                case 403:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Components.Responses.Forbidden.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas._Error.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .forbidden(.init(body: body))
+                case 404:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Components.Responses.NotFound.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas._Error.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .notFound(.init(body: body))
+                default:
+                    return .undocumented(
+                        statusCode: response.status.code,
+                        .init(
+                            headerFields: response.headerFields,
+                            body: responseBody
+                        )
+                    )
+                }
+            }
+        )
+    }
+    /// The stations the active profile may see, by name, each with what is on.
+    ///
+    /// As listStations, each a StationV3. A breaking change to an
+    /// operation takes its path under /v3; the operation it replaces
+    /// stays, deprecated.
+    ///
+    ///
+    /// - Remark: HTTP `GET /v3/stations`.
+    /// - Remark: Generated from `#/paths//v3/stations/get(listStationsV3)`.
+    public func listStationsV3(_ input: Operations.ListStationsV3.Input) async throws -> Operations.ListStationsV3.Output {
+        try await client.send(
+            input: input,
+            forOperation: Operations.ListStationsV3.id,
+            serializer: { input in
+                let path = try converter.renderedPath(
+                    template: "/v3/stations",
+                    parameters: []
+                )
+                var request: HTTPTypes.HTTPRequest = .init(
+                    soar_path: path,
+                    method: .get
+                )
+                suppressMutabilityWarning(&request)
+                try converter.setQueryItemAsURI(
+                    in: &request,
+                    style: .form,
+                    explode: true,
+                    name: "kind",
+                    value: input.query.kind
+                )
+                try converter.setQueryItemAsURI(
+                    in: &request,
+                    style: .form,
+                    explode: true,
+                    name: "limit",
+                    value: input.query.limit
+                )
+                try converter.setQueryItemAsURI(
+                    in: &request,
+                    style: .form,
+                    explode: true,
+                    name: "offset",
+                    value: input.query.offset
+                )
+                converter.setAcceptHeader(
+                    in: &request.headerFields,
+                    contentTypes: input.headers.accept
+                )
+                return (request, nil)
+            },
+            deserializer: { response, responseBody in
+                switch response.status.code {
+                case 200:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.ListStationsV3.Output.Ok.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.StationPageV3.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .ok(.init(body: body))
+                case 400:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Components.Responses.BadRequest.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas._Error.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .badRequest(.init(body: body))
+                case 401:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Components.Responses.Unauthorized.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas._Error.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .unauthorized(.init(body: body))
+                default:
+                    return .undocumented(
+                        statusCode: response.status.code,
+                        .init(
+                            headerFields: response.headerFields,
+                            body: responseBody
+                        )
+                    )
+                }
+            }
+        )
+    }
+    /// As getStation, as a StationV3. A station listStationsV3 would not list is not found.
+    ///
+    /// - Remark: HTTP `GET /v3/stations/{stationId}`.
+    /// - Remark: Generated from `#/paths//v3/stations/{stationId}/get(getStationV3)`.
+    public func getStationV3(_ input: Operations.GetStationV3.Input) async throws -> Operations.GetStationV3.Output {
+        try await client.send(
+            input: input,
+            forOperation: Operations.GetStationV3.id,
+            serializer: { input in
+                let path = try converter.renderedPath(
+                    template: "/v3/stations/{}",
+                    parameters: [
+                        input.path.stationId
+                    ]
+                )
+                var request: HTTPTypes.HTTPRequest = .init(
+                    soar_path: path,
+                    method: .get
+                )
+                suppressMutabilityWarning(&request)
+                converter.setAcceptHeader(
+                    in: &request.headerFields,
+                    contentTypes: input.headers.accept
+                )
+                return (request, nil)
+            },
+            deserializer: { response, responseBody in
+                switch response.status.code {
+                case 200:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.GetStationV3.Output.Ok.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.StationV3.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .ok(.init(body: body))
+                case 401:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Components.Responses.Unauthorized.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas._Error.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .unauthorized(.init(body: body))
+                case 404:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Components.Responses.NotFound.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas._Error.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .notFound(.init(body: body))
+                default:
+                    return .undocumented(
+                        statusCode: response.status.code,
+                        .init(
+                            headerFields: response.headerFields,
+                            body: responseBody
+                        )
+                    )
+                }
+            }
+        )
+    }
+    /// The profile's Home rows, in the order Home shows them.
+    ///
+    /// As getHome, each station a StationV3.
+    ///
+    /// - Remark: HTTP `GET /v3/profiles/{profileId}/home`.
+    /// - Remark: Generated from `#/paths//v3/profiles/{profileId}/home/get(getHomeV3)`.
+    public func getHomeV3(_ input: Operations.GetHomeV3.Input) async throws -> Operations.GetHomeV3.Output {
+        try await client.send(
+            input: input,
+            forOperation: Operations.GetHomeV3.id,
+            serializer: { input in
+                let path = try converter.renderedPath(
+                    template: "/v3/profiles/{}/home",
+                    parameters: [
+                        input.path.profileId
+                    ]
+                )
+                var request: HTTPTypes.HTTPRequest = .init(
+                    soar_path: path,
+                    method: .get
+                )
+                suppressMutabilityWarning(&request)
+                try converter.setQueryItemAsURI(
+                    in: &request,
+                    style: .form,
+                    explode: true,
+                    name: "date",
+                    value: input.query.date
+                )
+                try converter.setQueryItemAsURI(
+                    in: &request,
+                    style: .form,
+                    explode: true,
+                    name: "rows",
+                    value: input.query.rows
+                )
+                converter.setAcceptHeader(
+                    in: &request.headerFields,
+                    contentTypes: input.headers.accept
+                )
+                return (request, nil)
+            },
+            deserializer: { response, responseBody in
+                switch response.status.code {
+                case 200:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.GetHomeV3.Output.Ok.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.HomeV3.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .ok(.init(body: body))
+                case 400:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Components.Responses.BadRequest.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas._Error.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .badRequest(.init(body: body))
                 case 401:
                     let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
                     let body: Components.Responses.Unauthorized.Body
@@ -20480,7 +20447,8 @@ public struct Client: APIProtocol {
     /// than the deletions the server keeps (90 days) or newer than the
     /// server's version, as after a restore; when a change after
     /// `since` altered which rows the household's replica holds, such as a
-    /// membership, friendship, share, profile offer, a station made,
+    /// membership, friendship, share, profile offer, a profile made,
+    /// revoked, joining or changing kind, a station made,
     /// deleted or changing visibility, owner or playlist, or a device moving
     /// household, or when the server was upgraded; and, on a
     /// first page, when more rows changed since `since` than half the
@@ -20637,6 +20605,42 @@ public struct Client: APIProtocol {
     /// its replica with the file whole, then asks getSyncChanges with
     /// `since` set to replica_meta's `version`. A `schema` outside
     /// SyncRanges' schemaMin to schemaMax answers 400.
+    ///
+    /// Its table account_visible, (`profile_id`, `account_id`) both id BLOBs
+    /// and its key, pairs each profile of the household with each other
+    /// account that profile may see: everyone sharing one of its households,
+    /// shared profiles among them, and its friends, as long as they are not
+    /// revoked and have joined (a kid, or an adult who set a password); plus
+    /// the sender of a friend request to it, and the sender and the profile
+    /// of a profile offer to it, for that profile alone. A profile is never
+    /// paired with itself. Every read of a person other than the active
+    /// profile, account_card, friend_card, friendship, friend_request_in,
+    /// profile_offer_in, and the households of those people, goes through
+    /// account_visible for the active profile: the client shows a person only
+    /// when the pair (active profile, person) is there, a household only when
+    /// such a person is in it. account_card, friend_card, friendship and the
+    /// other households' household rows hold only the household's own
+    /// profiles and accounts some pair names, so a client that never reads
+    /// account_visible holds no one a profile of its household may not see,
+    /// though it may show one profile another's friend. Only a snapshot
+    /// carries account_visible; getSyncChanges never sends its rows or
+    /// tombstones. Every change to who a profile may see (a friendship,
+    /// membership, request or offer made or ended, a profile made, revoked,
+    /// joining, changing kind, moving household or changing email) makes
+    /// getSyncChanges answer `snapshot`. Deleting an account does not: its
+    /// pairs stay until the next snapshot, naming an account the replica no
+    /// longer holds, which every read joining account_visible to account or
+    /// account_card leaves out.
+    ///
+    /// A station's `owner_id` and `owner_household_id`, its owner and the
+    /// owner's household, and a playlist's `owner_id`, its owner, are NULL
+    /// unless the owner is one of the household's profiles or an account
+    /// some account_visible pair names; a client names an owner as it
+    /// names any other person, through account_visible. They replace
+    /// `account_id` and `household_id`, which schema 1 keeps never NULL:
+    /// where its replacement is NULL each holds
+    /// 00000000-0000-7000-8000-000000000000, which names no row. A station
+    /// is the active profile's own when `owner_id` is that profile.
     ///
     ///
     /// - Remark: HTTP `GET /sync/snapshot`.

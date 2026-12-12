@@ -173,7 +173,7 @@ extension SyncEndToEndTests {
 
     /// The replaced station the server serves is the one read here, under the ids made on the device.
     private func assertStationServed(_ station: Station, times: [UID], in stations: StationsModel) async throws {
-        var servedStation = try await server.adult.rest.getStation(path: .init(stationId: station.id)).ok.body.json
+        var servedStation = try await server.adult.rest.getStationV3(path: .init(stationId: station.id)).ok.body.json
         XCTAssertEqual(servedStation.name, "Offline late evenings")
         XCTAssertEqual(servedStation.playlistId, station.playlistId, "the own playlist's id")
         XCTAssertEqual(servedStation.times.compactMap(\.id), times, "the ranges' ids")

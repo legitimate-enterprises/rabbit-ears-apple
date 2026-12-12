@@ -3,7 +3,7 @@ import GRDB
 import Observation
 import RabbitEarsAPI
 
-public typealias Station = Components.Schemas.Station
+public typealias Station = Components.Schemas.StationV3
 public typealias StationOnAir = Components.Schemas.StationOnAir
 public typealias StationProgram = Components.Schemas.StationProgram
 public typealias StationTimeRange = Components.Schemas.StationTimeRange
@@ -49,7 +49,7 @@ public final class StationsModel {
     }
 
     /// Only the owner, active, edits, reschedules or deletes a station.
-    public func isOwner(_ station: Station) -> Bool { station.ownerId == profileId }
+    public func isOwner(_ station: Station) -> Bool { station.mine }
 
     /// One kind's stations, or every kind's; nil when they could not be read.
     public func list(_ kind: PlaylistKind? = nil) async -> [Station]? { await stations(kind: kind) }

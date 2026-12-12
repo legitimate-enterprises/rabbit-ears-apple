@@ -13,4 +13,4 @@ extension Components.Schemas.Collection: Identifiable {}
 extension Components.Schemas.YouTubeChannel: Identifiable {}
 extension Components.Schemas.YouTubeVideo: Identifiable {}
 extension Components.Schemas.WatchTogether: Identifiable {}
-extension Components.Schemas.Station: Identifiable {}
+extension Components.Schemas.StationV3: Identifiable {}

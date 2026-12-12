@@ -3,7 +3,7 @@ import GRDB
 import RabbitEarsAPI
 import os
 
-/// Stations and their programs from the replica, as getStation, listStations
+/// Stations and their programs from the replica, as getStationV3, listStationsV3
 /// and listStationSchedule answer them for one profile. Days and time ranges
 /// are read on `calendar`, as the server reads them in its own zone.
 enum StationRows {
@@ -15,7 +15,8 @@ enum StationRows {
         let rows = try Row.fetchAll(
             db,
             sql: """
-                SELECT s.id, s.account_id, s.playlist_id, s.household_id, p.kind, s.name,
+                SELECT s.id, s.playlist_id, p.kind, s.name, s.owner_id = :profile AS mine, s.owner_id,
+                    s.owner_household_id,
                     s.shuffled, s.visibility, s.timing, s.rating, s.created_at, s.modified_at, s.created_by,
                     s.modified_by, EXISTS (SELECT 1 FROM smart_list l WHERE l.playlist_id = s.playlist_id) AS smart
                 \(seen) AND (:kind IS NULL OR p.kind = :kind) ORDER BY s.name COLLATE NOCASE, s.id
@@ -53,8 +54,7 @@ enum StationRows {
         _ row: Row, _ db: Database, profile: UID, at now: Date, calendar: Calendar
     ) throws -> Station? {
         let id: UID = row["id"]
-        // An owner is always in a household; a station shipped without one is not shown rather than misstated.
-        guard let household: UID = row["household_id"], let kind = PlaylistKind(rawValue: row["kind"]),
+        guard let kind = PlaylistKind(rawValue: row["kind"]),
             let visibility = Components.Schemas.StationVisibility(rawValue: row["visibility"]),
             let timing = Components.Schemas.StationTiming(rawValue: row["timing"])
         else { return nil }
@@ -78,8 +78,8 @@ enum StationRows {
                 """, arguments: ["id": id, "playlist": row["playlist_id"], "profile": profile])
         let rating: String? = row["rating"]
         return Station(
-            id: id, name: row["name"], kind: kind, smart: row["smart"], ownerId: row["account_id"],
-            householdId: household,
+            id: id, name: row["name"], kind: kind, smart: row["smart"], mine: row["mine"] ?? false,
+            ownerId: row["owner_id"], householdId: row["owner_household_id"],
             playlistId: row["playlist_id"], order: row["shuffled"] ? .random : .playlist, visibility: visibility,
             timing: timing, days: days.compactMap { weekdays.indices.contains($0) ? weekdays[$0] : nil },
             times: times.map { StationTimeRange(id: $0.id, from: clock($0.from), to: clock($0.to)) },

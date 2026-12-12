@@ -16,9 +16,9 @@ extension ActionQueue {
             apply: { db, at in
                 try db.execute(
                     sql: """
-                        INSERT INTO playlist(id, account_id, name, kind, station_owned, created_at, modified_at,
-                            created_by, modified_by)
-                        VALUES (?1, ?2, ?3, ?4, 0, ?5, ?5, ?2, ?2)
+                        INSERT INTO playlist(id, account_id, owner_id, name, kind, station_owned, created_at,
+                            modified_at, created_by, modified_by)
+                        VALUES (?1, ?2, ?2, ?3, ?4, 0, ?5, ?5, ?2, ?2)
                         """, arguments: [id, profile, name, kind.rawValue, Self.ms(at)])
             })
     }
@@ -108,7 +108,7 @@ extension ActionQueue {
                     try Bool.fetchOne(
                         db,
                         sql: "SELECT EXISTS (SELECT 1 FROM station s JOIN playlist p ON p.id = s.playlist_id"
-                            + " WHERE p.id = ? AND s.account_id = p.account_id)", arguments: [id]) ?? false
+                            + " WHERE p.id = ? AND s.owner_id = p.owner_id)", arguments: [id]) ?? false
                 guard !played else {
                     throw AppError.server(
                         "A station plays this playlist. Delete the station or give it another playlist first.")

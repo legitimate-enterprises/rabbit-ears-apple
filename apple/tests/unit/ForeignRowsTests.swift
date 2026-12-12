@@ -7,7 +7,7 @@ import XCTest
 
 /// The server's seeded fixture, as household 201's replica: Wide (703) is a
 /// server-wide station of account 111 of household 202, which the replica
-/// lacks; it brings its own playlist (512) and Lent (403), the collection
+/// lacks and no profile sees; it brings its own playlist (512) and Lent (403), the collection
 /// one of its entries names. Small (704) plays Bo's (102)
 /// playlist 513. None of them is listed but where the server lists it.
 @MainActor
@@ -44,12 +44,12 @@ final class ForeignRowsTests: XCTestCase {
         XCTAssertEqual(ada.error, AppError.server("not found").localizedDescription)
     }
 
-    func testStationsListAnotherHouseholdsServerWideOneWithItsOwnersHousehold() async throws {
+    func testStationsListAnotherHouseholdsServerWideOneNamingNoOwnerTheProfileDoesNotSee() async throws {
         let ada = stationsModel(synced.replica, profile: 101)
         let all = await ada.list()
         XCTAssertEqual(all?.map(\.id), [706, 702, 704, 703])
         let wide = try XCTUnwrap(all?.last)
-        XCTAssertEqual([wide.ownerId, wide.householdId], [111, 202])
+        XCTAssertEqual([wide.ownerId, wide.householdId], [nil, nil])
         XCTAssertFalse(ada.isOwner(wide))
         let di = await stationsModel(synced.replica, profile: 104).list()
         XCTAssertEqual(di?.map(\.id), [706, 704, 703], "Small plays only a title marked for kids, unrated")
