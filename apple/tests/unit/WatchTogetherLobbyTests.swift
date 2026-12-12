@@ -168,8 +168,9 @@ final class WatchTogetherLobbyTests: XCTestCase {
         XCTAssertNotNil(model.current)
         player.cancel()
         await player.value
-        try await until { self.model.current == nil }
+        try await until { !self.transport.queries(.delete, "/watch-together/\(UID.n(5))").isEmpty }
         XCTAssertEqual(transport.queries(.delete, "/watch-together/\(UID.n(5))"), ["scope=self"])
+        XCTAssertNil(model.current)
         XCTAssertNil(model.ending, "leaving closes nothing by itself")
     }
 
