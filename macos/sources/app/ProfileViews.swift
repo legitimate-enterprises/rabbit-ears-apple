@@ -28,7 +28,7 @@ struct ProfileMenu: View {
 
 /// Preferences' sections, listed beside the pane in this order.
 enum PreferencesPane: Hashable, CaseIterable {
-    case browsing, playback, downloads, thisMac, household, friends, account, whatsNew
+    case browsing, playback, downloads, thisMac, household, friends, account, whatsNew, troubleshooting
 
     var title: String {
         switch self {
@@ -40,6 +40,7 @@ enum PreferencesPane: Hashable, CaseIterable {
         case .friends: "Friends"
         case .account: "Account"
         case .whatsNew: "What\u{2019}s new"
+        case .troubleshooting: "Troubleshooting"
         }
     }
 
@@ -196,6 +197,7 @@ struct PreferencesView: View {
         case .household: HouseholdPane(friends: friends)
         case .account: account(profile)
         case .whatsNew: WhatsNewList()
+        case .troubleshooting: TroubleshootingPane()
         default: EmptyView()
         }
     }

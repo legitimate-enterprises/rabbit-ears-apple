@@ -19,7 +19,7 @@ public final class AppModel {
         case starting, unreachable, signedOut, choosingHousehold, choosingProfile, browsing
     }
 
-    public private(set) var phase = Phase.starting {
+    public internal(set) var phase = Phase.starting {
         didSet {
             guard phase != oldValue else { return }
             switch phase {
@@ -50,12 +50,12 @@ public final class AppModel {
     }
     public private(set) var activeProfile: Account? { didSet { showPeople() } }
     public private(set) var endpoint: ServerEndpoint?
-    public private(set) var client: Client?
+    public internal(set) var client: Client?
     /// The sections of primary navigation the server has libraries for; all until a server has answered.
     public internal(set) var librarySections = Set(LibrarySection.allCases)
     /// The lock last sent, which an unlock waits on.
     @ObservationIgnored private var locking: Task<Void, Never>?
-    public private(set) var artwork: ArtworkStore?
+    public internal(set) var artwork: ArtworkStore?
     /// The remembered profile whose PIN a launch asks for at Who's watching, until a profile is picked.
     public private(set) var pinPrompt: Account?
     /// A link from outside the app, held until a profile is browsing; see `open(_:)`.
@@ -74,6 +74,8 @@ public final class AppModel {
     public let downloads: DownloadStore?
     /// Each server's name by address, as it said this launch.
     var serverNames: [URL: String] = [:]
+    /// Each server's version by address, as it said this launch.
+    var serverVersions: [URL: String] = [:]
     /// Each server's publicUrl by address, as it said this launch.
     var publicURLs: [URL: URL] = [:]
     /// Where each address checked this launch answered, by the https address tried first.
@@ -274,9 +276,10 @@ public final class AppModel {
     }
 
     /// Signs out here at once; telling the server waits on a server that may not answer.
-    public func signOut() async {
+    /// Without `flush`, what is unsent is dropped rather than given its last flush.
+    public func signOut(flush: Bool = true) async {
         let signedIn = client
-        forget()
+        forget(flush: flush)
         me = nil
         activeProfile = nil
         client = nil
@@ -290,10 +293,10 @@ public final class AppModel {
     /// Signed out, the device keeps nothing of the account: no token, no
     /// downloads, no replica once its queue has had its last flush, no
     /// cached response.
-    private func forget() {
+    private func forget(flush: Bool = true) {
         store.token = nil
         downloads?.wipe()
-        end(wipe: true)
+        end(wipe: true, flush: flush)
         URLCache.shared.removeAllCachedResponses()
     }
 

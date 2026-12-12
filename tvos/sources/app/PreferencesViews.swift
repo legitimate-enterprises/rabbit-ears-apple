@@ -63,6 +63,7 @@ struct PreferencesSectionView: View {
             case .thisAppleTV: thisAppleTV
             case .household: household
             case .whatsNew: WhatsNewList()
+            case .troubleshooting: TroubleshootingList()
             }
             if let error { Text(error).font(.system(size: 28)).foregroundStyle(Theme.amber) }
         }

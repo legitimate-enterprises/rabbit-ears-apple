@@ -25,6 +25,9 @@ enum ErrorReports {
 
     typealias Entry = Components.Schemas.ClientError
 
+    /// The last 10 errors this device reported this launch, newest first, for Troubleshooting.
+    static let recent = Mutex<[Entry]>([])
+
     static func entry(at: Date, message: String, context: String, detail: String? = nil) -> Entry {
         .init(
             id: UID.new(), at: at,
@@ -105,7 +108,9 @@ final class ErrorReporter: Sendable {
             state.held.append(entry)
             return true
         }
-        if taken { Task { await send() } }
+        guard taken else { return }
+        ErrorReports.recent.withLock { $0 = Array(([entry] + $0).prefix(10)) }
+        Task { await send() }
     }
 
     /// Queues what is held once there is a replica and a profile to act as.

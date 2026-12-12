@@ -22,6 +22,9 @@ extension AppModel {
         return store.server?.scheme != "http" || store.serverKey != nil
     }
 
+    /// The signed-in server's version, as its Health last said this launch.
+    public var serverVersion: String? { endpoint.flatMap { serverVersions[$0.baseURL] } }
+
     /// The name of a server checked or picked before signing in.
     public func serverName(at server: ServerEndpoint?) -> String { name(of: server?.baseURL) }
 
@@ -130,6 +133,7 @@ extension AppModel {
             throw AppError.unchecked(error, host: server.display)
         }
         if server.baseURL == store.server { keepTimeZone(health.timeZone) }
+        serverVersions[server.baseURL] = health.version
         publicURLs[server.baseURL] = health.publicUrl.flatMap(URL.init(string:)).flatMap {
             ["http", "https"].contains($0.scheme) && $0.host() != nil ? $0 : nil
         }

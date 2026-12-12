@@ -22,6 +22,12 @@ public final class SyncEngine {
     /// API version or the replica's schema. The replica stays readable;
     /// nothing is sent or read again by this engine.
     public private(set) var unsupported = false
+    /// The ranges the server's last getSyncChanges answer gave.
+    public private(set) var ranges: Components.Schemas.SyncRanges?
+    /// When the last pass caught up.
+    public private(set) var lastSynced: Date?
+    /// A pass is under way.
+    public var syncing: Bool { pass != nil }
 
     /// The longest wait between two tries of a failing catch-up.
     static let longestWait = Duration.seconds(30)
@@ -57,6 +63,7 @@ public final class SyncEngine {
         let task = Task {
             defer { pass = nil }
             try await run()
+            lastSynced = Date()
         }
         pass = task
         try await task.value
@@ -125,6 +132,7 @@ public final class SyncEngine {
             let page = try await client.getSyncChanges(
                 query: .init(schema: Int(held.schema), since: held.version, cursor: held.cursor)
             ).ok.body.json
+            ranges = page.ranges
             guard page.mode != .unsupported, Self.supports(page.ranges, schema: held.schema) else {
                 unsupported = true
                 return true

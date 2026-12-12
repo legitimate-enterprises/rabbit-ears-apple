@@ -52,8 +52,8 @@ final class ProfileViewsTests: XCTestCase {
         try await show(PreferencesView(), height: 900)
         let text = try await shown().map(\.text)
         for expected in [
-            "Avery", "Browsing", "Playback", "Downloads", "This Mac", "Household", "Account", "Home", "Next up",
-            "Recently added",
+            "Avery", "Browsing", "Playback", "Downloads", "This Mac", "Household", "Account", "Troubleshooting", "Home",
+            "Next up", "Recently added",
         ] {
             XCTAssertTrue(text.contains(expected), "\(expected) in \(text)")
         }
@@ -152,10 +152,10 @@ final class ProfileViewsTests: XCTestCase {
     func testOnlyWhatAProfileHasIsListed() {
         XCTAssertEqual(
             PreferencesPane.shown(kid: false, downloads: true, household: true, friends: true),
-            [.browsing, .playback, .downloads, .thisMac, .household, .friends, .account, .whatsNew])
+            [.browsing, .playback, .downloads, .thisMac, .household, .friends, .account, .whatsNew, .troubleshooting])
         XCTAssertEqual(
             PreferencesPane.shown(kid: false, downloads: false, household: false, friends: false),
-            [.browsing, .playback, .thisMac, .account, .whatsNew])
+            [.browsing, .playback, .thisMac, .account, .whatsNew, .troubleshooting])
         XCTAssertEqual(PreferencesPane.shown(kid: true, downloads: true, household: true, friends: true), [.playback])
         XCTAssertEqual(PreferencesPane.thisMac.title, "This Mac")
     }
@@ -167,7 +167,7 @@ final class ProfileViewsTests: XCTestCase {
         for expected in ["Robin", "Playback", "Autoplay", "Skip forward", "Skip back"] {
             XCTAssertTrue(text.contains(expected), "\(expected) in \(text)")
         }
-        for gone in ["Browsing", "Downloads", "This Mac", "Account", "Home", "Hide kids' content"] {
+        for gone in ["Browsing", "Downloads", "This Mac", "Account", "Home", "Hide kids' content", "Troubleshooting"] {
             XCTAssertFalse(text.contains(gone), "\(gone) in \(text)")
         }
         XCTAssertFalse(text.contains { $0.hasPrefix("What") }, "no What's new: \(text)")

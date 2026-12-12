@@ -2,7 +2,7 @@ import RabbitEarsAPI
 
 /// A page of Preferences, in the order its top level lists them.
 public enum PreferencesSection: CaseIterable, Hashable, Sendable {
-    case browsing, playback, thisAppleTV, household, whatsNew
+    case browsing, playback, thisAppleTV, household, whatsNew, troubleshooting
 
     public var title: String {
         switch self {
@@ -11,6 +11,7 @@ public enum PreferencesSection: CaseIterable, Hashable, Sendable {
         case .thisAppleTV: "This Apple TV"
         case .household: "Household"
         case .whatsNew: "What\u{2019}s new"
+        case .troubleshooting: "Troubleshooting"
         }
     }
 
@@ -27,6 +28,7 @@ public enum PreferencesSection: CaseIterable, Hashable, Sendable {
         case .thisAppleTV: "For every profile on this Apple TV."
         case .household: "The adults and kids of this household."
         case .whatsNew: "What each update of Rabbit Ears changed on Apple TV."
+        case .troubleshooting: "This Apple TV\u{2019}s details for your server\u{2019}s admin, and ways to start over."
         }
     }
 
@@ -41,7 +43,7 @@ public enum PreferencesSection: CaseIterable, Hashable, Sendable {
             return profile.map { "\($0.skipForward.rawValue) s ahead, \($0.skipBack.rawValue) s back" }
         case .thisAppleTV:
             return "Remember profile \(memory.remember ? "on" : "off")"
-        case .household:
+        case .household, .troubleshooting:
             return nil
         case .whatsNew:
             return Changelog.version

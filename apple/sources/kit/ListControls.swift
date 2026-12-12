@@ -203,6 +203,12 @@ public final class ListControls {
 
     public init(defaults: UserDefaults = .standard) { self.defaults = defaults }
 
+    /// Drops every sort and filter held, once the stored sorts are gone.
+    public func forget() {
+        sorts = [:]
+        filters = [:]
+    }
+
     public func sort(_ list: LibraryList, profile: UID) -> LibrarySort { chosen(list, profile).sort }
 
     public func reversed(_ list: LibraryList, profile: UID) -> Bool { chosen(list, profile).reversed }

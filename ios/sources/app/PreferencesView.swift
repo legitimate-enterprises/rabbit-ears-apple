@@ -119,12 +119,13 @@ struct PreferencesView: View {
         switch section {
         case .browsing: BrowsingPreferences()
         case .playback: PlaybackPreferences()
-        case .downloads: if let store = model.downloads { DownloadsPreferences(store: store, profile: profile) }
+        case .downloads: model.downloads.map { DownloadsPreferences(store: $0, profile: profile) }
         case .device: DevicePreferences()
         case .household: HouseholdPreferences(friends: friends)
-        case .friends: if let friends { FriendsScreen(model: friends) }
+        case .friends: friends.map { FriendsScreen(model: $0) }
         case .account: AccountPreferences()
         case .whatsNew: WhatsNewPage()
+        case .troubleshooting: TroubleshootingPage()
         }
     }
 

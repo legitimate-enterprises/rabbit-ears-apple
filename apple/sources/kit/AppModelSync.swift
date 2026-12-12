@@ -118,15 +118,15 @@ public final class SyncSession {
 
     /// Stops syncing and closes the replica, keeping its files for the next
     /// session. `wipe`, for a replica no longer this device's, first gives
-    /// the queue `lastFlush` to reach the server, then deletes the replica
-    /// and whatever is still unsent.
-    func end(wipe: Bool) async {
+    /// the queue `lastFlush` to reach the server unless not to `flush`, then
+    /// deletes the replica and whatever is still unsent.
+    func end(wipe: Bool, flush: Bool = true) async {
         following?.cancel()
         following = nil
         pump?.cancel()
         reporter.close()
         guard wipe else { return replica.close() }
-        if !replica.isEmpty {
+        if flush, !replica.isEmpty {
             let (done, finished) = AsyncStream.makeStream(of: Void.self)
             let flushing = Task { [queue] in
                 _ = await queue.flush()
@@ -237,7 +237,7 @@ extension AppModel {
     }
 
     /// Ends the open session, if any, in the background, as `SyncSession.end`.
-    func end(wipe: Bool) {
+    func end(wipe: Bool, flush: Bool = true) {
         guard let sync else { return }
         self.sync = nil
         libraryUpdate = nil
@@ -245,7 +245,7 @@ extension AppModel {
         let before = ending
         ending = Task {
             await before?.value
-            await sync.end(wipe: wipe)
+            await sync.end(wipe: wipe, flush: flush)
         }
     }
 
