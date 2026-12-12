@@ -1,5 +1,14 @@
 [
   {
+    "date": "2026-12-12",
+    "changes": [
+      "On iPad, Play on a title's page has its own full-width row, with Watched, Favorite and More centered beneath it.",
+      "More on a movie, show, season, episode, YouTube channel and video ends with For: who it is for, opening Adults, Everyone and Kids with the current one checked. A season and an episode follow their show, and a video its channel.",
+      "A YouTube channel's More sits beside Watched under Play newest, and a channel's or video's More has Start over, Download and For where they apply.",
+      "Share a Profile moves from Friends to Household."
+    ]
+  },
+  {
     "date": "2026-12-11",
     "changes": [
       "A movie in a collection, an episode and a YouTube video end with Next and Previous: the film, episode or video after and before it, each opening in its place. They replace the Previous and Next buttons under Play.",
