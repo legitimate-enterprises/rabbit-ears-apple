@@ -97,6 +97,7 @@ final class CollectionsModelTests: XCTestCase {
         await kid.load()
         XCTAssertEqual(kid.collections.map(\.unwatchedCount), [2, 1], "Comet and Comet III; Puddles")
         XCTAssertEqual(kid.collections.map(\.inProgress), [false, false])
+        synced.replica.viewer = 1  // Avery is active again.
 
         try await synced.replica.write { db in
             try db.watch(11, for: 1, watched: true)

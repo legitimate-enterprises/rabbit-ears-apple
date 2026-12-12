@@ -49,28 +49,13 @@ final class SyncEndToEndTests: XCTestCase {
         let served = try await device.replica.read { try Self.schema($0) }
         let fixture = try await DatabaseQueue().write { db in
             try db.execute(sql: ReplicaSchema.v1)
+            try ReplicaPeople.install(db)
             return try Self.schema(db)
         }
         XCTAssertEqual(served.keys.sorted(), fixture.keys.sorted(), "the projection's tables, views and indexes")
         for (name, sql) in fixture where served[name] != sql {
             XCTFail("\(name) is served as\n\(served[name] ?? "nothing")\nbut ReplicaSchema.v1 has\n\(sql)")
         }
-    }
-
-    /// Each table, view and index of the projection by name, its type and
-    /// SQL as declared; the CLI's trailing comment on a view is dropped.
-    /// The replica's own bookkeeping and search tables are left out.
-    private nonisolated static func schema(_ db: Database) throws -> [String: String] {
-        let local = ["sync_state", Replica.appliedTable]
-        let rows = try Row.fetchAll(
-            db, sql: "SELECT type, name, sql FROM main.sqlite_master WHERE name NOT LIKE 'fts\\_%' ESCAPE '\\'")
-        var out: [String: String] = [:]
-        for row in rows where !local.contains(row["name"]) {
-            let sql = (row["sql"] as String? ?? "")
-                .replacingOccurrences(of: #"\n/\* [^\n]* \*/$"#, with: "", options: .regularExpression)
-            out[row["name"]] = "\(row["type"] as String): \(sql)"
-        }
-        return out
     }
 
     // MARK: 2. Parity
@@ -100,7 +85,9 @@ final class SyncEndToEndTests: XCTestCase {
         if let hidden { throw hidden }
     }
 
+    /// Read as the app reads, with `profile` the one people are shown to.
     private func assertParity(_ device: SyncDevice, _ profile: SyncServer.Profile) async throws {
+        device.replica.viewer = profile.id
         try await assertCatalog(device, profile)
         try await assertLists(device, profile)
         try await assertStations(device, profile)
@@ -257,6 +244,7 @@ final class SyncEndToEndTests: XCTestCase {
             path: .init(profileId: adult.id, playlistId: playlist.id),
             body: .json(.init(profileId: kid.id, access: .read))
         ).created
+        device.replica.viewer = kid.id
         let sam = PlaylistsModel(
             client: kid.rest, replica: device.replica, queue: device.queue, profileId: kid.id,
             adult: false)
@@ -353,6 +341,22 @@ final class SyncEndToEndTests: XCTestCase {
 }
 
 extension SyncEndToEndTests {
+    /// Each table, view and index of the projection by name, its type and
+    /// SQL as declared; the CLI's trailing comment on a view is dropped.
+    /// The replica's own bookkeeping and search tables are left out.
+    fileprivate nonisolated static func schema(_ db: Database) throws -> [String: String] {
+        let local = ["sync_state", Replica.appliedTable]
+        let rows = try Row.fetchAll(
+            db, sql: "SELECT type, name, sql FROM main.sqlite_master WHERE name NOT LIKE 'fts\\_%' ESCAPE '\\'")
+        var out: [String: String] = [:]
+        for row in rows where !local.contains(row["name"]) {
+            let sql = (row["sql"] as String? ?? "")
+                .replacingOccurrences(of: #"\n/\* [^\n]* \*/$"#, with: "", options: .regularExpression)
+            out[row["name"]] = "\(row["type"] as String): \(sql)"
+        }
+        return out
+    }
+
     fileprivate func assertOffers(_ lists: FriendLists, _ profile: SyncServer.Profile) async throws {
         let (offers, who) = (try await profile.rest.listProfileOffers().ok.body.json, profile.name)
         Parity.list(lists.offers.map(\.id), offers.incoming.map(\.id), "\(who): offers received")

@@ -190,6 +190,7 @@ extension SyncEndToEndTests {
         let device = try device()
         try await device.engine.catchUp()
         let (adult, sam, queue) = (server.adult, try server.profile("Sam"), device.queue)
+        device.replica.viewer = adult.id
         let offers = { try await device.replica.read { try FriendLists.read($0, for: adult.id, at: Date()) } }
         let id = UID.new()
         try await queue.sendProfileOffer(id, of: sam.id, to: "queued@example.com", as: adult.id)
