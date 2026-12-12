@@ -4,7 +4,7 @@
 STACKS := apple macos ios tvos
 
 .DEFAULT_GOAL := help
-.PHONY: help deps generate spec build run test test-unit test-integration test-ui style lint format clean deploy
+.PHONY: help deps generate spec build run test test-unit test-integration test-ui style lint format clean deploy sim
 
 help: ## Print this target list
 	@grep -hE '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) \
@@ -29,6 +29,9 @@ build: ## Compile check in every stack
 
 run: ## Build and launch the macOS app under the dev identity
 	$(MAKE) --no-print-directory -C macos run
+
+sim: ## Install this checkout's iOS and Apple TV Debug apps on every iPhone, iPad and Apple TV simulator
+	scripts/sim.sh
 
 # Fastest first; exits with the last failure's status. CI runs each group
 # as one job per stack instead.
