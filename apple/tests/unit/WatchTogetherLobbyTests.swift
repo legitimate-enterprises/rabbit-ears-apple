@@ -150,6 +150,61 @@ final class WatchTogetherLobbyTests: XCTestCase {
         XCTAssertNil(model.ending)
     }
 
+    /// Details and the player each run it while they show; the last to close leaves as Leave does, and the
+    /// device can join again from the banner.
+    func testClosingTheLastScreenShowingItLeaves() async throws {
+        await joined()
+        transport.routes["GET /watch-together/\(UID.n(5))"] = (
+            .ok, Fixtures.together(status: "joined", joined: true, version: 2)
+        )
+        transport.routes["DELETE /watch-together/\(UID.n(5))"] = (.noContent, "")
+        let details = Task { await model.run() }
+        let player = Task { await model.run() }
+        try await Task.sleep(for: .milliseconds(50))
+        details.cancel()
+        await details.value
+        try await Task.sleep(for: WatchTogetherModel.leaveGrace + .milliseconds(200))
+        XCTAssertEqual(transport.queries(.delete, "/watch-together/\(UID.n(5))"), [], "the player still shows it")
+        XCTAssertNotNil(model.current)
+        player.cancel()
+        await player.value
+        try await until { self.model.current == nil }
+        XCTAssertEqual(transport.queries(.delete, "/watch-together/\(UID.n(5))"), ["scope=self"])
+        XCTAssertNil(model.ending, "leaving closes nothing by itself")
+    }
+
+    func testAPlayerRebuiltInPlaceStaysIn() async throws {
+        await joined()
+        transport.routes["GET /watch-together/\(UID.n(5))"] = (
+            .ok, Fixtures.together(status: "joined", joined: true, version: 2)
+        )
+        let player = Task { await model.run() }
+        try await Task.sleep(for: .milliseconds(50))
+        player.cancel()
+        await player.value
+        let rebuilt = Task { await model.run() }
+        try await Task.sleep(for: WatchTogetherModel.leaveGrace + .milliseconds(200))
+        XCTAssertEqual(transport.queries(.delete, "/watch-together/\(UID.n(5))"), [])
+        XCTAssertNotNil(model.current)
+        rebuilt.cancel()
+        await rebuilt.value
+    }
+
+    func testClosingDetailsOutsideOneLeavesNothing() async throws {
+        transport.routes["GET /watch-together"] = (.ok, Fixtures.page([]))
+        let details = Task { await model.run() }
+        try await Task.sleep(for: .milliseconds(50))
+        details.cancel()
+        await details.value
+        try await Task.sleep(for: WatchTogetherModel.leaveGrace + .milliseconds(200))
+        XCTAssertEqual(transport.paths(.delete), [])
+    }
+
+    private func until(_ condition: () -> Bool) async throws {
+        for _ in 0..<400 where !condition() { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertTrue(condition(), "timed out")
+    }
+
     private func joined() async {
         transport.routes["POST /watch-together"] = (
             .created, Fixtures.together(status: "joined", joined: true, version: 2)

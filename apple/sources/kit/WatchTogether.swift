@@ -36,6 +36,8 @@ public final class WatchTogetherModel {
     static let heldAtLeast: TimeInterval = 1
     /// After a correcting seek, the player is left this long to buffer before the next.
     static let settle: TimeInterval = 3
+    /// How long after the last screen showing it closes this device leaves, so a player rebuilt in place stays in.
+    static let leaveGrace: Duration = .milliseconds(500)
 
     public let itemId: UID
     /// The one this device is a member of, in its lobby or started.
@@ -72,7 +74,9 @@ public final class WatchTogetherModel {
     /// The status last reported, and the hold it was for.
     @ObservationIgnored var reported: (hold: UID, status: Readiness)?
     @ObservationIgnored private var startRequested = false
-    @ObservationIgnored private var running = false
+    /// The screens in `run()`: details, the player, or both.
+    @ObservationIgnored private var viewers = 0
+    @ObservationIgnored private var polling: Task<Void, Never>?
     /// Left by this viewer; the server may list one until it notices.
     @ObservationIgnored private var left: Set<UID> = []
     @ObservationIgnored private var bestRoundTrip = Int64.max
@@ -111,13 +115,27 @@ public final class WatchTogetherModel {
         return current.effectivePositionMs + (current.playing ? max(0, since) : 0)
     }
 
+    /// Details and the player each call this for as long as they show; one
+    /// loop polls while either does. Once the last closes, however it closes,
+    /// this device leaves as `leave()` does.
+    public func run() async {
+        viewers += 1
+        if polling == nil { polling = Task { await keepPolling() } }
+        while !Task.isCancelled { try? await Task.sleep(for: .seconds(3600)) }
+        viewers -= 1
+        guard viewers == 0 else { return }
+        Task {
+            try? await Task.sleep(for: Self.leaveGrace)
+            guard viewers == 0 else { return }
+            polling?.cancel()
+            polling = nil
+            await leave()
+        }
+    }
+
     /// Lists the title until this profile is in one, then samples the clock
     /// and holds a poll for each change while a second loop corrects drift.
-    public func run() async {
-        // Details and the player may both ask; one loop polls.
-        guard !running else { return }
-        running = true
-        defer { running = false }
+    private func keepPolling() async {
         async let corrections: Void = correcting()
         async let holds: Void = holding()
         while !Task.isCancelled {
