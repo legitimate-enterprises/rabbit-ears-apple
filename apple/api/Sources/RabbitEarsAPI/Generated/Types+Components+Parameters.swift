@@ -10,7 +10,7 @@ public import Foundation
 extension Components {
     /// Types generated from the `#/components/parameters` section of the OpenAPI document.
     public enum Parameters {
-        /// Minimum level; entries at or above it match.
+        /// Minimum severity; entries at or above it match, and troubleshooting reports always do. `troubleshooting` matches only those reports.
         ///
         /// - Remark: Generated from `#/components/parameters/LogLevel`.
         public typealias LogLevel = Components.Schemas.LogLevel

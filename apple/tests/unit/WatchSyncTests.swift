@@ -15,16 +15,16 @@ final class WatchSyncTests: XCTestCase {
 
     override func setUp() async throws {
         harness = DownloadHarness()
+        try await harness.replica.write { db in
+            try db.item(20, "movie", "Dune", runtime: 100)
+            try db.item(21, "movie", "Arrival", runtime: 100)
+        }
         harness.objects["GET /items/\(UID.n(20))"] = Fixtures.item(20, "movie", "Dune", runtime: 100)
         harness.objects["GET /items/\(UID.n(21))"] = Fixtures.item(21, "movie", "Arrival", runtime: 100)
         harness.resolves["item/\(UID.n(20))"] = [Fixtures.downloadTitle(20, "movie", runtime: 6_000_000)]
         harness.resolves["item/\(UID.n(21))"] = [Fixtures.downloadTitle(21, "movie", runtime: 6_000_000)]
         try await harness.download(.title(20))
         try await harness.download(.title(21))
-        try await harness.replica.write { db in
-            try db.item(20, "movie", "Dune", runtime: 100)
-            try db.item(21, "movie", "Arrival", runtime: 100)
-        }
     }
 
     private func play(_ id: UID, to positionMs: Int64) async {

@@ -58,13 +58,20 @@ final class DownloadArtTests: XCTestCase {
         XCTAssertEqual(described(), [], "the replica names them")
     }
 
-    func testAPlaylistKeepsItsArtTitlesOnlyWhereItReachesTheProfile() async throws {
-        try await harness.download(.playlist(4))
+    func testAPlaylistKeepsItsArtTitleAsItReachesTheProfile() async throws {
+        do {
+            try await harness.download(.playlist(4))
+            XCTFail("Avery may not see Robin's playlist")
+        } catch {
+            XCTAssertEqual(
+                error.localizedDescription, AppError.server("This is no longer available.").localizedDescription)
+        }
+        try await harness.download(.playlist(4), profile: 2)
         try await harness.download(.playlist(3))
         // A request is described after it is kept, in a task of its own.
         for _ in 0..<200 where store.ledger.requests.last?.art == nil { try await Task.sleep(for: .milliseconds(10)) }
         let art = store.ledger.requests.map { [$0.target.id: $0.art ?? []] }
-        XCTAssertEqual(art, [[4: []], [3: ["w500-p20.jpg"]]])
+        XCTAssertEqual(art, [[4: ["w500-p101.jpg"]], [3: ["w500-p20.jpg"]]])
         XCTAssertEqual(described(), [])
     }
 

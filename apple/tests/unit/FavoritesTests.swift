@@ -38,7 +38,7 @@ final class FavoritesTests: XCTestCase {
             try db.channel(60, "Shop")
             try db.video(70, "Gears", channel: 60)
             let stars: [UID: [UID: Int64]] = [
-                1: [20: 1, 30: 3, 10: 2, 11: 2, 12: 4, 40: 5, 50: 6, 1: 7, 2: 8, 70: 9],
+                1: [20: 1, 30: 3, 10: 2, 11: 2, 12: 4, 40: 5, 50: 6, 1: 7, 2: 8, 70: 9, 60: 10],
                 2: [20: 1, 30: 2], 3: [20: 1, 30: 2, 1: 3, 2: 4],
             ]
             for (profile, items) in stars {
@@ -55,7 +55,7 @@ final class FavoritesTests: XCTestCase {
         let replica = try library()
         let favorites = Favorites()
         await favorites.load(profile: 1, replica: replica)
-        XCTAssertEqual(favorites.ids, [20, 30, 10, 11, 12, 40, 50, 1, 2, 70])
+        XCTAssertEqual(favorites.ids, [20, 30, 10, 11, 12, 40, 50, 1, 2, 70, 60], "a channel stars as any other item")
         XCTAssertTrue(favorites.contains(30))
         await favorites.load(profile: 3, replica: replica)
         XCTAssertEqual(favorites.ids, [30, 1], "Dune is over Kit's ceiling and Weird Fishes explicit")
@@ -63,7 +63,7 @@ final class FavoritesTests: XCTestCase {
         XCTAssertTrue(favorites.contains(30), "a hidden kids' title still shows its star")
     }
 
-    func testAChannelIsNoKindOfFavorite() {
-        XCTAssertNil(FavoriteKind(rawValue: "channel"))
+    func testAChannelIsAKindOfFavorite() {
+        XCTAssertEqual(FavoriteKind(rawValue: "channel"), .channel)
     }
 }

@@ -71,6 +71,7 @@ struct ChannelView: View {
                                 await load()
                             }
                         }
+                        FavoriteButton(id: channel.id).buttonStyle(SecondaryButtonStyle())
                         Menu {
                             DownloadMenu(.channel(channel))
                             if adult { Section { audience(channel.id, channel.shownAudience.value1) } }

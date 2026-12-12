@@ -147,8 +147,9 @@ final class PlayLog {
 }
 
 /// A store in a folder of its own, signed in to a server that resolves
-/// each target to the titles a test sets and answers every download ready,
-/// with a replica of profile 1 and a log of its local plays.
+/// the titles a test sets and answers every download ready, with a replica
+/// of profile 1 that holds each target over its titles, and a log of its
+/// local plays.
 @MainActor
 final class DownloadHarness {
     let transport = RoutingTransport()
@@ -162,11 +163,21 @@ final class DownloadHarness {
     let fixture = ReplicaFixture()
     let replica: Replica
     let plays = PlayLog()
-    /// By target key, as `item/10`: the titles resolving it answers.
+    /// By target key, as `item/10`: the titles it stands for, as the server
+    /// resolves each. Setting it places in the replica what the store
+    /// expands each target from: the target over its titles, an item key
+    /// naming a title itself standing for that title. A key taken away takes
+    /// its rows with it; a row a test wrote itself stays as it wrote it.
     var resolves: [String: [String]] {
         get { server.locked { $0.resolves } }
-        set { server.locked { $0.resolves = newValue } }
+        set {
+            server.locked { $0.resolves = newValue }
+            // swiftlint:disable:next force_try
+            try! place(newValue)
+        }
     }
+    /// What `place` wrote, which it takes away before writing again.
+    private var placed = PlacedRows()
     /// Titles sync says the profile may no longer keep.
     var removing: Set<UID> {
         get { server.locked { $0.removing } }
@@ -213,6 +224,16 @@ final class DownloadHarness {
         }
     }
 
+    private func place(_ resolves: [String: [String]]) throws {
+        var config = Configuration()
+        config.busyMode = .timeout(5)
+        let queue = try DatabaseQueue(
+            path: fixture.directory.appending(path: try fixture.current()).path(percentEncoded: false),
+            configuration: config)
+        let old = placed
+        placed = try queue.write { try PlacedRows.replacing(old, with: resolves, $0) }
+    }
+
     /// The server is gone: every call fails as with no network.
     func goOffline() { transport.failure = URLError(.notConnectedToInternet) }
 
@@ -231,6 +252,19 @@ final class DownloadHarness {
     /// Asks for a target and fetches what it covers.
     @discardableResult
     func download(_ target: DownloadTarget, profile: UID = 1) async throws -> DownloadPlan? {
+        // The profile is in the replica, and owns a playlist `place` wrote, so the store expands the target for it.
+        let owned = target.scope == .playlist && placed.playlists.contains(target.id) ? target.id : nil
+        try await replica.write { db in
+            try db.execute(
+                sql: """
+                    INSERT OR IGNORE INTO \(ReplicaPeople.stored("account"))(id, kind, name, is_admin, household_id,
+                        filter_mode, created_at, modified_at, hide_kids_content, no_autoplay, has_pin, pending)
+                    VALUES (?, 'adult', 'Profile', 0, ?, 'ratings', 0, 0, 0, 0, 0, 0)
+                    """, arguments: [profile, UID.n(7)])
+            try db.execute(
+                sql: "UPDATE \(ReplicaPeople.stored("playlist")) SET account_id = ?1, owner_id = ?1 WHERE id = ?2",
+                arguments: [profile, owned])
+        }
         let plan = try await store.download(target, profile: profile)
         await settle()
         return plan
@@ -272,14 +306,15 @@ final class FakeDownloadServer: @unchecked Sendable {
         let json = (try? JSONSerialization.jsonObject(with: Data(sent.body.utf8))) as? [String: Any]
         switch (sent.method, sent.path) {
         case (.post, let path) where path.hasSuffix("/downloads/resolve"):
-            let target = (json?["targets"] as? [[String: Any]])?.first ?? [:]
-            let key =
-                target["playlistId"].map { "playlist/\($0)" } ?? target["collectionId"].map { "collection/\($0)" }
-                ?? "item/\(target["itemId"] ?? "")"
-            guard let titles = state.resolves[key] else { return (.notFound, Fixtures.error("not_found")) }
-            // Each title is kept at the quality asked.
-            let quality = json?["quality"] as? String ?? "original"
-            let asked = titles.map { $0.replacing(#""quality":"original""#, with: #""quality":"\#(quality)""#) }
+            // Each title in order, at the quality asked for it; one the server does not know fails them all.
+            var asked: [String] = []
+            for title in (json?["titles"] as? [[String: Any]]) ?? [] {
+                guard let id = title["itemId"] as? String,
+                    let known = state.resolves.values.joined().first(where: { $0.contains(#""itemId":"\#(id)""#) })
+                else { return (.notFound, Fixtures.error("not_found")) }
+                let quality = title["quality"] as? String ?? "original"
+                asked.append(known.replacing(#""quality":"original""#, with: #""quality":"\#(quality)""#))
+            }
             return (.ok, #"{"titles":[\#(asked.joined(separator: ","))],"sizeBytes":0}"#)
         case (.post, let path) where path.hasSuffix("/downloads/sync"):
             let ids = ((json?["itemIds"] as? [String]) ?? []).compactMap(UID.init)

@@ -49,7 +49,7 @@ final class ForeignRowsTests: XCTestCase {
         let all = await ada.list()
         XCTAssertEqual(all?.map(\.id), [706, 702, 704, 703])
         let wide = try XCTUnwrap(all?.last)
-        XCTAssertEqual([wide.ownerId, wide.householdId], [nil, nil])
+        XCTAssertEqual([wide.ownerId, wide.householdId], [UID.n(0), UID.n(0)], "the nil id")
         XCTAssertFalse(ada.isOwner(wide))
         let di = await stationsModel(synced.replica, profile: 104).list()
         XCTAssertEqual(di?.map(\.id), [706, 704, 703], "Small plays only a title marked for kids, unrated")

@@ -69,13 +69,6 @@ public struct DownloadTarget: Hashable, Codable, Sendable {
         Self(scope: .playlist, id: playlist.id, name: playlist.name, standing: true, music: playlist.kind == .music)
     }
 
-    var input: Components.Schemas.DownloadTarget {
-        switch scope {
-        case .item: .init(itemId: id, editionId: editionId)
-        case .collection: .init(collectionId: id)
-        case .playlist: .init(playlistId: id)
-        }
-    }
 }
 
 /// Where one stored title is on its way to the device.
@@ -155,13 +148,13 @@ public struct StoredTitle: Codable, Equatable, Sendable, Identifiable {
     var above: [UID]?
     public var id: UID { itemId }
 
-    /// At its library's `quality`; the server's own answer only when it was resolved at that quality.
-    init(_ title: DownloadTitle, quality: DownloadQuality, resolvedAt: DownloadQuality) {
+    /// At the server's answer, else its library's `quality`, which it was resolved at.
+    init(_ title: DownloadTitle, quality: DownloadQuality) {
         itemId = title.itemId
         kind = title.kind
         libraryId = title.libraryId
         editionId = title.editionId
-        self.quality = quality == resolvedAt ? title.quality ?? quality : quality
+        self.quality = title.quality ?? quality
         sizeBytes = title.sizeBytes ?? 0
         runtimeMs = title.runtimeMs
     }
@@ -255,7 +248,7 @@ public struct DownloadLibrary: Equatable, Sendable {
 public struct DownloadPlan: Sendable {
     public let profileId: UID
     public let target: DownloadTarget
-    /// What it was resolved at, and a standing request is again.
+    /// What the Downloads list names the request's quality.
     public let quality: DownloadQuality
     public let titles: [DownloadTitle]
     public var count: Int { titles.count }

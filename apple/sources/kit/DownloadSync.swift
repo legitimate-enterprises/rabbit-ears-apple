@@ -11,7 +11,10 @@ extension DownloadStore {
         let titles: [DownloadTitle]
         let quality = await resolveQuality(target, profile: profile)
         do {
-            titles = try await resolve(target, quality: quality, profile: profile, link)
+            guard let resolved = try await resolve(target, profile: profile, link) else {
+                throw AppError.server("This is no longer available.")
+            }
+            titles = resolved
         } catch {
             throw AppError.from(error, unauthorized: .signedOut)
         }
@@ -31,9 +34,9 @@ extension DownloadStore {
         return nil
     }
 
-    /// What the one resolve asks for: the profile's quality for the
-    /// library holding the target's own item, else its kind's default, a
-    /// movie's or a song's. Each title still keeps at its own library's.
+    /// What the Downloads list names a request's quality: the profile's for
+    /// the library holding the target's own item, else its kind's default, a
+    /// movie's or a song's. Each title keeps at its own library's.
     private func resolveQuality(_ target: DownloadTarget, profile: UID) async -> DownloadQuality {
         let settings = settings(profile)
         let id = target.id
@@ -53,14 +56,31 @@ extension DownloadStore {
         return target.music ? .aac256 : ._1080p
     }
 
-    private func resolve(
-        _ target: DownloadTarget, quality: DownloadQuality, profile: UID, _ link: Link
-    ) async throws -> [DownloadTitle] {
+    /// The titles the target stands for, expanded from the replica, each
+    /// resolved by the server at its library's quality in one call; nil when
+    /// the profile may no longer see the target, here or on the server.
+    private func resolve(_ target: DownloadTarget, profile: UID, _ link: Link) async throws -> [DownloadTitle]? {
+        guard let replica else { throw AppError.unreachable }
+        guard let titles = try await replica.read({ try DownloadRows.titles(of: target, profile: profile, $0) })
+        else { return nil }
+        guard !titles.isEmpty else { return [] }
+        let settings = settings(profile)
         let snapshot = await link.endpoint.snapshot(facts(), checkedWith: link.client, maxBitrate: nil)
-        return try await link.client.resolveDownloads(
-            path: .init(profileId: profile),
-            body: .json(.init(targets: [target.input], quality: quality, snapshot: snapshot))
-        ).ok.body.json.titles
+        do {
+            return try await link.client.resolveDownloads(
+                path: .init(profileId: profile),
+                body: .json(
+                    .init(
+                        titles: titles.map {
+                            .init(
+                                itemId: $0.itemId, editionId: $0.editionId,
+                                quality: settings.quality(library: $0.libraryId, kind: $0.kind))
+                        }, snapshot: snapshot))
+            ).ok.body.json.titles
+        } catch {
+            guard APIError.from(error)?.code == .notFound else { throw error }
+            return nil
+        }
     }
 
     /// While online with the profile active: drops what it may no longer
@@ -95,14 +115,12 @@ extension DownloadStore {
                 }
             }
             for request in requests(for: profile) where request.target.standing {
-                do {
-                    let titles = try await resolve(request.target, quality: request.quality, profile: profile, link)
-                    apply(titles, to: request.target, profile: profile, quality: request.quality)
-                    await describe(request.target, profile: profile, link)
-                } catch {
-                    guard APIError.from(error)?.code == .notFound else { throw error }
+                guard let titles = try await resolve(request.target, profile: profile, link) else {
                     remove(request.target, profile: profile)
+                    continue
                 }
+                apply(titles, to: request.target, profile: profile, quality: request.quality)
+                await describe(request.target, profile: profile, link)
             }
         } catch {
             return lost(error, profile: profile)

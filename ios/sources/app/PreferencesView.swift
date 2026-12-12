@@ -227,61 +227,6 @@ struct BrowsingPreferences: View {
     }
 }
 
-/// Autoplay, and how far the players' skip controls jump.
-struct PlaybackPreferences: View {
-    @Environment(AppModel.self) private var model
-    @State private var error: String?
-
-    var body: some View {
-        List {
-            if let profile = model.activeProfile {
-                Section {
-                    Toggle(
-                        isOn: Binding(get: { profile.autoplay ?? true }, set: { save(profile, autoplay: $0) })
-                    ) {
-                        SettingText(
-                            title: "Autoplay", detail: "Play what\u{2019}s up next 10 seconds after a title ends.")
-                    }
-                }
-                .preferencesRows()
-                skip("Skip forward", profile.skipForward) { save(profile, skipForward: $0) }
-                skip("Skip back", profile.skipBack) { save(profile, skipBack: $0) }
-                if let error { Text(error).font(.system(size: 13)).foregroundStyle(Theme.error).preferencesRows() }
-            }
-        }
-        .preferencesPage("Playback")
-    }
-
-    private func skip(_ title: String, _ amount: SkipSeconds, set: @escaping (SkipSeconds) -> Void) -> some View {
-        Section(title) {
-            Picker(title, selection: Binding(get: { amount }, set: set)) {
-                ForEach(SkipSeconds.allCases, id: \.self) {
-                    Text("\($0.rawValue) s").accessibilityLabel($0.label).tag($0)
-                }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-        }
-        .listRowBackground(Color.clear)
-        .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
-    }
-
-    private func save(
-        _ profile: Account, autoplay: Bool? = nil, skipForward: SkipSeconds? = nil, skipBack: SkipSeconds? = nil
-    ) {
-        Task {
-            do {
-                try await model.savePreferences(
-                    for: profile, color: nil, hideKidsContent: nil, autoplay: autoplay, skipForward: skipForward,
-                    skipBack: skipBack)
-                error = nil
-            } catch {
-                self.error = error.localizedDescription
-            }
-        }
-    }
-}
-
 /// Remember profile, and Skip PIN while it is on: this iPhone's alone. Then Link a TV.
 struct DevicePreferences: View {
     @Environment(AppModel.self) private var model

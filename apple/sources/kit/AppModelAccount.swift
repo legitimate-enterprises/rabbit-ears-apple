@@ -21,25 +21,33 @@ extension AppModel {
     }
 
     /// Saves a profile's color, as the server's uppercase hex, its
-    /// Autoplay, skip amounts and Home rows, and an adult's Hide kids'
-    /// content; nil keeps what it has.
+    /// Autoplay, skip amounts, Home rows and languages, and an adult's Hide
+    /// kids' content; nil keeps what it has, and an empty language blanks it.
     /// Saved here at once, offline too; one the server refuses is told and undone by catch-up.
     public func savePreferences(
         for profile: Account, color: String?, hideKidsContent: Bool?, autoplay: Bool? = nil,
-        skipForward: SkipSeconds? = nil, skipBack: SkipSeconds? = nil, homeRows: [HomeRowSetting]? = nil
+        skipForward: SkipSeconds? = nil, skipBack: SkipSeconds? = nil, homeRows: [HomeRowSetting]? = nil,
+        audioLanguage: String? = nil, subtitleLanguage: String? = nil
     ) async throws {
         guard let sync, let acting = serverActiveProfile?.id else { throw AppError.signedOut }
         do {
             try await sync.queue.setProfilePreferences(
                 profile.id, color: color?.uppercased(), hideKidsContent: hideKidsContent, autoplay: autoplay,
-                skipForward: skipForward, skipBack: skipBack, homeRows: homeRows, as: acting)
+                skipForward: skipForward, skipBack: skipBack, homeRows: homeRows, audioLanguage: audioLanguage,
+                subtitleLanguage: subtitleLanguage, as: acting)
         } catch {
             throw AppError.from(error, unauthorized: .signedOut)
         }
         await reload()
     }
 
-    /// `me` with each profile's color, Autoplay, skip amounts, Home rows and Hide kids' content as
+    /// The languages of the library's audio and subtitle tracks, for a
+    /// profile's language pickers; nil when the server does not answer.
+    public func trackLanguages() async -> TrackLanguages? {
+        try? await client?.listTrackLanguages().ok.body.json
+    }
+
+    /// `me` with each profile's color, Autoplay, skip amounts, languages, Home rows and Hide kids' content as
     /// the replica holds them, which includes this device's unsent changes;
     /// the rest of a profile is the server's, as pinLocked has no column there.
     func replicaSettings(_ me: Components.Schemas.Me) async -> Components.Schemas.Me {
@@ -58,7 +66,8 @@ extension AppModel {
                 return (
                     try SQLRequest<Row>(
                         literal: """
-                            SELECT id, color, hide_kids_content, no_autoplay, skip_forward_seconds, skip_back_seconds
+                            SELECT id, color, hide_kids_content, no_autoplay, skip_forward_seconds, skip_back_seconds,
+                                audio_language, subtitle_language
                             FROM account WHERE id IN \(ids)
                             """
                     ).fetchAll(db).map {
@@ -67,7 +76,8 @@ extension AppModel {
                             hide: $0["hide_kids_content"] as Bool? ?? false,
                             stopped: $0["no_autoplay"] as Bool? ?? false,
                             forward: ($0["skip_forward_seconds"] as Int?).flatMap(SkipSeconds.init),
-                            back: ($0["skip_back_seconds"] as Int?).flatMap(SkipSeconds.init)
+                            back: ($0["skip_back_seconds"] as Int?).flatMap(SkipSeconds.init),
+                            audio: $0["audio_language"] as String?, subtitle: $0["subtitle_language"] as String?
                         )
                     }, homeRows
                 )
@@ -83,6 +93,8 @@ extension AppModel {
             profile.skipForwardSeconds = row.forward ?? profile.skipForwardSeconds
             profile.skipBackSeconds = row.back ?? profile.skipBackSeconds
             profile.homeRows = homeRows[profile.id] ?? profile.homeRows
+            profile.audioLanguage = row.audio.flatMap { $0.isEmpty ? nil : $0 }
+            profile.subtitleLanguage = row.subtitle.flatMap { $0.isEmpty ? nil : $0 }
             if profile.kind == .adult { profile.hideKidsContent = row.hide }
         }
         var settled = me

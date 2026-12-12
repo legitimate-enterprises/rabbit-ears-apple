@@ -164,7 +164,7 @@ public final class SmartRulesEditor {
                     .ok.body.json
             case .station(let station):
                 rules = try await client.getPlaylistRules(
-                    path: .init(profileId: station.ownerId ?? profileId, playlistId: station.playlistId)
+                    path: .init(profileId: profileId, playlistId: station.playlistId)
                 ).ok.body.json
             case .newPlaylist: return
             }
@@ -212,7 +212,7 @@ public final class SmartRulesEditor {
                     try await queue.renamePlaylist(as: profileId, playlist.id, name: name, kind: playlist.kind)
                 }
             case .station(let station):
-                try await put(playlist: station.playlistId, of: station.ownerId ?? profileId)
+                try await put(playlist: station.playlistId, of: profileId)
             }
             error = nil
             return true

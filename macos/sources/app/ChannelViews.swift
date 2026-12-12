@@ -96,6 +96,7 @@ struct ChannelScreen: View {
                             browser.revision += 1
                         }
                     }
+                    FavoriteButton(id: channel.id)
                     more(channel)
                 }
                 if let overview = channel.overview {

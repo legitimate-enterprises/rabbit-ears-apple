@@ -196,7 +196,10 @@ struct ChannelsGrid: View {
                     }
                     .buttonStyle(.plain)
                     .dimmedOffline(channel.id)
-                    .contextMenu { SelectMenuItem(id: channel.id) }
+                    .contextMenu {
+                        FavoriteMenuItem(id: channel.id)
+                        SelectMenuItem(id: channel.id)
+                    }
                     .selectable(channel.id)
                 }
             }

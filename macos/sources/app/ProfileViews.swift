@@ -67,6 +67,7 @@ struct PreferencesView: View {
     @State private var deleting = false
     @State private var linkingTV = false
     @State private var friends: FriendsModel?
+    @State private var languages: TrackLanguages?
 
     var body: some View {
         HStack(spacing: 0) {
@@ -179,6 +180,12 @@ struct PreferencesView: View {
             }
             skipPicker("Skip forward", profile.skipForward) { save(profile, skipForward: $0) }
             skipPicker("Skip back", profile.skipBack) { save(profile, skipBack: $0) }
+            languagePicker("Audio language", profile.audioLanguage, languages?.audio) {
+                save(profile, audioLanguage: $0)
+            }
+            languagePicker("Subtitle language", profile.subtitleLanguage, languages?.subtitle) {
+                save(profile, subtitleLanguage: $0)
+            }
         case .downloads:
             if let store = model.downloads { DownloadsSection(store: store, profile: profile) }
         case .thisMac:
@@ -279,6 +286,20 @@ struct PreferencesView: View {
         }
     }
 
+    private func languagePicker(
+        _ title: String, _ current: String?, _ listed: [String]?, set: @escaping (String) -> Void
+    ) -> some View {
+        SettingRow(title: title) {
+            Picker(title, selection: Binding(get: { current ?? "" }, set: set)) {
+                Text("Default").tag("")
+                ForEach(Account.languageChoices(listed, keeping: current), id: \.self) {
+                    Text(Format.language($0)).tag($0)
+                }
+            }
+            .task { languages = await model.trackLanguages() }
+        }
+    }
+
     private func heading(_ title: String) -> some View {
         Text(title).font(.system(size: 13)).foregroundStyle(Theme.secondary)
     }
@@ -306,13 +327,15 @@ struct PreferencesView: View {
 
     private func save(
         _ profile: Account, color: String? = nil, hideKidsContent: Bool? = nil, autoplay: Bool? = nil,
-        skipForward: SkipSeconds? = nil, skipBack: SkipSeconds? = nil
+        skipForward: SkipSeconds? = nil, skipBack: SkipSeconds? = nil, audioLanguage: String? = nil,
+        subtitleLanguage: String? = nil
     ) {
         Task {
             do {
                 try await model.savePreferences(
                     for: profile, color: color, hideKidsContent: hideKidsContent, autoplay: autoplay,
-                    skipForward: skipForward, skipBack: skipBack)
+                    skipForward: skipForward, skipBack: skipBack, audioLanguage: audioLanguage,
+                    subtitleLanguage: subtitleLanguage)
                 error = nil
             } catch {
                 self.error = error.localizedDescription

@@ -191,10 +191,10 @@ extension AppModel {
     /// Sends the details to the server's Logs at once, as one entry; throws the server's refusal in its words.
     public func sendTroubleshooting(_ details: TroubleshootingDetails) async throws {
         let client = try signedInClient()
-        let entry = ErrorReports.entry(
+        var entry = ErrorReports.entry(
             at: Date(), message: "Troubleshooting details", context: "troubleshooting", detail: details.report)
+        entry.level = .troubleshooting
         do {
-            // shortcut: sent without level=troubleshooting until the app adopts API 0.49.0
             _ = try await client.reportClientErrors(
                 body: .json(
                     .init(appVersion: ErrorReports.appVersion, osVersion: ErrorReports.osVersion, entries: [entry]))

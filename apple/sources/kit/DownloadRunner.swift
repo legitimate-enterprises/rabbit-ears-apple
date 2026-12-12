@@ -114,36 +114,33 @@ extension DownloadStore {
     }
 
     /// Claims those of the titles not yet claimed, in one batch per profile
-    /// and quality of at most 5000, in order; the server converts them back
-    /// to back from then on. A title the server refuses fails alone. False
+    /// of at most 5000, each at its own quality, in order; the server
+    /// converts them back to back from then on. A title the server refuses fails alone. False
     /// when the server is gone or refuses the device for now.
     func claim(_ ids: [UID], _ link: Link) async -> Bool {
         struct Batch {
             let profile: UID
-            let quality: DownloadQuality
             var ids: [UID]
         }
         var batches: [Batch] = []
         let me = me
         for id in ids {
             guard let title = ledger.titles[id], title.claim == nil, let profile = claimant(id, me) else { continue }
-            if let index = batches.firstIndex(where: {
-                $0.profile == profile && $0.quality == title.quality && $0.ids.count < 5000
-            }) {
+            if let index = batches.firstIndex(where: { $0.profile == profile && $0.ids.count < 5000 }) {
                 batches[index].ids.append(id)
             } else {
-                batches.append(Batch(profile: profile, quality: title.quality, ids: [id]))
+                batches.append(Batch(profile: profile, ids: [id]))
             }
         }
         for batch in batches {
             let titles = batch.ids.compactMap { ledger.titles[$0] }.map {
-                Components.Schemas.DownloadBatchTitle(itemId: $0.itemId, editionId: $0.editionId)
+                Components.Schemas.DownloadBatchTitle(itemId: $0.itemId, editionId: $0.editionId, quality: $0.quality)
             }
             do {
                 let snapshot = await link.endpoint.snapshot(facts(), checkedWith: link.client, maxBitrate: nil)
                 let results = try await link.client.createDownloads(
                     path: .init(profileId: batch.profile),
-                    body: .json(.init(titles: titles, quality: batch.quality, snapshot: snapshot))
+                    body: .json(.init(titles: titles, snapshot: snapshot))
                 ).ok.body.json.results
                 for result in results where ledger.titles[result.itemId] != nil {
                     if let download = result.download {

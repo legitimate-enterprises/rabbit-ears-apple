@@ -716,6 +716,14 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/Account/homeRows`.
             public var homeRows: [Components.Schemas.HomeRowSetting]?
+            /// The profile's default audio language; absent while blank, as for a new profile. Set with setProfilePreferences. A client that chooses the audio track itself, as for direct play, plays the first audio track in this language, compared ignoring case, when the file has one, else the file's default audio track; blank, the file's default. startPlayback, startStationPlayback, createDownload and resolveDownloads pick so when the request names no audio track.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Account/audioLanguage`.
+            public var audioLanguage: Components.Schemas.LanguageCode?
+            /// The profile's default subtitle language; absent while blank, as for a new profile. Set with setProfilePreferences. A client that chooses subtitles itself, with it set: when the audio played is in another language, turns on the first subtitle track in this language that is not forced; when the audio is in this language, or its language is absent or und, turns on the first forced track in this language; and otherwise, or when there is no such track, leaves subtitles off. Languages compare ignoring case. Blank, it turns on only a forced track, one in the audio's language first. startPlayback and startStationPlayback pick so when the request names no subtitle track, and createDownload and resolveDownloads so for a bitmap track to burn in. selectPlaybackTracks does not: there, no subtitleTrackId leaves only a forced track.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Account/subtitleLanguage`.
+            public var subtitleLanguage: Components.Schemas.LanguageCode?
             /// - Remark: Generated from `#/components/schemas/Account/revokedAt`.
             public var revokedAt: Foundation.Date?
             /// - Remark: Generated from `#/components/schemas/Account/createdAt`.
@@ -758,6 +766,8 @@ extension Components {
             ///   - skipForwardSeconds: Always present. How far a player's skip forward control jumps; 10 for a new profile. Set with setProfilePreferences.
             ///   - skipBackSeconds: Always present. How far a player's skip back control jumps; 10 for a new profile. Set with setProfilePreferences.
             ///   - homeRows: On getMe, listProfiles and the profile operations: every kind of Home row after continue_watching, each once, in the order getHome shows them, with whether it does. A kind the profile set nothing for, as one a later server adds, follows the rest, on, in getHome's default order; a new profile has every one on in that order. Set with setProfilePreferences.
+            ///   - audioLanguage: The profile's default audio language; absent while blank, as for a new profile. Set with setProfilePreferences. A client that chooses the audio track itself, as for direct play, plays the first audio track in this language, compared ignoring case, when the file has one, else the file's default audio track; blank, the file's default. startPlayback, startStationPlayback, createDownload and resolveDownloads pick so when the request names no audio track.
+            ///   - subtitleLanguage: The profile's default subtitle language; absent while blank, as for a new profile. Set with setProfilePreferences. A client that chooses subtitles itself, with it set: when the audio played is in another language, turns on the first subtitle track in this language that is not forced; when the audio is in this language, or its language is absent or und, turns on the first forced track in this language; and otherwise, or when there is no such track, leaves subtitles off. Languages compare ignoring case. Blank, it turns on only a forced track, one in the audio's language first. startPlayback and startStationPlayback pick so when the request names no subtitle track, and createDownload and resolveDownloads so for a bitmap track to burn in. selectPlaybackTracks does not: there, no subtitleTrackId leaves only a forced track.
             ///   - revokedAt:
             ///   - createdAt:
             ///   - modifiedAt:
@@ -789,6 +799,8 @@ extension Components {
                 skipForwardSeconds: Components.Schemas.SkipSeconds? = nil,
                 skipBackSeconds: Components.Schemas.SkipSeconds? = nil,
                 homeRows: [Components.Schemas.HomeRowSetting]? = nil,
+                audioLanguage: Components.Schemas.LanguageCode? = nil,
+                subtitleLanguage: Components.Schemas.LanguageCode? = nil,
                 revokedAt: Foundation.Date? = nil,
                 createdAt: Foundation.Date,
                 modifiedAt: Foundation.Date,
@@ -820,6 +832,8 @@ extension Components {
                 self.skipForwardSeconds = skipForwardSeconds
                 self.skipBackSeconds = skipBackSeconds
                 self.homeRows = homeRows
+                self.audioLanguage = audioLanguage
+                self.subtitleLanguage = subtitleLanguage
                 self.revokedAt = revokedAt
                 self.createdAt = createdAt
                 self.modifiedAt = modifiedAt
@@ -852,6 +866,8 @@ extension Components {
                 case skipForwardSeconds
                 case skipBackSeconds
                 case homeRows
+                case audioLanguage
+                case subtitleLanguage
                 case revokedAt
                 case createdAt
                 case modifiedAt
@@ -889,6 +905,14 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/ProfilePreferences/homeRows`.
             public var homeRows: [Components.Schemas.HomeRowSetting]?
+            /// Sets Account.audioLanguage; an empty string blanks it. The active profile's own, or an adult's for a kid of the household.
+            ///
+            /// - Remark: Generated from `#/components/schemas/ProfilePreferences/audioLanguage`.
+            public var audioLanguage: Swift.String?
+            /// Sets Account.subtitleLanguage; an empty string blanks it. The active profile's own, or an adult's for a kid of the household.
+            ///
+            /// - Remark: Generated from `#/components/schemas/ProfilePreferences/subtitleLanguage`.
+            public var subtitleLanguage: Swift.String?
             /// Creates a new `ProfilePreferences`.
             ///
             /// - Parameters:
@@ -898,13 +922,17 @@ extension Components {
             ///   - skipForwardSeconds: The active profile's own, or an adult's for a kid of the household.
             ///   - skipBackSeconds: The active profile's own, or an adult's for a kid of the household.
             ///   - homeRows: Replaces the profile's Home rows, in this order; a kind left out follows them, on, in getHome's default order, so an empty list restores the defaults. A kind listed twice is a bad_request. The active profile's own, or an adult's for a kid of the household.
+            ///   - audioLanguage: Sets Account.audioLanguage; an empty string blanks it. The active profile's own, or an adult's for a kid of the household.
+            ///   - subtitleLanguage: Sets Account.subtitleLanguage; an empty string blanks it. The active profile's own, or an adult's for a kid of the household.
             public init(
                 color: Components.Schemas.ProfileColor? = nil,
                 hideKidsContent: Swift.Bool? = nil,
                 autoplay: Swift.Bool? = nil,
                 skipForwardSeconds: Components.Schemas.SkipSeconds? = nil,
                 skipBackSeconds: Components.Schemas.SkipSeconds? = nil,
-                homeRows: [Components.Schemas.HomeRowSetting]? = nil
+                homeRows: [Components.Schemas.HomeRowSetting]? = nil,
+                audioLanguage: Swift.String? = nil,
+                subtitleLanguage: Swift.String? = nil
             ) {
                 self.color = color
                 self.hideKidsContent = hideKidsContent
@@ -912,6 +940,8 @@ extension Components {
                 self.skipForwardSeconds = skipForwardSeconds
                 self.skipBackSeconds = skipBackSeconds
                 self.homeRows = homeRows
+                self.audioLanguage = audioLanguage
+                self.subtitleLanguage = subtitleLanguage
             }
             public enum CodingKeys: String, CodingKey {
                 case color
@@ -920,6 +950,37 @@ extension Components {
                 case skipForwardSeconds
                 case skipBackSeconds
                 case homeRows
+                case audioLanguage
+                case subtitleLanguage
+            }
+        }
+        /// A language as Track.language holds it, an ISO 639 code such as eng, or a tag such as pt-BR; listTrackLanguages lists those of the library.
+        ///
+        /// - Remark: Generated from `#/components/schemas/LanguageCode`.
+        public typealias LanguageCode = Swift.String
+        /// Every language of the library's audio and of its subtitle tracks, each once and sorted, leaving out tracks without one, with und, and with any code a LanguageCode cannot hold.
+        ///
+        /// - Remark: Generated from `#/components/schemas/TrackLanguages`.
+        public struct TrackLanguages: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/TrackLanguages/audio`.
+            public var audio: [Components.Schemas.LanguageCode]
+            /// - Remark: Generated from `#/components/schemas/TrackLanguages/subtitle`.
+            public var subtitle: [Components.Schemas.LanguageCode]
+            /// Creates a new `TrackLanguages`.
+            ///
+            /// - Parameters:
+            ///   - audio:
+            ///   - subtitle:
+            public init(
+                audio: [Components.Schemas.LanguageCode],
+                subtitle: [Components.Schemas.LanguageCode]
+            ) {
+                self.audio = audio
+                self.subtitle = subtitle
+            }
+            public enum CodingKeys: String, CodingKey {
+                case audio
+                case subtitle
             }
         }
         /// One kind of Home row of a profile, and whether getHome shows it.
@@ -1062,6 +1123,7 @@ extension Components {
             case album = "album"
             case song = "song"
             case video = "video"
+            case channel = "channel"
         }
         /// - Remark: Generated from `#/components/schemas/Favorite`.
         public struct Favorite: Codable, Hashable, Sendable {
@@ -2956,15 +3018,15 @@ extension Components {
                 case lastDate
             }
         }
-        /// - Remark: Generated from `#/components/schemas/HomeV3`.
-        public struct HomeV3: Codable, Hashable, Sendable {
-            /// - Remark: Generated from `#/components/schemas/HomeV3/rows`.
-            public var rows: [Components.Schemas.HomeRowV3]
-            /// Creates a new `HomeV3`.
+        /// - Remark: Generated from `#/components/schemas/Home`.
+        public struct Home: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/Home/rows`.
+            public var rows: [Components.Schemas.HomeRow]
+            /// Creates a new `Home`.
             ///
             /// - Parameters:
             ///   - rows:
-            public init(rows: [Components.Schemas.HomeRowV3]) {
+            public init(rows: [Components.Schemas.HomeRow]) {
                 self.rows = rows
             }
             public enum CodingKeys: String, CodingKey {
@@ -2980,17 +3042,17 @@ extension Components {
             case recentlyAdded = "recently_added"
             case newVideos = "new_videos"
         }
-        /// - Remark: Generated from `#/components/schemas/HomeRowV3`.
-        public struct HomeRowV3: Codable, Hashable, Sendable {
-            /// - Remark: Generated from `#/components/schemas/HomeRowV3/kind`.
+        /// - Remark: Generated from `#/components/schemas/HomeRow`.
+        public struct HomeRow: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/HomeRow/kind`.
             public var kind: Components.Schemas.HomeRowKind
             /// An occasion row's occasion, which titles it and links to its members.
             ///
-            /// - Remark: Generated from `#/components/schemas/HomeRowV3/occasion`.
+            /// - Remark: Generated from `#/components/schemas/HomeRow/occasion`.
             public var occasion: Components.Schemas.ActiveOccasion?
-            /// - Remark: Generated from `#/components/schemas/HomeRowV3/entries`.
-            public var entries: [Components.Schemas.HomeEntryV3]
-            /// Creates a new `HomeRowV3`.
+            /// - Remark: Generated from `#/components/schemas/HomeRow/entries`.
+            public var entries: [Components.Schemas.HomeEntry]
+            /// Creates a new `HomeRow`.
             ///
             /// - Parameters:
             ///   - kind:
@@ -2999,7 +3061,7 @@ extension Components {
             public init(
                 kind: Components.Schemas.HomeRowKind,
                 occasion: Components.Schemas.ActiveOccasion? = nil,
-                entries: [Components.Schemas.HomeEntryV3]
+                entries: [Components.Schemas.HomeEntry]
             ) {
                 self.kind = kind
                 self.occasion = occasion
@@ -3013,33 +3075,33 @@ extension Components {
         }
         /// One tile: exactly one of item, video and station. Its ids are the ones every other operation and the sync replica use.
         ///
-        /// - Remark: Generated from `#/components/schemas/HomeEntryV3`.
-        public struct HomeEntryV3: Codable, Hashable, Sendable {
+        /// - Remark: Generated from `#/components/schemas/HomeEntry`.
+        public struct HomeEntry: Codable, Hashable, Sendable {
             /// A movie, show or episode.
             ///
-            /// - Remark: Generated from `#/components/schemas/HomeEntryV3/item`.
+            /// - Remark: Generated from `#/components/schemas/HomeEntry/item`.
             public var item: Components.Schemas.Item?
             /// An episode's show.
             ///
-            /// - Remark: Generated from `#/components/schemas/HomeEntryV3/show`.
+            /// - Remark: Generated from `#/components/schemas/HomeEntry/show`.
             public var show: Components.Schemas.Item?
             /// The profile's state of item; absent when it has none.
             ///
-            /// - Remark: Generated from `#/components/schemas/HomeEntryV3/watchState`.
+            /// - Remark: Generated from `#/components/schemas/HomeEntry/watchState`.
             public var watchState: Components.Schemas.WatchState?
             /// A show's, as listShowProgress has it.
             ///
-            /// - Remark: Generated from `#/components/schemas/HomeEntryV3/showProgress`.
+            /// - Remark: Generated from `#/components/schemas/HomeEntry/showProgress`.
             public var showProgress: Components.Schemas.ShowProgress?
             /// A video, with the profile's watch state.
             ///
-            /// - Remark: Generated from `#/components/schemas/HomeEntryV3/video`.
+            /// - Remark: Generated from `#/components/schemas/HomeEntry/video`.
             public var video: Components.Schemas.YouTubeVideo?
             /// A station, with what is on air.
             ///
-            /// - Remark: Generated from `#/components/schemas/HomeEntryV3/station`.
-            public var station: Components.Schemas.StationV3?
-            /// Creates a new `HomeEntryV3`.
+            /// - Remark: Generated from `#/components/schemas/HomeEntry/station`.
+            public var station: Components.Schemas.Station?
+            /// Creates a new `HomeEntry`.
             ///
             /// - Parameters:
             ///   - item: A movie, show or episode.
@@ -3054,7 +3116,7 @@ extension Components {
                 watchState: Components.Schemas.WatchState? = nil,
                 showProgress: Components.Schemas.ShowProgress? = nil,
                 video: Components.Schemas.YouTubeVideo? = nil,
-                station: Components.Schemas.StationV3? = nil
+                station: Components.Schemas.Station? = nil
             ) {
                 self.item = item
                 self.show = show
@@ -3599,6 +3661,8 @@ extension Components {
         public struct WatchState: Codable, Hashable, Sendable {
             /// - Remark: Generated from `#/components/schemas/WatchState/itemId`.
             public var itemId: Components.Schemas.Id
+            /// Where to resume; a position under 5 s is stored as 0.
+            ///
             /// - Remark: Generated from `#/components/schemas/WatchState/positionMs`.
             public var positionMs: Swift.Int64
             /// The edition positionMs belongs to; startPlayback resumes only when it plays this edition. A position put by putWatchState belongs to the default edition.
@@ -3621,7 +3685,7 @@ extension Components {
             ///
             /// - Parameters:
             ///   - itemId:
-            ///   - positionMs:
+            ///   - positionMs: Where to resume; a position under 5 s is stored as 0.
             ///   - editionId: The edition positionMs belongs to; startPlayback resumes only when it plays this edition. A position put by putWatchState belongs to the default edition.
             ///   - watched: Per title, whichever edition was played.
             ///   - playCount:
@@ -3658,6 +3722,8 @@ extension Components {
         public struct WatchStateInput: Codable, Hashable, Sendable {
             /// - Remark: Generated from `#/components/schemas/WatchStateInput/watched`.
             public var watched: Swift.Bool
+            /// A position under 5 s is stored as 0.
+            ///
             /// - Remark: Generated from `#/components/schemas/WatchStateInput/positionMs`.
             public var positionMs: Swift.Int64?
             /// The edition, of this item, positionMs was reached in; absent is the default edition.
@@ -3672,7 +3738,7 @@ extension Components {
             ///
             /// - Parameters:
             ///   - watched:
-            ///   - positionMs:
+            ///   - positionMs: A position under 5 s is stored as 0.
             ///   - editionId: The edition, of this item, positionMs was reached in; absent is the default edition.
             ///   - at: When the change happened, as a device that played offline knows it; absent is now, and a time ahead of the server's is taken as now. The change applies only over a state that changed no later, and is lastPlayedAt; otherwise the stored state stays and is the answer.
             public init(
@@ -3765,7 +3831,7 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/ShowProgress/lastPlayedAt`.
             public var lastPlayedAt: Foundation.Date?
-            /// Of the episodes watched or in progress, the latest played is next if it is in progress, else the first unwatched episode after it, else none and this is absent. With no episode watched or in progress, the first episode.
+            /// The episode in progress, the latest played of several. Else the first unwatched episode after the latest played watched one, or none and this is absent. With no episode watched or in progress, the first episode. putWatchState and putWatchStates count as playing: marking an episode watched moves this to the first unwatched one after it, unless another is in progress, and marking one unwatched makes it this when it is the first unwatched one after the latest played watched one and none is in progress.
             ///
             /// - Remark: Generated from `#/components/schemas/ShowProgress/nextEpisodeId`.
             public var nextEpisodeId: Components.Schemas.Id?
@@ -3778,7 +3844,7 @@ extension Components {
             ///   - unwatched: Episodes not marked watched.
             ///   - inProgress: An episode has a resume position, watched or not.
             ///   - lastPlayedAt: Latest across the show's episodes; absent when none was played.
-            ///   - nextEpisodeId: Of the episodes watched or in progress, the latest played is next if it is in progress, else the first unwatched episode after it, else none and this is absent. With no episode watched or in progress, the first episode.
+            ///   - nextEpisodeId: The episode in progress, the latest played of several. Else the first unwatched episode after the latest played watched one, or none and this is absent. With no episode watched or in progress, the first episode. putWatchState and putWatchStates count as playing: marking an episode watched moves this to the first unwatched one after it, unless another is in progress, and marking one unwatched makes it this when it is the first unwatched one after the latest played watched one and none is in progress.
             public init(
                 showId: Components.Schemas.Id,
                 seasons: Swift.Int,
@@ -3873,12 +3939,15 @@ extension Components {
                 case video
             }
         }
+        /// Severity, in ascending order, except troubleshooting: a report a person sent from a client's Troubleshooting page, which is no severity.
+        ///
         /// - Remark: Generated from `#/components/schemas/LogLevel`.
         @frozen public enum LogLevel: String, Codable, Hashable, Sendable, CaseIterable {
             case debug = "debug"
             case info = "info"
             case warn = "warn"
             case error = "error"
+            case troubleshooting = "troubleshooting"
         }
         /// - Remark: Generated from `#/components/schemas/LogEntry`.
         public struct LogEntry: Codable, Hashable, Sendable {
@@ -4164,10 +4233,21 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/ClientError/context`.
             public var context: Swift.String
-            /// More to go on, such as a stack trace or the failing request's operationId and status. Stored cut to 4000 characters.
+            /// More to go on, such as a stack trace or the failing request's operationId and status, or a troubleshooting report's text. Stored cut to 4000 characters.
             ///
             /// - Remark: Generated from `#/components/schemas/ClientError/detail`.
             public var detail: Swift.String?
+            /// troubleshooting for a report a person chose to send from the client's Troubleshooting page, whose message is its title and whose detail is its text; error, as sent before this field, for an error. Absent, error.
+            ///
+            /// - Remark: Generated from `#/components/schemas/ClientError/level`.
+            @frozen public enum LevelPayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case error = "error"
+                case troubleshooting = "troubleshooting"
+            }
+            /// troubleshooting for a report a person chose to send from the client's Troubleshooting page, whose message is its title and whose detail is its text; error, as sent before this field, for an error. Absent, error.
+            ///
+            /// - Remark: Generated from `#/components/schemas/ClientError/level`.
+            public var level: Components.Schemas.ClientError.LevelPayload?
             /// Creates a new `ClientError`.
             ///
             /// - Parameters:
@@ -4175,19 +4255,22 @@ extension Components {
             ///   - at: When it happened on the device.
             ///   - message: What went wrong, in the words of the error or the screen. Stored cut to 1000 characters.
             ///   - context: Where: the screen or operation, as home, details or playback.start. Stored cut to 100 characters.
-            ///   - detail: More to go on, such as a stack trace or the failing request's operationId and status. Stored cut to 4000 characters.
+            ///   - detail: More to go on, such as a stack trace or the failing request's operationId and status, or a troubleshooting report's text. Stored cut to 4000 characters.
+            ///   - level: troubleshooting for a report a person chose to send from the client's Troubleshooting page, whose message is its title and whose detail is its text; error, as sent before this field, for an error. Absent, error.
             public init(
                 id: Components.Schemas.Id? = nil,
                 at: Foundation.Date,
                 message: Swift.String,
                 context: Swift.String,
-                detail: Swift.String? = nil
+                detail: Swift.String? = nil,
+                level: Components.Schemas.ClientError.LevelPayload? = nil
             ) {
                 self.id = id
                 self.at = at
                 self.message = message
                 self.context = context
                 self.detail = detail
+                self.level = level
             }
             public enum CodingKeys: String, CodingKey {
                 case id
@@ -4195,6 +4278,7 @@ extension Components {
                 case message
                 case context
                 case detail
+                case level
             }
         }
         /// - Remark: Generated from `#/components/schemas/LogEntryPage`.
@@ -5188,6 +5272,8 @@ extension Components {
         }
         /// - Remark: Generated from `#/components/schemas/PositionReport`.
         public struct PositionReport: Codable, Hashable, Sendable {
+            /// A position under 5 s is stored as 0.
+            ///
             /// - Remark: Generated from `#/components/schemas/PositionReport/positionMs`.
             public var positionMs: Swift.Int64
             /// - Remark: Generated from `#/components/schemas/PositionReport/paused`.
@@ -5195,7 +5281,7 @@ extension Components {
             /// Creates a new `PositionReport`.
             ///
             /// - Parameters:
-            ///   - positionMs:
+            ///   - positionMs: A position under 5 s is stored as 0.
             ///   - paused:
             public init(
                 positionMs: Swift.Int64,
@@ -8264,6 +8350,14 @@ extension Components {
             public var effectivePositionMs: Swift.Int64
             /// - Remark: Generated from `#/components/schemas/WatchTogether/hold`.
             public var hold: Components.Schemas.WatchTogetherHold?
+            /// The profile that opened it; absent when none did, when that profile is gone, or, outside an admin operation, when the active profile does not see it.
+            ///
+            /// - Remark: Generated from `#/components/schemas/WatchTogether/createdBy`.
+            public var createdBy: Components.Schemas.Id?
+            /// The profile whose join, play, pause, seek, leave or end last changed it; absent when none did, as when it ended for want of a poll, when that profile is gone, or, outside an admin operation, when the active profile does not see it.
+            ///
+            /// - Remark: Generated from `#/components/schemas/WatchTogether/modifiedBy`.
+            public var modifiedBy: Components.Schemas.Id?
             /// Creates a new `WatchTogether`.
             ///
             /// - Parameters:
@@ -8290,6 +8384,8 @@ extension Components {
             ///   - effectiveAtMs: When `playing` and `effectivePositionMs` take effect on every member, in Unix milliseconds on the server's clock. It may be ahead of serverTimeMs.
             ///   - effectivePositionMs: The shared position at effectiveAtMs.
             ///   - hold:
+            ///   - createdBy: The profile that opened it; absent when none did, when that profile is gone, or, outside an admin operation, when the active profile does not see it.
+            ///   - modifiedBy: The profile whose join, play, pause, seek, leave or end last changed it; absent when none did, as when it ended for want of a poll, when that profile is gone, or, outside an admin operation, when the active profile does not see it.
             public init(
                 id: Components.Schemas.Id,
                 itemId: Components.Schemas.Id,
@@ -8313,7 +8409,9 @@ extension Components {
                 serverTimeMs: Swift.Int64,
                 effectiveAtMs: Swift.Int64,
                 effectivePositionMs: Swift.Int64,
-                hold: Components.Schemas.WatchTogetherHold? = nil
+                hold: Components.Schemas.WatchTogetherHold? = nil,
+                createdBy: Components.Schemas.Id? = nil,
+                modifiedBy: Components.Schemas.Id? = nil
             ) {
                 self.id = id
                 self.itemId = itemId
@@ -8338,6 +8436,8 @@ extension Components {
                 self.effectiveAtMs = effectiveAtMs
                 self.effectivePositionMs = effectivePositionMs
                 self.hold = hold
+                self.createdBy = createdBy
+                self.modifiedBy = modifiedBy
             }
             public enum CodingKeys: String, CodingKey {
                 case id
@@ -8363,6 +8463,8 @@ extension Components {
                 case effectiveAtMs
                 case effectivePositionMs
                 case hold
+                case createdBy
+                case modifiedBy
             }
         }
         /// Playback held for everyone until every device that waits is ready, as getWatchTogether has it. Present only while one is in progress.
@@ -8670,13 +8772,15 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/Station/mine`.
             public var mine: Swift.Bool?
-            /// The adult profile that owns it.
+            /// The adult profile that owns it; outside an admin operation, 00000000-0000-7000-8000-000000000000, which names no row, when the active profile does not see the owner.
             ///
             /// - Remark: Generated from `#/components/schemas/Station/ownerId`.
+            @available(*, deprecated)
             public var ownerId: Components.Schemas.Id
-            /// The owner's household.
+            /// The owner's household; 00000000-0000-7000-8000-000000000000 whenever ownerId is.
             ///
             /// - Remark: Generated from `#/components/schemas/Station/householdId`.
+            @available(*, deprecated)
             public var householdId: Components.Schemas.Id
             /// The owner's playlist it plays. A station made without a playlistId owns its own playlist, which no playlist listing shows; the owner edits what the station plays through that playlist's entries (addPlaylistEntry, replacePlaylistEntry, removePlaylistEntry), and deleting the station deletes it.
             ///
@@ -8722,8 +8826,8 @@ extension Components {
             ///   - kind:
             ///   - smart: True while rules choose what its playlist plays (getPlaylistRules on playlistId). Always sent; optional so a copy a client stored before the field existed still reads.
             ///   - mine: Whether the active profile owns it. Always sent; optional so a copy a client stored before the field existed still reads.
-            ///   - ownerId: The adult profile that owns it.
-            ///   - householdId: The owner's household.
+            ///   - ownerId: The adult profile that owns it; outside an admin operation, 00000000-0000-7000-8000-000000000000, which names no row, when the active profile does not see the owner.
+            ///   - householdId: The owner's household; 00000000-0000-7000-8000-000000000000 whenever ownerId is.
             ///   - playlistId: The owner's playlist it plays. A station made without a playlistId owns its own playlist, which no playlist listing shows; the owner edits what the station plays through that playlist's entries (addPlaylistEntry, replacePlaylistEntry, removePlaylistEntry), and deleting the station deletes it.
             ///   - order:
             ///   - visibility:
@@ -8745,172 +8849,6 @@ extension Components {
                 mine: Swift.Bool? = nil,
                 ownerId: Components.Schemas.Id,
                 householdId: Components.Schemas.Id,
-                playlistId: Components.Schemas.Id,
-                order: Components.Schemas.StationOrder,
-                visibility: Components.Schemas.StationVisibility,
-                timing: Components.Schemas.StationTiming,
-                days: [Components.Schemas.Weekday],
-                times: [Components.Schemas.StationTimeRange],
-                rating: Swift.String? = nil,
-                onAir: Components.Schemas.StationOnAir,
-                imageUrl: Swift.String? = nil,
-                createdAt: Foundation.Date,
-                modifiedAt: Foundation.Date,
-                createdBy: Components.Schemas.Id? = nil,
-                modifiedBy: Components.Schemas.Id? = nil
-            ) {
-                self.id = id
-                self.name = name
-                self.kind = kind
-                self.smart = smart
-                self.mine = mine
-                self.ownerId = ownerId
-                self.householdId = householdId
-                self.playlistId = playlistId
-                self.order = order
-                self.visibility = visibility
-                self.timing = timing
-                self.days = days
-                self.times = times
-                self.rating = rating
-                self.onAir = onAir
-                self.imageUrl = imageUrl
-                self.createdAt = createdAt
-                self.modifiedAt = modifiedAt
-                self.createdBy = createdBy
-                self.modifiedBy = modifiedBy
-            }
-            public enum CodingKeys: String, CodingKey {
-                case id
-                case name
-                case kind
-                case smart
-                case mine
-                case ownerId
-                case householdId
-                case playlistId
-                case order
-                case visibility
-                case timing
-                case days
-                case times
-                case rating
-                case onAir
-                case imageUrl
-                case createdAt
-                case modifiedAt
-                case createdBy
-                case modifiedBy
-            }
-        }
-        /// A station and what is on it, as Station but naming its owner and
-        /// household only to a profile that sees the owner: the owner, a
-        /// profile sharing one of the owner's households, and the owner's
-        /// friends. days and times are its schedule: both
-        /// empty is continuous; otherwise programs start only on those days
-        /// (any day when days is empty) within those times (all day when times
-        /// is empty), and one still running when its window closes plays to
-        /// its end. timing places each program after the one before ends.
-        /// Hours, half hours, days and times are the server's local time,
-        /// in Health.timeZone.
-        ///
-        /// The identity image is imageUrl when present, else the client's
-        /// own, drawn from the name. A
-        /// client offers Edit station, Reschedule now and Delete only when
-        /// mine, and shows visibility server as a read-only Server.
-        ///
-        ///
-        /// - Remark: Generated from `#/components/schemas/StationV3`.
-        public struct StationV3: Codable, Hashable, Sendable {
-            /// - Remark: Generated from `#/components/schemas/StationV3/id`.
-            public var id: Components.Schemas.Id
-            /// - Remark: Generated from `#/components/schemas/StationV3/name`.
-            public var name: Swift.String
-            /// - Remark: Generated from `#/components/schemas/StationV3/kind`.
-            public var kind: Components.Schemas.PlaylistKind
-            /// True while rules choose what its playlist plays (getPlaylistRules on playlistId). Always sent; optional so a copy a client stored before the field existed still reads.
-            ///
-            /// - Remark: Generated from `#/components/schemas/StationV3/smart`.
-            public var smart: Swift.Bool?
-            /// Whether the active profile owns it.
-            ///
-            /// - Remark: Generated from `#/components/schemas/StationV3/mine`.
-            public var mine: Swift.Bool
-            /// The adult profile that owns it; absent when the active profile does not see it.
-            ///
-            /// - Remark: Generated from `#/components/schemas/StationV3/ownerId`.
-            public var ownerId: Components.Schemas.Id?
-            /// The owner's household; absent when ownerId is.
-            ///
-            /// - Remark: Generated from `#/components/schemas/StationV3/householdId`.
-            public var householdId: Components.Schemas.Id?
-            /// The owner's playlist it plays. A station made without a playlistId owns its own playlist, which no playlist listing shows; the owner edits what the station plays through that playlist's entries (addPlaylistEntry, replacePlaylistEntry, removePlaylistEntry), and deleting the station deletes it.
-            ///
-            /// - Remark: Generated from `#/components/schemas/StationV3/playlistId`.
-            public var playlistId: Components.Schemas.Id
-            /// - Remark: Generated from `#/components/schemas/StationV3/order`.
-            public var order: Components.Schemas.StationOrder
-            /// - Remark: Generated from `#/components/schemas/StationV3/visibility`.
-            public var visibility: Components.Schemas.StationVisibility
-            /// - Remark: Generated from `#/components/schemas/StationV3/timing`.
-            public var timing: Components.Schemas.StationTiming
-            /// - Remark: Generated from `#/components/schemas/StationV3/days`.
-            public var days: [Components.Schemas.Weekday]
-            /// - Remark: Generated from `#/components/schemas/StationV3/times`.
-            public var times: [Components.Schemas.StationTimeRange]
-            /// For display: the highest rating of anything the playlist contains, on the MPAA scale for movies and the TV Parental Guidelines for tv. Absent for music, for an empty playlist, and when anything it contains is unrated or rated off that scale. Recalculated hourly and by rescheduleStation only. Which kids see the station does not follow it; see listStations.
-            ///
-            /// - Remark: Generated from `#/components/schemas/StationV3/rating`.
-            public var rating: Swift.String?
-            /// - Remark: Generated from `#/components/schemas/StationV3/onAir`.
-            public var onAir: Components.Schemas.StationOnAir
-            /// Server-relative URL of the custom image the owner set, served by getStationImage with the device token like artwork; it changes whenever the image does. Absent while none is set, and while getStationImage would not find it.
-            ///
-            /// - Remark: Generated from `#/components/schemas/StationV3/imageUrl`.
-            public var imageUrl: Swift.String?
-            /// - Remark: Generated from `#/components/schemas/StationV3/createdAt`.
-            public var createdAt: Foundation.Date
-            /// - Remark: Generated from `#/components/schemas/StationV3/modifiedAt`.
-            public var modifiedAt: Foundation.Date
-            /// The profile that created it; absent when none did, as for what the server made, when that profile is gone, or, outside an admin operation, when the active profile does not see it.
-            ///
-            /// - Remark: Generated from `#/components/schemas/StationV3/createdBy`.
-            public var createdBy: Components.Schemas.Id?
-            /// The profile that last changed it; absent when none did, as for what the server made, when that profile is gone, or, outside an admin operation, when the active profile does not see it.
-            ///
-            /// - Remark: Generated from `#/components/schemas/StationV3/modifiedBy`.
-            public var modifiedBy: Components.Schemas.Id?
-            /// Creates a new `StationV3`.
-            ///
-            /// - Parameters:
-            ///   - id:
-            ///   - name:
-            ///   - kind:
-            ///   - smart: True while rules choose what its playlist plays (getPlaylistRules on playlistId). Always sent; optional so a copy a client stored before the field existed still reads.
-            ///   - mine: Whether the active profile owns it.
-            ///   - ownerId: The adult profile that owns it; absent when the active profile does not see it.
-            ///   - householdId: The owner's household; absent when ownerId is.
-            ///   - playlistId: The owner's playlist it plays. A station made without a playlistId owns its own playlist, which no playlist listing shows; the owner edits what the station plays through that playlist's entries (addPlaylistEntry, replacePlaylistEntry, removePlaylistEntry), and deleting the station deletes it.
-            ///   - order:
-            ///   - visibility:
-            ///   - timing:
-            ///   - days:
-            ///   - times:
-            ///   - rating: For display: the highest rating of anything the playlist contains, on the MPAA scale for movies and the TV Parental Guidelines for tv. Absent for music, for an empty playlist, and when anything it contains is unrated or rated off that scale. Recalculated hourly and by rescheduleStation only. Which kids see the station does not follow it; see listStations.
-            ///   - onAir:
-            ///   - imageUrl: Server-relative URL of the custom image the owner set, served by getStationImage with the device token like artwork; it changes whenever the image does. Absent while none is set, and while getStationImage would not find it.
-            ///   - createdAt:
-            ///   - modifiedAt:
-            ///   - createdBy: The profile that created it; absent when none did, as for what the server made, when that profile is gone, or, outside an admin operation, when the active profile does not see it.
-            ///   - modifiedBy: The profile that last changed it; absent when none did, as for what the server made, when that profile is gone, or, outside an admin operation, when the active profile does not see it.
-            public init(
-                id: Components.Schemas.Id,
-                name: Swift.String,
-                kind: Components.Schemas.PlaylistKind,
-                smart: Swift.Bool? = nil,
-                mine: Swift.Bool,
-                ownerId: Components.Schemas.Id? = nil,
-                householdId: Components.Schemas.Id? = nil,
                 playlistId: Components.Schemas.Id,
                 order: Components.Schemas.StationOrder,
                 visibility: Components.Schemas.StationVisibility,
@@ -9218,24 +9156,24 @@ extension Components {
                 case nextOffset
             }
         }
-        /// - Remark: Generated from `#/components/schemas/StationPageV3`.
-        public struct StationPageV3: Codable, Hashable, Sendable {
-            /// - Remark: Generated from `#/components/schemas/StationPageV3/items`.
-            public var items: [Components.Schemas.StationV3]
-            /// - Remark: Generated from `#/components/schemas/StationPageV3/nextOffset`.
+        /// - Remark: Generated from `#/components/schemas/StationPage`.
+        public struct StationPage: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/StationPage/items`.
+            public var items: [Components.Schemas.Station]
+            /// - Remark: Generated from `#/components/schemas/StationPage/nextOffset`.
             public var nextOffset: Swift.Int?
             /// Rows matching the request, ignoring limit and offset.
             ///
-            /// - Remark: Generated from `#/components/schemas/StationPageV3/total`.
+            /// - Remark: Generated from `#/components/schemas/StationPage/total`.
             public var total: Swift.Int
-            /// Creates a new `StationPageV3`.
+            /// Creates a new `StationPage`.
             ///
             /// - Parameters:
             ///   - items:
             ///   - nextOffset:
             ///   - total: Rows matching the request, ignoring limit and offset.
             public init(
-                items: [Components.Schemas.StationV3],
+                items: [Components.Schemas.Station],
                 nextOffset: Swift.Int? = nil,
                 total: Swift.Int
             ) {
@@ -10001,30 +9939,73 @@ extension Components {
                 case playlistId
             }
         }
+        /// - Remark: Generated from `#/components/schemas/DownloadResolveTitle`.
+        public struct DownloadResolveTitle: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/DownloadResolveTitle/itemId`.
+            public var itemId: Components.Schemas.Id
+            /// An edition of the item; absent is the default.
+            ///
+            /// - Remark: Generated from `#/components/schemas/DownloadResolveTitle/editionId`.
+            public var editionId: Components.Schemas.Id?
+            /// - Remark: Generated from `#/components/schemas/DownloadResolveTitle/quality`.
+            public var quality: Components.Schemas.DownloadQuality
+            /// Creates a new `DownloadResolveTitle`.
+            ///
+            /// - Parameters:
+            ///   - itemId:
+            ///   - editionId: An edition of the item; absent is the default.
+            ///   - quality:
+            public init(
+                itemId: Components.Schemas.Id,
+                editionId: Components.Schemas.Id? = nil,
+                quality: Components.Schemas.DownloadQuality
+            ) {
+                self.itemId = itemId
+                self.editionId = editionId
+                self.quality = quality
+            }
+            public enum CodingKeys: String, CodingKey {
+                case itemId
+                case editionId
+                case quality
+            }
+        }
+        /// Either titles, or the deprecated targets with quality.
+        ///
         /// - Remark: Generated from `#/components/schemas/DownloadResolveInput`.
         public struct DownloadResolveInput: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/DownloadResolveInput/titles`.
+            public var titles: [Components.Schemas.DownloadResolveTitle]?
             /// - Remark: Generated from `#/components/schemas/DownloadResolveInput/targets`.
-            public var targets: [Components.Schemas.DownloadTarget]
+            @available(*, deprecated)
+            public var targets: [Components.Schemas.DownloadTarget]?
+            /// Every target's quality; only with targets.
+            ///
             /// - Remark: Generated from `#/components/schemas/DownloadResolveInput/quality`.
-            public var quality: Components.Schemas.DownloadQuality
+            @available(*, deprecated)
+            public var quality: Components.Schemas.DownloadQuality?
             /// - Remark: Generated from `#/components/schemas/DownloadResolveInput/snapshot`.
             public var snapshot: Components.Schemas.CapabilitySnapshot
             /// Creates a new `DownloadResolveInput`.
             ///
             /// - Parameters:
+            ///   - titles:
             ///   - targets:
-            ///   - quality:
+            ///   - quality: Every target's quality; only with targets.
             ///   - snapshot:
             public init(
-                targets: [Components.Schemas.DownloadTarget],
-                quality: Components.Schemas.DownloadQuality,
+                titles: [Components.Schemas.DownloadResolveTitle]? = nil,
+                targets: [Components.Schemas.DownloadTarget]? = nil,
+                quality: Components.Schemas.DownloadQuality? = nil,
                 snapshot: Components.Schemas.CapabilitySnapshot
             ) {
+                self.titles = titles
                 self.targets = targets
                 self.quality = quality
                 self.snapshot = snapshot
             }
             public enum CodingKeys: String, CodingKey {
+                case titles
                 case targets
                 case quality
                 case snapshot
@@ -10211,6 +10192,10 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/DownloadBatchTitle/audioTrackId`.
             public var audioTrackId: Components.Schemas.Id?
+            /// Required unless the batch's deprecated quality is given, and absent when it is.
+            ///
+            /// - Remark: Generated from `#/components/schemas/DownloadBatchTitle/quality`.
+            public var quality: Components.Schemas.DownloadQuality?
             /// Creates a new `DownloadBatchTitle`.
             ///
             /// - Parameters:
@@ -10218,41 +10203,48 @@ extension Components {
             ///   - itemId:
             ///   - editionId: An edition of the item; absent is the default.
             ///   - audioTrackId: The audio a conversion keeps; absent is the default track.
+            ///   - quality: Required unless the batch's deprecated quality is given, and absent when it is.
             public init(
                 id: Components.Schemas.Id? = nil,
                 itemId: Components.Schemas.Id,
                 editionId: Components.Schemas.Id? = nil,
-                audioTrackId: Components.Schemas.Id? = nil
+                audioTrackId: Components.Schemas.Id? = nil,
+                quality: Components.Schemas.DownloadQuality? = nil
             ) {
                 self.id = id
                 self.itemId = itemId
                 self.editionId = editionId
                 self.audioTrackId = audioTrackId
+                self.quality = quality
             }
             public enum CodingKeys: String, CodingKey {
                 case id
                 case itemId
                 case editionId
                 case audioTrackId
+                case quality
             }
         }
         /// - Remark: Generated from `#/components/schemas/DownloadBatchInput`.
         public struct DownloadBatchInput: Codable, Hashable, Sendable {
             /// - Remark: Generated from `#/components/schemas/DownloadBatchInput/titles`.
             public var titles: [Components.Schemas.DownloadBatchTitle]
+            /// Every title's quality, when no title carries one.
+            ///
             /// - Remark: Generated from `#/components/schemas/DownloadBatchInput/quality`.
-            public var quality: Components.Schemas.DownloadQuality
+            @available(*, deprecated)
+            public var quality: Components.Schemas.DownloadQuality?
             /// - Remark: Generated from `#/components/schemas/DownloadBatchInput/snapshot`.
             public var snapshot: Components.Schemas.CapabilitySnapshot
             /// Creates a new `DownloadBatchInput`.
             ///
             /// - Parameters:
             ///   - titles:
-            ///   - quality:
+            ///   - quality: Every title's quality, when no title carries one.
             ///   - snapshot:
             public init(
                 titles: [Components.Schemas.DownloadBatchTitle],
-                quality: Components.Schemas.DownloadQuality,
+                quality: Components.Schemas.DownloadQuality? = nil,
                 snapshot: Components.Schemas.CapabilitySnapshot
             ) {
                 self.titles = titles

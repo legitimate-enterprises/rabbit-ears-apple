@@ -63,6 +63,16 @@ public final class AVPlayerOutput: VideoOutput {
         if seconds > 0 { seek(toMs: Int64((seconds * 1000).rounded())) }
     }
 
+    public func selectAudio(at index: Int, of count: Int) {
+        guard let item = player.currentItem else { return }
+        Task { [weak item] in
+            guard let item, let group = try? await item.asset.loadMediaSelectionGroup(for: .audible),
+                group.options.count == count, group.options.indices.contains(index)
+            else { return }
+            item.select(group.options[index], in: group)
+        }
+    }
+
     public func play() { player.play() }
     public func pause() {
         pending?.cancel()

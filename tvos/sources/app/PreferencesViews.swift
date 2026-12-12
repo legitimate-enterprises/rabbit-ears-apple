@@ -51,6 +51,7 @@ struct PreferencesSectionView: View {
     @Environment(AppModel.self) private var model
     let section: PreferencesSection
     @State private var error: String?
+    @State private var languages: TrackLanguages?
 
     var body: some View {
         SettingsPage {
@@ -92,6 +93,10 @@ struct PreferencesSectionView: View {
             }
             amount("Skip back", "How far a click left on the remote jumps.", profile.skipBack) {
                 save(profile, skipBack: $0)
+            }
+            language("Audio language", profile.audioLanguage, languages?.audio) { save(profile, audioLanguage: $0) }
+            language("Subtitle language", profile.subtitleLanguage, languages?.subtitle) {
+                save(profile, subtitleLanguage: $0)
             }
         }
     }
@@ -136,13 +141,14 @@ struct PreferencesSectionView: View {
 
     private func save(
         _ profile: Account, hideKidsContent: Bool? = nil, autoplay: Bool? = nil, skipForward: SkipSeconds? = nil,
-        skipBack: SkipSeconds? = nil
+        skipBack: SkipSeconds? = nil, audioLanguage: String? = nil, subtitleLanguage: String? = nil
     ) {
         Task {
             do {
                 try await model.savePreferences(
                     for: profile, color: nil, hideKidsContent: hideKidsContent, autoplay: autoplay,
-                    skipForward: skipForward, skipBack: skipBack)
+                    skipForward: skipForward, skipBack: skipBack, audioLanguage: audioLanguage,
+                    subtitleLanguage: subtitleLanguage)
                 error = nil
             } catch {
                 self.error = error.localizedDescription
@@ -222,6 +228,28 @@ struct PreferencesSectionView: View {
             .accessibilityValue(amount.label)
             Text(detail).font(.system(size: 26)).foregroundStyle(Theme.secondary)
         }
+    }
+
+    private func language(
+        _ title: String, _ current: String?, _ listed: [String]?, set: @escaping (String) -> Void
+    ) -> some View {
+        let shown = current.map(Format.language) ?? "Default"
+        return Menu {
+            Button("Default") { set("") }
+            ForEach(Account.languageChoices(listed, keeping: current), id: \.self) { code in
+                Button(Format.language(code)) { set(code) }
+            }
+        } label: {
+            HStack {
+                Text(title)
+                Spacer()
+                Text(shown).foregroundStyle(Theme.secondary)
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(TVButtonStyle())
+        .accessibilityValue(shown)
+        .task { languages = await model.trackLanguages() }
     }
 
     private func setting(_ title: String, _ detail: String, _ isOn: Binding<Bool>) -> some View {

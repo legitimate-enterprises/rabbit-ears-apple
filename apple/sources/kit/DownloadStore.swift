@@ -282,7 +282,7 @@ public final class DownloadStore {
     /// but in a standing request not the watched titles of a library that
     /// removes them. New titles wait to download, each at its library's
     /// quality; dropped ones go when nothing else holds them. `quality` is
-    /// what the titles were resolved at.
+    /// what the Downloads list names the request's.
     func apply(_ resolved: [DownloadTitle], to target: DownloadTarget, profile: UID, quality: DownloadQuality) {
         let settings = settings(profile)
         let covered = resolved.filter { title in
@@ -299,7 +299,7 @@ public final class DownloadStore {
         }
         for title in covered where ledger.titles[title.itemId] == nil {
             ledger.titles[title.itemId] = StoredTitle(
-                title, quality: settings.quality(library: title.libraryId, kind: title.kind), resolvedAt: quality)
+                title, quality: settings.quality(library: title.libraryId, kind: title.kind))
         }
         collect()
     }

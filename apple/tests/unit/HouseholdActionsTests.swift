@@ -100,6 +100,31 @@ final class HouseholdActionsTests: XCTestCase {
         XCTAssertNil(body["autoplay"])
     }
 
+    func testLanguagesAreSavedHereAtOnceAndAnEmptyOneBlanksIt() async throws {
+        let sync = try await app.synced()
+        try await app.model.choose(try XCTUnwrap(app.model.profiles.first))
+        app.offline()
+        try await app.model.savePreferences(
+            for: robin, color: nil, hideKidsContent: nil, audioLanguage: "fra", subtitleLanguage: "eng")
+        var kid = try XCTUnwrap(app.model.profiles.first { $0.id == 2 })
+        XCTAssertEqual([kid.audioLanguage, kid.subtitleLanguage], ["fra", "eng"])
+        XCTAssertNil(app.model.activeProfile?.audioLanguage, "another profile's are its own")
+        try await app.model.savePreferences(for: robin, color: nil, hideKidsContent: nil, subtitleLanguage: "")
+        kid = try XCTUnwrap(app.model.profiles.first { $0.id == 2 })
+        XCTAssertEqual(kid.audioLanguage, "fra", "nil keeps it")
+        XCTAssertNil(kid.subtitleLanguage, "empty blanks it")
+        let subtitle: String? = try await app.value("SELECT subtitle_language FROM account WHERE id = \(sqlID(2))")
+        XCTAssertNil(subtitle)
+
+        app.routes.failure = nil
+        _ = await sync.queue.flush()
+        let bodies = app.sentBodies().suffix(2)
+        XCTAssertEqual(bodies.first?["audioLanguage"] as? String, "fra")
+        XCTAssertEqual(bodies.first?["subtitleLanguage"] as? String, "eng")
+        XCTAssertEqual(bodies.last?["subtitleLanguage"] as? String, "")
+        XCTAssertNil(bodies.last?["audioLanguage"])
+    }
+
     func testAnActiveKidSavesTheirOwnAutoplayAndSkipAmountsAsThemselves() async throws {
         _ = try await app.synced()
         app.routes.routes["POST /profiles/\(UID.n(2))/unlock"] = (.noContent, "")

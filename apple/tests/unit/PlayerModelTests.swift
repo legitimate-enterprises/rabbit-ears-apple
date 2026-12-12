@@ -6,35 +6,6 @@ import XCTest
 @testable import RabbitEarsKit
 
 @MainActor
-final class FakeOutput: VideoOutput {
-    var loaded: [(URL, Double)] = []
-    var positionMs: Int64 = 0
-    var isPaused = false
-    var isBuffering = false
-    var readiness = VideoReadiness.ready
-    var rung: (height: Int, bitrate: Int64)?
-    func telemetry() async -> Components.Schemas.ThroughputTelemetry {
-        .init(
-            measuredBitrate: 9_000_000, bufferMs: 12_000, stallCount: 1, rungHeight: rung?.height,
-            rungBitrate: rung?.bitrate)
-    }
-    var onFailure: ((String) -> Void)?
-    var onStall: (() -> Void)?
-
-    func load(_ url: URL, startingAt seconds: Double, bufferGoal: TimeInterval) { loaded.append((url, seconds)) }
-    func play() { isPaused = false }
-    func pause() { isPaused = true }
-    func stop() {}
-    var seeks: [Int64] = []
-    func seek(toMs ms: Int64) {
-        seeks.append(ms)
-        positionMs = ms
-    }
-    var scheduled: [(ms: Int64, after: TimeInterval)] = []
-    func play(atMs ms: Int64, after delay: TimeInterval) { scheduled.append((ms, delay)) }
-}
-
-@MainActor
 final class FakeCapabilities: CapabilitySource {
     var onChange: ((CapabilityGroup) -> Void)?
     var current = DeviceFacts(
@@ -81,7 +52,7 @@ final class PlayerModelTests: XCTestCase {
         model = dune()
     }
 
-    private func dune() -> PlayerModel {
+    func dune() -> PlayerModel {
         PlayerModel(
             client: server.client(token: "t", transport: transport), replica: replica, endpoint: server, profileId: 2,
             item: Fixtures.decode(Fixtures.item(20, "movie", "Dune"), as: Item.self), output: output,

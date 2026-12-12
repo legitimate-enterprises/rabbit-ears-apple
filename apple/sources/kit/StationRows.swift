@@ -3,7 +3,7 @@ import GRDB
 import RabbitEarsAPI
 import os
 
-/// Stations and their programs from the replica, as getStationV3, listStationsV3
+/// Stations and their programs from the replica, as getStation, listStations
 /// and listStationSchedule answer them for one profile. Days and time ranges
 /// are read on `calendar`, as the server reads them in its own zone.
 enum StationRows {
@@ -16,8 +16,9 @@ enum StationRows {
             db,
             sql: """
                 SELECT s.id, s.playlist_id, p.kind, s.name, s.owner_id = :profile AS mine,
-                    CASE WHEN \(owner) THEN s.owner_id END AS owner_id,
-                    CASE WHEN \(owner) THEN s.owner_household_id END AS owner_household_id,
+                    COALESCE(CASE WHEN \(owner) THEN s.owner_id END, \(ReplicaPeople.nilId)) AS owner_id,
+                    COALESCE(CASE WHEN \(owner) THEN s.owner_household_id END, \(ReplicaPeople.nilId))
+                        AS owner_household_id,
                     s.shuffled, s.visibility, s.timing, s.rating, s.created_at, s.modified_at, s.created_by,
                     s.modified_by, EXISTS (SELECT 1 FROM smart_list l WHERE l.playlist_id = s.playlist_id) AS smart
                 \(seen) AND (:kind IS NULL OR p.kind = :kind) ORDER BY s.name COLLATE NOCASE, s.id
@@ -41,7 +42,7 @@ enum StationRows {
             ["station": id, "profile": profile, "from": millis(day), "to": millis(next)])
     }
 
-    /// Whether the profile bound at :profile sees the owner of `station s`, who is named only then.
+    /// Whether the profile bound at :profile sees the owner of `station s`, who is named only then; else the nil id.
     private static let owner = "s.owner_id = :profile OR \(ReplicaRows.sees(":profile", "s.owner_id"))"
 
     /// Binds :profile and :id (NULL for every station).

@@ -185,6 +185,7 @@ struct ChannelView: View {
                             self.detail = try? await app.youTubeModel?.channel(id)
                         }
                     }
+                    FavoriteButton(id: channel.id)
                     MoreButton(
                         audience: app.activeProfile?.kind == .adult
                             ? AudienceMenu(channel.shownAudience.value1) { audience in

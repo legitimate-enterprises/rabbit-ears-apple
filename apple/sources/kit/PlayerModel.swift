@@ -30,6 +30,12 @@ public final class PlayerModel {
     /// The file in play, read once for the tracks its menu lists and its chapters.
     private(set) var file: MediaSummary?
     var audioTrackId: UID?
+    /// The profile's languages, read once.
+    var languages: ProfileLanguages?
+    /// The audio's language where this player picked the track itself, for a forced subtitle in it.
+    var playedLanguage: String?
+    /// Subtitles were picked in the menu; until then each stream's start picks them.
+    private var subtitlesPicked = false
     private var reporter: Task<Void, Never>?
     /// Capability groups whose last send failed, which the next tick sends again.
     private var unsent: Set<CapabilityGroup> = []
@@ -44,9 +50,9 @@ public final class PlayerModel {
     private var askedWith: (facts: DeviceFacts, quality: QualityChoice)?
 
     private let client: Client
-    private let replica: Replica?
+    let replica: Replica?
     private let endpoint: ServerEndpoint
-    private let profileId: UID
+    let profileId: UID
     /// The playlist whose play order this item is a row of.
     private let playlistId: UID?
     private let capabilities: any CapabilitySource
@@ -209,6 +215,7 @@ public final class PlayerModel {
 
     public func selectSubtitles(_ choice: SubtitleChoice) async {
         subtitleChoice = choice
+        subtitlesPicked = true
         guard let session = stream?.sessionId else { return }
         var selection = Components.Schemas.TrackSelection(audioTrackId: audioTrackId)
         if case .track(let id) = choice { selection.subtitleTrackId = id }
@@ -333,10 +340,10 @@ public final class PlayerModel {
         rungInUse = nil
         output.load(stream, from: endpoint.resolveStream(stream.streamUrl))
         if !paused { output.play() }
+        let (summary, subtitles) = await pickTracks(for: stream)
+        if !subtitlesPicked { subtitleChoice = subtitles }
         await loadCues()
-        if !stream.isOnDevice, stream.mediaFileId != file?.id {
-            file = try? await replica?.read { [id = stream.mediaFileId] in try MediaSummary.read(id, $0) }
-        }
+        if !stream.isOnDevice { file = summary }
     }
 
     private func loadCues() async {
@@ -344,13 +351,8 @@ public final class PlayerModel {
         cueLoads += 1
         let mine = cueLoads
         guard subtitleChoice != .off, let stream else { return }
-        let wanted: Components.Schemas.Sidecar?
-        if case .track(let id) = subtitleChoice {
-            wanted = stream.sidecars.first { $0.trackId == id }
-        } else {
-            wanted = stream.sidecars.first { $0.forced }
-        }
-        guard let sidecar = wanted, let text = try? await fetchText(endpoint.resolve(sidecar.url)), mine == cueLoads
+        guard let sidecar = sidecar(for: subtitleChoice, in: stream),
+            let text = try? await fetchText(endpoint.resolve(sidecar.url)), mine == cueLoads
         else { return }
         cues = SubtitleCue.parse(text)
     }

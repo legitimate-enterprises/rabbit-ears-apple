@@ -5,7 +5,9 @@
       "More on a movie, show, season, episode, YouTube channel and video, and a title's long-press menu, end with For: who it is for, opening Adults, Everyone and Kids with the current one checked. A season and an episode follow their show, and a video its channel.",
       "A YouTube channel has More beside Watched, and a video's More has Start over.",
       "Preferences has Troubleshooting, after What's new: this Apple TV's details to send to your server's log, and Clear cached data and Reset, each asking first. Kids don't see it.",
-      "A title you open and leave within five seconds is no longer in progress."
+      "A title you open and leave within five seconds is no longer in progress.",
+      "Preferences, Playback has Audio language and Subtitle language, Default until changed. A title plays its audio in your language when it has it; with a subtitle language set, audio in another language shows full subtitles in yours, and audio in yours only its forced subtitles.",
+      "A YouTube channel can be a favorite, from Favorite on its page."
     ]
   },
   {

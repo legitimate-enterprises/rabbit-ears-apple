@@ -232,7 +232,9 @@ final class DownloadStoreTests: XCTestCase {
         XCTAssertEqual(store.request(.show(10), profile: 1)?.titles.count, 51)
         let again = try await harness.download(.show(30))
         XCTAssertNil(again, "Don't ask again stops the question for the profile")
-        harness.resolves["item/\(UID.n(40))"] = harness.resolves["item/\(UID.n(10))"]
+        harness.resolves["item/\(UID.n(40))"] = (1...51).map {
+            Fixtures.downloadTitle(UID.n(2000 + $0), "episode", size: 1)
+        }
         let other = try await harness.download(.show(40), profile: 2)
         XCTAssertNotNil(other, "another profile is still asked")
     }

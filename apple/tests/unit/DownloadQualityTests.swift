@@ -38,11 +38,24 @@ extension DownloadStoreTests {
             store.request(.init(scope: .playlist, id: 4, name: "Mix", standing: true), profile: 1)?.titles,
             [20, 30, 5],
             "play order holds across the qualities")
-        let claimed = harness.transport.sent.filter { $0.path.hasSuffix("/downloads/batch") }.compactMap {
-            (try? JSONSerialization.jsonObject(with: Data($0.body.utf8)) as? [String: Any])?["quality"] as? String
+        func bodies(_ suffix: String) -> [[String: Any]] {
+            harness.transport.sent.filter { $0.path.hasSuffix(suffix) }.compactMap {
+                try? JSONSerialization.jsonObject(with: Data($0.body.utf8)) as? [String: Any]
+            }
         }
-        XCTAssertEqual(Set(claimed), ["720p", "1080p", "480p", "aac256"])
-        let resolves = harness.transport.sent.filter { $0.path.hasSuffix("/downloads/resolve") }
+        func titles(_ body: [String: Any]) -> [String] {
+            ((body["titles"] as? [[String: Any]]) ?? []).map { "\($0["itemId"] ?? "") \($0["quality"] ?? "")" }
+        }
+        let claims = bodies("/downloads/batch")
+        XCTAssertEqual(
+            claims.flatMap(titles),
+            ["\(UID.n(101)) 720p", "\(UID.n(20)) 1080p", "\(UID.n(30)) 480p", "\(UID.n(5)) aac256"],
+            "every title claimed at its own quality, in one batch")
+        XCTAssertEqual(claims.count, 2)
+        XCTAssertTrue(claims.allSatisfy { $0["quality"] == nil }, "no deprecated batch quality")
+        let resolves = bodies("/downloads/resolve")
         XCTAssertEqual(resolves.count, 2, "one resolve per download, whatever qualities its titles take")
+        XCTAssertEqual(resolves.map(titles).last, claims.map(titles).last, "the playlist resolved title by title")
+        XCTAssertTrue(resolves.allSatisfy { $0["targets"] == nil && $0["quality"] == nil }, "no deprecated targets")
     }
 }

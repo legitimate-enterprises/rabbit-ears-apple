@@ -105,7 +105,7 @@ final class TroubleshootingTests: XCTestCase {
         let entry = entries[0]
         XCTAssertEqual(entry["context"] as? String, "troubleshooting")
         XCTAssertEqual(entry["message"] as? String, "Troubleshooting details")
-        XCTAssertNil(entry["level"], "the app's API predates level")
+        XCTAssertEqual(entry["level"] as? String, "troubleshooting")
         let detail = try XCTUnwrap(entry["detail"] as? String)
         XCTAssertEqual(detail.count, 4000)
         XCTAssertTrue(detail.contains(details.capabilities), "the capabilities come whole, before the errors")

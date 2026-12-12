@@ -6,11 +6,13 @@ import RabbitEarsAPI
 /// channels are for, and profile settings, each changed in the replica at
 /// once and queued as the call that changes it on the server.
 extension ActionQueue {
-    /// Nil leaves a setting as it is. `account_card` mirrors the color;
-    /// `homeRows` replaces the profile's home_row rows, numbered in order.
+    /// Nil leaves a setting as it is, and an empty language blanks it.
+    /// `account_card` mirrors the color; `homeRows` replaces the profile's
+    /// home_row rows, numbered in order.
     func setProfilePreferences(
         _ id: UID, color: String?, hideKidsContent: Bool?, autoplay: Bool?, skipForward: SkipSeconds? = nil,
-        skipBack: SkipSeconds? = nil, homeRows: [HomeRowSetting]? = nil, as profileId: UID
+        skipBack: SkipSeconds? = nil, homeRows: [HomeRowSetting]? = nil, audioLanguage: String? = nil,
+        subtitleLanguage: String? = nil, as profileId: UID
     ) async throws {
         var touched = [try Components.Schemas.SyncTouched.row("account", id)]
         if color != nil { touched.append(try .row("account_card", id)) }
@@ -28,7 +30,8 @@ extension ActionQueue {
                     body: .json(
                         .init(
                             color: color, hideKidsContent: hideKidsContent, autoplay: autoplay,
-                            skipForwardSeconds: skipForward, skipBackSeconds: skipBack, homeRows: homeRows)))
+                            skipForwardSeconds: skipForward, skipBackSeconds: skipBack, homeRows: homeRows,
+                            audioLanguage: audioLanguage, subtitleLanguage: subtitleLanguage)))
             },
             apply: { db, _ in
                 try db.execute(
@@ -36,11 +39,14 @@ extension ActionQueue {
                         UPDATE account SET color = COALESCE(?, color),
                             hide_kids_content = COALESCE(?, hide_kids_content), no_autoplay = COALESCE(?, no_autoplay),
                             skip_forward_seconds = COALESCE(?, skip_forward_seconds),
-                            skip_back_seconds = COALESCE(?, skip_back_seconds)
-                        WHERE id = ?
+                            skip_back_seconds = COALESCE(?, skip_back_seconds),
+                            audio_language = CASE WHEN ?7 IS NULL THEN audio_language ELSE NULLIF(?7, '') END,
+                            subtitle_language = CASE WHEN ?8 IS NULL THEN subtitle_language ELSE NULLIF(?8, '') END
+                        WHERE id = ?6
                         """,
                     arguments: [
                         color, hideKidsContent, autoplay.map { !$0 }, skipForward?.rawValue, skipBack?.rawValue, id,
+                        audioLanguage, subtitleLanguage,
                     ])
                 if let homeRows {
                     try db.execute(sql: "DELETE FROM home_row WHERE account_id = ?", arguments: [id])
