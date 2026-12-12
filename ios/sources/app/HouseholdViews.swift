@@ -3,7 +3,7 @@ import RabbitEarsKit
 import SwiftUI
 
 /// Preferences' Household page: its name, which an adult of it renames, its
-/// adults and kids, offers of profiles between households, and the rest of
+/// adults and kids, offers of profiles between households and sharing one, and the rest of
 /// it on the web. An adult only visiting sees the name and who is in it.
 struct HouseholdPreferences: View {
     @Environment(AppModel.self) private var model
@@ -12,6 +12,7 @@ struct HouseholdPreferences: View {
     @State private var error: String?
     @State private var busy = false
     @State private var showingOffersSent = false
+    @State private var sharing = false
 
     var body: some View {
         List {
@@ -45,6 +46,18 @@ struct HouseholdPreferences: View {
             }
         }
         .preferencesPage("Household")
+        .toolbar {
+            if model.householdPage?.manages == true, let friends, !friends.shareable.isEmpty {
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        sharing = true
+                    } label: {
+                        Image(systemName: "person.crop.circle.badge.plus")
+                    }.accessibilityLabel("Share a Profile")
+                }
+            }
+        }
+        .sheet(isPresented: $sharing) { if let friends { ShareProfileView(model: friends) } }
         .task(id: model.householdPage?.name) { name = model.householdPage?.name ?? "" }
     }
 

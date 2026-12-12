@@ -113,7 +113,7 @@ final class ProfileViewsTests: XCTestCase {
         XCTAssertGreaterThan(try top("Bea"), try top("Cal"), "then friends")
     }
 
-    func testHouseholdListsOffersReceivedAndSentAndFriendsOnlySharesAProfile() async throws {
+    func testHouseholdListsOffersReceivedAndSentAndSharesAProfile() async throws {
         try await model.choose(model.profiles[0])
         let fixture = ReplicaFixture()
         self.fixture = fixture
@@ -132,7 +132,7 @@ final class ProfileViewsTests: XCTestCase {
         let text = lines.map(\.text)
         for expected in [
             "Pending offers", "Pip", "Cal offers to share Pip with your household", "Decline", "Accept",
-            "Offers Sent (1)",
+            "Offers Sent (1)", "Share a Profile",
         ] {
             // Recognition reads an ellipsis or a disclosure chevron as extra marks.
             XCTAssertTrue(text.contains { $0.contains(expected) }, "\(expected) in \(text)")
@@ -144,8 +144,9 @@ final class ProfileViewsTests: XCTestCase {
         window?.close()
         try await show(PreferencesView(pane: .friends), height: 900)
         let friends = try await shown().map(\.text)
-        XCTAssertTrue(friends.contains { $0.contains("Share a Profile") }, "\(friends)")
-        XCTAssertFalse(friends.contains { $0.contains("offers to share") || $0.contains("Offers Sent") }, "\(friends)")
+        for gone in ["Share a Profile", "offers to share", "Offers Sent"] {
+            XCTAssertFalse(friends.contains { $0.contains(gone) }, "\(gone) in \(friends)")
+        }
     }
 
     func testOnlyWhatAProfileHasIsListed() {

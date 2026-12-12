@@ -2,11 +2,11 @@ import RabbitEarsAPI
 import RabbitEarsKit
 import SwiftUI
 
-/// The active adult's requests received, friends, and requests sent, in one list; offers are in Household.
+/// The active adult's requests received, friends, and requests sent, in one list; offers and sharing a
+/// profile are in Household.
 struct FriendsScreen: View {
     let model: FriendsModel
     @State private var adding = false
-    @State private var sharing = false
     @State private var removing: FriendCard?
     @State private var showingSent = false
 
@@ -94,18 +94,8 @@ struct FriendsScreen: View {
                     Image(systemName: "plus")
                 }.accessibilityLabel("Add Friend")
             }
-            if !model.shareable.isEmpty {
-                ToolbarItem(placement: .primaryAction) {
-                    Button {
-                        sharing = true
-                    } label: {
-                        Image(systemName: "person.crop.circle.badge.plus")
-                    }.accessibilityLabel("Share a Profile")
-                }
-            }
         }
         .sheet(isPresented: $adding) { AddFriendView(model: model) }
-        .sheet(isPresented: $sharing) { ShareProfileView(model: model) }
         .confirmationDialog(
             removing.map { FriendsText.removeTitle($0.name) } ?? "",
             isPresented: .init(get: { removing != nil }, set: { if !$0 { removing = nil } }), titleVisibility: .visible,

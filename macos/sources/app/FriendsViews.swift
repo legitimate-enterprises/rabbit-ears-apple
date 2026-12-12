@@ -3,11 +3,10 @@ import RabbitEarsKit
 import SwiftUI
 
 /// Preferences' Friends pane: the active adult's requests received, friends, and requests sent, in one list;
-/// offers are in Household.
+/// offers and sharing a profile are in Household.
 struct FriendsView: View {
     let model: FriendsModel
     @State private var adding = false
-    @State private var sharing = false
     @State private var removing: FriendCard?
     @State private var showingSent = false
 
@@ -16,9 +15,6 @@ struct FriendsView: View {
             HStack {
                 Text("Friends").font(.system(size: 20, weight: .bold))
                 Spacer()
-                if !model.shareable.isEmpty {
-                    Button("Share a Profile…") { sharing = true }.buttonStyle(SecondaryButtonStyle())
-                }
                 Button("Add Friend…") { adding = true }.buttonStyle(SecondaryButtonStyle())
             }
             if let notice = model.notice {
@@ -98,7 +94,6 @@ struct FriendsView: View {
             }
         }
         .sheet(isPresented: $adding) { AddFriendView(model: model) }
-        .sheet(isPresented: $sharing) { ShareProfileView(model: model) }
         .confirmationDialog(
             removing.map { FriendsText.removeTitle($0.name) } ?? "",
             isPresented: .init(get: { removing != nil }, set: { if !$0 { removing = nil } }), presenting: removing
