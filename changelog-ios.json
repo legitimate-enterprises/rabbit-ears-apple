@@ -5,7 +5,12 @@
       "On iPad, Play on a title's page has its own full-width row, with Watched, Favorite and More centered beneath it.",
       "More on a movie, show, season, episode, YouTube channel and video ends with For: who it is for, opening Adults, Everyone and Kids with the current one checked. A season and an episode follow their show, and a video its channel.",
       "A YouTube channel's More sits beside Watched under Play newest, and a channel's or video's More has Start over, Download and For where they apply.",
-      "Share a Profile moves from Friends to Household."
+      "Share a Profile moves from Friends to Household.",
+      "Download no longer asks for a quality. Downloads have a Quality for each library instead: movies 1080p, TV 720p, music AAC 256 and YouTube 720p until changed.",
+      "Downloads have no space limit to set. A download waits only when it would leave the device less than 2 GB free, and Space shows how much downloads use.",
+      "Ask before big downloads asks for more than 50 titles, or for more than 20% of the device's free space.",
+      "Prefer downloads is now Play downloads.",
+      "Every library keeps watched downloads unless its Keep watched is turned off."
     ]
   },
   {

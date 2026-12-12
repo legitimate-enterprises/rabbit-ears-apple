@@ -12,28 +12,38 @@ struct DownloadButton: View {
 }
 
 /// Preferences' Downloads: the profile's downloads. Wi-Fi only and the
-/// storage allowance are the Mac's, for every profile. Each change takes
-/// effect as it is made.
+/// space used are the Mac's, for every profile. Each change takes effect as
+/// it is made.
 struct DownloadsSection: View {
     let store: DownloadStore
     let profile: Account
-
-    static let allowances: [Int64] = [5, 10, 20, 50, 100, 200, 500].map { $0 << 30 }
 
     var body: some View {
         @Bindable var store = store
         VStack(alignment: .leading, spacing: 14) {
             heading("For \(profile.name)")
-            SettingRow(
-                title: "Prefer downloads",
-                detail: "Play what's on this Mac from here, even with the server in reach."
-            ) { Toggle("Prefer downloads", isOn: preferences.preferLocal).toggleStyle(.switch) }
-            SettingRow(title: "Ask before big downloads", detail: "Over 50 titles or a fifth of the space.") {
+            SettingRow(title: "Play downloads", detail: "Play from downloads when possible.") {
+                Toggle("Play downloads", isOn: preferences.preferLocal).toggleStyle(.switch)
+            }
+            SettingRow(title: "Ask before big downloads", detail: "Over 50 titles or 20% of free space.") {
                 Toggle("Ask before big downloads", isOn: preferences.confirmBig).toggleStyle(.switch)
             }
-            SettingRow(title: "Quality") {
-                Picker("Quality", selection: preferences.quality) {
-                    ForEach(DownloadQuality.choices(music: false), id: \.self) { Text($0.label).tag($0) }
+            ForEach(store.libraries, id: \.id) { library in
+                SettingRow(title: "Quality: \(library.name)") {
+                    Picker(
+                        "Quality: \(library.name)",
+                        selection: Binding(
+                            get: { store.settings(profile.id).quality(library) },
+                            set: { quality in
+                                var qualities = preferences.wrappedValue.qualities ?? [:]
+                                qualities[library.id] = quality
+                                preferences.wrappedValue.qualities = qualities
+                            })
+                    ) {
+                        ForEach(DownloadQuality.choices(music: library.kind == .music), id: \.self) {
+                            Text($0.label).tag($0)
+                        }
+                    }
                 }
             }
             ForEach(store.libraries.filter { $0.kind != .music }, id: \.id) { library in
@@ -49,19 +59,8 @@ struct DownloadsSection: View {
             }
             Divider()
             heading("On this Mac, for every profile")
-            SettingRow(
-                title: "Wi-Fi only",
-                detail: "Wait for a network that isn't a hotspot to download. Low Data Mode always waits."
-            ) { Toggle("Wi-Fi only", isOn: $store.wifiOnly).toggleStyle(.switch) }
-            SettingRow(
-                title: "Space",
-                detail: "\(Format.bytes(store.usedBytes)) used. Beyond the space, downloads wait."
-                    + " Music is Original or AAC 256."
-            ) {
-                Picker("Space", selection: $store.allowanceBytes) {
-                    ForEach(Self.allowances, id: \.self) { Text(Format.bytes($0)).tag($0) }
-                }
-            }
+            SettingRow(title: "Wi-Fi only") { Toggle("Wi-Fi only", isOn: $store.wifiOnly).toggleStyle(.switch) }
+            SettingRow(title: "Space", detail: "\(Format.bytes(store.usedBytes)) used") { EmptyView() }
             Divider()
             heading("Downloaded")
             list

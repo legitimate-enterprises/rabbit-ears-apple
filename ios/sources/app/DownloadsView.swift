@@ -3,17 +3,16 @@ import RabbitEarsKit
 import SwiftUI
 
 /// Preferences' Downloads: the profile's own settings and downloads. Wi-Fi
-/// only and the storage allowance are the iPhone's, for every profile.
+/// only and the space used are the iPhone's, for every profile.
 struct DownloadsPreferences: View {
     let store: DownloadStore
     let profile: Account
-
-    static let allowances: [Int64] = [5, 10, 20, 50, 100, 200, 500].map { $0 << 30 }
 
     var body: some View {
         List {
             settings
             keep
+            quality
             device
             downloaded
         }
@@ -28,17 +27,10 @@ struct DownloadsPreferences: View {
     private var settings: some View {
         Section("For \(profile.name)") {
             Toggle(isOn: preferences.preferLocal) {
-                SettingText(
-                    title: "Prefer downloads",
-                    detail: "Play what\u{2019}s on this iPhone from here, even with the server in reach.")
-            }
-            Picker(selection: preferences.quality) {
-                ForEach(DownloadQuality.choices(music: false), id: \.self) { Text($0.label).tag($0) }
-            } label: {
-                SettingText(title: "Quality", detail: "What Download picks first. Music is Original or AAC 256.")
+                SettingText(title: "Play downloads", detail: "Play from downloads when possible.")
             }
             Toggle(isOn: preferences.confirmBig) {
-                SettingText(title: "Ask before big downloads", detail: "Over 50 titles or a fifth of the space.")
+                SettingText(title: "Ask before big downloads", detail: "Over 50 titles or 20% of free space.")
             }
         }
         .preferencesRows()
@@ -67,25 +59,37 @@ struct DownloadsPreferences: View {
         }
     }
 
+    @ViewBuilder private var quality: some View {
+        if !store.libraries.isEmpty {
+            Section("Quality") {
+                ForEach(store.libraries, id: \.id) { library in
+                    Picker(
+                        selection: Binding(
+                            get: { store.settings(profile.id).quality(library) },
+                            set: { quality in
+                                var qualities = preferences.wrappedValue.qualities ?? [:]
+                                qualities[library.id] = quality
+                                preferences.wrappedValue.qualities = qualities
+                            })
+                    ) {
+                        ForEach(DownloadQuality.choices(music: library.kind == .music), id: \.self) {
+                            Text($0.label).tag($0)
+                        }
+                    } label: {
+                        Text(library.name).font(.system(size: 15, weight: .semibold))
+                    }
+                    .accessibilityLabel("Quality: \(library.name)")
+                }
+            }
+            .preferencesRows()
+        }
+    }
+
     private var device: some View {
         Section("On this iPhone, for every profile") {
             @Bindable var store = store
-            Toggle(isOn: $store.wifiOnly) {
-                SettingText(title: "Wi-Fi only", detail: "Wait for Wi-Fi to download. Low Data Mode always waits.")
-            }
-            VStack(spacing: 8) {
-                Picker(selection: $store.allowanceBytes) {
-                    ForEach(Self.allowances, id: \.self) { Text(Format.bytes($0)).tag($0) }
-                } label: {
-                    SettingText(
-                        title: "Space", detail: "\(Format.bytes(store.usedBytes)) used. Beyond it, downloads wait.")
-                }
-                ProgressView(
-                    value: Double(min(store.usedBytes, store.allowanceBytes)), total: Double(store.allowanceBytes)
-                )
-                .accessibilityHidden(true)
-            }
-            .padding(.vertical, 4)
+            Toggle(isOn: $store.wifiOnly) { SettingText(title: "Wi-Fi only") }
+            SettingText(title: "Space", detail: "\(Format.bytes(store.usedBytes)) used")
         }
         .preferencesRows()
     }

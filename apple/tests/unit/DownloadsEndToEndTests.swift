@@ -92,7 +92,7 @@ final class DownloadsEndToEndTests: XCTestCase {
         _ = try await client.unlockProfile(path: .init(profileId: me.account.id), body: .json(.init())).noContent
 
         let target = DownloadTarget(scope: .item, id: movieId, name: "Toy Story", standing: false)
-        _ = try await store.request(target, quality: .original, profile: me.account.id)
+        _ = try await store.download(target, profile: me.account.id)
         for _ in 0..<600 where store.titles[movieId]?.state != .onDevice {
             if case .failed(let reason) = store.titles[movieId]?.state { return XCTFail(reason) }
             await store.pump()

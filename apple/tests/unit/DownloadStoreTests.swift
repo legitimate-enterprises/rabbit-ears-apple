@@ -172,9 +172,9 @@ final class DownloadStoreTests: XCTestCase {
     }
 
     func testWatchedTitlesLeaveStandingRequestsByEachLibrarysPolicy() async throws {
-        // Two TV libraries: 2 removes once watched, as TV does by default; 7 is set to keep.
+        // Two TV libraries: 2 is set to remove once watched; 7 keeps, as every library does by default.
         var settings = store.settings(1)
-        settings.keep[7] = true
+        settings.keep[2] = false
         store.setSettings(settings, for: 1)
         harness.resolves["item/\(UID.n(10))"] = [
             Fixtures.downloadTitle(101, "episode", library: 2, watched: true),
@@ -200,14 +200,15 @@ final class DownloadStoreTests: XCTestCase {
         XCTAssertFalse(harness.exists(102))
     }
 
-    func testMusicAlwaysKeepsAndTheDefaultsFollowTheLibraryKind() {
+    func testEveryLibraryKeepsWatchedByDefaultAndMusicAlways() {
         let settings = DownloadSettings()
-        XCTAssertTrue(settings.keeps(library: 1, kind: .movie))
-        XCTAssertFalse(settings.keeps(library: 1, kind: .episode))
-        XCTAssertFalse(settings.keeps(library: 1, kind: .video))
-        XCTAssertTrue(settings.keeps(library: 1, kind: .song))
+        for kind: DownloadTitle.KindPayload in [.movie, .episode, .video, .song] {
+            XCTAssertTrue(settings.keeps(library: 1, kind: kind), "\(kind)")
+        }
+        XCTAssertTrue(settings.keeps(DownloadLibrary(id: 1, name: "TV", kind: .tv)))
         var never = settings
         never.keep[3] = false
+        XCTAssertFalse(never.keeps(library: 3, kind: .episode))
         XCTAssertTrue(never.keeps(library: 3, kind: .song))
     }
 
@@ -219,10 +220,10 @@ final class DownloadStoreTests: XCTestCase {
         XCTAssertEqual(plan?.count, 51)
         XCTAssertNil(store.request(.show(10), profile: 1), "nothing is kept until confirmed")
 
-        store.allowanceBytes = 1000
+        harness.box.free = 1000
         harness.resolves["item/\(UID.n(30))"] = [Fixtures.downloadTitle(301, "episode", size: 201)]
         let large = try await harness.download(.show(30))
-        XCTAssertEqual(large?.sizeBytes, 201, "over a fifth of the allowance asks too")
+        XCTAssertEqual(large?.sizeBytes, 201, "over a fifth of the free space asks too")
         harness.resolves["item/\(UID.n(31))"] = [Fixtures.downloadTitle(311, "episode", size: 200)]
         let fifth = try await harness.download(.show(31))
         XCTAssertNil(fifth)
@@ -236,8 +237,8 @@ final class DownloadStoreTests: XCTestCase {
         XCTAssertNotNil(other, "another profile is still asked")
     }
 
-    func testTitlesPastTheAllowanceWaitAndASmallerOneGoesFirst() async throws {
-        store.allowanceBytes = 150
+    func testTitlesThatWouldLeaveUnder2GBFreeWaitAndASmallerOneGoesFirst() async throws {
+        harness.box.free = DownloadStore.reserveBytes + 150
         var settings = store.settings(1)
         settings.confirmBig = false
         store.setSettings(settings, for: 1)
@@ -251,7 +252,7 @@ final class DownloadStoreTests: XCTestCase {
         XCTAssertEqual(store.titles[103]?.state, .onDevice)
         XCTAssertEqual(store.usedBytes, 140)
 
-        store.allowanceBytes = 400
+        harness.box.free = DownloadStore.reserveBytes + 400
         await harness.settle()
         XCTAssertEqual(store.titles[102]?.state, .onDevice)
     }
@@ -275,7 +276,7 @@ final class DownloadStoreTests: XCTestCase {
         harness.box.path = PathFacts(expensive: true)
         harness.resolves["item/\(UID.n(20))"] = [Fixtures.downloadTitle(20, "movie")]
         // Kept without keep(_:), whose own later pump would hide whether the path change pumps.
-        let plan = try await store.plan(.title(20), quality: .original, profile: 1)
+        let plan = try await store.plan(.title(20), profile: 1)
         store.apply(plan.titles, to: plan.target, profile: 1, quality: plan.quality)
         await store.pump()
         XCTAssertEqual(store.titles[20]?.state, .waitingForWiFi)

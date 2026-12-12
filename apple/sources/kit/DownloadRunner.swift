@@ -4,13 +4,14 @@ import OpenAPIRuntime
 import RabbitEarsAPI
 
 extension DownloadStore {
-    /// While signed in: claims every waiting title that fits the
-    /// allowance, oldest request first, in one batch, so the server
+    /// While signed in: claims every waiting title that fits the free
+    /// storage, oldest request first, in one batch, so the server
     /// prepares them back to back; then starts a transfer for each claimed
     /// title the network lets go, all at once, and returns once every
     /// transfer in flight ends. Claims are made whatever the network. One
-    /// that would pass the allowance waits for space, and a smaller one
-    /// behind it may go first. One the server stops goes again by itself.
+    /// that would leave less than `reserveBytes` free waits for space, and
+    /// a smaller one behind it may go first. One the server stops goes
+    /// again by itself.
     public func pump() async {
         guard let link else { return }
         guard !pumping else {
@@ -87,10 +88,13 @@ extension DownloadStore {
     }
 
     /// The titles to claim and fetch now, in download order: each one
-    /// waiting and not in flight that fits the allowance.
+    /// waiting and not in flight that leaves `reserveBytes` free.
     func nextTitles() -> [UID] {
         let order = ledger.requests.sorted { $0.createdAt < $1.createdAt }.flatMap(\.titles)
-        var used = usedBytes
+        // A title in flight counts whole: the share it has fetched is already off the free storage, so this errs
+        // toward waiting.
+        let inFlight = transfers.keys.reduce(0) { $0 + (ledger.titles[$1]?.sizeBytes ?? 0) }
+        var room = freeBytes() - Self.reserveBytes - inFlight
         var seen = Set<UID>()
         var next: [UID] = []
         for id in order where seen.insert(id).inserted && transfers[id] == nil {
@@ -99,11 +103,11 @@ extension DownloadStore {
             case .pending, .waitingForWiFi, .waitingForLowData, .waitingForSpace: break
             default: continue
             }
-            if used + title.sizeBytes > ledger.allowanceBytes {
+            if title.sizeBytes > room {
                 ledger.titles[id]?.state = .waitingForSpace
                 continue
             }
-            used += title.sizeBytes
+            room -= title.sizeBytes
             next.append(id)
         }
         return next

@@ -15,7 +15,7 @@ public struct DownloadTarget: Hashable, Codable, Sendable {
     public let id: UID
     public let editionId: UID?
     public let standing: Bool
-    /// Music offers Original or AAC 256; video the picture sizes.
+    /// Music, which downloads as Original or AAC 256.
     public let music: Bool
     /// What the Downloads list calls it.
     public let name: String
@@ -112,7 +112,7 @@ public enum DownloadState: Codable, Equatable, Sendable {
         return wifiOnly && expensive ? .waitingForWiFi : nil
     }
 
-    /// Counted against the allowance: on the device or on its way.
+    /// Counted as used: on the device or on its way.
     var holdsSpace: Bool {
         switch self {
         case .preparing, .downloading, .onDevice: true
@@ -192,37 +192,66 @@ public struct DownloadRequest: Codable, Equatable, Sendable, Identifiable {
 /// A profile's Downloads preferences on this device.
 public struct DownloadSettings: Codable, Equatable, Sendable {
     public var preferLocal = true
-    /// What Download picks first; music takes Original or AAC 256 from it.
-    public var quality: DownloadQuality = .original
-    /// By library: whether a watched title stays; absent is the kind's default.
+    /// By library: the quality its titles download at; absent is the kind's default. Optional, so a ledger
+    /// written before it loads.
+    public var qualities: [UID: DownloadQuality]?
+    /// By library: whether a watched title stays; absent keeps it.
     public var keep: [UID: Bool] = [:]
     /// Off after Don't ask again on a big request.
     public var confirmBig = true
 
     public init() {}
 
-    /// Movies keep and TV and YouTube remove once watched, unless set; music always keeps.
+    /// Every library keeps watched titles unless set; music always keeps.
     public func keeps(library: UID, kind: DownloadTitle.KindPayload) -> Bool {
-        if kind == .song { return true }
-        return keep[library] ?? (kind == .movie)
+        kind == .song || (keep[library] ?? true)
     }
 
     public func keeps(_ library: DownloadLibrary) -> Bool {
-        library.kind == .music || (keep[library.id] ?? (library.kind == .movies))
+        library.kind == .music || (keep[library.id] ?? true)
+    }
+
+    /// Movies 1080p, music AAC 256, and TV and YouTube 720p, unless set.
+    public func quality(_ library: DownloadLibrary) -> DownloadQuality {
+        if let set = qualities?[library.id] { return set }
+        switch library.kind {
+        case .movies: return ._1080p
+        case .music: return .aac256
+        case .tv, .youtube: return ._720p
+        }
+    }
+
+    /// The quality of the library a title of `kind` is in.
+    public func quality(library: UID, kind: DownloadTitle.KindPayload) -> DownloadQuality {
+        let libraryKind: Components.Schemas.LibraryKind =
+            switch kind {
+            case .movie: .movies
+            case .episode: .tv
+            case .song: .music
+            case .video: .youtube
+            }
+        return quality(DownloadLibrary(id: library, name: "", kind: libraryKind))
     }
 }
 
-/// A library of the server, as Downloads' keep-watched settings name it.
+/// A library of the server, as Downloads' keep-watched and quality settings name it.
 public struct DownloadLibrary: Equatable, Sendable {
     public let id: UID
     public let name: String
     public let kind: Components.Schemas.LibraryKind
+
+    public init(id: UID, name: String, kind: Components.Schemas.LibraryKind) {
+        self.id = id
+        self.name = name
+        self.kind = kind
+    }
 }
 
 /// What a big request is, for "This is a lot" before it is kept.
 public struct DownloadPlan: Sendable {
     public let profileId: UID
     public let target: DownloadTarget
+    /// Its first title's, which the request resolves at first when it is brought up to date.
     public let quality: DownloadQuality
     public let titles: [DownloadTitle]
     public var count: Int { titles.count }

@@ -54,6 +54,8 @@ final class FakeDownloader: Downloader, @unchecked Sendable {
 final class FactsBox {
     var path = PathFacts()
     var now = Date(timeIntervalSince1970: 1_800_000_000)
+    /// The device's free storage.
+    var free: Int64 = 1 << 40
 
     var facts: DeviceFacts {
         DeviceFacts(
@@ -107,26 +109,35 @@ final class PlayLog {
                     .progress(
                         profile: profile, item: item, edition: edition, positionMs: position, watched: watched, at: at))
                 _ = try? await self?.replica?.write { db in
+                    let arguments: StatementArguments = [
+                        profile, item, position, watched, Int64(at.timeIntervalSince1970 * 1000), edition,
+                    ]
                     try db.execute(
                         sql: """
-                            INSERT INTO watch_state (account_id, item_id, position_ms, watched, play_count,
+                            UPDATE watch_state SET position_ms = ?3, watched = ?4, last_played_at = ?5, changed_at = ?5,
+                                edition_id = ?6 WHERE account_id = ?1 AND item_id = ?2
+                            """, arguments: arguments)
+                    try db.execute(
+                        sql: """
+                            INSERT OR IGNORE INTO watch_state (account_id, item_id, position_ms, watched, play_count,
                                 last_played_at, changed_at, edition_id) VALUES (?1, ?2, ?3, ?4, 0, ?5, ?5, ?6)
-                            ON CONFLICT DO UPDATE SET position_ms = ?3, watched = ?4, last_played_at = ?5,
-                                changed_at = ?5, edition_id = ?6
-                            """,
-                        arguments: [profile, item, position, watched, Int64(at.timeIntervalSince1970 * 1000), edition])
+                            """, arguments: arguments)
                 }
             },
             finished: { [weak self] profile, item, edition, at in
                 self?.calls.append(.finished(profile: profile, item: item, edition: edition, at: at))
                 _ = try? await self?.replica?.write { db in
+                    let arguments: StatementArguments = [profile, item, Int64(at.timeIntervalSince1970 * 1000), edition]
                     try db.execute(
                         sql: """
-                            INSERT INTO watch_state (account_id, item_id, position_ms, watched, play_count,
+                            UPDATE watch_state SET position_ms = 0, watched = 1, play_count = play_count + 1,
+                                last_played_at = ?3, changed_at = ?3, edition_id = ?4 WHERE account_id = ?1 AND item_id = ?2
+                            """, arguments: arguments)
+                    try db.execute(
+                        sql: """
+                            INSERT OR IGNORE INTO watch_state (account_id, item_id, position_ms, watched, play_count,
                                 last_played_at, changed_at, edition_id) VALUES (?1, ?2, 0, 1, 1, ?3, ?3, ?4)
-                            ON CONFLICT DO UPDATE SET position_ms = 0, watched = 1, play_count = play_count + 1,
-                                last_played_at = ?3, changed_at = ?3, edition_id = ?4
-                            """, arguments: [profile, item, Int64(at.timeIntervalSince1970 * 1000), edition])
+                            """, arguments: arguments)
                 }
             })
     }
@@ -172,8 +183,8 @@ final class DownloadHarness {
     init() {
         let box = box
         store = DownloadStore(
-            directory: directory, downloader: downloader, facts: { box.facts }, pollInterval: .milliseconds(1),
-            now: { MainActor.assumeIsolated { box.now } })
+            directory: directory, downloader: downloader, facts: { box.facts }, freeBytes: { box.free },
+            pollInterval: .milliseconds(1), now: { MainActor.assumeIsolated { box.now } })
         client = endpoint.client(token: "tok-1", transport: transport, offline: store)
         // swiftlint:disable:next force_try
         replica = try! fixture.v1 { db in try db.account(1, "Avery") }
@@ -217,7 +228,7 @@ final class DownloadHarness {
     /// Asks for a target and fetches what it covers.
     @discardableResult
     func download(_ target: DownloadTarget, profile: UID = 1) async throws -> DownloadPlan? {
-        let plan = try await store.request(target, quality: .original, profile: profile)
+        let plan = try await store.download(target, profile: profile)
         await settle()
         return plan
     }
@@ -263,7 +274,10 @@ final class FakeDownloadServer: @unchecked Sendable {
                 target["playlistId"].map { "playlist/\($0)" } ?? target["collectionId"].map { "collection/\($0)" }
                 ?? "item/\(target["itemId"] ?? "")"
             guard let titles = state.resolves[key] else { return (.notFound, Fixtures.error("not_found")) }
-            return (.ok, #"{"titles":[\#(titles.joined(separator: ","))],"sizeBytes":0}"#)
+            // Each title is kept at the quality asked.
+            let quality = json?["quality"] as? String ?? "original"
+            let asked = titles.map { $0.replacing(#""quality":"original""#, with: #""quality":"\#(quality)""#) }
+            return (.ok, #"{"titles":[\#(asked.joined(separator: ","))],"sizeBytes":0}"#)
         case (.post, let path) where path.hasSuffix("/downloads/sync"):
             let ids = ((json?["itemIds"] as? [String]) ?? []).compactMap(UID.init)
             let keep = ids.filter { !state.removing.contains($0) }.map { #""\#($0)""# }.joined(separator: ",")

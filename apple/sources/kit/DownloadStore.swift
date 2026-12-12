@@ -8,7 +8,6 @@ import RabbitEarsAPI
 struct DownloadLedger: Codable, Sendable {
     var server: URL?
     var wifiOnly = true
-    var allowanceBytes: Int64 = 20 << 30
     var settings: [UID: DownloadSettings] = [:]
     var requests: [DownloadRequest] = []
     var titles: [UID: StoredTitle] = [:]
@@ -22,9 +21,11 @@ struct DownloadLedger: Codable, Sendable {
 @MainActor
 @Observable
 public final class DownloadStore {
-    /// More titles than this, or a bigger share of the allowance, asks first.
+    /// More titles than this, or a bigger share of the free storage, asks first.
     public static let bigCount = 50
     public static let bigShare = 0.2
+    /// A title waits rather than leave the device less free storage than this.
+    public static let reserveBytes: Int64 = 2 << 30
 
     var ledger = DownloadLedger()
     let directory: URL
@@ -32,6 +33,8 @@ public final class DownloadStore {
     let now: () -> Date
     /// What this device plays, for the snapshot each resolve and claim sends.
     let facts: @MainActor () -> DeviceFacts
+    /// The device's free storage now.
+    let freeBytes: @MainActor () -> Int64
     /// The first wait before a pump the server stopped goes again.
     let pollInterval: Duration
     var link: Link?
@@ -61,11 +64,12 @@ public final class DownloadStore {
 
     public init(
         directory: URL = DownloadStore.defaultDirectory, downloader: any Downloader,
-        facts: @escaping @MainActor () -> DeviceFacts, pollInterval: Duration = .seconds(3),
-        now: @escaping () -> Date = Date.init
+        facts: @escaping @MainActor () -> DeviceFacts, freeBytes: (@MainActor () -> Int64)? = nil,
+        pollInterval: Duration = .seconds(3), now: @escaping () -> Date = Date.init
     ) {
         self.directory = directory
         self.facts = facts
+        self.freeBytes = freeBytes ?? { Self.freeBytes(at: directory) }
         self.downloader = downloader
         self.pollInterval = pollInterval
         self.now = now
@@ -89,6 +93,21 @@ public final class DownloadStore {
 
     /// In the app's own container, which backups leave out.
     public static var defaultDirectory: URL { URL.applicationSupportDirectory.appending(path: "Downloads") }
+
+    /// The free storage of the volume holding `directory`, or its nearest folder that exists; 0 when unreadable.
+    nonisolated static func freeBytes(at directory: URL) -> Int64 {
+        var url = directory
+        while !FileManager.default.fileExists(atPath: url.path(percentEncoded: false)), url.pathComponents.count > 1 {
+            url.deleteLastPathComponent()
+        }
+        #if os(tvOS)
+            return Int64(
+                (try? url.resourceValues(forKeys: [.volumeAvailableCapacityKey]))?.volumeAvailableCapacity ?? 0)
+        #else
+            return (try? url.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]))?
+                .volumeAvailableCapacityForImportantUsage ?? 0
+        #endif
+    }
 
     var ledgerFile: URL { directory.appending(path: "ledger.json") }
     var media: URL { directory.appending(path: "media") }
@@ -119,7 +138,7 @@ public final class DownloadStore {
         sessions = [:]
         downloader.cancelAll()
         try? FileManager.default.removeItem(at: directory)
-        ledger = DownloadLedger(wifiOnly: ledger.wifiOnly, allowanceBytes: ledger.allowanceBytes)
+        ledger = DownloadLedger(wifiOnly: ledger.wifiOnly)
         save()
     }
 
@@ -234,25 +253,12 @@ public final class DownloadStore {
         }
     }
 
-    public var allowanceBytes: Int64 {
-        get { ledger.allowanceBytes }
-        set {
-            ledger.allowanceBytes = max(0, newValue)
-            for (id, title) in ledger.titles where title.state == .waitingForSpace {
-                ledger.titles[id]?.state = .pending
-            }
-            save()
-            Task { await pump() }
-        }
-    }
-
     // MARK: Requests
 
     /// Whether the plan is big enough to ask about, unless the profile said not to.
     public func needsConfirmation(_ plan: DownloadPlan) -> Bool {
         guard settings(plan.profileId).confirmBig else { return false }
-        return plan.count > Self.bigCount
-            || Double(plan.sizeBytes) > Self.bigShare * Double(ledger.allowanceBytes)
+        return plan.count > Self.bigCount || Double(plan.sizeBytes) > Self.bigShare * Double(freeBytes())
     }
 
     /// Keeps a planned request; Don't ask again stops the profile's big-request question here.
@@ -284,8 +290,9 @@ public final class DownloadStore {
 
     /// Sets what a request covers from a resolution: everything available,
     /// but in a standing request not the watched titles of a library that
-    /// removes them. New titles wait to download; dropped ones go when
-    /// nothing else holds them.
+    /// removes them. New titles wait to download, each at the quality the
+    /// resolution names, else its library's; dropped ones go when nothing
+    /// else holds them.
     func apply(_ resolved: [DownloadTitle], to target: DownloadTarget, profile: UID, quality: DownloadQuality) {
         let settings = settings(profile)
         let covered = resolved.filter { title in
@@ -300,7 +307,8 @@ public final class DownloadStore {
                 DownloadRequest(profileId: profile, target: target, quality: quality, titles: ids, createdAt: now()))
         }
         for title in covered where ledger.titles[title.itemId] == nil {
-            ledger.titles[title.itemId] = StoredTitle(title, quality: quality)
+            ledger.titles[title.itemId] = StoredTitle(
+                title, quality: settings.quality(library: title.libraryId, kind: title.kind))
         }
         collect()
     }

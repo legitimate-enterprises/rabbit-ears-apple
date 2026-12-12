@@ -58,7 +58,7 @@ final class ProfileViewsTests: XCTestCase {
             XCTAssertTrue(text.contains(expected), "\(expected) in \(text)")
         }
         for gone in [
-            "Done", "Save", "Cancel", "Continue watching", "Autoplay", "Prefer downloads", "Password…",
+            "Done", "Save", "Cancel", "Continue watching", "Autoplay", "Play downloads", "Password…",
             "on every device",
         ] {
             XCTAssertFalse(text.contains(gone), "\(gone) in \(text)")
@@ -69,7 +69,7 @@ final class ProfileViewsTests: XCTestCase {
         try await model.choose(model.profiles[0])
         let panes: [(PreferencesPane, [String])] = [
             (.playback, ["Autoplay", "Skip forward", "Skip back", "10 seconds"]),
-            (.downloads, ["For Avery", "Prefer downloads", "Quality", "On this Mac, for every profile", "Wi-Fi only"]),
+            (.downloads, ["For Avery", "Play downloads", "On this Mac, for every profile", "Wi-Fi only", "Space"]),
             (.thisMac, ["Remember profile"]),
             (.household, ["Name", "Rename", "Adults", "Kids", "Robin"]),
             (.account, ["Password…", "PIN…", "Admin", "Delete account…"]),

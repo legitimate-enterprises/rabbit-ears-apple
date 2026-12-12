@@ -1,9 +1,9 @@
 import RabbitEarsAPI
 import SwiftUI
 
-/// A More menu's Download, as a choice of quality with the profile's
-/// default first, or Remove download once the profile asked for it. Absent
-/// without a downloads store, as on Apple TV.
+/// A More menu's Download, at each title's library quality, or Remove
+/// download once the profile asked for it. Absent without a downloads
+/// store, as on Apple TV.
 public struct DownloadMenu: View {
     @Environment(AppModel.self) private var app
     @Environment(DownloadPrompt.self) private var prompt: DownloadPrompt?
@@ -16,11 +16,8 @@ public struct DownloadMenu: View {
             if store.request(target, profile: profile) != nil {
                 Button("Remove download", systemImage: "xmark.circle") { store.remove(target, profile: profile) }
             } else {
-                Menu("Download", systemImage: "arrow.down.circle") {
-                    let preferred = store.settings(profile).quality
-                    ForEach(DownloadQuality.choices(music: target.music, preferred: preferred), id: \.self) { quality in
-                        Button(quality.label) { prompt?.ask(target, quality: quality, store: store, profile: profile) }
-                    }
+                Button("Download", systemImage: "arrow.down.circle") {
+                    prompt?.ask(target, store: store, profile: profile)
                 }
                 .needsServer(.download)
             }

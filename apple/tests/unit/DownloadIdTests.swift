@@ -51,6 +51,21 @@ extension DownloadStoreTests {
         XCTAssertEqual(reopened.requests.first?.titles, [20])
     }
 
+    func testALedgerWithTheOldAllowanceAndQualityStillLoads() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "old ledger \(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let old = #"""
+            {"wifiOnly":false,"allowanceBytes":1000,
+             "settings":{"\#(UID.n(1))":{"preferLocal":true,"quality":"720p","keep":{},"confirmBig":true}},
+             "requests":[],"titles":{},"shelf":{"art":[]}}
+            """#
+        try Data(old.utf8).write(to: directory.appending(path: "ledger.json"))
+        let store = DownloadStore(directory: directory, downloader: FakeDownloader(), facts: { fatalError() })
+        XCTAssertFalse(store.wifiOnly)
+        XCTAssertEqual(store.settings(1).quality(library: 2, kind: .movie), ._1080p)
+    }
+
     func testANumericLedgerLoadsEmptyAndWhatItKeptIsSwept() throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: "v1 ledger \(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: directory) }

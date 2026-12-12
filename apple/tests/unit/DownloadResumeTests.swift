@@ -63,9 +63,9 @@ extension DownloadStoreTests {
         harness.resolves["item/\(UID.n(21))"] = [Fixtures.downloadTitle(21, "movie")]
         let gate = Gate()
         harness.transport.hold = { sent in if sent.path.hasSuffix("/downloads/batch") { try await gate.wait() } }
-        _ = try await store.request(.title(20), quality: .original, profile: 1)
+        _ = try await store.download(.title(20), profile: 1)
         for _ in 0..<500 where !store.pumping { try await Task.sleep(for: .milliseconds(2)) }
-        _ = try await store.request(.title(21), quality: .original, profile: 1)
+        _ = try await store.download(.title(21), profile: 1)
         gate.open()
         try await becomesOnDevice(20)
         try await becomesOnDevice(21)
@@ -144,6 +144,7 @@ extension DownloadStoreTests {
         await store.loadLibraries()
         let tv = DownloadLibrary(id: 1, name: "Tv", kind: .tv)
         XCTAssertEqual(store.libraries, [DownloadLibrary(id: 3, name: "Movies", kind: .movies), tv])
-        XCTAssertFalse(store.settings(1).keeps(tv), "TV removes watched titles by default")
+        XCTAssertTrue(store.settings(1).keeps(tv), "TV keeps watched titles by default")
+        XCTAssertEqual(store.settings(1).quality(tv), ._720p)
     }
 }
