@@ -3,8 +3,8 @@ import RabbitEarsKit
 import SwiftUI
 
 /// The watched button and the star, then details' More menu: Start over while the title is in
-/// progress, Watch together, for an adult who may see the title, then Add to playlist, Add to station
-/// and Download.
+/// progress, Watch together, then Add to playlist, Add to station, Download and, for an adult, whom the
+/// title is for.
 struct DetailMoreMenu: View {
     @Environment(CatalogModel.self) private var model
     let item: Item
@@ -58,25 +58,13 @@ struct ItemMenuContent: View {
             Button("Dismiss") { Task { await model.dismiss(item) } }
         }
         if actions.favorite { FavoriteMenuItem(id: item.id) }
-        if actions.kidsRules {
-            Section("For") {
-                Picker(
-                    "For",
-                    selection: Binding(
-                        get: { current.audience?.value1 },
-                        set: { audience in Task { await model.setAudience(audience, for: item) } })
-                ) {
-                    ForEach(Audience.allCases, id: \.self) { Text($0.title).tag(Optional($0)) }
-                }
-                .pickerStyle(.inline).labelsHidden()
-                if current.audience != nil {
-                    Button("Use rating") { Task { await model.setAudience(nil, for: item) } }
-                }
-            }
-        }
         Divider()
         PlaylistMenu(itemId: item.id, editionId: editionId, kind: PlaylistKind(holding: item.kind))
         DownloadMenu(.item(item, editionId: editionId))
+        if actions.kidsRules {
+            Divider()
+            TitleAudienceMenu(item: current)
+        }
     }
 }
 

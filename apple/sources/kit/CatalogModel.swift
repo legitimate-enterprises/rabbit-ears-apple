@@ -12,6 +12,11 @@ extension Audience {
     public var title: String { rawValue.capitalized }
 }
 
+extension Item {
+    /// Who a movie or show is for, as the server shows it; adults when it says nothing, as for an unrated title.
+    public var shownFor: Audience { shownAudience?.value1 ?? .adults }
+}
+
 public typealias SearchResult = Components.Schemas.SearchResult
 
 /// Search's sections in the order shown, the most specific kind first; each

@@ -4,7 +4,7 @@ import RabbitEarsAPI
 /// What a movie's, show's, season's or episode's menu offers the active profile beyond watched
 /// and Download: the same on details and in a tile's long-press or right-click menu.
 public struct ItemMenuActions: Equatable, Sendable {
-    /// Kids' content and Use rating, a movie's or a show's; seasons and episodes follow their show.
+    /// For, an adult's; a season or episode shows and sets its show's, as it follows its show.
     public let kidsRules: Bool
     /// Add to playlist and Add to station; adults only, since kids have neither.
     public let addTo: Bool
@@ -12,7 +12,7 @@ public struct ItemMenuActions: Equatable, Sendable {
     public let favorite: Bool
 
     public init(kind: ItemKind, adult: Bool, onTile: Bool = false) {
-        kidsRules = adult && (kind == .movie || kind == .show)
+        kidsRules = adult
         addTo = adult
         favorite = onTile
     }

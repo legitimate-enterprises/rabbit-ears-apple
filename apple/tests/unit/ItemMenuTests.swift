@@ -5,12 +5,9 @@ import XCTest
 @testable import RabbitEarsKit
 
 final class ItemMenuActionsTests: XCTestCase {
-    func testAnAdultRulesAMovieAndAShowOnly() {
-        for kind in [ItemKind.movie, .show] {
+    func testAnAdultSaysWhomEveryTitleIsForASeasonAndEpisodeThroughTheirShow() {
+        for kind in [ItemKind.movie, .show, .season, .episode] {
             XCTAssertTrue(ItemMenuActions(kind: kind, adult: true).kidsRules, "\(kind)")
-        }
-        for kind in [ItemKind.season, .episode] {
-            XCTAssertFalse(ItemMenuActions(kind: kind, adult: true).kidsRules, "\(kind) follows its show")
         }
     }
 

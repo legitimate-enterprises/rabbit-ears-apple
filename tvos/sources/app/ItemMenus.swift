@@ -2,9 +2,10 @@ import RabbitEarsAPI
 import RabbitEarsKit
 import SwiftUI
 
-/// A title's long-press menu: Play and watched, which is all its details screen offers besides
-/// editions and Watch together; Apple TV has no downloads, selection or kids' rules.
+/// A title's long-press menu: Play, watched and, for an adult, whom it is for, which is all its details
+/// screen offers besides editions and Watch together; Apple TV has no downloads or selection.
 struct ItemContextMenu: View {
+    @Environment(AppModel.self) private var app
     @Environment(CatalogModel.self) private var model
     @Environment(Browser.self) private var browser
     let item: Item
@@ -29,6 +30,10 @@ struct ItemContextMenu: View {
             Button("Dismiss", systemImage: "xmark") { Task { await model.dismiss(item) } }
         }
         if FavoriteKind(rawValue: item.kind.rawValue) != nil { FavoriteMenuItem(id: item.id) }
+        if app.itemMenuActions(item.kind).kidsRules {
+            Divider()
+            TitleAudienceMenu(item: item)
+        }
     }
 }
 

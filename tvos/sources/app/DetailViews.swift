@@ -172,7 +172,7 @@ struct PlayableDetail: View {
                         edition: cuts.sent(together: sharing), from: 0)
                 } : nil,
             together: together, cuts: cuts,
-            dismiss: catalog.isInProgress(item.id) ? { Task { await model.dismiss(item) } } : nil)
+            dismiss: catalog.isInProgress(item.id) ? { Task { await model.dismiss(item) } } : nil, title: item)
         if !sharing { EditionMenu(cuts: cuts) }
     }
 
@@ -234,7 +234,7 @@ struct ShowDetail: View {
                             }
                             ItemWatchedButton(item: item)
                             FavoriteButton(id: item.id)
-                            MoreButton(shuffling: catalog.episodes(under: item.id))
+                            MoreButton(shuffling: catalog.episodes(under: item.id), title: item)
                         }
                         .padding(.top, 32)
                         .focusSection()
@@ -292,7 +292,7 @@ struct SeasonDetail: View {
                     HStack(spacing: 20) {
                         ItemWatchedButton(item: item)
                         FavoriteButton(id: item.id)
-                        MoreButton(shuffling: catalog.episodes(under: item.id))
+                        MoreButton(shuffling: catalog.episodes(under: item.id), title: item)
                     }
                 }
                 .padding(.top, 30)

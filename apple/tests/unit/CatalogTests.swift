@@ -190,6 +190,23 @@ final class CatalogTests: XCTestCase {
         XCTAssertEqual(catalog.grid(.show).map(\.id).sorted(), [40, 41, 42], "Anyone filters nothing")
     }
 
+    func testASeasonAndAnEpisodeAreForWhomTheirShowIs() {
+        let catalog = sampleCatalog()
+        for (id, holder) in [(UID.n(20), UID.n(20)), (10, 10), (11, 10), (101, 10), (301, 10)] {
+            XCTAssertEqual(catalog.audienceHolder(of: try XCTUnwrap(catalog.item(id)))?.id, holder, "\(id)")
+        }
+        let orphan = Fixtures.decode(Fixtures.item(501, "episode", "Lost", parent: 500), as: Item.self)
+        XCTAssertNil(catalog.audienceHolder(of: orphan), "no show to mark")
+    }
+
+    func testATitleIsForWhomTheServerShowsItAndAdultsWhenItSaysNothing() {
+        let items = [
+            Fixtures.item(40, "movie", "Marked", rating: "R", shown: "kids"),
+            Fixtures.item(41, "season", "Season 1", parent: 40),
+        ].map { Fixtures.decode($0, as: Item.self) }
+        XCTAssertEqual(items.map(\.shownFor), [.kids, .adults])
+    }
+
     func testForCombinesWithTheOtherFiltersAndGenre() {
         let catalog = sampleCatalog(watch: [Fixtures.watch(20, watched: true)])
         XCTAssertEqual(catalog.grid(.movie, sort: .title, audience: .everyone).map(\.id), [21, 20])

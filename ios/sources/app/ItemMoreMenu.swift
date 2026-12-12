@@ -3,7 +3,7 @@ import RabbitEarsKit
 import SwiftUI
 
 /// The watched toggle, the star, then More, on a movie, show, season or episode: Start over
-/// while it is in progress, Watch together, and for an adult whom the title is for and Add to.
+/// while it is in progress, Watch together, and for an adult Add to, then whom the title is for.
 struct ItemMoreMenu: View {
     @Environment(CatalogModel.self) private var model
     let item: Item
@@ -65,22 +65,6 @@ struct ItemMenuContent: View {
             }
             if actions.favorite { FavoriteMenuItem(id: item.id) }
         }
-        if actions.kidsRules {
-            Section("For") {
-                Picker(
-                    "For",
-                    selection: Binding(
-                        get: { current.audience?.value1 },
-                        set: { audience in Task { await model.setAudience(audience, for: item) } })
-                ) {
-                    ForEach(Audience.allCases, id: \.self) { Text($0.title).tag(Optional($0)) }
-                }
-                .pickerStyle(.inline).labelsHidden()
-                if current.audience != nil {
-                    Button("Use rating") { Task { await model.setAudience(nil, for: item) } }
-                }
-            }
-        }
         DownloadMenu(.item(item, editionId: editionId))
         if let together, together.current == nil, together.invite == nil {
             Button("Watch together", systemImage: "person.2") { Task { await together.open() } }
@@ -92,6 +76,7 @@ struct ItemMenuContent: View {
                     editionId: editionId)
             }
         }
+        if actions.kidsRules { Section { TitleAudienceMenu(item: current) } }
     }
 }
 

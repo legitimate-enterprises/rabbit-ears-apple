@@ -61,12 +61,17 @@ struct MoreButton: View {
     var dismiss: (() -> Void)?
     /// A show's or season's episodes, for the Shuffle More holds.
     var shuffling: [Item] = []
+    /// The title whose For More ends with, for an adult.
+    var title: Item?
+    /// A channel's or video's For, which More ends with; nil but for an adult.
+    var audience: AudienceMenu?
 
     var body: some View {
         let canTogether = together?.canOpen == true
         let shuffles = shuffling.contains(where: VideoQueue.shuffles)
         let picksAudio = cuts?.audioChoices.isEmpty == false
-        if startOver != nil || canTogether || dismiss != nil || shuffles || picksAudio {
+        let rules = title.map { app.itemMenuActions($0.kind).kidsRules } == true
+        if startOver != nil || canTogether || dismiss != nil || shuffles || picksAudio || rules || audience != nil {
             Menu {
                 if shuffles {
                     Button("Shuffle", systemImage: "shuffle") {
@@ -79,6 +84,14 @@ struct MoreButton: View {
                     Button("Watch together", systemImage: "person.2") { Task { await together.open() } }
                 }
                 if let dismiss { Button("Dismiss", systemImage: "xmark", action: dismiss) }
+                if rules, let title {
+                    Divider()
+                    TitleAudienceMenu(item: title)
+                }
+                if let audience {
+                    Divider()
+                    audience
+                }
             } label: {
                 Image(systemName: "ellipsis").accessibilityLabel("More")
             }

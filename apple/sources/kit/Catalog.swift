@@ -73,6 +73,9 @@ public struct Catalog: Sendable {
 
     public func parent(of item: Item) -> Item? { item.parentId.flatMap { items[$0] } }
 
+    /// The movie or show whose For mark a title's menu shows and sets; nil for one whose show is missing.
+    public func audienceHolder(of item: Item) -> Item? { item.kind == .movie ? item : show(of: item) }
+
     public func show(of item: Item) -> Item? {
         var current: Item? = item
         while let next = current, next.kind != .show { current = parent(of: next) }
