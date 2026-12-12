@@ -218,7 +218,7 @@ final class PlaylistSharesTests: XCTestCase {
             "GET /profiles/\(UID.n(1))/share-candidates": (
                 .ok, Fixtures.page([Self.candidate(2, "Sam", color: "#6B3A2E")])
             ),
-        ])
+        ]) { try $0.sees(1, 2) }
         await model.load()
         let synced = try XCTUnwrap(synced)
         let home = model.households[0]

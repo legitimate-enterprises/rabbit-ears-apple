@@ -48,9 +48,9 @@ final class SyncEngineTests: XCTestCase {
     }
 
     func adopt(version: Int64, titles: [String] = [], rows: String = "") throws {
-        try replica.adopt(
-            SyncFixture.snapshot(in: fixture.downloads, version: version, titles: titles, rows: rows),
-            prepare: ReplicaSearch.build)
+        let snapshot = try SyncFixture.snapshot(in: fixture.downloads, version: version, titles: titles, rows: rows)
+        try replica.adopt(snapshot, prepare: ReplicaSearch.build)
+        replica.viewer = 1  // Avery, who sees Robin (2)
     }
 
     var queries: [String] { transport.routes.queries(.get, "/sync/changes") }
@@ -377,7 +377,7 @@ extension SyncEngineTests {
                         .init(
                             "server_info", #"["id","name","metadata_source","metadata_mode"]"#,
                             #"[[1,"Den","tmdb","remote"]]"#),
-                        .init("account", #"["id","kind","name","has_pin"]"#, #"[[\#(id(4)),"kid","Robin",1]]"#),
+                        .init("account", #"["id","kind","name","has_pin"]"#, #"[[\#(id(2)),"kid","Robin",1]]"#),
                     ],
                     tombstones: [("item", "[[\(id(2))]]")])
             )

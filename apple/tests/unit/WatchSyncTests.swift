@@ -147,6 +147,9 @@ final class WatchSyncTests: XCTestCase {
 
     func testAFinishedLocalPlayTakesAWatchedEpisodeOutOfAStandingRequest() async throws {
         harness.plays.replica = harness.replica
+        var settings = store.settings(1)
+        settings.keep[2] = false
+        store.setSettings(settings, for: 1)
         harness.resolves["item/\(UID.n(10))"] = [
             Fixtures.downloadTitle(101, "episode", library: 2, runtime: 6_000_000),
             Fixtures.downloadTitle(102, "episode", library: 2, runtime: 6_000_000),

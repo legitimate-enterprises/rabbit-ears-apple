@@ -28,7 +28,8 @@ struct ReplicaFixture {
         return replica
     }
 
-    /// A downloaded snapshot at `version` of household UID.n(7) whose items are `titles`, ids from UID.n(1).
+    /// A downloaded snapshot at `version` of household UID.n(7) whose items are `titles`, ids from UID.n(1),
+    /// and whose one profile, which the people views show with none active, is UID.n(1).
     func snapshot(version: Int64, schema: Int64 = 1, titles: [String] = ["Antenna"]) throws -> URL {
         try FileManager.default.createDirectory(at: downloads, withIntermediateDirectories: true)
         let file = downloads.appending(path: "\(UUID().uuidString).part")
@@ -41,10 +42,14 @@ struct ReplicaFixture {
                     CREATE TABLE watch_state(account_id BLOB NOT NULL, item_id BLOB NOT NULL,
                         position_ms INTEGER NOT NULL, PRIMARY KEY (account_id, item_id));
                     CREATE TABLE playlist(id BLOB PRIMARY KEY, account_id BLOB NOT NULL, name TEXT NOT NULL);
+                    CREATE TABLE account(id BLOB PRIMARY KEY);
+                    CREATE TABLE account_visible(profile_id BLOB NOT NULL, account_id BLOB NOT NULL,
+                        PRIMARY KEY (profile_id, account_id));
                     CREATE VIEW item_shown AS SELECT * FROM item;
                     CREATE INDEX item_title ON item(title);
                     """)
             try db.execute(sql: "INSERT INTO replica_meta VALUES (?, ?, ?)", arguments: [schema, version, UID.n(7)])
+            try db.execute(sql: "INSERT INTO account VALUES (?)", arguments: [UID.n(1)])
             for (index, title) in titles.enumerated() {
                 try db.execute(sql: "INSERT INTO item VALUES (?, ?)", arguments: [UID.n(index + 1), title])
             }

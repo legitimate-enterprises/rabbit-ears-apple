@@ -15,8 +15,7 @@ extension ActionQueue {
             apply: { db, at in
                 try db.execute(
                     sql: """
-                        INSERT INTO favorite (account_id, item_id, created_at) VALUES (?, ?, ?)
-                        ON CONFLICT (account_id, item_id) DO NOTHING
+                        INSERT OR IGNORE INTO favorite (account_id, item_id, created_at) VALUES (?, ?, ?)
                         """, arguments: [profileId, item, Self.ms(at)])
             })
     }

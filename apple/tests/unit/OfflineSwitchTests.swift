@@ -1,4 +1,5 @@
 import Foundation
+import GRDB
 import RabbitEarsAPI
 import XCTest
 
@@ -103,6 +104,45 @@ final class OfflineSwitchTests: XCTestCase {
         XCTAssertEqual(Array(locking().dropFirst(before)), ["/sync/actions", "/me/lock"])
         XCTAssertEqual(try app.fixture.queuedActions(), [])
         XCTAssertTrue(app.model.locked)
+    }
+
+    func testASharedPlaylistShowsAgainAfterAnOfflineSwitchAwayAndBack() async throws {
+        let charlie = UID.n(30)
+        app.remove()
+        app = try SyncedApp(signIn: #"{"token":"tok-1","me":\#(Self.me)}"#) { db in
+            try db.member(1, "Avery")
+            try db.member(3, "Sam", kind: "kid")
+            try db.card(charlie, "Charlie", household: 9)
+            try db.sees(1, charlie)
+            try db.item(40, "movie", "Antenna")
+            try db.playable(40)
+            try db.playlist(50, "Mix", owner: charlie)
+            try db.entry(51, in: 50, item: 40, rank: "a")
+            try db.share(50, with: 1, "read")
+        }
+        app.routes.routes["GET /me"] = (.ok, Self.me)
+        let replica = try await app.synced().replica
+        let shown = { (profile: UID) in
+            try await replica.read { db in
+                try PlaylistRows.playlists(db, profile: profile).map { "\($0.name) by \($0.ownerName ?? "nobody")" }
+            }
+        }
+        let online = try await shown(1)
+        XCTAssertEqual(online, ["Mix by Charlie"])
+
+        app.offline()
+        try await app.model.choose(profile(3))
+        XCTAssertEqual(app.model.activeProfile?.id, 3)
+        let seenBySam = try await replica.read {
+            try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM account_card WHERE name = 'Charlie'")
+        }
+        XCTAssertEqual(seenBySam, 0)
+        try await app.model.choose(profile(1))
+        XCTAssertEqual(app.model.activeProfile?.id, 1)
+        let back = try await shown(1)
+        XCTAssertEqual(back, ["Mix by Charlie"], "offline, back as Avery")
+        let entries = try await replica.read { try PlaylistRows.entries($0, profile: 1, playlist: 50).count }
+        XCTAssertEqual(entries, 1)
     }
 
     private func queue(_ uuid: String) async throws {

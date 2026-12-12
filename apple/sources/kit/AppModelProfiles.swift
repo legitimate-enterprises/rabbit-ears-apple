@@ -33,6 +33,9 @@ extension AppModel {
         guard let me else { return nil }
         return me.account.id == me.activeProfileId ? me.account : me.profiles.first { $0.id == me.activeProfileId }
     }
+    /// The replica shows its people to the profile reads are made for: the
+    /// active one, or at Who's watching the one the server answers as.
+    func showPeople() { sync?.replica.viewer = (activeProfile ?? serverActiveProfile)?.id }
     /// An adult of the household active on the server sets their own PIN
     /// here, unlocked first while `locked`; one only visiting does not.
     public var setsOwnPin: Bool { serverActiveProfile.map { $0.kind == .adult && $0.present != true } ?? false }

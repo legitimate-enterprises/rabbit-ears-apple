@@ -127,11 +127,14 @@ final class PlayLog {
             finished: { [weak self] profile, item, edition, at in
                 self?.calls.append(.finished(profile: profile, item: item, edition: edition, at: at))
                 _ = try? await self?.replica?.write { db in
-                    let arguments: StatementArguments = [profile, item, Int64(at.timeIntervalSince1970 * 1000), edition]
+                    let arguments: StatementArguments = [
+                        profile, item, Int64(at.timeIntervalSince1970 * 1000), edition,
+                    ]
                     try db.execute(
                         sql: """
                             UPDATE watch_state SET position_ms = 0, watched = 1, play_count = play_count + 1,
-                                last_played_at = ?3, changed_at = ?3, edition_id = ?4 WHERE account_id = ?1 AND item_id = ?2
+                                last_played_at = ?3, changed_at = ?3, edition_id = ?4
+                            WHERE account_id = ?1 AND item_id = ?2
                             """, arguments: arguments)
                     try db.execute(
                         sql: """

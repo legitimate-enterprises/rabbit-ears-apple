@@ -41,13 +41,14 @@ public final class AppModel {
             // A report held for want of a profile to act as can go now.
             if let sync { Task { await sync.reporter.send() } }
             keepKey(me?.serverKey)
+            showPeople()
             guard let me, let endpoint, let sync, store.token != nil,
                 let kept = try? DownloadStore.encoder.encode(me)
             else { return }
             sync.replica.keep(kept, as: Self.keptMe(endpoint))
         }
     }
-    public private(set) var activeProfile: Account?
+    public private(set) var activeProfile: Account? { didSet { showPeople() } }
     public private(set) var endpoint: ServerEndpoint?
     public private(set) var client: Client?
     /// The sections of primary navigation the server has libraries for; all until a server has answered.
@@ -63,7 +64,7 @@ public final class AppModel {
     public let live: LiveFeed
     public let togetherBanner = WatchTogetherBanner()
     public let lists = ListControls()
-    public internal(set) var sync: SyncSession?
+    public internal(set) var sync: SyncSession? { didSet { showPeople() } }
     /// The last session's end, a sign-out's flush and wipe among them, which the next one waits on.
     @ObservationIgnored var ending: Task<Void, Never>?
     /// Reads the sections again each time the replica's libraries change.

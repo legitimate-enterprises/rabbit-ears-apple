@@ -28,6 +28,8 @@ enum SyncFixture {
             PRIMARY KEY (occasion_id, phrase));
         CREATE TABLE account(id BLOB PRIMARY KEY, kind TEXT NOT NULL, name TEXT NOT NULL, has_pin, color TEXT);
         CREATE TABLE account_card(id BLOB PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL, color TEXT);
+        CREATE TABLE account_visible(profile_id BLOB NOT NULL, account_id BLOB NOT NULL,
+            PRIMARY KEY (profile_id, account_id));
         CREATE TABLE watch_state(account_id BLOB NOT NULL, item_id BLOB NOT NULL, position_ms INTEGER NOT NULL,
             watched INTEGER NOT NULL, changed_at INTEGER NOT NULL, PRIMARY KEY (account_id, item_id));
         CREATE VIEW item_shown AS SELECT i.id AS item_id,
@@ -48,6 +50,7 @@ enum SyncFixture {
                     CREATE TABLE replica_meta(schema INTEGER NOT NULL, version INTEGER NOT NULL,
                         household_id BLOB NOT NULL);
                     INSERT INTO replica_meta VALUES (1, ?, \(sqlID(7)));
+                    INSERT INTO account_visible VALUES (\(sqlID(1)), \(sqlID(2)));
                     """, arguments: [version])
             for (index, title) in titles.enumerated() {
                 try db.execute(

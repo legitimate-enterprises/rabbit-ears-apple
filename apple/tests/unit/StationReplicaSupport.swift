@@ -101,6 +101,7 @@ extension XCTestCase {
         now: String = "2026-11-15T15:12:00Z", calendar: Calendar = utcCalendar,
         sleep: @escaping @MainActor (Date) async throws -> Void = { _ in try await Task.sleep(for: .seconds(3600)) }
     ) -> StationsModel {
+        replica.viewer = profile
         let client = ServerEndpoint.default.client(token: "t", transport: transport)
         let instant = ISO8601DateFormatter().date(from: now)!
         let queue = ActionQueue(

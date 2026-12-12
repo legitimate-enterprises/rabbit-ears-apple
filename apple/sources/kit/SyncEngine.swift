@@ -223,8 +223,9 @@ public final class SyncEngine {
                 rest.isEmpty
                 ? "NOTHING"
                 : "UPDATE SET " + rest.map { "\(quote($0)) = excluded.\(quote($0))" }.joined(separator: ", ")
+            let stored = quote(ReplicaPeople.stored(table.name))
             let statement = try db.cachedStatement(
-                sql: "INSERT INTO \(quote(table.name)) (\(table.columns.map(quote).joined(separator: ", "))) "
+                sql: "INSERT INTO \(stored) (\(table.columns.map(quote).joined(separator: ", "))) "
                     + "VALUES (\(Array(repeating: "?", count: table.columns.count).joined(separator: ", "))) "
                     + "ON CONFLICT (\(key.map(quote).joined(separator: ", "))) DO \(update)")
             for row in table.rows {
@@ -238,7 +239,7 @@ public final class SyncEngine {
             let (columns, key) = try shape(tombstones.table, in: db)
             let declared = key.compactMap { columns[$0] }
             let statement = try db.cachedStatement(
-                sql: "DELETE FROM \(quote(tombstones.table)) WHERE "
+                sql: "DELETE FROM \(quote(ReplicaPeople.stored(tombstones.table))) WHERE "
                     + key.map { "\(quote($0)) = ?" }.joined(separator: " AND "))
             for parts in tombstones.keys {
                 guard parts.count == key.count else { throw Failure.malformed("a key of \(tombstones.table)") }
@@ -253,12 +254,14 @@ public final class SyncEngine {
     }
 
     /// A synced table's columns with their declared types, and its primary
-    /// key in key order, as the replica file declares them. Views, the
-    /// queue's tables and the replica's own bookkeeping have no key here, so
-    /// a page cannot write them.
+    /// key in key order, as the replica file declares them, a people
+    /// table's under its private name. Views, the queue's tables and the
+    /// replica's own bookkeeping have no key here, so a page cannot write
+    /// them.
     nonisolated private static func shape(_ table: String, in db: Database) throws -> ([String: String], [String]) {
         let columns = try Row.fetchAll(
-            db, sql: "SELECT name, pk, type FROM pragma_table_info(?, 'main')", arguments: [table]
+            db, sql: "SELECT name, pk, type FROM pragma_table_info(?, 'main')",
+            arguments: [ReplicaPeople.stored(table)]
         ).map { (name: $0["name"] as String, pk: $0["pk"] as Int, type: $0["type"] as String) }
         let key = columns.filter { $0.pk > 0 }.sorted { $0.pk < $1.pk }.map(\.name)
         guard !key.isEmpty else { throw Failure.malformed("table \(table)") }

@@ -1,5 +1,6 @@
 import Foundation
 import GRDB
+import RabbitEarsAPI
 import Synchronization
 
 /// This device's copy of what the server lets its household see: a SQLite
@@ -91,6 +92,7 @@ public final class Replica: Sendable {
     public let changes: AsyncStream<Group>
     private let changed: AsyncStream<Group>.Continuation
     private let state = Mutex(State())
+    private let shownTo = ReplicaPeople.Viewer()
 
     private struct State {
         var pool: DatabasePool?
@@ -110,6 +112,19 @@ public final class Replica: Sendable {
     }
 
     public var isEmpty: Bool { state.withLock { $0.pool == nil } }
+
+    /// The profile `ReplicaPeople` shows people to; nil shows the household's
+    /// own profiles alone. A change moves every group in `changes`.
+    public var viewer: UID? {
+        get { shownTo.id.withLock { $0 } }
+        set {
+            let moved = shownTo.id.withLock { id in
+                defer { id = newValue }
+                return id != newValue
+            }
+            if moved { for group in Group.allCases { changed.yield(group) } }
+        }
+    }
 
     /// Moves `group` in `changes` with nothing committed, for what time alone changes.
     public func elapsed(_ group: Group) { changed.yield(group) }
@@ -189,9 +204,12 @@ public final class Replica: Sendable {
         var readOnly = Configuration()
         readOnly.readonly = true
         let version = try DatabaseQueue(path: path, configuration: readOnly).read(Self.check)
-        try DatabaseQueue(path: path).write { db in
+        var configuration = Configuration()
+        configuration.prepareDatabase { [shownTo] db in ReplicaPeople.register(db) { shownTo.id.withLock { $0 } } }
+        try DatabaseQueue(path: path, configuration: configuration).write { db in
             try db.execute(sql: "CREATE TABLE sync_state (version INTEGER NOT NULL, cursor TEXT)")
             try db.execute(sql: "INSERT INTO sync_state VALUES (?, NULL)", arguments: [version])
+            try ReplicaPeople.install(db)
             try prepare(db)
         }
         try makeDirectory()
@@ -286,7 +304,7 @@ public final class Replica: Sendable {
 
     private func observe(_ pool: DatabasePool) -> [AnyDatabaseCancellable] {
         Self.groups.map { group, tables in
-            DatabaseRegionObservation(tracking: tables.map { Table($0) })
+            DatabaseRegionObservation(tracking: tables.map { Table(ReplicaPeople.stored($0)) })
                 .start(in: pool, onError: { _ in }, onChange: { [changed] _ in changed.yield(group) })
         }
     }
@@ -298,6 +316,8 @@ public final class Replica: Sendable {
         do {
             _ = try pool.read(Self.check)
             try pool.read(Self.checkApplied)
+            // A replica adopted before its people were filtered moves them now.
+            try pool.write(ReplicaPeople.install)
         } catch {
             try? pool.close()
             throw error
@@ -312,8 +332,9 @@ public final class Replica: Sendable {
         // Every connection to the queue, the kept values' among them, waits out another's write.
         configuration.busyMode = .timeout(2)
         let queue = queueFile.path(percentEncoded: false)
-        configuration.prepareDatabase { db in
+        configuration.prepareDatabase { [shownTo] db in
             try db.execute(sql: "ATTACH DATABASE ? AS queue", arguments: [queue])
+            ReplicaPeople.register(db) { shownTo.id.withLock { $0 } }
         }
         return try DatabasePool(path: file.path(percentEncoded: false), configuration: configuration)
     }

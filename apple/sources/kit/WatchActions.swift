@@ -34,17 +34,20 @@ extension ActionQueue {
             },
             apply: { db, at in
                 if positionMs != nil { try Self.dropUnsentPosition(db, profileId, item, watched: watched) }
+                let arguments: StatementArguments = [profileId, item, positionMs ?? 0, watched, Self.ms(at), edition]
                 try db.execute(
                     sql: """
-                        INSERT INTO watch_state (account_id, item_id, position_ms, watched, play_count, last_played_at,
-                            changed_at, edition_id)
+                        UPDATE watch_state SET position_ms = ?3, watched = ?4,
+                            play_count = play_count + (?4 AND NOT watched), last_played_at = ?5, changed_at = ?5,
+                            edition_id = COALESCE(?6, \(Self.defaultEdition("?2")))
+                        WHERE account_id = ?1 AND item_id = ?2 AND changed_at <= ?5
+                        """, arguments: arguments)
+                try db.execute(
+                    sql: """
+                        INSERT OR IGNORE INTO watch_state (account_id, item_id, position_ms, watched, play_count,
+                            last_played_at, changed_at, edition_id)
                         VALUES (?1, ?2, ?3, ?4, ?4, ?5, ?5, COALESCE(?6, \(Self.defaultEdition("?2"))))
-                        ON CONFLICT (account_id, item_id) DO UPDATE SET position_ms = excluded.position_ms,
-                            watched = excluded.watched, play_count = play_count + (excluded.watched AND NOT watched),
-                            last_played_at = excluded.last_played_at, changed_at = excluded.changed_at,
-                            edition_id = excluded.edition_id
-                        WHERE watch_state.changed_at <= excluded.changed_at
-                        """, arguments: [profileId, item, positionMs ?? 0, watched, Self.ms(at), edition])
+                        """, arguments: arguments)
             })
     }
 
@@ -96,17 +99,19 @@ extension ActionQueue {
     /// that changed later left alone.
     static func mark(_ db: Database, _ profileId: UID, _ items: [UID], watched: Bool, at: Date) throws {
         for item in items {
+            let arguments: StatementArguments = [profileId, item, watched, ms(at)]
             try db.execute(
                 sql: """
-                    INSERT INTO watch_state (account_id, item_id, position_ms, watched, play_count,
+                    UPDATE watch_state SET position_ms = 0, watched = ?3,
+                        play_count = play_count + (?3 AND NOT watched), last_played_at = ?4, changed_at = ?4
+                    WHERE account_id = ?1 AND item_id = ?2 AND changed_at <= ?4
+                    """, arguments: arguments)
+            try db.execute(
+                sql: """
+                    INSERT OR IGNORE INTO watch_state (account_id, item_id, position_ms, watched, play_count,
                         last_played_at, changed_at, edition_id)
                     VALUES (?1, ?2, 0, ?3, ?3, ?4, ?4, NULL)
-                    ON CONFLICT (account_id, item_id) DO UPDATE SET position_ms = 0,
-                        watched = excluded.watched,
-                        play_count = play_count + (excluded.watched AND NOT watched),
-                        last_played_at = excluded.last_played_at, changed_at = excluded.changed_at
-                    WHERE watch_state.changed_at <= excluded.changed_at
-                    """, arguments: [profileId, item, watched, ms(at)])
+                    """, arguments: arguments)
         }
     }
 
@@ -140,22 +145,26 @@ extension ActionQueue {
                     path: .init(profileId: profileId, itemId: item), body: .json(.init(at: ended, editionId: edition)))
             },
             apply: { db, at in
+                // The server takes a time ahead of its own as now.
+                let arguments: StatementArguments = [profileId, item, Self.ms(min(ended, at)), edition]
                 try db.execute(
                     sql: """
-                        INSERT INTO watch_state (account_id, item_id, position_ms, watched, play_count, last_played_at,
-                            changed_at, edition_id)
-                        VALUES (?1, ?2, 0, 1, 1, ?3, ?3, COALESCE(?4, \(Self.defaultEdition("?2"))))
-                        ON CONFLICT (account_id, item_id) DO UPDATE SET
+                        UPDATE watch_state SET
                             play_count = play_count + 1,
-                            last_played_at = MAX(COALESCE(last_played_at, 0), excluded.last_played_at),
-                            watched = CASE WHEN changed_at <= excluded.changed_at THEN 1 ELSE watched END,
-                            position_ms = CASE WHEN changed_at <= excluded.changed_at THEN 0 ELSE position_ms END,
-                            edition_id = CASE WHEN changed_at <= excluded.changed_at THEN excluded.edition_id
+                            last_played_at = MAX(COALESCE(last_played_at, 0), ?3),
+                            watched = CASE WHEN changed_at <= ?3 THEN 1 ELSE watched END,
+                            position_ms = CASE WHEN changed_at <= ?3 THEN 0 ELSE position_ms END,
+                            edition_id = CASE WHEN changed_at <= ?3 THEN COALESCE(?4, \(Self.defaultEdition("?2")))
                                 ELSE edition_id END,
-                            changed_at = MAX(changed_at, excluded.changed_at)
-                        """,
-                    // The server takes a time ahead of its own as now.
-                    arguments: [profileId, item, Self.ms(min(ended, at)), edition])
+                            changed_at = MAX(changed_at, ?3)
+                        WHERE account_id = ?1 AND item_id = ?2
+                        """, arguments: arguments)
+                try db.execute(
+                    sql: """
+                        INSERT OR IGNORE INTO watch_state (account_id, item_id, position_ms, watched, play_count,
+                            last_played_at, changed_at, edition_id)
+                        VALUES (?1, ?2, 0, 1, 1, ?3, ?3, COALESCE(?4, \(Self.defaultEdition("?2"))))
+                        """, arguments: arguments)
             })
     }
 

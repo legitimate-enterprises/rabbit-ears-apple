@@ -210,10 +210,14 @@ extension ActionQueue {
             return
         }
         try db.execute(
+            sql: "UPDATE \(share.table) SET access = ? WHERE playlist_id = ? AND \(share.column) = ?",
+            arguments: [access.rawValue, key.playlist, key.whom])
+        try db.execute(
             sql: """
-                INSERT INTO \(share.table)(playlist_id, \(share.column), access, created_at) VALUES (?, ?, ?, ?)
-                ON CONFLICT DO UPDATE SET access = excluded.access
-                """, arguments: [key.playlist, key.whom, access.rawValue, ms(at)])
+                INSERT OR IGNORE INTO \(share.table)(playlist_id, \(share.column), access, created_at)
+                    VALUES (?, ?, ?, ?)
+                """,
+            arguments: [key.playlist, key.whom, access.rawValue, ms(at)])
     }
 }
 

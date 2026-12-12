@@ -28,13 +28,16 @@ final class SyncedReplica {
             replica: replica, endpoint: .default, token: "t", transport: transport, flush: {}, signOut: {})
     }
 
+    /// The profile's model; the replica then shows its people to that profile, as the app's active one.
     func playlists(_ profile: UID = 1, adult: Bool = true) -> PlaylistsModel {
-        PlaylistsModel(
+        replica.viewer = profile
+        return PlaylistsModel(
             client: client, replica: replica, queue: queue, profileId: profile, adult: adult)
     }
 
     func collections(_ profile: UID = 1) -> CollectionsModel {
-        CollectionsModel(replica: replica, profileId: profile)
+        replica.viewer = profile
+        return CollectionsModel(replica: replica, profileId: profile)
     }
 
     /// Each queued action as `operationId METHOD path`, oldest first.
