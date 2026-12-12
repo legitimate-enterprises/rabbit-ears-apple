@@ -46,27 +46,26 @@ struct ChannelScreen: View {
         }
     }
 
-    /// Any adult says whom the channel is for; an unmarked one is for adults.
-    @ViewBuilder
-    private func kidsRules(_ channel: YouTubeChannel) -> some View {
-        if app.isAdult {
-            Picker(
-                "For",
-                selection: Binding(
-                    get: { channel.audience?.value1 ?? .adults },
-                    set: { audience in
-                        Task {
-                            do { try await app.youtubeModel?.setAudience(audience, channel: channel.id) } catch {
-                                app.live.say(error.localizedDescription)
-                            }
-                            browser.revision += 1
+    /// Download, then for any adult whom the channel is for.
+    private func more(_ channel: YouTubeChannel) -> some View {
+        Menu {
+            DownloadMenu(.channel(channel))
+            if app.isAdult {
+                Divider()
+                AudienceMenu(channel.shownAudience.value1) { audience in
+                    Task {
+                        do { try await app.youtubeModel?.setAudience(audience, channel: channel.id) } catch {
+                            app.live.say(error.localizedDescription)
                         }
-                    })
-            ) {
-                ForEach(Audience.allCases, id: \.self) { Text($0.title).tag($0) }
+                        browser.revision += 1
+                    }
+                }
             }
-            .pickerStyle(.segmented).fixedSize().font(.system(size: 13))
+        } label: {
+            Image(systemName: "ellipsis")
         }
+        .menuStyle(.button).menuIndicator(.hidden).buttonStyle(SecondaryButtonStyle()).fixedSize()
+        .accessibilityLabel("More")
     }
 
     private func header(_ detail: ChannelDetail) -> some View {
@@ -97,9 +96,8 @@ struct ChannelScreen: View {
                             browser.revision += 1
                         }
                     }
-                    DownloadButton(target: .channel(channel))
+                    more(channel)
                 }
-                kidsRules(channel)
                 if let overview = channel.overview {
                     Text(overview).font(.system(size: 13)).foregroundStyle(Theme.synopsis)
                         .frame(maxWidth: 560, alignment: .leading)

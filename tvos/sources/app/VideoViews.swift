@@ -126,11 +126,19 @@ struct VideoDetailView: View {
             }
             FavoriteButton(id: video.id)
             MoreButton(
+                startOver: started && !synced ? { browser.play(video, from: 0, together: together) } : nil,
                 together: together,
                 dismiss: video.positionMs > 0
                     ? {
                         Task {
                             await catalog.dismiss(Item(video: video))
+                            detail = try? await app.youTubeModel?.video(id)
+                        }
+                    } : nil,
+                audience: app.activeProfile?.kind == .adult
+                    ? AudienceMenu(detail?.channelAudience ?? .adults) { audience in
+                        Task {
+                            try? await app.youTubeModel?.setAudience(audience, channel: video.channelId)
                             detail = try? await app.youTubeModel?.video(id)
                         }
                     } : nil)

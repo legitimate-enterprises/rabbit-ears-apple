@@ -185,6 +185,14 @@ struct ChannelView: View {
                             self.detail = try? await app.youTubeModel?.channel(id)
                         }
                     }
+                    MoreButton(
+                        audience: app.activeProfile?.kind == .adult
+                            ? AudienceMenu(channel.shownAudience.value1) { audience in
+                                Task {
+                                    try? await app.youTubeModel?.setAudience(audience, channel: channel.id)
+                                    self.detail = try? await app.youTubeModel?.channel(id)
+                                }
+                            } : nil)
                 }
                 .padding(.top, 28)
                 .focusSection()

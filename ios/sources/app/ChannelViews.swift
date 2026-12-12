@@ -24,11 +24,7 @@ struct ChannelView: View {
         .pulling { await load() }
         .background(Theme.ground)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            MoreToolbar {
-                if let channel = detail?.channel { DownloadMenu(.channel(channel)) }
-            }
-        }
+        .toolbar { BrowseToolbar() }
         // Again when a player closes, since what was watched has changed.
         .task(id: "\(id)/\(browser.playing?.id.uuidString ?? "")") { await load() }
     }
@@ -59,7 +55,7 @@ struct ChannelView: View {
                     }
                     .font(.system(size: 13)).foregroundStyle(Theme.secondary)
                 }
-                HStack(spacing: 10) {
+                VStack(spacing: 10) {
                     if let newest = detail.videos.first {
                         Button {
                             browser.play(Item(video: newest), in: catalog.catalog)
@@ -68,14 +64,23 @@ struct ChannelView: View {
                         }
                         .buttonStyle(PrimaryButtonStyle(fullWidth: true))
                     }
-                    WatchedButton(status: status) {
-                        Task {
-                            try? await services.youtube.setWatched(status.toggled, channel: channel.id)
-                            await load()
+                    HStack(spacing: 10) {
+                        WatchedButton(status: status) {
+                            Task {
+                                try? await services.youtube.setWatched(status.toggled, channel: channel.id)
+                                await load()
+                            }
                         }
+                        Menu {
+                            DownloadMenu(.channel(channel))
+                            if adult { Section { audience(channel.id, channel.shownAudience.value1) } }
+                        } label: {
+                            Image(systemName: "ellipsis")
+                        }
+                        .menuStyle(.button).buttonStyle(SecondaryButtonStyle())
+                        .accessibilityLabel("More")
                     }
                 }
-                if adult { kidsRules(channel) }
                 if let overview = channel.overview, !overview.isEmpty {
                     Text(overview).font(.system(size: 14)).foregroundStyle(Theme.synopsis)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -92,26 +97,13 @@ struct ChannelView: View {
     }
 
     /// Everyone or Kids lets kids under rating ceilings see the channel; a kid on a list needs it on their list.
-    /// An unmarked channel is for adults.
-    private func kidsRules(_ channel: YouTubeChannel) -> some View {
-        LabeledContent("For") {
-            Picker(
-                "For",
-                selection: Binding(
-                    get: { channel.audience?.value1 ?? .adults },
-                    set: { audience in
-                        Task {
-                            try? await services.youtube.setAudience(audience, channel: channel.id)
-                            await load()
-                        }
-                    })
-            ) {
-                ForEach(Audience.allCases, id: \.self) { Text($0.title).tag($0) }
+    private func audience(_ channel: UID, _ current: Audience) -> some View {
+        AudienceMenu(current) { audience in
+            Task {
+                try? await services.youtube.setAudience(audience, channel: channel)
+                await load()
             }
-            .pickerStyle(.segmented).labelsHidden()
         }
-        .font(.system(size: 15)).tint(Theme.amber)
-        .padding(14).background(Theme.raised, in: .rect(cornerRadius: 10))
     }
 
     @ViewBuilder
@@ -230,7 +222,7 @@ struct VideoView: View {
                     FormatLineView(parts).font(.system(size: 13)).foregroundStyle(Theme.secondary)
                 }
             }
-            actions(video)
+            actions(video, channelAudience: detail?.channelAudience ?? .adults)
             if let together { TogetherNotice(model: together) }
             if let overview = video.overview, !overview.isEmpty {
                 Text(overview).font(.system(size: 14)).foregroundStyle(Theme.synopsis)
@@ -240,7 +232,7 @@ struct VideoView: View {
 
     private func resuming(_ video: YouTubeVideo) -> Bool { video.positionMs > 0 }
 
-    private func actions(_ video: YouTubeVideo) -> some View {
+    private func actions(_ video: YouTubeVideo, channelAudience: Audience) -> some View {
         let stand = Item(video: video)
         let shared = together?.inSync == true ? together : nil
         // The lobby card has Play Together.
@@ -261,10 +253,8 @@ struct VideoView: View {
             .needsServer(.play, video.id)
         let playing = together?.inLobby != true
         return VStack(spacing: 10) {
-            // Play has its own line on a phone, and shares the icons' on a wide iPad.
-            if playing, !layout.wide { play }
+            if playing { play }
             HStack(spacing: 10) {
-                if playing, layout.wide { play }
                 WatchedButton(status: video.watchStatus) {
                     Task {
                         await catalog.setWatched(!video.watched, for: stand)
@@ -272,28 +262,49 @@ struct VideoView: View {
                     }
                 }
                 FavoriteButton(id: video.id).buttonStyle(SecondaryButtonStyle())
-                Menu {
-                    if let together, together.current == nil, together.invite == nil {
-                        Button("Watch together", systemImage: "person.2") { Task { await together.open() } }
-                    }
-                    if video.positionMs > 0 {
-                        Button("Dismiss", systemImage: "xmark") {
-                            Task {
-                                await catalog.dismiss(stand)
-                                await load()
-                            }
-                        }
-                    }
-                    Button("Go to channel", systemImage: "play.rectangle") { browser.open(.channel(video.channelId)) }
-                    DownloadMenu(.video(video))
-                } label: {
-                    Image(systemName: "ellipsis")
-                }
-                .menuStyle(.button).buttonStyle(SecondaryButtonStyle())
-                .accessibilityLabel("More")
+                more(video, stand: stand, shared: shared != nil, channelAudience: channelAudience)
             }
             .frame(maxWidth: .infinity)
         }
+    }
+
+    /// Start over, Watch together, Dismiss, the channel and Download, then for an adult whom its channel is for.
+    private func more(_ video: YouTubeVideo, stand: Item, shared: Bool, channelAudience: Audience) -> some View {
+        Menu {
+            if video.positionMs > 0, !shared {
+                Button("Start over", systemImage: "arrow.counterclockwise") {
+                    browser.play(stand, in: catalog.catalog, from: 0)
+                }
+                .needsServer(.play, video.id)
+            }
+            if let together, together.current == nil, together.invite == nil {
+                Button("Watch together", systemImage: "person.2") { Task { await together.open() } }
+            }
+            if video.positionMs > 0 {
+                Button("Dismiss", systemImage: "xmark") {
+                    Task {
+                        await catalog.dismiss(stand)
+                        await load()
+                    }
+                }
+            }
+            Button("Go to channel", systemImage: "play.rectangle") { browser.open(.channel(video.channelId)) }
+            DownloadMenu(.video(video))
+            if app.activeProfile?.kind == .adult {
+                Section {
+                    AudienceMenu(channelAudience) { audience in
+                        Task {
+                            try? await services.youtube.setAudience(audience, channel: video.channelId)
+                            await load()
+                        }
+                    }
+                }
+            }
+        } label: {
+            Image(systemName: "ellipsis")
+        }
+        .menuStyle(.button).buttonStyle(SecondaryButtonStyle())
+        .accessibilityLabel("More")
     }
 
     @ViewBuilder

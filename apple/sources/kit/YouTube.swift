@@ -61,6 +61,8 @@ public struct VideoDetail: Equatable, Sendable {
     public let moreFromChannel: [YouTubeVideo]
     public var previous: YouTubeVideo?
     public var next: YouTubeVideo?
+    /// Whom its channel is for, which a video follows.
+    public var channelAudience: Audience = .adults
 }
 
 /// Reads the YouTube catalog for the active profile from the replica, as
@@ -122,9 +124,11 @@ public final class YouTubeModel {
             func one(_ id: UID?) throws -> YouTubeVideo? {
                 try id.flatMap { try YouTubeRows.videos(db, me, .init(id: $0)).0.first }
             }
+            let channel = try YouTubeRows.channels(db, me, id: video.channelId, audience: .open).first
             return VideoDetail(
                 video: video, moreFromChannel: Array(more.filter { $0.id != id }.prefix(12)),
-                previous: try one(around.previous), next: try one(around.next))
+                previous: try one(around.previous), next: try one(around.next),
+                channelAudience: channel?.shownAudience.value1 ?? .adults)
         }
     }
 
