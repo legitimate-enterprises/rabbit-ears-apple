@@ -6,7 +6,9 @@
       "Continue watching on Home has Details beside Resume, opening that movie, episode or video's own page.",
       "Continue watching on Home shows how much is watched along the full bottom edge of its picture.",
       "In Watch together, a transcoded stream seeks back into sync only when more than 3 seconds off, so a slow link is not sent into a stall by each small correction.",
-      "In Watch together, every play, resume and seek waits until everyone's player is ready, then all start on the same frame. A start that takes more than a second shows who it is waiting for; Play/Pause cancels it."
+      "In Watch together, every play, resume and seek waits until everyone's player is ready, then all start on the same frame. A start that takes more than a second shows who it is waiting for; Play/Pause cancels it.",
+      "Friends, requests, profile offers, playlist sharing and Shared by show only people this profile can see, and a station names its owner only to the profiles that can see them.",
+      "Closing a title's page or the player during Watch together leaves it, as Leave does. Join again from the banner to catch up."
     ]
   },
   {
