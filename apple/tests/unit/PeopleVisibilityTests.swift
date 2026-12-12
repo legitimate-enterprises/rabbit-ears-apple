@@ -14,7 +14,8 @@ final class PeopleVisibilityTests: XCTestCase {
         var reads = 0
         var bypasses: [String] = []
         for folder in ["apple/sources", "ios/sources", "macos/sources", "tvos/sources"] {
-            let files = FileManager.default.enumerator(at: root.appending(path: folder), includingPropertiesForKeys: nil)
+            let files = FileManager.default.enumerator(
+                at: root.appending(path: folder), includingPropertiesForKeys: nil)
             for case let file as URL in files ?? FileManager.DirectoryEnumerator() where file.pathExtension == "swift" {
                 let source = try String(contentsOf: file, encoding: .utf8)
                 for match in source.matches(of: literal) {

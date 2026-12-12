@@ -3,6 +3,24 @@ import RabbitEarsAPI
 
 /// What the details page and the player say of a Watch Together.
 extension WatchTogetherModel {
+    /// A member, alone or not: play, pause and seek go through this model.
+    public var inSync: Bool { current != nil }
+
+    /// A member of one nobody has played yet.
+    public var inLobby: Bool { current?.started == false }
+
+    /// Whether this device takes part: the profile's other device may, in one this device is not in.
+    func isMember(_ together: WatchTogether) -> Bool { together.members.contains(where: isThisDevice) }
+
+    func isThisDevice(_ member: WatchTogetherMember) -> Bool {
+        member.accountId == profileId && member.thisDevice != false
+    }
+
+    /// The profile's own other device goes by that device's name.
+    func name(_ member: WatchTogetherMember) -> String {
+        member.accountId == profileId ? member.deviceName : member.name
+    }
+
     /// The other members, earliest first, as in "In sync with Helga and Jason".
     public var others: [String] {
         current?.members.filter { !isThisDevice($0) }.map(name) ?? []

@@ -101,12 +101,6 @@ public final class WatchTogetherModel {
         self.now = now
     }
 
-    /// A member, alone or not: play, pause and seek go through this model.
-    public var inSync: Bool { current != nil }
-
-    /// A member of one nobody has played yet.
-    public var inLobby: Bool { current?.started == false }
-
     /// The shared position at a moment on this device's clock: as of the
     /// latest change, run on from its instant while playing.
     public func sharedPositionMs(at date: Date) -> Int64 {
@@ -398,18 +392,6 @@ public final class WatchTogetherModel {
         reported = nil
         due?.cancel()
         due = nil
-    }
-
-    /// Whether this device takes part: the profile's other device may, in one this device is not in.
-    private func isMember(_ together: WatchTogether) -> Bool { together.members.contains(where: isThisDevice) }
-
-    func isThisDevice(_ member: WatchTogetherMember) -> Bool {
-        member.accountId == profileId && member.thisDevice != false
-    }
-
-    /// The profile's own other device goes by that device's name.
-    func name(_ member: WatchTogetherMember) -> String {
-        member.accountId == profileId ? member.deviceName : member.name
     }
 
     private func milliseconds(since start: Date, at date: Date) -> Int64 {
