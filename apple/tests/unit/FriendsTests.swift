@@ -82,6 +82,12 @@ final class FriendsTests: XCTestCase {
             try db.requestOut(
                 52, from: 1, "old@example.test", created: "2025-12-01T00:00:00Z", expires: "2025-12-31T00:00:00Z")
             try db.requestOut(53, from: 3, "cys@example.test", created: "2026-05-01T00:00:00Z")
+            try db.sees(1, 10, 11, 12, 13, 14, 15, 16, 17, 99)
+            try db.sees(3, 18)
+            // Avery's friend and a request to her from someone she no longer sees.
+            try db.friend(19, "Unseen")
+            try db.friendship(1, 19)
+            try db.requestIn(48, from: 19, to: 1, created: "2026-03-07T00:00:00Z")
         }
         app.routes.routes["POST /profiles/\(UID.n(1))/unlock"] = (.noContent, "")
         app.routes.routes["POST /profiles/\(UID.n(2))/unlock"] = (.noContent, "")
@@ -100,7 +106,7 @@ final class FriendsTests: XCTestCase {
         let model = try await loaded()
         XCTAssertEqual(
             model.received.map(\.id), [41, 40],
-            "not another member's, expired, declined, from a friend, a revoked card or one missing")
+            "not another member's, expired, declined, from a friend, a revoked card, one missing or one unseen")
         XCTAssertEqual(model.received.map(\.name), ["Fay", "Dana"])
         XCTAssertEqual(model.received.first?.rgb, ProfilePalette.placeholder(16), "no color is the server's by id")
     }

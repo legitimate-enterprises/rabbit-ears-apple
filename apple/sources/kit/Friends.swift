@@ -120,7 +120,7 @@ public struct FriendLists: Sendable, Equatable {
             sql: """
                 SELECT r.id, r.from_id, c.name, c.color FROM friend_request_in r
                 JOIN account_card c ON c.id = r.from_id AND c.revoked_at IS NULL
-                WHERE r.to_id = ?1 AND r.expires_at > ?2
+                WHERE r.to_id = ?1 AND r.expires_at > ?2 AND \(ReplicaRows.sees("?1", "r.from_id"))
                     AND NOT EXISTS (SELECT 1 FROM friend_request_decline d
                         WHERE d.account_id = ?1 AND d.request_id = r.id)
                     AND NOT EXISTS (SELECT 1 FROM friendship f
@@ -146,6 +146,7 @@ public struct FriendLists: Sendable, Equatable {
                 JOIN account_card c ON c.id = CASE WHEN f.a_id = ?1 THEN f.b_id ELSE f.a_id END
                 LEFT JOIN friend_card e ON e.id = c.id
                 WHERE (f.a_id = ?1 OR f.b_id = ?1) AND c.revoked_at IS NULL AND NOT COALESCE(c.pending, 0)
+                    AND \(ReplicaRows.sees("?1", "c.id"))
                 ORDER BY c.name COLLATE NOCASE, c.id
                 """, arguments: [me]
         ).map {
@@ -165,6 +166,7 @@ public struct FriendLists: Sendable, Equatable {
                 JOIN account_card p ON p.id = o.profile_id AND p.revoked_at IS NULL AND NOT COALESCE(p.pending, 0)
                 JOIN account_card f ON f.id = o.from_id
                 WHERE o.to_id = ?1 AND o.expires_at > ?2
+                    AND \(ReplicaRows.sees("?1", "o.profile_id")) AND \(ReplicaRows.sees("?1", "o.from_id"))
                     AND NOT EXISTS (SELECT 1 FROM profile_offer_decline d
                         WHERE d.account_id = ?1 AND d.offer_id = o.id)
                 ORDER BY o.created_at DESC, o.id DESC
@@ -179,8 +181,9 @@ public struct FriendLists: Sendable, Equatable {
             sql: """
                 SELECT o.id, o.email, c.name, o.created_at, o.expires_at FROM profile_offer o
                 JOIN account_card c ON c.id = o.profile_id
-                WHERE o.expires_at > ? ORDER BY o.created_at DESC, o.id DESC
-                """, arguments: [at]
+                WHERE o.expires_at > ?2 AND (c.id = ?1 OR \(ReplicaRows.sees("?1", "c.id")))
+                ORDER BY o.created_at DESC, o.id DESC
+                """, arguments: [me, at]
         ).map {
             .init(
                 id: $0["id"], email: $0["email"], profileName: $0["name"], createdAt: Self.date($0["created_at"]),

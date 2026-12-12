@@ -75,6 +75,8 @@ final class PlaylistsModelTests: XCTestCase {
             try db.account(2, "Kit", kind: "kid", movies: "PG")
             try db.card(1, "Avery", household: 7)
             try db.card(9, "Ann")
+            try db.sees(1, 9)
+            try db.sees(2, 9)
             try db.playlist(3, "Sunday drive", kind: "music", played: 1_800_000_000_000)
             try db.playlist(4, "Movie night")
             try db.playlist(5, "Theirs", owner: 9)

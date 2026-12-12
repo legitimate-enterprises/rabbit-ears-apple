@@ -15,8 +15,9 @@ enum StationRows {
         let rows = try Row.fetchAll(
             db,
             sql: """
-                SELECT s.id, s.playlist_id, p.kind, s.name, s.owner_id = :profile AS mine, s.owner_id,
-                    s.owner_household_id,
+                SELECT s.id, s.playlist_id, p.kind, s.name, s.owner_id = :profile AS mine,
+                    CASE WHEN \(owner) THEN s.owner_id END AS owner_id,
+                    CASE WHEN \(owner) THEN s.owner_household_id END AS owner_household_id,
                     s.shuffled, s.visibility, s.timing, s.rating, s.created_at, s.modified_at, s.created_by,
                     s.modified_by, EXISTS (SELECT 1 FROM smart_list l WHERE l.playlist_id = s.playlist_id) AS smart
                 \(seen) AND (:kind IS NULL OR p.kind = :kind) ORDER BY s.name COLLATE NOCASE, s.id
@@ -39,6 +40,9 @@ enum StationRows {
             db, profile, "sp.ends_at > :from AND sp.starts_at < :to ORDER BY sp.starts_at, sp.id",
             ["station": id, "profile": profile, "from": millis(day), "to": millis(next)])
     }
+
+    /// Whether the profile bound at :profile sees the owner of `station s`, who is named only then.
+    private static let owner = "s.owner_id = :profile OR \(ReplicaRows.sees(":profile", "s.owner_id"))"
 
     /// Binds :profile and :id (NULL for every station).
     private static let seen = """

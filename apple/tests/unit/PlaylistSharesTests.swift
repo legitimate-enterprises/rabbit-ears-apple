@@ -62,6 +62,7 @@ final class PlaylistSharesTests: XCTestCase {
             try db.item(21, "movie", "Heat", rating: "R")
             try db.edition(120, of: 20, ms: 60_000)
             try db.edition(121, of: 21, ms: 60_000)
+            try db.sees(2, 9)
             try db.playlist(3, "Late", owner: 9)
             try db.playlist(4, "Early", owner: 9)
             try db.entry(30, in: 3, item: 21, rank: "a0")
@@ -141,6 +142,7 @@ final class PlaylistSharesTests: XCTestCase {
                 try db.shareCard(9, "Gone", kind: "kid", household: 8)
                 try db.share(3, with: 2, "write")
                 try db.share(3, with: 9, "read")
+                try db.sees(1, 2, 9)
             })
         await model.load()
         XCTAssertNil(model.error)
@@ -178,6 +180,7 @@ final class PlaylistSharesTests: XCTestCase {
             try db.share(3, with: 4, "read")
             try db.share(3, with: 2, "write")
             try db.householdShare(3, with: 8, "write")
+            try db.sees(1, 2, 4)
         }
         transport.failure = URLError(.notConnectedToInternet)
         await model.load()

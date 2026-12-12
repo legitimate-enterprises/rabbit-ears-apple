@@ -63,6 +63,12 @@ final class ProfileOffersTests: XCTestCase {
             try db.offerIn(66, of: 13, from: 14, to: 1, created: "2026-03-05T00:00:00Z")
             try db.offerIn(67, of: 99, from: 14, to: 1, created: "2026-03-06T00:00:00Z")
             try db.declineOffer(63, by: 1)
+            try db.sees(1, 12, 13, 14, 16, 20, 21)
+            // From someone Avery does not see, and of a profile she does not see.
+            try db.friend(22, "Unseen")
+            try db.friend(23, "Unseen too")
+            try db.offerIn(68, of: 20, from: 22, to: 1, created: "2026-03-07T00:00:00Z")
+            try db.offerIn(69, of: 23, from: 14, to: 1, created: "2026-03-08T00:00:00Z")
             try db.offerOut(70, of: 2, from: 1, "pat@example.test", created: "2026-02-01T00:00:00Z")
             try db.offerOut(71, of: 2, from: 3, "Lee@Example.test", created: "2026-04-01T00:00:00Z")
             try db.offerOut(
@@ -122,6 +128,7 @@ final class ProfileOffersTests: XCTestCase {
             try db.member(1, "Avery")
             try db.friend(14, "Dana")
             try db.friend(20, "Pip")
+            try db.sees(1, 14, 20)
             try db.offerIn(60, of: 20, from: 14, to: 1, created: "2026-02-01T00:00:00Z")
             try db.offerOut(70, of: 2, from: 1, "pat@example.test", created: "2026-02-01T00:00:00Z")
         }

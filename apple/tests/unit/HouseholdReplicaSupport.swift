@@ -19,6 +19,19 @@ extension Database {
             sql: "INSERT INTO account_card(id, name, kind, color, household_id, pending) VALUES (?, ?, ?, ?, ?, 0)",
             arguments: [id, name, kind, color, household])
         try execute(sql: "INSERT INTO household_member VALUES (?, ?)", arguments: [household, id])
+        // Members of a household see each other, as the server pairs them.
+        try execute(
+            sql: """
+                INSERT INTO account_visible SELECT ?1, id FROM account_card WHERE household_id = ?2 AND id <> ?1
+                UNION ALL SELECT id, ?1 FROM account_card WHERE household_id = ?2 AND id <> ?1
+                """, arguments: [id, household])
+    }
+
+    /// `profile` may see each of `people`, as account_visible pairs them.
+    func sees(_ profile: UID, _ people: UID...) throws {
+        for person in people {
+            try execute(sql: "INSERT INTO account_visible VALUES (?, ?)", arguments: [profile, person])
+        }
     }
 }
 

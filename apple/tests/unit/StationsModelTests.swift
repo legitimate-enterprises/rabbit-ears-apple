@@ -24,9 +24,11 @@ final class StationsModelTests: XCTestCase {
     }
 
     /// Another household's station arrives with its playlist and programs,
-    /// and its owner's household on the row, but not its owner.
-    func testAServerWideStationOfAnotherHouseholdReadsWithoutItsOwner() async throws {
+    /// and names its owner and their household only to a profile that sees them.
+    func testAServerWideStationOfAnotherHouseholdNamesItsOwnerOnlyToWhoSeesThem() async throws {
         let replica = try stationHousehold { db in
+            try db.friend(111, "Far")
+            try db.sees(1, 111)
             try db.station(14, "Far Away", owner: 111, visibility: "server", household: 202)
             try db.entry(6, station: 14, item: 22)
             try db.program(42, station: 14, item: 22, starts: "2026-11-15T15:00:00Z", ends: "2026-11-15T16:30:00Z")
@@ -40,6 +42,8 @@ final class StationsModelTests: XCTestCase {
         XCTAssertEqual(far.householdId, 202)
         XCTAssertFalse(far.mine)
         XCTAssertFalse(model.isOwner(far))
+        let unseen = try await unwrapped(await stationsModel(replica, profile: 2).station(14))
+        XCTAssertEqual([unseen.ownerId, unseen.householdId], [nil, nil], "Robin does not see Far")
         XCTAssertEqual(far.onAir.now?.itemId, 22)
         let schedule = await model.schedule(of: 14)
         XCTAssertEqual(schedule?.map(\.itemId), [22])

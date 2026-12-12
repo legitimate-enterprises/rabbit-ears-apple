@@ -10,6 +10,27 @@ enum ReplicaRows {
         "(SELECT \(column) FROM profile_art WHERE account_id = \(me) AND item_id = \(key))"
     }
 
+    /// Whether the profile bound at `me` may see the account in `person`: an
+    /// account_visible pair names it, and the replica still holds its card.
+    /// Every read of a person other than the active profile goes through it.
+    static func sees(_ me: String, _ person: String) -> String {
+        """
+        EXISTS (SELECT 1 FROM account_visible av JOIN account_card ac ON ac.id = av.account_id
+            WHERE av.profile_id = \(me) AND av.account_id = \(person))
+        """
+    }
+
+    /// Whether the profile bound at `me` may see the household in
+    /// `household`: it, or someone it sees, is in it. Another household's
+    /// people are in it by their card alone.
+    static func seesHousehold(_ me: String, _ household: String) -> String {
+        """
+        EXISTS (SELECT 1 FROM (SELECT account_id, household_id FROM membership
+                UNION ALL SELECT id, household_id FROM account_card) hm
+            WHERE hm.household_id = \(household) AND (hm.account_id = \(me) OR \(sees(me, "hm.account_id"))))
+        """
+    }
+
     /// Movies, shows, seasons and episodes as listItems answers them, over
     /// `item i`, its art bound to the profile at the first two parameters;
     /// a read adds its own condition on `i`.

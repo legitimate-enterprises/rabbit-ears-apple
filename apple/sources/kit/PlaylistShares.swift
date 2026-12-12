@@ -112,7 +112,10 @@ public final class PlaylistSharesModel {
     public func load() async {
         await write {
             (householdShares, shares) = try await replica.read { [profileId, playlistId] db in
-                (try Self.householdShares(of: playlistId, db), try Self.shares(of: playlistId, owner: profileId, db))
+                (
+                    try Self.householdShares(of: playlistId, owner: profileId, db),
+                    try Self.shares(of: playlistId, owner: profileId, db)
+                )
             }
             households = try await client.listShareHouseholds(path: .init(profileId: profileId)).ok.body.json.items
             candidates = try await allPages { offset in
@@ -124,14 +127,17 @@ public final class PlaylistSharesModel {
         }
     }
 
-    private nonisolated static func householdShares(of id: UID, _ db: Database) throws -> [PlaylistHouseholdShare] {
+    private nonisolated static func householdShares(
+        of id: UID, owner: UID, _ db: Database
+    ) throws -> [PlaylistHouseholdShare] {
         try Row.fetchAll(
             db,
             sql: """
                 SELECT s.household_id, h.name, s.access, s.created_at FROM playlist_household_share s
                 JOIN household h ON h.id = s.household_id
-                WHERE s.playlist_id = ? ORDER BY h.name COLLATE NOCASE, h.id
-                """, arguments: [id]
+                WHERE s.playlist_id = ?1 AND \(ReplicaRows.seesHousehold("?2", "h.id"))
+                ORDER BY h.name COLLATE NOCASE, h.id
+                """, arguments: [id, owner]
         ).compactMap { row in
             PlaylistShareAccess(rawValue: row["access"]).map {
                 .init(
@@ -155,7 +161,7 @@ public final class PlaylistSharesModel {
                         ORDER BY m.household_id IS NOT (SELECT household_id FROM account WHERE id = ?2),
                             mh.created_at, m.household_id LIMIT 1), c.household_id) AS household_id
                 FROM playlist_share s JOIN account_card c ON c.id = s.account_id
-                WHERE s.playlist_id = ?1 ORDER BY c.name COLLATE NOCASE, c.id
+                WHERE s.playlist_id = ?1 AND \(ReplicaRows.sees("?2", "c.id")) ORDER BY c.name COLLATE NOCASE, c.id
                 """, arguments: [playlist, owner]
         ).compactMap { row in
             let id: UID = row["account_id"]
