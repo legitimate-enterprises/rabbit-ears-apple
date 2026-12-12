@@ -111,9 +111,10 @@ def handler(fake, base):
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             fake.writes.append((self.command, path, body))
             if fake.failure and fake.failure[:2] == (self.command, path):
-                status, detail = fake.failure[2:]
+                status, detail, *meta = fake.failure[2:]
                 return self.reply(status, {"errors": [{"status": str(status), "code": "STATE_ERROR",
-                                                       "title": "The request cannot be fulfilled.", "detail": detail}]})
+                                                       "title": "The request cannot be fulfilled.", "detail": detail,
+                                                       **({"meta": meta[0]} if meta else {})}]})
             data = body["data"]
             kind = data["type"]
             id = data.get("id") or {
@@ -380,6 +381,17 @@ class AppStoreSubmitTests(unittest.TestCase):
         for text in ("409", "POST", "/reviewSubmissionItems", "Screenshots are required for TV_OS."):
             self.assertIn(text, result.stderr)
         self.assertFalse([w for w in self.fake.writes if w[0] == "PATCH" and w[1].startswith("/reviewSubmissions/")])
+
+    def test_http_error_names_the_associated_errors_apple_gives_as_its_reason(self):
+        self.fake.failure = ("POST", "/reviewSubmissionItems", 409, "This resource cannot be reviewed.", {
+            "associatedErrors": {"/v1/appStoreVersions/v-TV_OS": [
+                {"code": "ENTITY_ERROR.ATTRIBUTE.REQUIRED", "detail": "You must provide a value for whatsNew."},
+                {"code": "ENTITY_ERROR.RELATIONSHIP.REQUIRED", "detail": "Screenshots are required."}]}})
+        result = self.run_script("submit", VERSION)
+        self.assertNotEqual(result.returncode, 0, self.output)
+        for text in ("This resource cannot be reviewed.", "/v1/appStoreVersions/v-TV_OS",
+                     "You must provide a value for whatsNew.", "Screenshots are required."):
+            self.assertIn(text, result.stderr)
 
     def pending(self, strings):
         for p, string in zip(PLATFORMS, strings):

@@ -83,7 +83,11 @@ def call(method, url, body=None):
     except urllib.error.HTTPError as error:
         detail = error.read().decode(errors="replace")
         try:
-            detail = "; ".join(f"{e['title']} {e['detail']}" for e in json.loads(detail)["errors"])
+            detail = "; ".join(f"{e['title']} {e['detail']}" + "".join(
+                # Apple's reason a version cannot be reviewed is here, by the resource it is about.
+                f"; {resource}: {a.get('detail', a.get('code'))}"
+                for resource, errors in e.get("meta", {}).get("associatedErrors", {}).items() for a in errors)
+                for e in json.loads(detail)["errors"])
         except (ValueError, KeyError, TypeError):
             pass
         fail(f"{method} {url} returned {error.code}: {detail}")
