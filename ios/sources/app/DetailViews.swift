@@ -169,10 +169,8 @@ struct PlayableDetail: View {
             }
             .buttonStyle(PrimaryButtonStyle(fullWidth: true)).needsServer(.play, item.id)
         let playing = together?.inLobby != true
-        // Play has its own line on a phone, and shares the icons' on a wide iPad.
-        if playing, !layout.wide { play }
+        if playing { play }
         HStack(spacing: 10) {
-            if playing, layout.wide { play }
             ItemMoreMenu(
                 item: item, together: together, editionId: cuts.sent(together: false) ?? nil,
                 startOver: inProgress && shared == nil
@@ -258,10 +256,8 @@ struct GroupDetail: View {
                     }
                     .buttonStyle(PrimaryButtonStyle(fullWidth: true)).needsServer(.play, play.target.id)
                 }
-                // Play has its own line on a phone, and shares the icons' on a wide iPad.
-                if !layout.wide { playButton }
+                playButton
                 HStack(spacing: 10) {
-                    if layout.wide { playButton }
                     ItemMoreMenu(
                         item: item, episodes: season.map { season in { browser.open(season) } },
                         shuffle: play != nil && episodes.contains(where: VideoQueue.shuffles)
