@@ -128,11 +128,13 @@ CarPlay (iPhone): the app uses the CarPlay audio entitlement to browse and play 
 | Platform | Size | Count |
 |---|---|---|
 | iPhone with Dynamic Island (medium display) | 1206 × 2622 | up to 10 |
+| iPad 13-inch | 2064 × 2752 | up to 10 |
 | Mac | 2880 × 1800 | up to 10 |
 | Apple TV | 3840 × 2160 | up to 10 |
 
-Shots, in order: Home; Home with music playing; the video player paused
-with its controls; Movies; a movie's details; TV; a show; a season; an
-episode; Music; an artist; an album; Now playing with artwork; Now playing
-with its file details. Apple TV shows music playing on the Music tab, since
-its Home has no miniplayer. Each store takes up to 10 of them.
+Shots, in order, on every platform: Home with Continue Watching; a movie's
+details; the video player paused with its controls; music Now Playing with
+its artwork; Who's Watching with adult and kid profiles; Stations with
+something on air; Watch Together with a second viewer joined. They come from
+the demo server's Creative Commons and public-domain media, with original
+album covers, as the demo household The Riveras.
