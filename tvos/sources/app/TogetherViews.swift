@@ -159,10 +159,10 @@ struct MemberNotice: View {
 
     var body: some View {
         Text(text).font(.system(size: 42, weight: .bold))
-        .padding(24)
-        .background(Theme.card.opacity(0.96), in: .rect(cornerRadius: 28))
-        .shadow(color: .black.opacity(0.6), radius: 40, y: 20)
-        .accessibilityElement(children: .combine)
+            .padding(24)
+            .background(Theme.card.opacity(0.96), in: .rect(cornerRadius: 28))
+            .shadow(color: .black.opacity(0.6), radius: 40, y: 20)
+            .accessibilityElement(children: .combine)
     }
 }
 
