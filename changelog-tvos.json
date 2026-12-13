@@ -1,5 +1,16 @@
 [
   {
+    "date": "2026-12-13",
+    "changes": [
+      "Shuffle, Repeat and Stop are icons without text, and the track-change hint wraps.",
+      "Video quality follows the server's bands, so a wide 1920-pixel film reads 1080p.",
+      "An episode titled only by its code shows just the code.",
+      "Every profile picture shows the Gravatar when there is one, else the initial on the profile's color.",
+      "Watch Together shows each person's picture, and its banner names everyone in it once.",
+      "Home waits for the server's rows before the splash lifts."
+    ]
+  },
+  {
     "date": "2026-12-12",
     "changes": [
       "For in More shows who a title is for, with the current choice checked.",
