@@ -337,7 +337,7 @@ extension Array where Element == PlayOrderRow {
     /// stands for nothing now, as a show with no episodes.
     public func start(of entryId: UID) -> Int? {
         guard let first = firstIndex(where: { $0.entryId == entryId }) else { return nil }
-        return self[..<first].filter { $0.song != nil || $0.item != nil }.count
+        return self[..<first].filter { $0.song != nil || $0.item != nil || $0.video != nil }.count
     }
 }
 

@@ -205,6 +205,7 @@ final class PlaylistEntriesTests: XCTestCase {
         XCTAssertEqual(rows.compactMap(\.video?.title), ["Gears", "Lathes", "Gears"])
         let queue = try XCTUnwrap(VideoQueue(rows, start: 1, playlistId: 8, name: "Shop class"))
         XCTAssertEqual(queue.current.id, 71)
+        XCTAssertEqual(rows.start(of: 51), 1, "a channel's videos start after the video before it")
         let entries = await model.entries(of: 8)
         XCTAssertEqual(entries?.map(PlaylistText.title), ["Gears", "Shop"])
         await model.load()

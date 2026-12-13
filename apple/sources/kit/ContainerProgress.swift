@@ -142,6 +142,11 @@ extension CatalogModel {
         }
     }
 
+    /// The replica's anchor alone, never asking the server: what a tile's menu reads, one per tile.
+    public func keptPlace(in container: ProgressContainer, items: [UID]) async -> ContainerPlace? {
+        try? await replica.read { [profileId] db in try Self.storedPlace(db, profileId, container, items: items) }
+    }
+
     /// The anchor row: its seq while that row still holds its item, else the item's first row, else the
     /// rows from its seq on; resuming while that item has a position.
     nonisolated static func storedPlace(

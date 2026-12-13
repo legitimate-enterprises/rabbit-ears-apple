@@ -124,13 +124,13 @@ public final class Selection {
 public enum SelectKind: Sendable {
     case movie, show, channel, video, album, artist, song
 
-    /// Nothing from YouTube goes in a playlist.
+    /// The kind of playlist a selection goes in.
     public var playlistKind: PlaylistKind? {
         switch self {
         case .movie: .movies
         case .show: .tv
         case .album, .artist, .song: .music
-        case .channel, .video: nil
+        case .channel, .video: .youtube
         }
     }
 

@@ -33,9 +33,9 @@ final class SelectionTests: XCTestCase {
         XCTAssertEqual(selection.inPickOrder, [1, 2])
     }
 
-    func testNothingFromYouTubeGoesInAPlaylistAndMusicIsNeverWatched() {
-        XCTAssertNil(SelectKind.channel.playlistKind)
-        XCTAssertNil(SelectKind.video.playlistKind)
+    func testYouTubeGoesInAYouTubePlaylistAndMusicIsNeverWatched() {
+        XCTAssertEqual(SelectKind.channel.playlistKind, .youtube)
+        XCTAssertEqual(SelectKind.video.playlistKind, .youtube)
         XCTAssertEqual(SelectKind.show.playlistKind, .tv)
         XCTAssertEqual(SelectKind.song.playlistKind, .music)
         XCTAssertFalse(SelectKind.album.watches)
