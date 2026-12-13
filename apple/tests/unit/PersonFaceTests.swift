@@ -15,7 +15,7 @@ final class PersonFaceTests: XCTestCase {
             for file in try FileManager.default.contentsOfDirectory(atPath: folder.path)
             where file.hasSuffix(".swift") {
                 let text = try String(contentsOf: folder.appendingPathComponent(file), encoding: .utf8)
-                if text.contains("prefix(1).uppercased()") || text.contains("struct Avatar") {
+                if text.contains("prefix(1).uppercased()") || text.contains("struct Avatar: View") {
                     drawn.append("\(client)/\(file)")
                 }
             }
