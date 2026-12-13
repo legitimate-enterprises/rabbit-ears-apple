@@ -50,13 +50,11 @@ public final class WatchTogetherModel {
     public private(set) var ending: Ending?
     /// "Helga left", for a few seconds after members leave one that goes on.
     public private(set) var leftNotice: String?
-    /// The first of them, for the notice's picture.
     private(set) var leftMember: WatchTogetherMember?
     /// "Waiting for everyone": a row per device once a hold has lasted a second, each ticked for a moment
     /// once all are ready, as playback starts. Cleared at once when the start is cancelled.
     public internal(set) var waiting: [WatchTogetherHoldDevice]?
-    /// Opens the player at a position. Called once when playing turns true
-    /// while no player is attached, as for a member still on details.
+    /// Opens the player at a position. Called once when playing turns true while no player is attached.
     @ObservationIgnored public var onStart: ((Int64) -> Void)?
     /// The server's clock less this device's, in milliseconds.
     @ObservationIgnored public private(set) var offsetMs: Int64 = 0
@@ -315,15 +313,11 @@ public final class WatchTogetherModel {
                 && !after.members.contains { $0.accountId == member.accountId && $0.joinedAt == member.joinedAt }
         }
         guard !gone.isEmpty else { return }
-        leftNotice = "\(Self.names(gone.map(name))) left"
-        leftMember = gone.first
+        (leftNotice, leftMember) = ("\(Self.names(gone.map(name))) left", gone.first)
         leftNoticeEnds?.cancel()
         leftNoticeEnds = Task { [weak self] in
             try? await Task.sleep(for: .seconds(4))
-            if !Task.isCancelled {
-                self?.leftNotice = nil
-                self?.leftMember = nil
-            }
+            if !Task.isCancelled { self?.leftNotice = nil }
         }
     }
 

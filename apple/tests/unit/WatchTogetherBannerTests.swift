@@ -28,38 +28,22 @@ final class WatchTogetherBannerTests: XCTestCase {
         return json
     }
 
-    func testItNamesWhoStartedItAndWhoJoined() async {
+    func testItNamesEachPersonThereOnce() async {
         transport.routes["GET /watch-together"] = (.ok, Fixtures.page([together(5)]))
         await banner.refresh(client)
         XCTAssertEqual(transport.queries(.get, "/watch-together"), [""])
-        XCTAssertEqual(banner.text, "Helga started a Watch Together for Dune.")
+        XCTAssertEqual(banner.text, "Helga is in a Watch Together for Dune.")
         transport.routes["GET /watch-together"] = (.ok, Fixtures.page([together(5, [(4, "Jason")])]))
         await banner.refresh(client)
-        XCTAssertEqual(banner.text, "Helga started a Watch Together for Dune. Jason joined.")
+        XCTAssertEqual(banner.text, "Helga and Jason are in a Watch Together for Dune.")
         transport.routes["GET /watch-together"] = (
             .ok, Fixtures.page([together(5, [(4, "Jason"), (6, "Carl"), (7, "Dot")])])
         )
         await banner.refresh(client)
-        XCTAssertEqual(banner.text, "Helga started a Watch Together for Dune. Jason, Carl and Dot joined.")
-    }
-
-    func testItNamesTheOpenerOnlyWhileTheyAreInIt() async {
-        let gone = Fixtures.together(5, host: (4, "Jason"), more: [(3, "Helga")], createdBy: 9)
-        transport.routes["GET /watch-together"] = (.ok, Fixtures.page([gone]))
-        await banner.refresh(client)
-        XCTAssertEqual(banner.text, "Jason and Helga are in a Watch Together for Dune.")
-        let alone = Fixtures.together(5, host: (4, "Jason"), createdBy: .some(nil))
-        transport.routes["GET /watch-together"] = (.ok, Fixtures.page([alone]))
-        await banner.refresh(client)
-        XCTAssertEqual(banner.text, "Jason is in a Watch Together for Dune.")
-        let second = Fixtures.together(5, host: (4, "Jason"), more: [(3, "Helga")], createdBy: 3)
-        transport.routes["GET /watch-together"] = (.ok, Fixtures.page([second]))
-        await banner.refresh(client)
-        XCTAssertEqual(banner.text, "Helga started a Watch Together for Dune. Jason joined.")
+        XCTAssertEqual(banner.text, "Helga, Jason, Carl and Dot are in a Watch Together for Dune.")
     }
 
     func testAPersonOnSeveralDevicesIsNamedOnce() async {
-        // Helga opened it on two devices and Jason joined on two.
         let json = Fixtures.together(5, more: [(4, "Jason")]).replacingOccurrences(
             of: Fixtures.member(3, "Helga", role: "host"),
             with: Fixtures.member(3, "Helga", role: "host") + "," + Fixtures.member(3, "Helga", role: "guest")
@@ -68,7 +52,7 @@ final class WatchTogetherBannerTests: XCTestCase {
             with: Fixtures.member(4, "Jason", role: "guest") + "," + Fixtures.member(4, "Jason", role: "guest"))
         transport.routes["GET /watch-together"] = (.ok, Fixtures.page([json]))
         await banner.refresh(client)
-        XCTAssertEqual(banner.text, "Helga started a Watch Together for Dune. Jason joined.")
+        XCTAssertEqual(banner.text, "Helga and Jason are in a Watch Together for Dune.")
     }
 
     func testTheNewestThisDeviceIsNotInAndHasNotDismissedIsShown() async {

@@ -3,8 +3,8 @@ import Observation
 import RabbitEarsAPI
 
 /// The banner over every screen that offers the newest open Watch Together
-/// this device is not in: "Helga started a Watch Together for Dune. Jason
-/// joined." with Join and Dismiss.
+/// this device is not in: "Helga and Jason are in a Watch Together for Dune."
+/// with Join and Dismiss.
 @MainActor
 @Observable
 public final class WatchTogetherBanner {
@@ -20,20 +20,12 @@ public final class WatchTogetherBanner {
 
     public var text: String? { shown.map(Self.text) }
 
-    /// "Helga started a Watch Together for Dune. Jason joined." while its opener is in it, else
-    /// "Jason and Helga are in a Watch Together for Dune."
+    /// "Helga and Jason are in a Watch Together for Dune.": each person once, whatever number of devices.
     static func text(_ together: WatchTogether) -> String {
-        let opener = together.members.first { $0.accountId == together.createdBy }
-        // One name per person, whatever number of devices they are on.
         var seen: Set<UID> = []
-        let rest = together.members.filter { $0.accountId != opener?.accountId && seen.insert($0.accountId).inserted }
-            .map(\.name)
-        guard let opener else {
-            let who = rest.isEmpty ? "Someone" : WatchTogetherModel.names(rest)
-            return "\(who) \(rest.count == 1 ? "is" : "are") in a Watch Together for \(together.title)."
-        }
-        let started = "\(opener.name) started a Watch Together for \(together.title)."
-        return rest.isEmpty ? started : "\(started) \(WatchTogetherModel.names(rest)) joined."
+        let names = together.members.filter { seen.insert($0.accountId).inserted }.map(\.name)
+        return
+            "\(WatchTogetherModel.names(names)) \(names.count == 1 ? "is" : "are") in a Watch Together for \(together.title)."
     }
 
     /// Lists what the active profile finds now.
