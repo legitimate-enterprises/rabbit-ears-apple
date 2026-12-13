@@ -2,50 +2,6 @@ import RabbitEarsAPI
 import RabbitEarsKit
 import SwiftUI
 
-/// The ellipsis, search and profile buttons at the top of an album, artist, channel or video page.
-struct MoreToolbar<Items: View>: ToolbarContent {
-    @ViewBuilder var menu: Items
-
-    var body: some ToolbarContent {
-        ToolbarItem(placement: .topBarTrailing) {
-            SwiftUI.Menu {
-                menu
-            } label: {
-                Image(systemName: "ellipsis")
-            }
-            .accessibilityLabel("More")
-        }
-        BrowseToolbar()
-    }
-}
-
-struct PlayShuffle: View {
-    var playTitle = "Play"
-    /// What Play plays, which offline it plays only when it is on this device.
-    var id: UID?
-    let play: () -> Void
-    var shuffle: (() -> Void)?
-    /// One above the other, as in a detail page's narrow column.
-    var stacked = false
-
-    var body: some View {
-        let stack = stacked ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
-        stack {
-            Button(action: play) {
-                Label(playTitle, systemImage: "play.fill").frame(maxWidth: .infinity)
-            }
-            .buttonStyle(PrimaryButtonStyle(fullWidth: true))
-            .needsServer(.play, id)
-            if let shuffle {
-                Button(action: shuffle) {
-                    Label("Shuffle", systemImage: "shuffle").frame(maxWidth: .infinity)
-                }
-                .buttonStyle(SecondaryButtonStyle(fullWidth: true))
-            }
-        }
-    }
-}
-
 struct AlbumView: View {
     @Environment(Services.self) private var services
     @Environment(Browser.self) private var browser
@@ -69,16 +25,7 @@ struct AlbumView: View {
         .background(Theme.ground)
         .navigationBarTitleDisplayMode(.inline)
         .addToPlaylist($target)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) { FavoriteButton(id: id) }
-            MoreToolbar {
-                if let album = detail?.album {
-                    Button("Go to artist", systemImage: "music.mic") { browser.open(.artist(album.artistId)) }
-                    AddToButtons(target: $target, itemIds: [album.id], kind: .music)
-                    DownloadMenu(.album(album))
-                }
-            }
-        }
+        .toolbar { BrowseToolbar() }
         .task(id: id) { await load() }
     }
 
@@ -114,9 +61,17 @@ struct AlbumView: View {
                     }
                     .font(.system(size: 13)).foregroundStyle(Theme.secondary)
                 }
-                PlayShuffle(
-                    id: album.id, play: { play(detail, from: 0, shuffled: false) },
-                    shuffle: { play(detail, from: 0, shuffled: true) })
+                ControlRow(leading: wide) {
+                    PlayButton(label: "Play", id: album.id) { play(detail, from: 0, shuffled: false) }
+                } icons: {
+                    ShuffleButton { play(detail, from: 0, shuffled: true) }
+                    FavoriteButton(id: album.id).buttonStyle(.icon)
+                    MoreButton {
+                        MusicMenu(
+                            id: album.id, artistId: album.artistId, download: .album(album), target: $target
+                        ) { play(detail, from: 0, shuffled: false) }
+                    }
+                }
             }
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(detail.discs, id: \.self) { disc in
@@ -129,7 +84,7 @@ struct AlbumView: View {
                         id: \.element.id
                     ) {
                         index, song in
-                        SongRow(song: song, number: song.trackNumber ?? index + 1, target: $target) {
+                        SongRow(song: song, number: song.trackNumber ?? index + 1, here: [.album], target: $target) {
                             play(detail, from: index, shuffled: false)
                         }
                     }
@@ -183,13 +138,7 @@ struct ArtistView: View {
         .background(Theme.ground)
         .navigationBarTitleDisplayMode(.inline)
         .addToPlaylist($target)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) { FavoriteButton(id: id) }
-            MoreToolbar {
-                AddToButtons(target: $target, itemIds: [id], kind: .music)
-                if let artist = detail?.artist { DownloadMenu(.artist(artist)) }
-            }
-        }
+        .toolbar { BrowseToolbar() }
         .task(id: id) { await load() }
     }
 
@@ -217,9 +166,17 @@ struct ArtistView: View {
                     }
                     .font(.system(size: 13)).foregroundStyle(Theme.secondary)
                 }
-                PlayShuffle(
-                    id: artist.id, play: { play(artist, shuffled: false) },
-                    shuffle: { play(artist, shuffled: true) })
+                ControlRow {
+                    PlayButton(label: "Play", id: artist.id) { play(artist, shuffled: false) }
+                } icons: {
+                    ShuffleButton { play(artist, shuffled: true) }
+                    FavoriteButton(id: artist.id).buttonStyle(.icon)
+                    MoreButton {
+                        MusicMenu(id: artist.id, download: .artist(artist), target: $target) {
+                            play(artist, shuffled: false)
+                        }
+                    }
+                }
                 if let overview = artist.overview, !overview.isEmpty {
                     Text(overview).font(.system(size: 14)).foregroundStyle(Theme.synopsis)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -229,7 +186,7 @@ struct ArtistView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Popular").font(.system(size: 17, weight: .bold)).padding(.bottom, 4)
                     ForEach(Array(detail.popular.enumerated()), id: \.element.id) { index, song in
-                        SongRow(song: song, number: index + 1, target: $target) {
+                        SongRow(song: song, number: index + 1, here: [.artist], target: $target) {
                             Task {
                                 await services.player.play(
                                     detail.popular, from: index, source: "\(artist.name) · Popular")
@@ -242,7 +199,9 @@ struct ArtistView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Albums").font(.system(size: 17, weight: .bold))
                     ColumnGrid(.albums) {
-                        ForEach(detail.albums, id: \.id) { AlbumTile(album: $0, detail: $0.year.map(String.init)) }
+                        ForEach(detail.albums, id: \.id) {
+                            AlbumTile(album: $0, detail: $0.year.map(String.init), here: [.artist])
+                        }
                     }
                 }
             }

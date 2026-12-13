@@ -39,10 +39,12 @@ struct HomeView: View {
         switch row.kind {
         case .continueWatching:
             if let hero = HomeHero(row.resumables) {
-                HeroTile(entry: hero.hero)
+                HeroTile(
+                    entry: hero.hero, home: row.entries.first { ($0.item?.id ?? $0.video?.id) == hero.hero.itemId })
                 ProgressStrip(entries: hero.alsoInProgress)
             }
-        case .nextUp: Strip(title: "Next up", items: row.items, width: 170, wide: true, plays: true)
+        case .nextUp:
+            Strip(title: "Next up", items: row.items, width: 170, wide: true, plays: true, entries: row.entries)
         case .onNow: OnNowStrip(list: row.stations)
         case .occasion:
             if let occasion = row.occasion {
@@ -85,8 +87,14 @@ struct ProgressStrip: View {
 struct HeroTile: View {
     @Environment(CatalogModel.self) private var model
     @Environment(Browser.self) private var browser
+    @Environment(Services.self) private var services
     @Environment(\.shellLayout) private var layout
     let entry: Resumable
+    /// Home's own entry, which names the playlist or collection Resume plays in.
+    var home: HomeEntry?
+    @Environment(AppModel.self) private var app
+    /// A video's channel's mark, which its menu's For checks.
+    @State private var channelMark: Audience?
 
     var body: some View {
         let catalog = model.catalog
@@ -97,12 +105,12 @@ struct HeroTile: View {
             Text(entry.title(catalog)).font(.system(size: 26, weight: .bold)).lineLimit(2)
             Text(entry.line(catalog)).font(.system(size: 13, weight: .medium))
                 .foregroundStyle(Color(hex: 0xD5D8E6))
+            if let line = home?.containerLine {
+                Text(line).font(.system(size: 13, weight: .semibold)).lineLimit(1).padding(.top, 4)
+            }
             HStack(spacing: 10) {
                 Button {
-                    switch entry {
-                    case .item(let item): browser.play(item, in: catalog)
-                    case .video(let video): browser.play(Item(video: video), in: catalog)
-                    }
+                    resume(catalog)
                 } label: {
                     Label("Resume", systemImage: "play.fill")
                 }
@@ -126,13 +134,14 @@ struct HeroTile: View {
         .contentShape(.rect)
         .contextMenu {
             switch entry {
-            case .item(let item):
-                ItemContextMenu(
-                    item: item, play: { browser.play(item, in: catalog) },
-                    goToShow: (item.kind == .episode ? catalog.show(of: item) : nil).map { show in
-                        { browser.open(show) }
-                    })
-            case .video(let video): VideoContextMenu(video: video)
+            case .item(let item): TitleMenu(item: item, tile: true, play: { resume(catalog) })
+            case .video(let video):
+                VideoMenu(video: video, tile: true, audience: channelMark, play: { resume(catalog) })
+            }
+        }
+        .task(id: "\(entry.id)/\(browser.revision)") {
+            if case .video(let video) = entry, app.activeProfile?.kind == .adult {
+                channelMark = await services.youtube.channelMark(video.channelId)
             }
         }
         .onTapGesture {
@@ -142,6 +151,23 @@ struct HeroTile: View {
             }
         }
         .accessibilityElement(children: .contain)
+    }
+
+    /// In the playlist or collection it was playing in, so finishing it moves the place there.
+    private func resume(_ catalog: Catalog) {
+        let stand =
+            switch entry {
+            case .item(let item): item
+            case .video(let video): Item(video: video)
+            }
+        guard let home, home.containerLine != nil else { return browser.play(stand, in: catalog) }
+        Task {
+            if let queue = await home.queue(playlists: services.playlists, collections: services.collections) {
+                browser.play(queue)
+            } else {
+                browser.play(stand, in: catalog)
+            }
+        }
     }
 
     private var height: CGFloat {
@@ -169,6 +195,8 @@ struct Strip: View {
     var seeAll: (name: String, open: () -> Void)?
     /// A tile plays its title instead of opening it.
     var plays = false
+    /// Home's entries for the tiles, which name the playlist or collection a title plays in.
+    var entries: [HomeEntry] = []
 
     var body: some View {
         if !items.isEmpty {
@@ -184,8 +212,12 @@ struct Strip: View {
                 }
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(alignment: .top, spacing: 12) {
-                        ForEach(items) {
-                            Tile(item: $0, wide: wide, plays: plays).rowTile(width, wide ? .wideRow : .homeRow)
+                        ForEach(items) { item in
+                            Tile(
+                                item: item, wide: wide, plays: plays,
+                                home: entries.first { $0.item?.id == item.id && $0.containerLine != nil }
+                            )
+                            .rowTile(width, wide ? .wideRow : .homeRow)
                         }
                     }
                 }
@@ -198,22 +230,24 @@ struct Strip: View {
 
 struct Tile: View {
     @Environment(AppModel.self) private var app
+    @Environment(Services.self) private var services
     @Environment(CatalogModel.self) private var model
     @Environment(Browser.self) private var browser
     let item: Item
     var wide = false
     /// Plays at once, with a play arrow over the art; the context menu goes to the details.
     var plays = false
+    /// Next up's entry for a title it plays in a playlist or collection, whose place it names under the title.
+    var home: HomeEntry?
 
     var body: some View {
         let catalog = model.catalog
-        let show = item.kind == .episode ? catalog.show(of: item) : nil
         // Offline, a title not on this device opens its details, which read from the replica.
         let plays = self.plays && !app.needsServer(.play, item.id)
         // A show's status walks every episode under it; once per render.
         let status = catalog.watchStatus(item.id)
         Button {
-            if plays { browser.play(item, in: catalog) } else { browser.open(item) }
+            if plays { play(catalog) } else { browser.open(item) }
         } label: {
             VStack(alignment: .leading, spacing: 5) {
                 ArtBlock(item: item, aspect: wide ? 16 / 9 : 2 / 3)
@@ -224,7 +258,7 @@ struct Tile: View {
                     }
                 VStack(alignment: .leading, spacing: 1) {
                     Text(Catalog.title(item)).font(.system(size: 13, weight: .semibold)).lineLimit(1)
-                    Text(Format.subline(item, catalog))
+                    Text(home?.containerLine ?? Format.subline(item, catalog))
                         .font(.system(size: 12)).foregroundStyle(Theme.secondary).lineLimit(1)
                 }
             }
@@ -234,10 +268,20 @@ struct Tile: View {
         .dimmedOffline(item.id)
         .labeled(plays ? EpisodeText.playLabel(item, catalog) : nil)
         .contextMenu {
-            ItemContextMenu(
-                item: item, play: { browser.play(item, in: catalog) }, selectable: true,
-                goToShow: show.map { show in { browser.open(show) } },
-                details: plays ? { browser.open(item) } : nil)
+            SelectMenuItem(id: item.id)
+            if plays { Button("Go to details", systemImage: "info.circle") { browser.open(item) } }
+            TitleMenu(item: item, tile: true, play: home.map { _ in { play(catalog) } })
+        }
+    }
+
+    private func play(_ catalog: Catalog) {
+        guard let home else { return browser.play(item, in: catalog) }
+        Task {
+            if let queue = await home.queue(playlists: services.playlists, collections: services.collections) {
+                browser.play(queue)
+            } else {
+                browser.play(item, in: catalog)
+            }
         }
     }
 }

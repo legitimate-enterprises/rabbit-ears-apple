@@ -28,16 +28,3 @@ struct FavoriteButton: View {
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
-
-/// Add to or Remove from Favorites, for long-press menus, where no star is on screen.
-struct FavoriteMenuItem: View {
-    @Environment(AppModel.self) private var app
-    let id: UID
-
-    var body: some View {
-        let on = app.favorites.contains(id)
-        Button(on ? "Remove from Favorites" : "Add to Favorites", systemImage: on ? "star.slash" : "star") {
-            Task { await app.setFavorite(!on, id) }
-        }
-    }
-}

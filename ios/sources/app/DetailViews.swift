@@ -105,12 +105,10 @@ struct PlayableDetail: View {
         _ heading: DetailHeading, _ left: String?, _ progress: Double?, _ catalog: Catalog
     ) -> some View {
         if layout.wide {
-            VStack(alignment: .leading, spacing: 12) {
-                episodeStill(progress)
-                VStack(spacing: 10) { actions(catalog) }
-            }
+            episodeStill(progress)
             VStack(alignment: .leading, spacing: 14) {
                 episodeTitles(heading, left)
+                actions(catalog)
                 togetherNotice
                 if let overview = item.metadata?.overview {
                     Text(overview).font(.system(size: 15)).foregroundStyle(Theme.synopsis)
@@ -121,7 +119,7 @@ struct PlayableDetail: View {
             VStack(alignment: .leading, spacing: 14) {
                 episodeStill(progress)
                 episodeTitles(heading, left)
-                VStack(spacing: 10) { actions(catalog) }
+                actions(catalog)
                 togetherNotice
                 if let overview = item.metadata?.overview {
                     Text(overview).font(.system(size: 14)).foregroundStyle(Theme.synopsis)
@@ -141,43 +139,48 @@ struct PlayableDetail: View {
 
     private var media: MediaSummary? { cuts.file.map(MediaSummary.init) }
 
-    /// The edition choice too, which Watch together hides since it plays the default.
+    /// The edition and audio choices too, which Watch together hides since it plays the default.
     @ViewBuilder
     private var togetherNotice: some View {
-        if together?.current == nil { EditionPicker(cuts: cuts) }
+        if together?.current == nil {
+            EditionPicker(cuts: cuts)
+            if cuts.file != nil, !cuts.audioChoices.isEmpty {
+                KeyValue(key: "Audio") { AudioPicker(cuts: cuts).labelsHidden().fixedSize() }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
         if let together { TogetherNotice(model: together) }
     }
 
-    @ViewBuilder
     private func actions(_ catalog: Catalog) -> some View {
         let inProgress = cuts.resumes(catalog.watch[item.id])
         let shared = together?.inSync == true ? together : nil
         let sent = cuts.sent(together: together?.current != nil)
         let audio = cuts.sentAudio(together: together?.current != nil)
-        // The lobby card has Play Together.
-        let play =
-            Button {
-                // Plays for every member; each player opens as the shared state turns to playing.
-                if let shared {
-                    Task { await shared.playTogether() }
-                } else {
-                    browser.play(item, in: catalog, audioTrackId: audio, edition: sent)
+        let status = catalog.watchStatus(item.id)
+        return ControlRow(leading: true) {
+            // The lobby card has Play Together.
+            if together?.inLobby != true {
+                PlayButton(label: shared != nil ? "Play together" : inProgress ? "Resume" : "Play", id: item.id) {
+                    // Plays for every member; each player opens as the shared state turns to playing.
+                    if let shared {
+                        Task { await shared.playTogether() }
+                    } else {
+                        browser.play(item, in: catalog, audioTrackId: audio, edition: sent)
+                    }
                 }
-            } label: {
-                Label(shared != nil ? "Play together" : inProgress ? "Resume" : "Play", systemImage: "play.fill")
-                    .frame(maxWidth: .infinity)
             }
-            .buttonStyle(PrimaryButtonStyle(fullWidth: true)).needsServer(.play, item.id)
-        let playing = together?.inLobby != true
-        if playing { play }
-        HStack(spacing: 10) {
-            ItemMoreMenu(
-                item: item, together: together, editionId: cuts.sent(together: false) ?? nil,
-                startOver: inProgress && shared == nil
-                    ? { browser.play(item, in: catalog, audioTrackId: audio, edition: sent, from: 0) } : nil,
-                cuts: cuts, target: $addTarget)
+        } icons: {
+            WatchedButton(status: status) { Task { await model.setWatched(status.toggled, for: item) } }
+            FavoriteButton(id: item.id).buttonStyle(.icon)
+            MoreButton {
+                TitleMenu(
+                    item: item, together: together, editionId: cuts.sent(together: false) ?? nil,
+                    startOver: shared == nil
+                        ? { browser.play(item, in: catalog, audioTrackId: audio, edition: sent, from: 0) } : nil,
+                    target: $addTarget)
+            }
         }
-        .frame(maxWidth: .infinity)
     }
 
     @ViewBuilder
@@ -226,12 +229,12 @@ struct GroupDetail: View {
     let item: Item
     @State private var credits: Credits?
     @State private var addTarget: PlaylistTarget?
+    @State private var together: WatchTogetherModel?
     @Environment(\.shellLayout) private var layout
 
     var body: some View {
         let catalog = model.catalog
-        let play = catalog.playAction(for: item.id)
-        let target = play?.target
+        let target = catalog.resumeTarget(for: item.id)
         let show = item.kind == .show
         let children = catalog.children(of: item.id)
         let left = target.flatMap { target in
@@ -240,32 +243,8 @@ struct GroupDetail: View {
         DetailColumns {
             DetailHeader(
                 item: item, heading: catalog.heading(item), left: show ? left : nil, posterWidth: show ? 120 : 100,
-                progress: catalog.resumeProgress(item.id), titledUnderArt: !show
-            ) {
-                let episodes = catalog.episodes(under: item.id)
-                let season =
-                    show
-                    ? children.first(where: { $0.id == target?.parentId })
-                        ?? children.first(where: { $0.kind == .season })
-                    : nil
-                let playButton = play.map { play in
-                    Button {
-                        browser.play(play.target, in: catalog)
-                    } label: {
-                        Label(play.label, systemImage: "play.fill").frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(PrimaryButtonStyle(fullWidth: true)).needsServer(.play, play.target.id)
-                }
-                playButton
-                HStack(spacing: 10) {
-                    ItemMoreMenu(
-                        item: item, episodes: season.map { season in { browser.open(season) } },
-                        shuffle: play != nil && episodes.contains(where: VideoQueue.shuffles)
-                            ? { browser.shuffle(episodes, downloads: app.downloads, profile: model.profileId) } : nil,
-                        target: $addTarget)
-                }
-                .frame(maxWidth: .infinity)
-            }
+                progress: catalog.resumeProgress(item.id), actions: { controls(catalog, target) },
+                below: { if let together { TogetherNotice(model: together) } }, titledUnderArt: !show)
             VStack(alignment: .leading, spacing: show ? 12 : 0) {
                 HStack(spacing: 8) {
                     Text(show ? "Seasons" : "Episodes").font(.system(size: 17, weight: .bold))
@@ -280,7 +259,7 @@ struct GroupDetail: View {
                         HStack(alignment: .top, spacing: 14) { ForEach(children) { SeasonTile(item: $0) } }
                     }
                 } else {
-                    ForEach(children) { EpisodeRow(item: $0, current: $0.id == target?.id) }
+                    ForEach(children) { EpisodeRow(item: $0, current: $0.id == target?.id, here: [.season]) }
                 }
             }
             .task(id: item.id) { if show { credits = await model.credits(item.id) } }
@@ -291,5 +270,34 @@ struct GroupDetail: View {
         }
         .navigationTitle(show ? Catalog.title(item) : "")
         .addToPlaylist($addTarget)
+        // Watch together plays the episode Play would.
+        .together(on: target?.id, $together) { watch, ms in
+            if let target { browser.play(target, in: model.catalog, from: ms, together: watch) }
+        }
+    }
+
+    private func controls(_ catalog: Catalog, _ target: Item?) -> some View {
+        let play = catalog.containerPlay(item.id)
+        let shared = together?.inSync == true ? together : nil
+        let episodes = catalog.episodes(under: item.id)
+        let status = catalog.watchStatus(item.id)
+        return ControlRow(span: play?.span, leading: true) {
+            if let play, let target, together?.inLobby != true {
+                PlayButton(label: shared != nil ? "Play together" : play.label, id: target.id) {
+                    if let shared {
+                        Task { await shared.playTogether() }
+                    } else {
+                        browser.play(target, in: catalog)
+                    }
+                }
+            }
+        } icons: {
+            if target != nil, episodes.contains(where: VideoQueue.shuffles) {
+                ShuffleButton { browser.shuffle(episodes, downloads: app.downloads, profile: model.profileId) }
+            }
+            WatchedButton(status: status) { Task { await model.setWatched(status.toggled, for: item) } }
+            FavoriteButton(id: item.id).buttonStyle(.icon)
+            MoreButton { TitleMenu(item: item, together: together, target: $addTarget) }
+        }
     }
 }

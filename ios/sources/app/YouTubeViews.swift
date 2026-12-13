@@ -2,10 +2,24 @@ import RabbitEarsAPI
 import RabbitEarsKit
 import SwiftUI
 
+/// The YouTube library's views: its videos and channels, then its playlists and stations.
+private enum YouTubePage: Hashable {
+    case list(YouTubeTab)
+    case playlists, stations
+
+    var title: String {
+        switch self {
+        case .list(let tab): tab.rawValue
+        case .playlists: "Playlists"
+        case .stations: "Stations"
+        }
+    }
+}
+
 struct YouTubeView: View {
     @Environment(AppModel.self) private var app
     @Environment(Services.self) private var services
-    @State private var tab = YouTubeTab.videos
+    @State private var page = YouTubePage.list(.videos)
     @State private var channels: [YouTubeChannel]?
     @State private var shownVideos: Int?
     @State private var selection = Selection()
@@ -13,19 +27,25 @@ struct YouTubeView: View {
     @State private var reloader = Reloader()
 
     var body: some View {
-        let list: LibraryList = tab == .channels ? .channels : .videos
+        let list: LibraryList = page == .list(.channels) ? .channels : .videos
         let filters = app.filters(list)
         let shownChannels = channels?.matching(filters)
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 ControlledTabs(
-                    options: YouTubeTab.tabs, title: \.rawValue, selection: $tab,
-                    spec: ListSpec(
-                        list: list, choices: (channels ?? []).map(ListChoice.init),
-                        shown: (list == .channels ? shownChannels?.count : shownVideos) ?? 0))
-                switch tab {
-                case .channels: ChannelsGrid(channels: shownChannels)
-                default:
+                    options: YouTubeTab.tabs.map(YouTubePage.list)
+                        + (services.playlists.offersView(.youtube) ? [.playlists] : []) + [.stations],
+                    title: \.title, selection: $page,
+                    spec: page == .playlists || page == .stations
+                        ? nil
+                        : ListSpec(
+                            list: list, choices: (channels ?? []).map(ListChoice.init),
+                            shown: (list == .channels ? shownChannels?.count : shownVideos) ?? 0))
+                switch page {
+                case .list(.channels): ChannelsGrid(channels: shownChannels)
+                case .playlists: PlaylistsList(kind: .youtube)
+                case .stations: StationsList(kind: .youtube)
+                case .list:
                     VideosGrid(
                         sort: app.sort(.videos), reversed: app.reversed(.videos), filters: filters,
                         onDevice: app.downloadedFilter, shown: $shownVideos)
@@ -37,10 +57,14 @@ struct YouTubeView: View {
         .environment(reloader)
         .pulling {
             async let reading: Void = loadChannels()
-            if tab != .channels { await reloader.action?() }
+            switch page {
+            case .list(.channels): break
+            case .playlists: await services.playlists.load()
+            default: await reloader.action?()
+            }
             await reading
         }
-        .selecting(selection, tab == .channels ? .channel : .video)
+        .selecting(selection, page == .list(.channels) ? .channel : page == .list(.videos) ? .video : nil)
         .task(id: "\(browser.revision)/\(app.sort(.channels).rawValue)/\(app.reversed(.channels))") {
             await loadChannels()
         }
@@ -112,6 +136,8 @@ struct VideoTile: View {
     @Environment(Browser.self) private var browser
     let video: YouTubeVideo
     var caption = Caption.channel
+    /// The pages its long-press menu is on, whose Go to it leaves out.
+    var here: Set<MenuGoTo> = []
 
     var body: some View {
         Button {
@@ -135,7 +161,7 @@ struct VideoTile: View {
         }
         .buttonStyle(.plain)
         .dimmedOffline(video.id)
-        .contextMenu { VideoContextMenu(video: video, selectable: true) }
+        .videoMenu(video, here: here, selectable: true)
     }
 
     private var line: String {
@@ -143,34 +169,33 @@ struct VideoTile: View {
     }
 }
 
-/// A video's long-press menu: Select and Play, then what its details offer: watched, its channel and Download.
-struct VideoContextMenu: View {
-    @Environment(Browser.self) private var browser
-    @Environment(CatalogModel.self) private var catalog
-    let video: YouTubeVideo
-    var selectable = false
+extension View {
+    /// A video tile's or row's long-press menu, its For checking the channel's mark.
+    func videoMenu(_ video: YouTubeVideo, here: Set<MenuGoTo> = [], selectable: Bool = false) -> some View {
+        modifier(VideoTileMenu(video: video, here: here, selectable: selectable))
+    }
+}
 
-    var body: some View {
-        if selectable { SelectMenuItem(id: video.id) }
-        Button("Play", systemImage: "play.fill") { browser.play(Item(video: video), in: catalog.catalog) }
-            .needsServer(.play, video.id)
-        Button(video.watched ? "Mark as unwatched" : "Mark as watched", systemImage: "checkmark") {
-            Task {
-                await catalog.setWatched(!video.watched, for: Item(video: video))
-                browser.revision += 1
+private struct VideoTileMenu: ViewModifier {
+    @Environment(AppModel.self) private var app
+    @Environment(Services.self) private var services
+    @Environment(Browser.self) private var browser
+    let video: YouTubeVideo
+    let here: Set<MenuGoTo>
+    let selectable: Bool
+    @State private var channelMark: Audience?
+
+    func body(content: Content) -> some View {
+        content
+            .contextMenu {
+                if selectable { SelectMenuItem(id: video.id) }
+                VideoMenu(video: video, tile: true, here: here, audience: channelMark)
             }
-        }
-        if video.positionMs > 0 {
-            Button("Dismiss", systemImage: "xmark") {
-                Task {
-                    await catalog.dismiss(Item(video: video))
-                    browser.revision += 1
+            .task(id: "\(video.channelId)/\(browser.revision)") {
+                if app.activeProfile?.kind == .adult {
+                    channelMark = await services.youtube.channelMark(video.channelId)
                 }
             }
-        }
-        Button("Go to channel", systemImage: "play.rectangle") { browser.open(.channel(video.channelId)) }
-        FavoriteMenuItem(id: video.id)
-        DownloadMenu(.video(video))
     }
 }
 
@@ -197,8 +222,8 @@ struct ChannelsGrid: View {
                     .buttonStyle(.plain)
                     .dimmedOffline(channel.id)
                     .contextMenu {
-                        FavoriteMenuItem(id: channel.id)
                         SelectMenuItem(id: channel.id)
+                        ChannelMenu(channel: channel, tile: true)
                     }
                     .selectable(channel.id)
                 }

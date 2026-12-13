@@ -12,7 +12,6 @@ struct PlaylistsList: View {
     @State private var renaming: Playlist?
     @State private var deleting: Playlist?
     @State private var sharing: Playlist?
-    @State private var imaging: ImageRequest?
 
     var body: some View {
         let playlists = services.playlists.playlists(kind)
@@ -38,7 +37,7 @@ struct PlaylistsList: View {
                             )
                             .frame(width: 48)
                         } else {
-                            Image(systemName: kind == .music ? "music.note.list" : "list.and.film")
+                            Image(systemName: PlaylistsList.symbol(kind))
                                 .frame(width: 48, height: 48).background(Theme.raised, in: .rect(cornerRadius: 6))
                         }
                         VStack(alignment: .leading, spacing: 1) {
@@ -61,27 +60,17 @@ struct PlaylistsList: View {
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
-                .contextMenu {
-                    DownloadMenu(.playlist(playlist))
-                    if playlist.isOwned {
-                        if playlist.smart == true {
-                            Button("Edit rules", systemImage: "sparkles") {
-                                browser.smartRules = SmartRulesRequest(target: .playlist(playlist))
-                            }
-                            .needsServer(.smartRules)
-                        }
-                        Button("Share", systemImage: "person.2") { sharing = playlist }
-                        Button("Rename", systemImage: "pencil") {
+                .modifier(
+                    PlaylistTileMenu(playlist: playlist) { action in
+                        switch action {
+                        case .share: sharing = playlist
+                        case .editRules: browser.smartRules = SmartRulesRequest(target: .playlist(playlist))
+                        case .rename:
                             name = playlist.name
                             renaming = playlist
+                        case .delete: deleting = playlist
                         }
-                        ImageActions(
-                            request: ImageRequest(playlist: playlist, profileId: services.playlists.profileId),
-                            client: services.playlists.client, imaging: $imaging
-                        ) { await services.playlists.load() }
-                        Button("Delete", systemImage: "trash", role: .destructive) { deleting = playlist }
-                    }
-                }
+                    })
             }
             if playlists.isEmpty { EmptyNote(text: "No playlists yet.") }
             if let error = services.playlists.error { Text(error).font(.system(size: 13)).foregroundStyle(Theme.error) }
@@ -91,7 +80,6 @@ struct PlaylistsList: View {
             item: $sharing, onDismiss: { Task { await services.playlists.load() } },
             content: { PlaylistShareSheet(playlists: services.playlists, playlist: $0) }
         )
-        .imageSheet($imaging, playlists: services.playlists) { await services.playlists.load() }
         .sheet(isPresented: $naming, onDismiss: browser.showSmartNext) {
             NewListSheet(
                 title: "New playlist", smartTarget: { .newPlaylist(name: $0, kind: kind) },
@@ -119,6 +107,14 @@ struct PlaylistsList: View {
 }
 
 extension PlaylistsList {
+    static func symbol(_ kind: PlaylistKind) -> String {
+        switch kind {
+        case .music: "music.note.list"
+        case .youtube: "play.rectangle.on.rectangle"
+        case .movies, .tv: "list.and.film"
+        }
+    }
+
     /// A playlist a station plays is refused; the alert says why.
     private func delete(_ playlist: Playlist) async {
         if await services.playlists.delete(playlist) == false { browser.alert = services.playlists.error }
@@ -126,21 +122,30 @@ extension PlaylistsList {
 }
 
 /// One playlist: a show or album is one row, and play goes through the
-/// server's play order.
+/// server's play order, a video playlist's from the profile's place in it.
 struct PlaylistView: View {
     @Environment(Services.self) private var services
     @Environment(Browser.self) private var browser
+    @Environment(AppModel.self) private var app
+    @Environment(CatalogModel.self) private var catalog
     @Environment(\.dismiss) private var dismiss
     let id: UID
     @State private var entries: [PlaylistEntry]?
+    @State private var rows: [PlayOrderRow] = []
+    @State private var place: ContainerPlace?
     @State private var editing = EditMode.inactive
     @State private var deleting = false
     @State private var sharing = false
+    @State private var renaming = false
+    @State private var name = ""
     @State private var imaging: ImageRequest?
+    @State private var addTarget: PlaylistTarget?
+    @State private var together: WatchTogetherModel?
 
     var body: some View {
         let playlist = services.playlists.playlists.first { $0.id == id }
         let editable = services.playlists.adult && playlist?.isEditable == true
+        let play = ContainerPlay(place: place, titles: rows.titles)
         VStack(alignment: .leading, spacing: 12) {
             if let playlist {
                 VStack(alignment: .leading, spacing: 4) {
@@ -154,13 +159,10 @@ struct PlaylistView: View {
                     }
                 }
                 .padding(.horizontal, 16)
-                if let entries, !entries.isEmpty {
-                    PlayShuffle(
-                        play: { play(playlist, from: nil, shuffled: false) },
-                        shuffle: playlist.kind == .music ? { play(playlist, from: nil, shuffled: true) } : nil
-                    )
-                    .padding(.horizontal, 16)
+                if let entries, !entries.isEmpty, !rows.isEmpty {
+                    controls(playlist, entries, play).padding(.horizontal, 16)
                 }
+                if let together { TogetherNotice(model: together).padding(.horizontal, 16) }
             }
             if let entries {
                 if entries.isEmpty {
@@ -177,38 +179,14 @@ struct PlaylistView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if editable { ToolbarItem(placement: .topBarTrailing) { EditButton() } }
-            if let playlist {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        DownloadMenu(.playlist(playlist))
-                        if playlist.isOwned && playlist.smart == true {
-                            Button("Edit rules", systemImage: "sparkles") {
-                                browser.smartRules = SmartRulesRequest(target: .playlist(playlist))
-                            }
-                            .needsServer(.smartRules)
-                        }
-                    } label: {
-                        Image(systemName: "ellipsis")
-                    }
-                    .accessibilityLabel("More")
-                }
-            }
-            if playlist?.isOwned == true {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Share playlist", systemImage: "person.2") { sharing = true }
-                }
+            if let playlist, playlist.isOwned {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu("Image", systemImage: "photo") {
-                        if let playlist {
-                            ImageActions(
-                                request: ImageRequest(playlist: playlist, profileId: services.playlists.profileId),
-                                client: services.playlists.client, imaging: $imaging
-                            ) { await services.playlists.load() }
-                        }
+                        ImageActions(
+                            request: ImageRequest(playlist: playlist, profileId: services.playlists.profileId),
+                            client: services.playlists.client, imaging: $imaging
+                        ) { await services.playlists.load() }
                     }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Delete playlist", systemImage: "trash", role: .destructive) { deleting = true }
                 }
             }
         }
@@ -219,7 +197,13 @@ struct PlaylistView: View {
             }
         )
         .imageSheet($imaging, playlists: services.playlists) { await services.playlists.load() }
+        .addToPlaylist($addTarget)
         .environment(\.editMode, $editing)
+        .alert("Rename playlist", isPresented: $renaming) {
+            TextField("Name", text: $name)
+            Button("Cancel", role: .cancel) {}
+            Button("Rename") { if let playlist { Task { await services.playlists.rename(playlist, to: name) } } }
+        }
         .confirmationDialog("Delete this playlist?", isPresented: $deleting, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
                 guard let playlist else { return }
@@ -232,161 +216,104 @@ struct PlaylistView: View {
                 }
             }
         }
-        .task(id: "\(id)/\(browser.revision)") { entries = await services.playlists.entries(of: id) }
+        .task(id: "\(id)/\(browser.revision)") {
+            entries = await services.playlists.entries(of: id)
+            rows = await services.playlists.playOrder(of: id) ?? rows
+        }
+        // Progress moves arrive with watch changes.
+        .task(id: "\(id)/\(rows.map(\.itemId))/\(app.live.watched)") {
+            guard playlist.map({ MenuSubject.playlist($0.kind).keepsProgress }) == true, !rows.isEmpty else {
+                place = nil
+                return
+            }
+            place = await catalog.place(in: .playlist(id), items: rows.map(\.itemId))
+        }
+        // Watch together plays the row Play would, outside the playlist's place.
+        .together(
+            on: playlist?.kind == .music ? nil : rows.indices.contains(play.index) ? rows[play.index].itemId : nil,
+            $together
+        ) {
+            watch, ms in
+            guard rows.indices.contains(play.index), let item = rows[play.index].stand else { return }
+            browser.play(item, in: catalog.catalog, from: ms, together: watch)
+        }
+    }
+
+    private func controls(_ playlist: Playlist, _ entries: [PlaylistEntry], _ play: ContainerPlay) -> some View {
+        let shared = together?.inSync == true ? together : nil
+        let video = playlist.kind != .music
+        let status = WatchStatus(unwatched: playlist.unwatchedCount ?? 0, of: playlist.itemCount)
+        return ControlRow(span: video ? play.span : nil, leading: true) {
+            if together?.inLobby != true {
+                PlayButton(label: shared != nil ? "Play together" : play.label, id: rows[play.index].itemId) {
+                    if let shared {
+                        Task { await shared.playTogether() }
+                    } else {
+                        self.play(playlist, row: play.index, shuffled: false)
+                    }
+                }
+            }
+        } icons: {
+            ShuffleButton { self.play(playlist, row: 0, shuffled: true) }
+            if video {
+                WatchedButton(status: status) {
+                    Task {
+                        await catalog.setWatched(status.toggled, for: rows.compactMap(\.stand))
+                        await services.playlists.load()
+                    }
+                }
+            }
+            FavoriteButton(id: playlist.id).buttonStyle(.icon)
+            MoreButton {
+                PlaylistMenu(
+                    playlist: playlist, entries: entries, rows: rows, place: place, together: together,
+                    target: $addTarget, owner: owner)
+            }
+        }
+    }
+
+    private func owner(_ action: PlaylistMenu.Owner) {
+        guard let playlist = services.playlists.playlists.first(where: { $0.id == id }) else { return }
+        switch action {
+        case .share: sharing = true
+        case .editRules: browser.smartRules = SmartRulesRequest(target: .playlist(playlist))
+        case .rename:
+            name = playlist.name
+            renaming = true
+        case .delete: deleting = true
+        }
     }
 
     private func list(_ entries: [PlaylistEntry], _ playlist: Playlist?, editable: Bool) -> some View {
         List {
             PlaylistEntryRows(
-                playlistId: id, entries: entries, editable: editable, changed: { self.entries = $0 },
-                play: { entry in if let playlist { play(playlist, from: entry, shuffled: false) } })
+                playlistId: id, entries: entries, editable: editable, current: rows.entry(at: place?.current),
+                numbered: true, changed: { self.entries = $0 },
+                play: { entry in
+                    if let playlist, let row = rows.firstRow(of: entry.id) { play(playlist, row: row, shuffled: false) }
+                })
         }
         .listStyle(.plain).scrollContentBackground(.hidden)
         .pulling {
             async let playlists: Void = services.playlists.load()
             self.entries = await services.playlists.entries(of: id) ?? self.entries
+            rows = await services.playlists.playOrder(of: id) ?? rows
             await playlists
         }
     }
 
-    /// From the top, or from where an entry's rows begin in the play order.
-    private func play(_ playlist: Playlist, from entry: PlaylistEntry?, shuffled: Bool) {
+    /// From play-order row `row`; a video playlist plays in its queue, so finishing a row moves the place.
+    private func play(_ playlist: Playlist, row: Int, shuffled: Bool) {
         Task {
-            guard let rows = await services.playlists.playOrder(of: id) else { return }
-            guard let start = entry.map({ rows.start(of: $0.id) }) ?? 0 else { return }
             if playlist.kind == .music {
+                guard let start = rows.start(of: rows[row].entryId) else { return }
                 await services.player.play(
-                    rows.songs, from: start, source: playlist.name, playlistId: id, shuffled: shuffled)
-            } else if let queue = VideoQueue(rows, start: start, playlistId: id) {
+                    rows.songs, from: shuffled ? 0 : start, source: playlist.name, playlistId: id, shuffled: shuffled)
+            } else if shuffled {
+                browser.shuffle(rows.compactMap(\.stand), downloads: app.downloads, profile: catalog.profileId)
+            } else if let queue = await services.playlists.queue(playlist, at: row, item: rows[row].itemId) {
                 browser.play(queue)
             }
-        }
-    }
-}
-
-/// A playlist's entries as list rows; a station's contents are these rows
-/// of its playlist. A movie's or episode's art plays from it and the rest of its row opens its details;
-/// any other row plays from it.
-struct PlaylistEntryRows: View {
-    @Environment(Services.self) private var services
-    @Environment(CatalogModel.self) private var catalog
-    @Environment(AppModel.self) private var app
-    @Environment(Browser.self) private var browser
-    let playlistId: UID
-    let entries: [PlaylistEntry]
-    var editable = true
-    /// Takes the entries read again after an edit.
-    let changed: ([PlaylistEntry]?) -> Void
-    /// Plays from a tapped entry; nil for a station's, which plays only on the air.
-    var play: ((PlaylistEntry) -> Void)?
-
-    var body: some View {
-        var moving: ((IndexSet, Int) -> Void)?
-        var removing: ((IndexSet) -> Void)?
-        if editable {
-            moving = { move($0, $1) }
-            removing = { remove($0) }
-        }
-        return ForEach(entries, id: \.id) { entry in
-            Group {
-                if let play, let item = entry.item, item.kind == .movie || item.kind == .episode {
-                    split(entry, item) { play(entry) }
-                } else if let play {
-                    Button {
-                        play(entry)
-                    } label: {
-                        row(entry)
-                    }.buttonStyle(.plain)
-                } else {
-                    row(entry)
-                }
-            }
-            .contextMenu {
-                if let item = entry.item { ItemContextMenu(item: item, play: play.map { play in { play(entry) } }) }
-            }
-            .listRowBackground(Color.clear)
-        }
-        .onMove(perform: moving)
-        .onDelete(perform: removing)
-    }
-
-    private func remove(_ offsets: IndexSet) {
-        let doomed = offsets.map { entries[$0] }
-        Task {
-            for entry in doomed { await services.playlists.remove(entry) }
-            changed(await services.playlists.entries(of: playlistId))
-        }
-    }
-
-    private func row(_ entry: PlaylistEntry) -> some View {
-        HStack(spacing: 12) {
-            art(entry)
-            text(entry)
-        }
-        .contentShape(.rect)
-    }
-
-    /// Offline, a title not on this device has no play button; the whole row opens its details.
-    @ViewBuilder
-    private func split(_ entry: PlaylistEntry, _ item: Item, play: @escaping () -> Void) -> some View {
-        if app.needsServer(.play, item.id) {
-            Button {
-                browser.open(item)
-            } label: {
-                row(entry)
-            }.buttonStyle(.plain)
-        } else {
-            HStack(spacing: 0) {
-                Button(action: play) {
-                    art(entry).overlay { PlayBadge(size: 26) }
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(EpisodeText.playLabel(item, catalog.catalog))
-                Button {
-                    browser.open(item)
-                } label: {
-                    text(entry).padding(.leading, 12).contentShape(.rect)
-                }.buttonStyle(.plain)
-            }
-        }
-    }
-
-    private func art(_ entry: PlaylistEntry) -> some View {
-        let music = entry.song != nil || entry.album != nil || entry.artist != nil
-        return ArtSquare(
-            id: entry.artId, aspect: music ? 1 : 2 / 3, radius: 6, collection: entry.kind == .collection,
-            placeholder: entry.kind == .collection ? .collection : .playlist,
-            badges: entry.song.map { StatusBadges(id: $0.id) }
-        )
-        .frame(width: 44)
-        .overlay(alignment: .topTrailing) {
-            if let status = catalog.catalog.watchStatus(entry) { WatchDot(status: status) }
-        }
-        .overlay(alignment: .bottom) {
-            if play != nil, let progress = catalog.catalog.resumeProgress(entry) { ProgressBar(value: progress) }
-        }
-    }
-
-    private func text(_ entry: PlaylistEntry) -> some View {
-        HStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(PlaylistText.title(entry)).font(.system(size: 15, weight: .semibold)).lineLimit(1)
-                Text(PlaylistText.detail(entry, catalog: catalog.catalog)).font(.system(size: 12)).foregroundStyle(
-                    Theme.secondary
-                )
-                .lineLimit(1)
-            }
-            Spacer(minLength: 0)
-        }
-    }
-
-    /// A drop below the old place counts the entry itself, which has left its old place by then.
-    private func move(_ source: IndexSet, _ destination: Int) {
-        guard let from = source.first else { return }
-        let entry = entries[from]
-        Task {
-            await services.playlists.move(entry, to: destination > from ? destination - 1 : destination)
-            changed(await services.playlists.entries(of: playlistId))
         }
     }
 }

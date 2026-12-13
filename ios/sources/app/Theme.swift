@@ -40,16 +40,22 @@ struct PrimaryButtonStyle: ButtonStyle {
 struct SecondaryButtonStyle: ButtonStyle {
     var fullWidth = false
     var height: CGFloat = 44
+    var inset: CGFloat = 18
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 15, weight: .semibold))
             .foregroundStyle(Theme.primary)
-            .padding(.horizontal, 18)
+            .padding(.horizontal, inset)
             .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: height)
             .background(.white.opacity(configuration.isPressed ? 0.2 : 0.12), in: .rect(cornerRadius: 8))
             .contentShape(.rect)
     }
+}
+
+extension ButtonStyle where Self == SecondaryButtonStyle {
+    /// A control row's icon button: Shuffle, Watched, Favorite and More.
+    static var icon: Self { SecondaryButtonStyle(inset: 12) }
 }
 
 struct LinkButtonStyle: ButtonStyle {

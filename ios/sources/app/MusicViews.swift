@@ -151,6 +151,8 @@ struct AlbumTile: View {
     let album: MusicAlbum
     /// The line under the title; the artist unless the page already says whose albums these are.
     var detail: String?
+    /// The pages its long-press menu is on, whose Go to it leaves out.
+    var here: Set<MenuGoTo> = []
 
     var body: some View {
         Button {
@@ -170,9 +172,9 @@ struct AlbumTile: View {
         .dimmedOffline(album.id)
         .contextMenu {
             SelectMenuItem(id: album.id)
-            Button("Play", systemImage: "play.fill") { play(shuffled: false) }.needsServer(.play, album.id)
-            Button("Shuffle", systemImage: "shuffle") { play(shuffled: true) }.needsServer(.play, album.id)
-            FavoriteMenuItem(id: album.id)
+            MusicMenu(id: album.id, artistId: album.artistId, download: .album(album), tile: true, here: here) {
+                play(shuffled: false)
+            }
         }
     }
 
@@ -186,6 +188,7 @@ struct AlbumTile: View {
 
 struct ArtistsList: View {
     @Environment(Browser.self) private var browser
+    @Environment(Services.self) private var services
     let list: Pager<MusicArtist>?
     /// Only what is downloaded is listed.
     let onDevice: Bool
@@ -220,7 +223,7 @@ struct ArtistsList: View {
                     .dimmedOffline(artist.id)
                     .contextMenu {
                         SelectMenuItem(id: artist.id)
-                        FavoriteMenuItem(id: artist.id)
+                        MusicMenu(id: artist.id, download: .artist(artist), tile: true) { play(artist) }
                     }
                     .selectable(artist.id)
                     .onAppear { if artist.id == list.items.last?.id { Task { await list.loadMore() } } }
@@ -232,6 +235,13 @@ struct ArtistsList: View {
         }
         .reloads { await list?.refresh(reporting: true) }
         .selectingAll(.init({ list }, id: \.id), token: token)
+    }
+
+    private func play(_ artist: MusicArtist) {
+        Task {
+            guard let songs = try? await services.music.songs(byArtist: artist.id) else { return }
+            await services.player.play(songs, source: artist.name)
+        }
     }
 }
 
@@ -274,6 +284,8 @@ struct SongRow: View {
     let song: MusicSong
     var number: Int?
     var art = false
+    /// The pages its long-press menu is on, whose Go to it leaves out.
+    var here: Set<MenuGoTo> = []
     /// The playlist target the context menu's Add to playlist fills.
     @Binding var target: PlaylistTarget?
     let action: () -> Void
@@ -305,17 +317,21 @@ struct SongRow: View {
                     Text(Format.clock(seconds: Double(ms) / 1000)).font(.system(size: 15)).monospacedDigit()
                         .foregroundStyle(Theme.secondary)
                 }
+                // Room for the star laid over the row, which is its own button.
+                Color.clear.frame(width: 32, height: 1)
             }
             .padding(.vertical, art ? 3 : 8)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .overlay(alignment: .trailing) {
+            FavoriteButton(id: song.id, side: 32).font(.system(size: 15)).buttonStyle(.plain)
+                .foregroundStyle(Theme.secondary)
+        }
         .dimmedOffline(song.id)
         .contextMenu {
             SelectMenuItem(id: song.id)
-            FavoriteMenuItem(id: song.id)
-            AddToButtons(target: $target, itemIds: [song.id], kind: .music)
-            DownloadMenu(.song(song))
+            SongMenu(song: song, here: here, target: $target, play: action)
         }
     }
 }

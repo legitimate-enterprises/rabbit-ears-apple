@@ -241,7 +241,7 @@ struct StationsGuide: View {
             LazyVStack(alignment: .leading, spacing: Self.gap) {
                 if app.activeProfile?.kind == .adult {
                     Menu {
-                        ForEach([PlaylistKind.movies, .tv, .music], id: \.self) { kind in
+                        ForEach([PlaylistKind.movies, .tv, .music, .youtube], id: \.self) { kind in
                             Button(StationText.kind(kind)) { browser.editingStation = StationEditRequest(kind: kind) }
                         }
                     } label: {

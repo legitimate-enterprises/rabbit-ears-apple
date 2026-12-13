@@ -24,7 +24,7 @@ struct WatchedButton: View {
         Button(action: action) {
             Image(systemName: status.buttonSymbol).foregroundStyle(Theme.amber)
         }
-        .buttonStyle(SecondaryButtonStyle())
+        .buttonStyle(.icon)
         .accessibilityLabel(status.buttonLabel).help(status.buttonLabel)
     }
 }

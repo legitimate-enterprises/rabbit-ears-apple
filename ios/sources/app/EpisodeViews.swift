@@ -27,7 +27,8 @@ struct SeasonTile: View {
         }
         .buttonStyle(.plain)
         .dimmedOffline(item.id)
-        .contextMenu { ItemContextMenu(item: item, play: { browser.play(item, in: model.catalog) }) }
+        // Only on its show's page.
+        .contextMenu { TitleMenu(item: item, tile: true, here: [.show]) }
     }
 }
 
@@ -43,6 +44,8 @@ struct EpisodeRow: View {
     var numbered = true
     /// Opens in place of this page, so Back returns to where it was opened from.
     var replaces = false
+    /// The pages its long-press menu is on, whose Go to it leaves out.
+    var here: Set<MenuGoTo> = []
 
     /// The art's size and place, which the play button laid over it matches.
     private var artWidth: CGFloat { layout.wide ? 220 : 120 }
@@ -101,6 +104,6 @@ struct EpisodeRow: View {
             }
         }
         .dimmedOffline(item.id)
-        .contextMenu { ItemContextMenu(item: item, play: { browser.play(item, in: catalog) }) }
+        .contextMenu { TitleMenu(item: item, tile: true, here: here) }
     }
 }

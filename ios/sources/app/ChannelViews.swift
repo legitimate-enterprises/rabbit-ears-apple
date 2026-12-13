@@ -10,6 +10,7 @@ struct ChannelView: View {
     let id: UID
     @State private var detail: ChannelDetail?
     @State private var failure: String?
+    @State private var together: WatchTogetherModel?
 
     var body: some View {
         ScrollView {
@@ -27,9 +28,12 @@ struct ChannelView: View {
         .toolbar { BrowseToolbar() }
         // Again when a player closes, since what was watched has changed.
         .task(id: "\(id)/\(browser.playing?.id.uuidString ?? "")") { await load() }
+        .together(on: detail?.videos.first?.id, $together) { watch, ms in
+            if let newest = detail?.videos.first {
+                browser.play(Item(video: newest), in: catalog.catalog, from: ms, together: watch)
+            }
+        }
     }
-
-    private var adult: Bool { app.activeProfile?.kind == .adult }
 
     private func load() async {
         do {
@@ -42,7 +46,6 @@ struct ChannelView: View {
 
     private func content(_ detail: ChannelDetail) -> some View {
         let channel = detail.channel
-        let status = channel.watchStatus
         return VStack(alignment: .leading, spacing: 22) {
             VStack(spacing: 14) {
                 ArtSquare(id: channel.id, round: true, placeholder: .channel).frame(width: 130)
@@ -55,33 +58,8 @@ struct ChannelView: View {
                     }
                     .font(.system(size: 13)).foregroundStyle(Theme.secondary)
                 }
-                VStack(spacing: 10) {
-                    if let newest = detail.videos.first {
-                        Button {
-                            browser.play(Item(video: newest), in: catalog.catalog)
-                        } label: {
-                            Label("Play newest", systemImage: "play.fill").frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(PrimaryButtonStyle(fullWidth: true))
-                    }
-                    HStack(spacing: 10) {
-                        WatchedButton(status: status) {
-                            Task {
-                                try? await services.youtube.setWatched(status.toggled, channel: channel.id)
-                                await load()
-                            }
-                        }
-                        FavoriteButton(id: channel.id).buttonStyle(SecondaryButtonStyle())
-                        Menu {
-                            DownloadMenu(.channel(channel))
-                            if adult { Section { audience(channel.id, channel.shownAudience.value1) } }
-                        } label: {
-                            Image(systemName: "ellipsis")
-                        }
-                        .menuStyle(.button).buttonStyle(SecondaryButtonStyle())
-                        .accessibilityLabel("More")
-                    }
-                }
+                controls(detail)
+                if let together { TogetherNotice(model: together) }
                 if let overview = channel.overview, !overview.isEmpty {
                     Text(overview).font(.system(size: 14)).foregroundStyle(Theme.synopsis)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -90,20 +68,41 @@ struct ChannelView: View {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Videos").font(.system(size: 17, weight: .bold))
                 ColumnGrid(.videos) {
-                    ForEach(detail.videos, id: \.id) { VideoTile(video: $0, caption: .age) }
+                    ForEach(detail.videos, id: \.id) { VideoTile(video: $0, caption: .age, here: [.channel]) }
                 }
             }
         }
         .padding(EdgeInsets(top: 4, leading: 16, bottom: 20, trailing: 16))
     }
 
-    /// Everyone or Kids lets kids under rating ceilings see the channel; a kid on a list needs it on their list.
-    private func audience(_ channel: UID, _ current: Audience) -> some View {
-        AudienceMenu(current) { audience in
-            Task {
-                try? await services.youtube.setAudience(audience, channel: channel)
-                await load()
+    /// Play plays the newest video, as Watch together does.
+    private func controls(_ detail: ChannelDetail) -> some View {
+        let channel = detail.channel
+        let status = channel.watchStatus
+        let shared = together?.inSync == true ? together : nil
+        return ControlRow {
+            if let newest = detail.videos.first, together?.inLobby != true {
+                PlayButton(label: shared != nil ? "Play together" : "Play", id: newest.id) {
+                    if let shared {
+                        Task { await shared.playTogether() }
+                    } else {
+                        browser.play(Item(video: newest), in: catalog.catalog)
+                    }
+                }
             }
+        } icons: {
+            let videos = detail.videos.map(Item.init(video:))
+            if videos.contains(where: VideoQueue.shuffles) {
+                ShuffleButton { browser.shuffle(videos, downloads: app.downloads, profile: catalog.profileId) }
+            }
+            WatchedButton(status: status) {
+                Task {
+                    try? await services.youtube.setWatched(status.toggled, channel: channel.id)
+                    await load()
+                }
+            }
+            FavoriteButton(id: channel.id).buttonStyle(.icon)
+            MoreButton { ChannelMenu(channel: channel, together: together, changed: { Task { await load() } }) }
         }
     }
 
@@ -128,6 +127,7 @@ struct VideoView: View {
     @State private var verdict: Components.Schemas.Verdict?
     private let capabilities = AppContext.shared.capabilities
     @State private var together: WatchTogetherModel?
+    @State private var addTarget: PlaylistTarget?
 
     var body: some View {
         ScrollView {
@@ -139,6 +139,7 @@ struct VideoView: View {
                 ProgressView().frame(maxWidth: .infinity).padding(60)
             }
         }
+        .addToPlaylist($addTarget)
         .background(Theme.ground)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -236,76 +237,31 @@ struct VideoView: View {
     private func actions(_ video: YouTubeVideo, channelAudience: Audience) -> some View {
         let stand = Item(video: video)
         let shared = together?.inSync == true ? together : nil
-        // The lobby card has Play Together.
-        let play =
-            Button {
-                if let shared {
-                    Task { await shared.playTogether() }
-                } else {
-                    browser.play(stand, in: catalog.catalog)
-                }
-            } label: {
-                Label(
-                    shared != nil ? "Play together" : resuming(video) ? "Resume" : "Play", systemImage: "play.fill"
-                )
-                .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(PrimaryButtonStyle(fullWidth: true))
-            .needsServer(.play, video.id)
-        let playing = together?.inLobby != true
-        return VStack(spacing: 10) {
-            if playing { play }
-            HStack(spacing: 10) {
-                WatchedButton(status: video.watchStatus) {
-                    Task {
-                        await catalog.setWatched(!video.watched, for: stand)
-                        await load()
+        return ControlRow {
+            // The lobby card has Play Together.
+            if together?.inLobby != true {
+                PlayButton(label: shared != nil ? "Play together" : resuming(video) ? "Resume" : "Play", id: video.id) {
+                    if let shared {
+                        Task { await shared.playTogether() }
+                    } else {
+                        browser.play(stand, in: catalog.catalog)
                     }
                 }
-                FavoriteButton(id: video.id).buttonStyle(SecondaryButtonStyle())
-                more(video, stand: stand, shared: shared != nil, channelAudience: channelAudience)
             }
-            .frame(maxWidth: .infinity)
+        } icons: {
+            WatchedButton(status: video.watchStatus) {
+                Task {
+                    await catalog.setWatched(!video.watched, for: stand)
+                    await load()
+                }
+            }
+            FavoriteButton(id: video.id).buttonStyle(.icon)
+            MoreButton {
+                VideoMenu(
+                    video: video, together: together, audience: channelAudience, target: $addTarget,
+                    changed: { Task { await load() } })
+            }
         }
-    }
-
-    /// Start over, Watch together, Dismiss, the channel and Download, then for an adult whom its channel is for.
-    private func more(_ video: YouTubeVideo, stand: Item, shared: Bool, channelAudience: Audience) -> some View {
-        Menu {
-            if video.positionMs > 0, !shared {
-                Button("Start over", systemImage: "arrow.counterclockwise") {
-                    browser.play(stand, in: catalog.catalog, from: 0)
-                }
-                .needsServer(.play, video.id)
-            }
-            if let together, together.current == nil, together.invite == nil {
-                Button("Watch together", systemImage: "person.2") { Task { await together.open() } }
-            }
-            if video.positionMs > 0 {
-                Button("Dismiss", systemImage: "xmark") {
-                    Task {
-                        await catalog.dismiss(stand)
-                        await load()
-                    }
-                }
-            }
-            Button("Go to channel", systemImage: "play.rectangle") { browser.open(.channel(video.channelId)) }
-            DownloadMenu(.video(video))
-            if app.activeProfile?.kind == .adult {
-                Section {
-                    AudienceMenu(channelAudience) { audience in
-                        Task {
-                            try? await services.youtube.setAudience(audience, channel: video.channelId)
-                            await load()
-                        }
-                    }
-                }
-            }
-        } label: {
-            Image(systemName: "ellipsis")
-        }
-        .menuStyle(.button).buttonStyle(SecondaryButtonStyle())
-        .accessibilityLabel("More")
     }
 
     @ViewBuilder
@@ -361,6 +317,6 @@ struct VideoRow: View {
         }
         .buttonStyle(.plain)
         .dimmedOffline(video.id)
-        .contextMenu { VideoContextMenu(video: video) }
+        .videoMenu(video)
     }
 }

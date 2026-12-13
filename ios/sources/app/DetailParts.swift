@@ -62,7 +62,8 @@ extension KeyValue where Value == Text {
 }
 
 /// The centered poster and heading every non-episode page opens with. On a wide iPad it is
-/// two parts for `DetailColumns`: the poster and actions, then the heading and synopsis.
+/// two parts for `DetailColumns`: the poster, then the heading, actions and synopsis, so the
+/// actions have the width for one row.
 struct DetailHeader<Actions: View, Below: View>: View {
     @Environment(\.shellLayout) private var layout
     let item: Item
@@ -83,10 +84,10 @@ struct DetailHeader<Actions: View, Below: View>: View {
                 ArtBlock(item: item, radius: 10)
                     .overlay(alignment: .bottom) { if let progress { ProgressBar(value: progress, height: 4) } }
                 if titledUnderArt { titles(size: 28) }
-                VStack(spacing: 10) { actions }
             }
             VStack(alignment: .leading, spacing: 16) {
                 if !titledUnderArt { titles(size: 34) }
+                VStack(spacing: 10) { actions }
                 below
                 if let overview = item.metadata?.overview {
                     Text(overview).font(.system(size: 15)).foregroundStyle(Theme.synopsis)

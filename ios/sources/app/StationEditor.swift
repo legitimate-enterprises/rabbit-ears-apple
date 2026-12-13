@@ -88,6 +88,7 @@ struct StationEditor: View {
                     Text("Movies").tag(PlaylistKind.movies)
                     Text("TV").tag(PlaylistKind.tv)
                     Text("Music").tag(PlaylistKind.music)
+                    Text("YouTube").tag(PlaylistKind.youtube)
                 }
                 .pickerStyle(.segmented).labelsHidden()
             } else {
