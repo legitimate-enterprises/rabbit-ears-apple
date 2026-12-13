@@ -33,11 +33,16 @@ public final class HomeModel {
     public private(set) var rows: [HomeRow] = []
     /// The server has answered or failed since the profile's rows were first drawn, so empty rows are an empty Home.
     public private(set) var loaded = false
+    /// The rows are as a launch shows them, which its splash waits on: the
+    /// server has answered or failed, or kept rows have waited `patience` for it.
+    public var settled: Bool { loaded || overdue }
+    private var overdue = false
     @ObservationIgnored private var profileId: UID?
     /// Counts loads, so only the latest one's rows land.
     @ObservationIgnored private var loads = 0
+    @ObservationIgnored private let patience: Duration
 
-    public init() {}
+    public init(patience: Duration = LaunchPace.fresh) { self.patience = patience }
 
     /// The rows a watch-state change moves.
     static let watchRows: [HomeRowKind] = [.continueWatching, .nextUp, .onNow]
@@ -52,12 +57,18 @@ public final class HomeModel {
         loads += 1
         let mine = loads
         let (replica, profile) = (catalog.replica, catalog.profileId)
-        if profileId != profile { (profileId, rows, loaded) = (profile, [], false) }
+        if profileId != profile { (profileId, rows, loaded, overdue) = (profile, [], false, false) }
         let key = AppModel.keptHome(server, profile)
         let kept = replica.kept(key).flatMap { try? DownloadStore.decoder.decode(Home.self, from: $0) }
         let shown = await Self.merged(Self.arranged(kept?.rows ?? [], profile, replica), profile, replica)
         guard mine == loads else { return false }
         rows = shown
+        if !shown.isEmpty, !settled {
+            Task { [patience] in
+                try? await Task.sleep(for: patience)
+                if profileId == profile { overdue = true }
+            }
+        }
         let fresh: Home
         do {
             fresh = try await catalog.client.getHome(
