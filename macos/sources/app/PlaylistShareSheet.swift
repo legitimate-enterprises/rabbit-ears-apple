@@ -36,13 +36,7 @@ struct PlaylistShareSheet: View {
                         title: profile.name, subtitle: profile.subtitle, choices: profile.choices,
                         access: model.access(profile), set: { await model.set(profile, to: $0) },
                         icon: {
-                            Circle().fill(profile.rgb.map { Color(hex: $0) } ?? Theme.raised)
-                                .frame(width: 36, height: 36)
-                                .overlay {
-                                    Text(profile.name.prefix(1).uppercased()).font(.system(size: 15, weight: .bold))
-                                        .foregroundStyle(.white)
-                                }
-                                .accessibilityHidden(true)
+                            Avatar(face: profile.face, size: 36)
                         }
                     )
                 }

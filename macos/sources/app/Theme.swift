@@ -101,22 +101,26 @@ struct LabeledField<Content: View>: View {
 struct Avatar: View {
     @Environment(AppModel.self) private var model
     @Environment(\.displayScale) private var scale
-    let account: Account
-    var size: CGFloat = 120
+    let face: PersonFace
+    let size: CGFloat
     @State private var image: NSImage?
 
+    init(account: Account, size: CGFloat = 120) { self.init(face: PersonFace(account), size: size) }
+
+    init(face: PersonFace, size: CGFloat = 120) { (self.face, self.size) = (face, size) }
+
     var body: some View {
-        Circle().fill(Color(hex: account.rgb)).frame(width: size, height: size)
+        Circle().fill(Color(hex: face.rgb)).frame(width: size, height: size)
             .overlay {
                 if let image {
                     Image(nsImage: image).resizable().scaledToFill().clipShape(.circle)
                 } else {
-                    Text(account.name.prefix(1).uppercased())
+                    Text(face.name.prefix(1).uppercased())
                         .font(.system(size: size * 0.42, weight: .bold)).foregroundStyle(.white)
                 }
             }
-            .task(id: "\(account.id)/\(account.avatarUrl ?? "")") {
-                let picture = await model.artwork?.avatarImage(account, maxPixel: ArtImage.pixels(size, scale))
+            .task(id: "\(face.id)/\(face.avatarUrl ?? "")") {
+                let picture = await model.artwork?.avatarImage(face, maxPixel: ArtImage.pixels(size, scale))
                 image = picture.map { NSImage(cgImage: $0, size: .zero) }
             }
             .accessibilityHidden(true)

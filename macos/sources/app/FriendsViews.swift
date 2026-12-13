@@ -25,7 +25,7 @@ struct FriendsView: View {
                     Section("Requests") {
                         ForEach(model.received) { request in
                             HStack(spacing: 12) {
-                                FriendAvatar(name: request.name, rgb: request.rgb)
+                                Avatar(face: request.from.face, size: 36)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(request.name).font(.system(size: 13, weight: .semibold))
                                     Text(FriendsText.wants).font(.system(size: 12)).foregroundStyle(Theme.secondary)
@@ -46,7 +46,7 @@ struct FriendsView: View {
                     }
                     ForEach(model.friends) { friend in
                         HStack(spacing: 12) {
-                            FriendAvatar(name: friend.name, rgb: friend.rgb)
+                            Avatar(face: friend.face, size: 36)
                             VStack(alignment: .leading, spacing: 2) {
                                 HStack {
                                     Text(friend.name).font(.system(size: 13, weight: .semibold))
@@ -121,20 +121,6 @@ struct More<Items: View>: View {
         }
         .menuStyle(.button).buttonStyle(.plain).fixedSize()
         .accessibilityLabel("More for \(name)")
-    }
-}
-
-/// A friend's initial on their color.
-struct FriendAvatar: View {
-    let name: String
-    let rgb: UInt32
-
-    var body: some View {
-        Circle().fill(Color(hex: rgb)).frame(width: 36, height: 36)
-            .overlay {
-                Text(name.prefix(1).uppercased()).font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
-            }
-            .accessibilityHidden(true)
     }
 }
 

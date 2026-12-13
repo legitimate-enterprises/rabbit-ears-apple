@@ -22,6 +22,27 @@ public enum ProfilePalette {
     public static func placeholder(_ id: UID) -> UInt32 { rgb(color(for: id)) ?? 0 }
 }
 
+/// What every client's profile picture draws: the Gravatar when the server has one, else the initial on `rgb`.
+public struct PersonFace: Hashable, Sendable {
+    public let id: UID
+    public let name: String
+    public let rgb: UInt32
+    /// False for an account the server said has no picture; true where it has not said, and a 404 answers.
+    public let asksServer: Bool
+    /// Changes exactly when the picture does, so a view reloads on it.
+    public let avatarUrl: String?
+
+    public init(id: UID, name: String, rgb: UInt32, asksServer: Bool = true, avatarUrl: String? = nil) {
+        (self.id, self.name, self.rgb, self.asksServer, self.avatarUrl) = (id, name, rgb, asksServer, avatarUrl)
+    }
+
+    public init(_ account: Account) {
+        self.init(
+            id: account.id, name: account.name, rgb: account.rgb, asksServer: account.avatarUrl != nil,
+            avatarUrl: account.avatarUrl)
+    }
+}
+
 extension Account {
     /// The server's color for this profile; the first stands in for none.
     public var rgb: UInt32 { color.flatMap(ProfilePalette.rgb) ?? ProfilePalette.rgb(ProfilePalette.colors[0]) ?? 0 }

@@ -44,6 +44,7 @@ public struct ShareProfile: Identifiable, Hashable, Sendable {
     public let choices: [PlaylistShareAccess]
     /// Its color as 0xRRGGBB, for its initial's circle; nil when the server sent none.
     public let rgb: UInt32?
+    public var face: PersonFace { PersonFace(id: id, name: name, rgb: rgb ?? ProfilePalette.placeholder(id)) }
 
     init(
         id: UID, name: String, kind: Components.Schemas.AccountKind, color: String?, household: String?

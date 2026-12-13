@@ -17,20 +17,22 @@ extension Fixtures {
         _ id: UID = 5, status: String = "waiting", host: (UID, String) = (3, "Helga"), joined: Bool = false,
         more: [(UID, String)] = [], started: Bool? = nil, playing: Bool = false, position: Int64 = 0,
         version: Int = 1, pausedBy: (UID, String)? = nil, endedBy: (UID, String)? = nil,
-        effectiveAt: Int64 = 1_000_000_000, serverTime: Int64 = 1_000_000_000, hold: String? = nil
+        effectiveAt: Int64 = 1_000_000_000, serverTime: Int64 = 1_000_000_000, hold: String? = nil,
+        createdBy: UID?? = nil
     ) -> String {
         var members = [member(host.0, host.1, role: "host")]
         if joined { members.append(member(host.0 == 1 ? 3 : 1, host.0 == 1 ? "Helga" : "Avery", role: "guest")) }
         members += more.map { member($0.0, $0.1, role: "guest") }
         let paused = pausedBy.map { #","pausedById":"\#($0.0)","pausedByName":"\#($0.1)""# } ?? ""
         let ended = endedBy.map { #","endedById":"\#($0.0)","endedByName":"\#($0.1)""# } ?? ""
+        let opener = (createdBy ?? host.0).map { #","createdBy":"\#($0)""# } ?? ""
         let held = hold.map { #","hold":\#($0)"# } ?? ""
         return #"{"id":"\#(id)","itemId":"\#(UID.n(20))","kind":"movie","title":"Dune","status":"\#(status)","#
             + #""started":\#(started ?? playing),"members":[\#(members.joined(separator: ","))],"#
             + #""joinBy":"2026-11-14T20:05:00Z","joinMsLeft":0,"playing":\#(playing),"#
             + #""positionMs":\#(position),"version":\#(version),"serverTime":"2026-11-14T20:00:48Z","#
             + #""openedAt":"2026-11-14T20:00:00Z","serverTimeMs":\#(serverTime),"effectiveAtMs":\#(effectiveAt),"#
-            + #""effectivePositionMs":\#(position)\#(paused)\#(ended)\#(held)}"#
+            + #""effectivePositionMs":\#(position)\#(paused)\#(ended)\#(held)\#(opener)}"#
     }
 }
 
@@ -108,6 +110,8 @@ final class WatchTogetherModelTests: XCTestCase {
         XCTAssertTrue(output.isPaused)
         XCTAssertEqual(output.seeks, [65_000])
         XCTAssertEqual(model.pausedNotice, "Helga paused")
+        XCTAssertEqual(model.noticeFace?.name, "Helga")
+        XCTAssertEqual(model.noticeFace?.id, UID.n(3))
     }
 
     /// Polls the shared position 65 s while the player sits `off` ms behind it.

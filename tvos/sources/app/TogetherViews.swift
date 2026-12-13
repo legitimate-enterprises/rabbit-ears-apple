@@ -151,15 +151,14 @@ struct SyncChip: View {
     }
 }
 
-/// "Helga paused" or "Jason left", with the initial of the name it starts with.
+/// "Helga paused" or "Jason left", with their picture.
 struct MemberNotice: View {
     let text: String
+    let face: PersonFace?
 
     var body: some View {
-        let name = text.prefix { $0 != " " }
         HStack(spacing: 24) {
-            Text(name.prefix(1).uppercased()).font(.system(size: 44, weight: .bold)).foregroundStyle(.white)
-                .frame(width: 84, height: 84).background(Theme.placeholder(name.count), in: .circle)
+            if let face { Avatar(face: face, size: 84) }
             Text(text).font(.system(size: 42, weight: .bold))
         }
         .padding(24)

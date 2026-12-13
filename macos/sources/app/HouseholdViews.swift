@@ -72,7 +72,7 @@ struct HouseholdPane: View {
             Text("Pending offers").font(.system(size: 13)).foregroundStyle(Theme.secondary)
             ForEach(model.householdOffers) { offer in
                 HStack(spacing: 12) {
-                    FriendAvatar(name: offer.profile.name, rgb: offer.profile.rgb)
+                    Avatar(face: offer.profile.face, size: 36)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(offer.profile.name).font(.system(size: 13, weight: .semibold))
                         Text(offer.text).font(.system(size: 12)).foregroundStyle(Theme.secondary)

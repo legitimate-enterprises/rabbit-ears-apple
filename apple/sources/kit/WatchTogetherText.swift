@@ -57,6 +57,16 @@ extension WatchTogetherModel {
         return "\(name) paused"
     }
 
+    /// Who `leftNotice` or `pausedNotice` is about.
+    public var noticeFace: PersonFace? {
+        if leftNotice != nil, let member = leftMember {
+            return PersonFace(
+                id: member.accountId, name: member.name, rgb: ProfilePalette.placeholder(member.accountId))
+        }
+        guard pausedNotice != nil, let id = current?.pausedById, let name = current?.pausedByName else { return nil }
+        return PersonFace(id: id, name: name, rgb: ProfilePalette.placeholder(id))
+    }
+
     /// "Join Helga", naming the earliest member, while one on this title is open to join.
     public var joinLabel: String? {
         guard current == nil, let first = invite?.members.first else { return nil }

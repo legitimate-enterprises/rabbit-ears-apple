@@ -378,7 +378,7 @@ struct ProfileMenu: View {
             Label {
                 Text(profile?.name ?? "")
             } icon: {
-                // The bar draws only an image here, and as it comes; without a picture it shows the name.
+                // The bar draws only an image here, and as it comes, so the shared avatar is rendered to one.
                 if let picture { Image(uiImage: picture) }
             }
             .labelStyle(.titleAndIcon)
@@ -389,7 +389,10 @@ struct ProfileMenu: View {
                 return
             }
             let bitmap = await model.artwork?.avatarImage(profile, maxPixel: ArtImage.pixels(32, scale))
-            picture = bitmap.map { UIImage.barPicture($0, size: 32) }
+            let art = AvatarArt(face: PersonFace(profile), size: 32, image: bitmap.map(UIImage.init(cgImage:)))
+            let renderer = ImageRenderer(content: art)
+            renderer.scale = scale
+            picture = renderer.uiImage?.withRenderingMode(.alwaysOriginal)
         }
         .accessibilityLabel("Profile: \(profile?.name ?? "")")
     }

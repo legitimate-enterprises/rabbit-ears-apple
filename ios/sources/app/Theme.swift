@@ -103,30 +103,45 @@ struct LabeledField<Content: View>: View {
     }
 }
 
-/// The profile's picture from the server when it has one, else its initial on its color.
+/// A person's picture from the server when it has one, else their initial on their color.
 struct Avatar: View {
     @Environment(AppModel.self) private var model
     @Environment(\.displayScale) private var scale
-    let account: Account
-    var size: CGFloat = 112
+    let face: PersonFace
+    let size: CGFloat
     @State private var image: UIImage?
 
+    init(account: Account, size: CGFloat = 112) { self.init(face: PersonFace(account), size: size) }
+
+    init(face: PersonFace, size: CGFloat = 112) { (self.face, self.size) = (face, size) }
+
     var body: some View {
-        Circle().fill(Color(hex: account.rgb)).frame(width: size, height: size)
+        AvatarArt(face: face, size: size, image: image)
+            .task(id: "\(face.id)/\(face.avatarUrl ?? "")") {
+                let bitmap = await model.artwork?.avatarImage(face, maxPixel: ArtImage.pixels(size, scale))
+                image = bitmap.map(UIImage.init(cgImage:))
+            }
+    }
+}
+
+/// Avatar's drawing, for a caller that has the picture already, as the bar does.
+struct AvatarArt: View {
+    let face: PersonFace
+    let size: CGFloat
+    let image: UIImage?
+
+    var body: some View {
+        Circle().fill(Color(hex: face.rgb)).frame(width: size, height: size)
             .overlay {
                 if let image {
                     Image(uiImage: image).resizable().scaledToFill()
                 } else {
-                    Text(account.name.prefix(1).uppercased())
+                    Text(face.name.prefix(1).uppercased())
                         .font(.system(size: size * 0.41, weight: .bold)).foregroundStyle(.white)
                 }
             }
             .clipShape(.circle)
             .accessibilityHidden(true)
-            .task(id: "\(account.id)/\(account.avatarUrl ?? "")") {
-                let bitmap = await model.artwork?.avatarImage(account, maxPixel: ArtImage.pixels(size, scale))
-                image = bitmap.map(UIImage.init(cgImage:))
-            }
     }
 }
 

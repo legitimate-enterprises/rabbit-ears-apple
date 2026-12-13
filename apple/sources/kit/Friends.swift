@@ -42,6 +42,7 @@ public struct FriendCard: Identifiable, Hashable, Sendable {
     public let rgb: UInt32
     public let email: String?
     public let since: Date?
+    public var face: PersonFace { PersonFace(id: id, name: name, rgb: rgb) }
 
     init(id: UID, name: String, color: String?, email: String? = nil, since: Date? = nil) {
         self.id = id

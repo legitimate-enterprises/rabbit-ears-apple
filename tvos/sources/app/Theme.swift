@@ -207,24 +207,28 @@ struct RabbitEarsMark: Shape {
 struct Avatar: View {
     @Environment(AppModel.self) private var app
     @Environment(\.displayScale) private var scale
-    let account: Account
-    var size: CGFloat = 200
+    let face: PersonFace
+    let size: CGFloat
     @State private var image: UIImage?
 
+    init(account: Account, size: CGFloat = 200) { self.init(face: PersonFace(account), size: size) }
+
+    init(face: PersonFace, size: CGFloat = 200) { (self.face, self.size) = (face, size) }
+
     var body: some View {
-        Circle().fill(Color(hex: account.rgb)).frame(width: size, height: size)
+        Circle().fill(Color(hex: face.rgb)).frame(width: size, height: size)
             .overlay {
                 if let image {
                     Image(uiImage: image).resizable().scaledToFill()
                 } else {
-                    Text(account.name.prefix(1).uppercased())
+                    Text(face.name.prefix(1).uppercased())
                         .font(.system(size: size * 0.41, weight: .bold)).foregroundStyle(.white)
                 }
             }
             .clipShape(.circle)
             .accessibilityHidden(true)
-            .task(id: account.avatarUrl) {
-                image = await app.artwork?.avatarImage(account, maxPixel: Int(size * scale))
+            .task(id: "\(face.id)/\(face.avatarUrl ?? "")") {
+                image = await app.artwork?.avatarImage(face, maxPixel: Int(size * scale))
                     .map(UIImage.init(cgImage:))
             }
     }

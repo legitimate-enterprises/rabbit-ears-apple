@@ -261,6 +261,17 @@ final class ArtworkTests: XCTestCase {
         XCTAssertEqual(transport.paths, ["/profiles/\(UID.n(1))/avatar"])
     }
 
+    func testAFaceWithoutAnAvatarUrlAsksTheServerAndKeepsTheAnswer() async {
+        let transport = ArtworkTransport()
+        let store = ArtworkStore(client: ServerEndpoint.default.client(token: "tok", transport: transport))
+        let friend = PersonFace(id: UID.n(1), name: "Helga", rgb: 0)
+        let picture = await store.avatar(friend)
+        XCTAssertEqual(picture, Data("jpg".utf8))
+        let silent = PersonFace(id: UID.n(1), name: "Helga", rgb: 0, asksServer: false)
+        let none = await store.avatar(silent)
+        XCTAssertNil(none)
+    }
+
     func testTilesDecodeInStepsOf64PixelsAndKeepAColorPerId() {
         XCTAssertEqual(ArtImage.pixels(100, 2), 256)
         XCTAssertEqual(ArtImage.pixels(96, 2), 192)

@@ -110,16 +110,22 @@ public final class ArtworkStore {
         return .init(store: store, name: path[4])
     }
 
-    public func avatarImage(_ account: Account, maxPixel: Int) async -> CGImage? {
-        await bitmap("avatar/\(account.id)", maxPixel) { await self.avatar(account) }
+    public func avatarImage(_ face: PersonFace, maxPixel: Int) async -> CGImage? {
+        await bitmap("avatar/\(face.id)", maxPixel) { await self.avatar(face) }
     }
 
-    /// The server's cached picture of a profile; nil, unasked, when the account carries no avatarUrl.
-    public func avatar(_ account: Account) async -> Data? {
-        guard account.avatarUrl != nil else { return nil }
+    public func avatarImage(_ account: Account, maxPixel: Int) async -> CGImage? {
+        await avatarImage(PersonFace(account), maxPixel: maxPixel)
+    }
+
+    public func avatar(_ account: Account) async -> Data? { await avatar(PersonFace(account)) }
+
+    /// The server's cached picture of a profile; nil, unasked, when the server said it has none.
+    public func avatar(_ face: PersonFace) async -> Data? {
+        guard face.asksServer else { return nil }
         let client = client
-        return await cached("avatar/\(account.id)") {
-            try await client.getProfileAvatar(path: .init(profileId: account.id)).ok.body.image_Ast_
+        return await cached("avatar/\(face.id)") {
+            try await client.getProfileAvatar(path: .init(profileId: face.id)).ok.body.image_Ast_
         }
     }
 
