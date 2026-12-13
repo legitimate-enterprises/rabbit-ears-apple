@@ -43,6 +43,34 @@ final class WatchTogetherBannerTests: XCTestCase {
         XCTAssertEqual(banner.text, "Helga started a Watch Together for Dune. Jason, Carl and Dot joined.")
     }
 
+    func testItNamesTheOpenerOnlyWhileTheyAreInIt() async {
+        let gone = Fixtures.together(5, host: (4, "Jason"), more: [(3, "Helga")], createdBy: 9)
+        transport.routes["GET /watch-together"] = (.ok, Fixtures.page([gone]))
+        await banner.refresh(client)
+        XCTAssertEqual(banner.text, "Jason and Helga are in a Watch Together for Dune.")
+        let alone = Fixtures.together(5, host: (4, "Jason"), createdBy: .some(nil))
+        transport.routes["GET /watch-together"] = (.ok, Fixtures.page([alone]))
+        await banner.refresh(client)
+        XCTAssertEqual(banner.text, "Jason is in a Watch Together for Dune.")
+        let second = Fixtures.together(5, host: (4, "Jason"), more: [(3, "Helga")], createdBy: 3)
+        transport.routes["GET /watch-together"] = (.ok, Fixtures.page([second]))
+        await banner.refresh(client)
+        XCTAssertEqual(banner.text, "Helga started a Watch Together for Dune. Jason joined.")
+    }
+
+    func testAPersonOnSeveralDevicesIsNamedOnce() async {
+        // Helga opened it on two devices and Jason joined on two.
+        let json = Fixtures.together(5, more: [(4, "Jason")]).replacingOccurrences(
+            of: Fixtures.member(3, "Helga", role: "host"),
+            with: Fixtures.member(3, "Helga", role: "host") + "," + Fixtures.member(3, "Helga", role: "guest")
+        ).replacingOccurrences(
+            of: Fixtures.member(4, "Jason", role: "guest"),
+            with: Fixtures.member(4, "Jason", role: "guest") + "," + Fixtures.member(4, "Jason", role: "guest"))
+        transport.routes["GET /watch-together"] = (.ok, Fixtures.page([json]))
+        await banner.refresh(client)
+        XCTAssertEqual(banner.text, "Helga started a Watch Together for Dune. Jason joined.")
+    }
+
     func testTheNewestThisDeviceIsNotInAndHasNotDismissedIsShown() async {
         transport.routes["GET /watch-together"] = (
             .ok, Fixtures.page([together(9, here: true), together(8), together(7)])

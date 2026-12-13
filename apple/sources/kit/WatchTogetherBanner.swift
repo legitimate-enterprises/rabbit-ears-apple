@@ -20,12 +20,20 @@ public final class WatchTogetherBanner {
 
     public var text: String? { shown.map(Self.text) }
 
-    /// "Helga started a Watch Together for Dune." and who joined since.
+    /// "Helga started a Watch Together for Dune. Jason joined." while its opener is in it, else
+    /// "Jason and Helga are in a Watch Together for Dune."
     static func text(_ together: WatchTogether) -> String {
-        let names = together.members.map(\.name)
-        let started = "\(names.first ?? "Someone") started a Watch Together for \(together.title)."
-        let joined = names.dropFirst()
-        return joined.isEmpty ? started : "\(started) \(WatchTogetherModel.names(Array(joined))) joined."
+        let opener = together.members.first { $0.accountId == together.createdBy }
+        // One name per person, whatever number of devices they are on.
+        var seen: Set<UID> = []
+        let rest = together.members.filter { $0.accountId != opener?.accountId && seen.insert($0.accountId).inserted }
+            .map(\.name)
+        guard let opener else {
+            let who = rest.isEmpty ? "Someone" : WatchTogetherModel.names(rest)
+            return "\(who) \(rest.count == 1 ? "is" : "are") in a Watch Together for \(together.title)."
+        }
+        let started = "\(opener.name) started a Watch Together for \(together.title)."
+        return rest.isEmpty ? started : "\(started) \(WatchTogetherModel.names(rest)) joined."
     }
 
     /// Lists what the active profile finds now.
