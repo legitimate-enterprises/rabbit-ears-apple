@@ -85,6 +85,12 @@ if env -i PATH="$PATH" SCREENSHOTS_SERVER=x "$script" iphone > "$tmp/log" 2>&1; 
 fi
 grep -q 'SCREENSHOTS_EMAIL SCREENSHOTS_PASSWORD SCREENSHOTS_GUEST_EMAIL SCREENSHOTS_GUEST_PASSWORD not set' "$tmp/log"
 mkdir "$tmp/bin"
+printf '#!/bin/sh\nprintf "%%s" "<plist><dict><key>IOConsoleUsers</key><array><dict><key>CGSSessionScreenIsLocked</key><true/></dict></array></dict></plist>"\n' > "$tmp/bin/ioreg"
+chmod +x "$tmp/bin/ioreg"
+if env -i PATH="$tmp/bin:$PATH" SCREENSHOTS_SERVER=x SCREENSHOTS_EMAIL=x SCREENSHOTS_PASSWORD=x SCREENSHOTS_GUEST_EMAIL=x \
+    SCREENSHOTS_GUEST_PASSWORD=x "$script" macos > "$tmp/log" 2>&1; then echo 'ran on a locked Mac' >&2; exit 1; fi
+grep -q 'unlock this Mac' "$tmp/log"
+rm "$tmp/bin/ioreg"
 cat > "$tmp/bin/curl" <<'FAKE'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >> "$CURL_LOG"

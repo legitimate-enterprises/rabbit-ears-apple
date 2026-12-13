@@ -78,9 +78,10 @@ images. Each device has its own target too (`make screenshots-iphone`);
 - It leaves the demo as it found it: the movie's resume position at 2:48, no
   Watch Together of its own open, and no new devices: its API sign-ins are
   kept in `build/screenshots/` and reused.
-- `make screenshots-macos` drives this Mac's desktop: it runs the checkout's
-  Mac app in a 1440×900 window on a Retina display. It signs the app out of
-  any other server and keeps its demo sign-in for later runs.
+- `make screenshots-macos` drives this Mac's desktop, which must be
+  unlocked: it runs the checkout's Mac app in a 1440×900 window on a Retina
+  display. It signs the app out of any other server and keeps its demo sign-in
+  for later runs.
 - `make screenshots-carplay` needs a connected iPhone and Apple's CarPlay
   Simulator; without them it says so and stops.
 

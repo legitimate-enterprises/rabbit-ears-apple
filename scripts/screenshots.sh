@@ -32,6 +32,12 @@ fi
 for tool in xcrun xcodebuild xcodegen jq curl; do
     command -v "$tool" >/dev/null || { echo "screenshots: missing required tool: $tool" >&2; exit 1; }
 done
+# XCTest launches the Mac app behind a locked screen but cannot drive it.
+if [ "$device" = macos ] &&
+    [[ "$(ioreg -n Root -d1 -a | tr -d ' \t\n')" == *'<key>CGSSessionScreenIsLocked</key><true/>'* ]]; then
+    echo "screenshots: unlock this Mac's screen first" >&2
+    exit 1
+fi
 
 # The demo's titles; ids are looked up, never written down.
 movie_title="Sprite Fright"
