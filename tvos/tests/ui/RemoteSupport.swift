@@ -13,6 +13,10 @@ extension XCTestCase {
             let server = app.textFields["Server address"]
             XCTAssertTrue(server.waitForExistence(timeout: 10))
             select(server, in: app)
+            // A signed-out app keeps its last server.
+            if let kept = server.value as? String, !kept.isEmpty, kept != server.placeholderValue {
+                server.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: kept.count))
+            }
             server.typeText(demo.server + "\n")
             // The demo server answers TLS with its own key, so no warning comes before the code.
             select(app.buttons["Sign in with a password instead"], in: app)

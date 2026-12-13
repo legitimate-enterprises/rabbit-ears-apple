@@ -142,10 +142,10 @@ final class StoreScreenshots: XCTestCase {
     func clearAlerts() {
         let decline = XCUIApplication(bundleIdentifier: "com.apple.SafariViewService")
             .descendants(matching: .any)["Not Now"].firstMatch
-        if decline.isHittable { decline.tap() }
+        if decline.exists, decline.isHittable { decline.tap() }
         for label in ["Allow", "Don’t Allow", "Don't Allow", "OK"] {
             let alert = springboard.alerts.buttons[label]
-            if alert.isHittable {
+            if alert.exists, alert.isHittable {
                 alert.tap()
                 return
             }
@@ -216,6 +216,11 @@ final class StoreScreenshots: XCTestCase {
         }
         guard server.exists else { return }
         server.tap()
+        // A signed-out app keeps its last server, and the tap leaves the cursor inside it.
+        if let kept = server.value as? String, !kept.isEmpty, kept != server.placeholderValue {
+            server.coordinate(withNormalizedOffset: CGVector(dx: 0.99, dy: 0.5)).tap()
+            server.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: kept.count))
+        }
         server.typeText(demo.server)
         app.textFields["Email"].tap()
         _ = element(app, "label BEGINSWITH 'Checking'").waitForNonExistence(timeout: 30)
@@ -230,6 +235,9 @@ final class StoreScreenshots: XCTestCase {
             clearAlerts()
             Thread.sleep(forTimeInterval: 0.5)
         }
+        // The offer leaves a "◀ Safari" breadcrumb in the status bar until the app relaunches.
+        app.terminate()
+        app.launch()
     }
 
     func chooseProfile(_ name: String) {
