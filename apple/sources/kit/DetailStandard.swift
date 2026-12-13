@@ -89,9 +89,8 @@ extension MediaSummary {
     /// The file Play will use: resolution, HDR, default audio, subtitle languages; a missing part is left out.
     public var formatLine: [FormatPart] {
         var parts: [FormatPart] = []
-        if let height = video?.height, height > 0 {
-            let name = height >= 2000 ? "4K" : height >= 1000 ? "1080p" : height >= 700 ? "720p" : "SD"
-            parts.append(FormatPart(symbol: "display", text: name))
+        if let video, let height = video.height, height > 0 {
+            parts.append(FormatPart(symbol: "display", text: Format.quality(width: video.width ?? 0, height: height)))
         }
         if let hdr = video?.hdrFormat {
             parts.append(FormatPart(symbol: "sun.max", text: Self.hdrNames[hdr, default: "HDR"]))

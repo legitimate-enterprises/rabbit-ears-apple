@@ -109,7 +109,10 @@ public final class PlayerModel {
                     verdict: .videoTranscode, selected: chosen == .auto, blocked: false))
         }
         for (index, rung) in stream.rungs.enumerated() {
-            var label = Format.resolution(width: rung.width, height: rung.height)
+            var label =
+                index == 0
+                ? Format.quality(width: rung.width, height: rung.height)
+                : Format.resolution(width: rung.width, height: rung.height)
             if index == 0, stream.negotiated.hdrFormat != nil { label += " HDR" }
             let choice: QualityChoice = index == 0 ? .original : .rung(rung.bitrate)
             options.append(

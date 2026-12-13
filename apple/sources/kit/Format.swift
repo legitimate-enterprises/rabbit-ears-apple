@@ -46,6 +46,11 @@ public enum Format {
         return "\(standard.first { rows >= $0 * 9 / 10 } ?? rows)p"
     }
 
+    /// A file's quality by the server's bands (width or height), so 1920x804 reads 1080p.
+    public static func quality(width: Int, height: Int) -> String {
+        Editions.quality(width: width, height: height) ?? "SD"
+    }
+
     public static func resolution(height: Int) -> String {
         resolution(width: height * 16 / 9, height: height)
     }
@@ -76,6 +81,18 @@ public enum Format {
 
     public static func episodeCode(_ item: Item) -> String {
         "S\(item.seasonNumber ?? 0) E\(item.episodeNumber ?? 0)"
+    }
+
+    /// The episode's title, or nil when it is only the code the server gives an untitled episode (`S01E05`).
+    public static func episodeTitle(_ item: Item) -> String? {
+        let title = Catalog.title(item)
+        let parts = title.uppercased().filter { !$0.isWhitespace }.dropFirst().split(separator: "E")
+        if title.uppercased().first(where: { !$0.isWhitespace }) == "S", parts.count == 2,
+            Int(parts[0]) == (item.seasonNumber ?? 0), Int(parts[1]) == (item.episodeNumber ?? 0)
+        {
+            return nil
+        }
+        return title
     }
 
     /// `1 title`, `12 titles`; every noun counted here takes an s.

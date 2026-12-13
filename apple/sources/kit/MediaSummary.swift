@@ -40,7 +40,7 @@ public struct MediaSummary: Sendable {
     /// Such as `4K HDR10 · HEVC · 38 Mb/s`.
     public var videoLine: String? {
         guard let video else { return nil }
-        var quality = Format.resolution(width: video.width ?? 0, height: video.height ?? 0)
+        var quality = Format.quality(width: video.width ?? 0, height: video.height ?? 0)
         if let hdr = video.hdrFormat { quality += " " + Self.hdrNames[hdr, default: "HDR"] }
         var parts = [quality, video.codec.uppercased()]
         if let bitrate { parts.append(Format.bitrate(bitrate)) }
