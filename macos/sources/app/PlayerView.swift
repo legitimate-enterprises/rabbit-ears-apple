@@ -29,7 +29,8 @@ struct PlayerScreen: View {
             let output = AVPlayerOutput(player: pip.player)
             let model = PlayerModel(
                 client: client, replica: catalog.replica, endpoint: endpoint, profileId: profileId,
-                item: request.item, output: output, capabilities: capabilities, playlistId: request.queue?.playlistId)
+                item: request.item, output: output, capabilities: capabilities, playlistId: request.queue?.playlistId,
+                index: request.queue?.playIndex, collectionId: request.queue?.collectionId)
             self.output = output
             self.model = model
             await model.start(request)

@@ -12,6 +12,7 @@ struct StationEditRequest: Identifiable {
     /// The edition chosen on details; nil asks the server, which may ask the adult.
     var editionId: UID?
     var collectionId: UID?
+    var itemIds: [UID] = []
 }
 
 struct StationEditor: View {
@@ -71,6 +72,7 @@ struct StationEditor: View {
                     Text("Movies").tag(PlaylistKind.movies)
                     Text("TV").tag(PlaylistKind.tv)
                     Text("Music").tag(PlaylistKind.music)
+                    Text("YouTube").tag(PlaylistKind.youtube)
                 }
                 .pickerStyle(.segmented).labelsHidden()
             } else {
@@ -211,7 +213,7 @@ struct StationEditor: View {
             if request.station == nil {
                 await playlists?.add(
                     item: request.itemId, edition: request.editionId, collection: request.collectionId,
-                    to: saved.playlistId)
+                    items: request.itemIds, to: saved.playlistId)
             }
             busy = false
             if request.station != nil {
@@ -220,7 +222,8 @@ struct StationEditor: View {
             }
             browser.revision += 1
             dismiss()
-            if request.station == nil && request.itemId == nil && request.collectionId == nil {
+            let added = request.itemId != nil || request.collectionId != nil || !request.itemIds.isEmpty
+            if request.station == nil && !added {
                 browser.open(.station(saved.id))
             }
         }

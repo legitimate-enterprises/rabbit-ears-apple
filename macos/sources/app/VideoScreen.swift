@@ -108,37 +108,7 @@ struct VideoScreen: View {
                 }
             }
             FavoriteButton(id: video.id)
-            Menu {
-                if inProgress, together?.inSync != true {
-                    Button("Start over") { browser.play(video, from: 0, together: together) }
-                        .needsServer(.play, video.id)
-                }
-                if let together, together.canOpen { Button("Watch together") { Task { await together.open() } } }
-                if video.positionMs > 0 {
-                    Button("Dismiss") {
-                        Task {
-                            await catalog.dismiss(Item(video: video))
-                            browser.revision += 1
-                        }
-                    }
-                }
-                DownloadMenu(.video(video))
-                if app.isAdult {
-                    Divider()
-                    AudienceMenu(detail?.channelAudience ?? .adults) { audience in
-                        Task {
-                            do { try await app.youtubeModel?.setAudience(audience, channel: video.channelId) } catch {
-                                app.live.say(error.localizedDescription)
-                            }
-                            browser.revision += 1
-                        }
-                    }
-                }
-            } label: {
-                Image(systemName: "ellipsis")
-            }
-            .menuStyle(.button).menuIndicator(.hidden).buttonStyle(SecondaryButtonStyle()).fixedSize()
-            .accessibilityLabel("More")
+            MoreButton { VideoMenu(video: video, together: together, audience: detail?.channelAudience) }
             TogetherControl(together: together)
         }
     }

@@ -2,11 +2,28 @@ import RabbitEarsAPI
 import RabbitEarsKit
 import SwiftUI
 
+/// The YouTube screen's views: videos and channels, then YouTube playlists and stations.
+private enum YouTubeView: Hashable {
+    case videos(YouTubeTab)
+    case playlists, stations
+
+    var title: String {
+        switch self {
+        case .videos(let tab): tab.rawValue
+        case .playlists: "Playlists"
+        case .stations: "Stations"
+        }
+    }
+}
+
 struct YouTubeScreen: View {
     @Environment(AppModel.self) private var app
     @Environment(Browser.self) private var browser
+    @Environment(PlaylistsModel.self) private var playlists: PlaylistsModel?
     let search: String
     @AppStorage("youtube.tab") private var tab = YouTubeTab.videos
+    /// Playlists or Stations in place of the videos and channels.
+    @State private var lists: YouTubeView?
     @State private var board: YouTubeBoard?
     @State private var selection = Selection()
 
@@ -21,16 +38,21 @@ struct YouTubeScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 HStack {
-                    ViewTabs(
-                        options: YouTubeTab.tabs, label: \.rawValue,
-                        selection: Binding(get: { tab.tab }, set: { if $0 != tab.tab { tab = $0 } }))
+                    ViewTabs(options: views, label: \.title, selection: view)
                     Spacer()
-                    SelectButton(selection: selection, kind: shown == .channels ? .channel : .video)
+                    if lists == nil || !search.isEmpty {
+                        SelectButton(selection: selection, kind: shown == .channels ? .channel : .video)
+                    }
                 }
-                ListBar(list: list, choices: channels.map(ListChoice.init))
-                switch shown {
-                case .videos, .unwatched: videoGrid
-                case .channels: channelGrid(listed)
+                switch search.isEmpty ? lists : nil {
+                case .playlists: PlaylistGrid(kind: .youtube)
+                case .stations: StationGrid(kind: .youtube)
+                default:
+                    ListBar(list: list, choices: channels.map(ListChoice.init))
+                    switch shown {
+                    case .videos, .unwatched: videoGrid
+                    case .channels: channelGrid(listed)
+                    }
                 }
             }
             .padding(EdgeInsets(top: 10, leading: 22, bottom: 24, trailing: 22))
@@ -41,6 +63,7 @@ struct YouTubeScreen: View {
             source: shown == .channels ? nil : .init({ videos }, id: \.id)
         )
         .onChange(of: shown) { selection.end() }
+        .onChange(of: lists) { selection.end() }
         .navigationSubtitle(board?.caption(shown, filters: filters, searching: !search.isEmpty) ?? "")
         .task(id: "\(app.sort(.channels).rawValue)/\(app.reversed(.channels))/\(browser.revision)") {
             await loaded()?.loadChannels(
@@ -56,6 +79,24 @@ struct YouTubeScreen: View {
         .task(id: browser.revision) {
             await board?.refresh(.videos, sort: app.sort(.videos), reversed: app.reversed(.videos))
         }
+    }
+
+    private var views: [YouTubeView] {
+        YouTubeTab.tabs.map(YouTubeView.videos) + (playlists?.offersView(.youtube) == true ? [.playlists] : [])
+            + [.stations]
+    }
+
+    private var view: Binding<YouTubeView> {
+        Binding(
+            get: { search.isEmpty ? lists ?? .videos(tab.tab) : .videos(.videos) },
+            set: { view in
+                if case .videos(let picked) = view {
+                    lists = nil
+                    if picked != tab.tab { tab = picked }
+                } else {
+                    lists = view
+                }
+            })
     }
 
     private var downloadedOnly: Bool { app.downloads?.downloadedOnly == true }
@@ -81,8 +122,7 @@ struct YouTubeScreen: View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 130), spacing: 16, alignment: .top)], spacing: 18) {
             let order = listed.map(\.id)
             ForEach(listed, id: \.id) {
-                ChannelTile(channel: $0).contextMenu { SelectMenuItem(divided: false) }
-                    .selectable(selection, $0.id, in: order)
+                ChannelTile(channel: $0).selectable(selection, $0.id, in: order)
             }
         }
     }
@@ -107,12 +147,17 @@ struct YouTubeScreen: View {
 
 struct VideoTile: View {
     @Environment(Browser.self) private var browser
+    @Environment(PlaylistsModel.self) private var playlists: PlaylistsModel?
+    @Environment(CollectionsModel.self) private var collections: CollectionsModel?
     let video: YouTubeVideo
     var showsChannel = true
+    var here: Set<MenuGoTo> = []
+    /// Next up's entry: a click plays the video in its playlist, under that playlist's line.
+    var home: HomeEntry?
 
     var body: some View {
         Button {
-            browser.open(.video(video.id))
+            if home == nil { browser.open(.video(video.id)) } else { play() }
         } label: {
             VStack(alignment: .leading, spacing: 6) {
                 let progress = video.progress
@@ -131,11 +176,15 @@ struct VideoTile: View {
         }
         .buttonStyle(.plain)
         .dimmedOffline(video.id)
-        .contextMenu { VideoContextMenu(video: video) }
+        .contextMenu { VideoContextMenu(video: video, here: here, play: play) }
     }
 
     private var caption: String {
-        Format.video(video, inChannel: !showsChannel)
+        home?.containerLine ?? Format.video(video, inChannel: !showsChannel)
+    }
+
+    private func play() {
+        browser.play(home, playlists: playlists, collections: collections) { browser.play(video) }
     }
 }
 
@@ -159,12 +208,13 @@ struct VideoStrip: View {
 
 struct InProgressVideoRow: View {
     @Environment(Browser.self) private var browser
+    @Environment(PlaylistsModel.self) private var playlists: PlaylistsModel?
+    @Environment(CollectionsModel.self) private var collections: CollectionsModel?
     let video: YouTubeVideo
+    var home: HomeEntry?
 
     var body: some View {
-        Button {
-            browser.play(video)
-        } label: {
+        Button(action: play) {
             HStack(spacing: 10) {
                 Art(id: video.id, aspect: 16 / 9, radius: 4, placeholder: .video).frame(width: 88)
                     .overlay(alignment: .topTrailing) { WatchDot(status: video.watchStatus) }
@@ -178,13 +228,18 @@ struct InProgressVideoRow: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .contextMenu { VideoContextMenu(video: video) }
+        .contextMenu { VideoContextMenu(video: video, play: play) }
+    }
+
+    private func play() {
+        browser.play(home, playlists: playlists, collections: collections) { browser.play(video) }
     }
 
     private var left: String { Format.remaining(ms: max(0, (video.durationMs ?? 0) - video.positionMs)) }
 }
 
 struct ChannelTile: View {
+    @Environment(AppModel.self) private var app
     @Environment(Browser.self) private var browser
     let channel: YouTubeChannel
 
@@ -204,5 +259,15 @@ struct ChannelTile: View {
         }
         .buttonStyle(.plain)
         .dimmedOffline(channel.id)
+        .contextMenu {
+            SelectMenuItem()
+            ChannelMenu(channel: channel, tile: true) {
+                Task {
+                    if let newest = try? await app.youtubeModel?.videos(channelId: channel.id, limit: 1).items.first {
+                        browser.play(newest)
+                    }
+                }
+            }
+        }
     }
 }

@@ -23,6 +23,8 @@ struct LiveUpdates: ViewModifier {
             .onChange(of: model.live.watched) {
                 browser.revision += 1
                 browser.watchedRises += 1
+                // A playlist's tile and page show how much of it is watched.
+                Task { await playlists?.load() }
             }
             .onChange(of: model.live.stations) {
                 browser.revision += 1

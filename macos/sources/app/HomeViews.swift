@@ -30,23 +30,24 @@ struct HomeView: View {
         switch row.kind {
         case .continueWatching:
             if let hero = HomeHero(row.resumables) {
+                let home = row.entry(of: hero.hero)
                 if hero.alsoInProgress.isEmpty {
-                    HeroTile(entry: hero.hero, wide: true)
+                    HeroTile(entry: hero.hero, home: home, wide: true)
                 } else {
                     // Beside the hero while a row there has room for its title, otherwise under it.
                     ViewThatFits(in: .horizontal) {
                         HStack(alignment: .top, spacing: 18) {
-                            HeroTile(entry: hero.hero, wide: false)
-                            AlsoInProgress(entries: hero.alsoInProgress).frame(minWidth: 240, maxWidth: 320)
+                            HeroTile(entry: hero.hero, home: home, wide: false)
+                            AlsoInProgress(row: row, entries: hero.alsoInProgress).frame(minWidth: 240, maxWidth: 320)
                         }
                         VStack(alignment: .leading, spacing: 18) {
-                            HeroTile(entry: hero.hero, wide: true)
-                            AlsoInProgress(entries: hero.alsoInProgress)
+                            HeroTile(entry: hero.hero, home: home, wide: true)
+                            AlsoInProgress(row: row, entries: hero.alsoInProgress)
                         }
                     }
                 }
             }
-        case .nextUp: Strip(title: "Next up", items: row.items, wide: true, plays: true)
+        case .nextUp: NextUpStrip(entries: row.entries)
         case .onNow: OnNowStrip(list: row.stations)
         case .occasion:
             if let occasion = row.occasion {
@@ -60,7 +61,31 @@ struct HomeView: View {
     }
 }
 
+extension HomeRow {
+    /// The entry a Continue watching title or video came from, which says the container it plays in.
+    func entry(of resumable: Resumable) -> HomeEntry? {
+        entries.first { ($0.video?.id ?? $0.item?.id) == resumable.itemId }
+    }
+}
+
+extension Browser {
+    /// Plays a Home title inside the playlist or collection its entry names, else as `alone` plays it.
+    func play(
+        _ entry: HomeEntry?, playlists: PlaylistsModel?, collections: CollectionsModel?, alone: @escaping () -> Void
+    ) {
+        guard let entry, entry.containerLine != nil, let playlists, let collections else { return alone() }
+        Task {
+            if let queue = await entry.queue(playlists: playlists, collections: collections) {
+                play(queue)
+            } else {
+                alone()
+            }
+        }
+    }
+}
+
 private struct AlsoInProgress: View {
+    let row: HomeRow
     let entries: [Resumable]
 
     var body: some View {
@@ -69,8 +94,8 @@ private struct AlsoInProgress: View {
                 .foregroundStyle(Theme.secondary)
             ForEach(entries.prefix(3)) { entry in
                 switch entry {
-                case .item(let item): InProgressRow(item: item)
-                case .video(let video): InProgressVideoRow(video: video)
+                case .item(let item): InProgressRow(item: item, home: row.entry(of: entry))
+                case .video(let video): InProgressVideoRow(video: video, home: row.entry(of: entry))
                 }
             }
         }
@@ -80,7 +105,11 @@ private struct AlsoInProgress: View {
 struct HeroTile: View {
     @Environment(CatalogModel.self) private var model
     @Environment(Browser.self) private var browser
+    @Environment(PlaylistsModel.self) private var playlists: PlaylistsModel?
+    @Environment(CollectionsModel.self) private var collections: CollectionsModel?
     let entry: Resumable
+    /// Where it came from on Home: a playlist or collection it plays in.
+    var home: HomeEntry?
     let wide: Bool
 
     var body: some View {
@@ -92,13 +121,11 @@ struct HeroTile: View {
             Text(entry.title(catalog)).font(.system(size: 26, weight: .bold))
             Text(entry.line(catalog)).font(.system(size: 13, weight: .medium))
                 .foregroundStyle(Color(hex: 0xD5D8E6))
+            if let line = home?.containerLine {
+                Text(line).font(.system(size: 13, weight: .medium)).foregroundStyle(Theme.primary).lineLimit(1)
+            }
             HStack(spacing: 10) {
-                Button {
-                    switch entry {
-                    case .item(let item): browser.play(item, in: catalog)
-                    case .video(let video): browser.play(video)
-                    }
-                } label: {
+                Button(action: resume) {
                     Label("Resume", systemImage: "play.fill")
                 }
                 .buttonStyle(PrimaryButtonStyle(height: 30))
@@ -126,13 +153,17 @@ struct HeroTile: View {
         }
         .contextMenu {
             switch entry {
-            case .item(let item):
-                ItemContextMenu(
-                    item: item, play: { browser.play(item, in: catalog) },
-                    goToShow: (item.kind == .episode ? catalog.show(of: item) : nil).map { show in
-                        { browser.open(show) }
-                    })
-            case .video(let video): VideoContextMenu(video: video)
+            case .item(let item): ItemContextMenu(item: item, play: resume)
+            case .video(let video): VideoContextMenu(video: video, play: resume)
+            }
+        }
+    }
+
+    private func resume() {
+        browser.play(home, playlists: playlists, collections: collections) {
+            switch entry {
+            case .item(let item): browser.play(item, in: model.catalog)
+            case .video(let video): browser.play(video)
             }
         }
     }
@@ -148,13 +179,14 @@ struct HeroTile: View {
 struct InProgressRow: View {
     @Environment(CatalogModel.self) private var model
     @Environment(Browser.self) private var browser
+    @Environment(PlaylistsModel.self) private var playlists: PlaylistsModel?
+    @Environment(CollectionsModel.self) private var collections: CollectionsModel?
     let item: Item
+    var home: HomeEntry?
 
     var body: some View {
         let catalog = model.catalog
-        Button {
-            browser.play(item, in: catalog)
-        } label: {
+        Button(action: play) {
             HStack(spacing: 10) {
                 ArtBlock(item: item, aspect: 16 / 9).frame(width: 88)
                     .overlay(alignment: .topTrailing) { WatchDot(status: catalog.watchStatus(item.id)) }
@@ -167,12 +199,34 @@ struct InProgressRow: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .contextMenu {
-            ItemContextMenu(
-                item: item, play: { browser.play(item, in: catalog) },
-                goToShow: (item.kind == .episode ? catalog.show(of: item) : nil).map { show in
-                    { browser.open(show) }
-                })
+        .contextMenu { ItemContextMenu(item: item, play: play) }
+    }
+
+    private func play() {
+        browser.play(home, playlists: playlists, collections: collections) { browser.play(item, in: model.catalog) }
+    }
+}
+
+/// Next up: each tile plays at once, a playlist's or collection's inside it under its `4 of 27 in …` line.
+struct NextUpStrip: View {
+    let entries: [HomeEntry]
+
+    var body: some View {
+        if !entries.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Next up").font(.system(size: 15, weight: .bold))
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(alignment: .top, spacing: 14) {
+                        ForEach(entries, id: \.self) { entry in
+                            if let item = entry.item {
+                                Tile(item: item, wide: true, plays: true, home: entry).frame(width: 224)
+                            } else if let video = entry.video {
+                                VideoTile(video: video, home: entry).frame(width: 224)
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -212,18 +266,21 @@ struct Tile: View {
     @Environment(AppModel.self) private var app
     @Environment(CatalogModel.self) private var model
     @Environment(Browser.self) private var browser
+    @Environment(PlaylistsModel.self) private var playlists: PlaylistsModel?
+    @Environment(CollectionsModel.self) private var collections: CollectionsModel?
     let item: Item
     var wide = false
     /// Plays at once, with a play arrow over the art; the context menu goes to the details.
     var plays = false
+    /// Next up's entry: a playlist or collection it plays in, whose line takes the show's.
+    var home: HomeEntry?
 
     var body: some View {
         let catalog = model.catalog
-        let show = item.kind == .episode ? catalog.show(of: item) : nil
         // Offline, a title not on this device opens its details, which read from the replica.
         let plays = self.plays && !app.needsServer(.play, item.id)
         Button {
-            if plays { browser.play(item, in: catalog) } else { browser.open(item) }
+            if plays { play() } else { browser.open(item) }
         } label: {
             VStack(alignment: .leading, spacing: 6) {
                 let progress = catalog.resumeProgress(item.id)
@@ -237,7 +294,7 @@ struct Tile: View {
                     if let progress { ProgressBar(value: progress).padding(6) }
                 }
                 Text(Catalog.title(item)).font(.system(size: 12, weight: .semibold)).lineLimit(1)
-                Text(Format.subline(item, catalog))
+                Text(home?.containerLine ?? Format.subline(item, catalog))
                     .font(.system(size: 11)).foregroundStyle(Theme.secondary).lineLimit(1)
             }
             .contentShape(.rect)
@@ -245,11 +302,10 @@ struct Tile: View {
         .buttonStyle(.plain)
         .dimmedOffline(item.id)
         .labeled(plays ? EpisodeText.playLabel(item, catalog) : nil)
-        .contextMenu {
-            ItemContextMenu(
-                item: item, play: { browser.play(item, in: catalog) },
-                goToShow: show.map { show in { browser.open(show) } },
-                details: plays ? { browser.open(item) } : nil)
-        }
+        .contextMenu { ItemContextMenu(item: item, play: play, details: plays ? { browser.open(item) } : nil) }
+    }
+
+    private func play() {
+        browser.play(home, playlists: playlists, collections: collections) { browser.play(item, in: model.catalog) }
     }
 }

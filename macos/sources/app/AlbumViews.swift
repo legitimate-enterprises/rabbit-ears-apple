@@ -7,39 +7,19 @@ struct Heading: View {
     var body: some View { Text(text).font(.system(size: 15, weight: .bold)) }
 }
 
-/// Play, Shuffle, Favorite, Add to playlist, Add to station and Download under an album's or artist's name.
-struct PlayShuffle: View {
-    let itemId: UID
-    let download: DownloadTarget
+/// Play, Shuffle, Favorite and More under an album's or artist's name.
+struct MusicControls<More: View>: View {
+    let id: UID
     let play: () -> Void
     let shuffle: () -> Void
+    @ViewBuilder let more: More
 
     var body: some View {
-        // A header column too narrow for one row puts the add and download buttons on a second.
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 10) {
-                playing
-                adding
-            }
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 10) { playing }
-                HStack(spacing: 10) { adding }
-            }
+        Flow {
+            ContainerPlayButtons(label: "Play", playId: id, play: play, shuffle: shuffle)
+            FavoriteButton(id: id)
+            MoreButton { more }
         }
-    }
-
-    @ViewBuilder private var playing: some View {
-        Button(action: play) { Label("Play", systemImage: "play.fill") }.buttonStyle(PrimaryButtonStyle()).fixedSize()
-            .needsServer(.play, itemId)
-        Button(action: shuffle) { Label("Shuffle", systemImage: "shuffle") }.buttonStyle(SecondaryButtonStyle())
-            .fixedSize()
-        FavoriteButton(id: itemId)
-    }
-
-    @ViewBuilder private var adding: some View {
-        PlaylistMenu(itemId: itemId, kind: .music, asButton: true)
-        StationMenu(itemId: itemId, kind: .music, asButton: true)
-        DownloadButton(target: download)
     }
 }
 
@@ -99,16 +79,19 @@ struct AlbumScreen: View {
                     if album.lossless { Tag(text: "Lossless") }
                 }
                 .font(.system(size: 13)).foregroundStyle(Theme.secondary)
-                PlayShuffle(
-                    itemId: album.id, download: .album(album),
-                    play: { Task { await player.play(detail.songs, source: album.title) } },
-                    shuffle: { Task { await player.play(detail.songs, source: album.title, shuffled: true) } })
+                MusicControls(
+                    id: album.id, play: { play(detail, shuffled: false) }, shuffle: { play(detail, shuffled: true) },
+                    more: { MusicMenu(album: album) { play(detail, shuffled: false) } })
                 if let overview = album.overview {
                     Text(overview).font(.system(size: 13)).foregroundStyle(Theme.synopsis)
                         .frame(maxWidth: 560, alignment: .leading)
                 }
             }
         }
+    }
+
+    private func play(_ detail: AlbumDetail, shuffled: Bool) {
+        Task { await player.play(detail.songs, source: detail.album.title, shuffled: shuffled) }
     }
 
     private func songs(_ detail: AlbumDetail) -> some View {
@@ -118,7 +101,7 @@ struct AlbumScreen: View {
                 ForEach(detail.songs.filter { ($0.discNumber ?? 1) == disc }, id: \.id) { song in
                     SongRow(
                         song: song, queue: detail.songs, index: detail.songs.firstIndex { $0.id == song.id } ?? 0,
-                        source: detail.album.title, numbered: true)
+                        source: detail.album.title, numbered: true, here: [.album])
                 }
             }
         }
@@ -144,7 +127,7 @@ struct ArtistScreen: View {
                                 ForEach(Array(detail.popular.enumerated()), id: \.element.id) { index, song in
                                     SongRow(
                                         song: song, queue: detail.popular, index: index, source: detail.artist.name,
-                                        numbered: true, rank: index + 1)
+                                        numbered: true, rank: index + 1, here: [.artist])
                                 }
                             }
                         }
@@ -152,7 +135,8 @@ struct ArtistScreen: View {
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(alignment: .top, spacing: 14) {
                                 ForEach(detail.albums, id: \.id) {
-                                    AlbumTile(album: $0, caption: $0.year.map(String.init)).frame(width: 120)
+                                    AlbumTile(album: $0, caption: $0.year.map(String.init), here: [.artist])
+                                        .frame(width: 120)
                                 }
                             }
                         }
@@ -184,9 +168,9 @@ struct ArtistScreen: View {
                     if let genre = artist.genres.first { Text(genre.name) }
                 }
                 .font(.system(size: 13)).foregroundStyle(Theme.secondary)
-                PlayShuffle(
-                    itemId: artist.id, download: .artist(artist), play: { play(artist, shuffled: false) },
-                    shuffle: { play(artist, shuffled: true) })
+                MusicControls(
+                    id: artist.id, play: { play(artist, shuffled: false) }, shuffle: { play(artist, shuffled: true) },
+                    more: { MusicMenu(artist: artist) { play(artist, shuffled: false) } })
                 if let overview = artist.overview {
                     Text(overview).font(.system(size: 13)).foregroundStyle(Theme.synopsis)
                         .frame(maxWidth: 560, alignment: .leading)

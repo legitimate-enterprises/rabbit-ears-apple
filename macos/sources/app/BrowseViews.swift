@@ -88,6 +88,10 @@ struct MainView: View {
             }
             await model.downloads?.sync(profile: profile)
         }
+        .task(id: "\(model.activeProfile?.id.description ?? "")/\(browser.revision)") {
+            guard model.isAdult, let channels = try? await model.youtubeModel?.channels() else { return }
+            browser.channelMarks = Dictionary(channels.map { ($0.id, $0.shownAudience.value1) }) { first, _ in first }
+        }
         .background(Theme.ground)
         .sheet(item: $browser.naming, onDismiss: browser.showSmartNext) { request in
             if let playlists { PlaylistNameSheet(request: request).environment(playlists).environment(browser) }
@@ -285,6 +289,7 @@ struct MainView: View {
                 Label($0.title, systemImage: $0.icon).tag($0)
             }
             ListsSidebarSections(playlists: playlists, stations: stations, adult: model.isAdult)
+                .environment(catalog).environment(music)
         }
         // A bar, so the rows scroll above it and fade out under its edge rather than drawing through it.
         .safeAreaBar(edge: .bottom) { ProfileMenu().environment(catalog).padding(12) }

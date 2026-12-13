@@ -11,6 +11,9 @@ struct UpNextCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Up next: \(upNext.title)").font(.system(size: 15, weight: .semibold)).lineLimit(2)
+            if let line = upNext.line {
+                Text(line).font(.system(size: 13)).foregroundStyle(Theme.synopsis).lineLimit(1)
+            }
             if let left = upNext.secondsLeft {
                 Text("Plays in \(left)s").font(.system(size: 13)).foregroundStyle(Theme.synopsis).monospacedDigit()
             }

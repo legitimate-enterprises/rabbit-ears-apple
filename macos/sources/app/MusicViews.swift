@@ -151,6 +151,7 @@ struct AlbumTile: View {
     let album: MusicAlbum
     /// Under the title; nil shows the artist.
     var caption: String?
+    var here: Set<MenuGoTo> = []
 
     var body: some View {
         Button {
@@ -168,10 +169,7 @@ struct AlbumTile: View {
         .dimmedOffline(album.id)
         .contextMenu {
             SelectMenuItem()
-            Button("Play") { play(shuffled: false) }.needsServer(.play, album.id)
-            Button("Shuffle") { play(shuffled: true) }.needsServer(.play, album.id)
-            Button("Go to artist") { browser.open(.artist(album.artistId)) }
-            FavoriteMenuItem(id: album.id)
+            MusicMenu(album: album, tile: true, here: here) { play(shuffled: false) }
         }
     }
 
@@ -184,7 +182,9 @@ struct AlbumTile: View {
 }
 
 struct ArtistTile: View {
+    @Environment(AppModel.self) private var app
     @Environment(Browser.self) private var browser
+    @Environment(MusicPlayer.self) private var player
     let artist: MusicArtist
 
     var body: some View {
@@ -203,7 +203,12 @@ struct ArtistTile: View {
         .dimmedOffline(artist.id)
         .contextMenu {
             SelectMenuItem()
-            FavoriteMenuItem(id: artist.id)
+            MusicMenu(artist: artist, tile: true) {
+                Task {
+                    guard let songs = try? await app.musicModel?.songs(byArtist: artist.id) else { return }
+                    await player.play(songs, source: artist.name)
+                }
+            }
         }
     }
 }
@@ -221,43 +226,49 @@ struct SongRow: View {
     /// Artist's Popular numbers its rows by rank rather than by track.
     var rank: Int?
     var showsAlbum = false
+    /// The page the row is on, whose Go to its menu leaves out.
+    var here: Set<MenuGoTo> = []
 
     var body: some View {
         let current = player.current?.id == song.id
-        Button {
-            guard !app.needsServer(.play, song.id) else { return }
-            Task { await player.play(queue, from: index, source: source, playlistId: playlistId) }
-        } label: {
-            HStack(spacing: 14) {
-                if numbered {
-                    Text("\(rank ?? song.trackNumber ?? index + 1)").frame(width: 28, alignment: .trailing)
-                        .foregroundStyle(current ? Theme.amber : Theme.secondary)
-                } else {
-                    Art(id: song.albumId, radius: 4, placeholder: .album, badges: StatusBadges(id: song.id)).frame(
-                        width: 36, height: 36)
-                }
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(song.title).font(.system(size: 13, weight: .semibold)).lineLimit(1)
-                        .foregroundStyle(current ? Theme.amber : Theme.primary)
-                    if !numbered {
-                        Text(showsAlbum ? "\(song.artistName) · \(song.albumTitle)" : song.artistName)
-                            .font(.system(size: 12)).foregroundStyle(Theme.secondary).lineLimit(1)
+        // The star sits beside the row's button, not in it, so a click on it only stars.
+        HStack(spacing: 14) {
+            Button(action: play) {
+                HStack(spacing: 14) {
+                    if numbered {
+                        Text("\(rank ?? song.trackNumber ?? index + 1)").frame(width: 28, alignment: .trailing)
+                            .foregroundStyle(current ? Theme.amber : Theme.secondary)
+                    } else {
+                        Art(id: song.albumId, radius: 4, placeholder: .album, badges: StatusBadges(id: song.id)).frame(
+                            width: 36, height: 36)
                     }
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(song.title).font(.system(size: 13, weight: .semibold)).lineLimit(1)
+                            .foregroundStyle(current ? Theme.amber : Theme.primary)
+                        if !numbered {
+                            Text(showsAlbum ? "\(song.artistName) · \(song.albumTitle)" : song.artistName)
+                                .font(.system(size: 12)).foregroundStyle(Theme.secondary).lineLimit(1)
+                        }
+                    }
+                    Spacer()
+                    Text(Format.clock(seconds: Double(song.durationMs ?? 0) / 1000)).monospacedDigit()
+                        .font(.system(size: 13)).foregroundStyle(Theme.secondary)
                 }
-                Spacer()
-                Text(Format.clock(seconds: Double(song.durationMs ?? 0) / 1000)).monospacedDigit()
-                    .font(.system(size: 13)).foregroundStyle(Theme.secondary)
+                .padding(.vertical, numbered ? 7 : 6).padding(.leading, 10)
+                .contentShape(.rect)
             }
-            .padding(.vertical, numbered ? 7 : 6).padding(.horizontal, 10)
-            .contentShape(.rect)
+            .buttonStyle(.plain)
+            SongStar(id: song.id).padding(.trailing, 10)
         }
-        .buttonStyle(.plain)
         .dimmedOffline(song.id)
         .contextMenu {
             SelectMenuItem()
-            FavoriteMenuItem(id: song.id)
-            PlaylistMenu(itemId: song.id, kind: .music)
-            DownloadMenu(.song(song))
+            MusicMenu(song: song, tile: true, here: here, play: play)
         }
+    }
+
+    private func play() {
+        guard !app.needsServer(.play, song.id) else { return }
+        Task { await player.play(queue, from: index, source: source, playlistId: playlistId) }
     }
 }

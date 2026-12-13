@@ -2,15 +2,6 @@ import RabbitEarsAPI
 import RabbitEarsKit
 import SwiftUI
 
-struct DownloadButton: View {
-    let target: DownloadTarget
-
-    var body: some View {
-        DownloadMenu(target)
-            .menuStyle(.button).buttonStyle(SecondaryButtonStyle()).fixedSize()
-    }
-}
-
 /// Preferences' Downloads: the profile's downloads. Wi-Fi only and the
 /// space used are the Mac's, for every profile. Each change takes effect as
 /// it is made.

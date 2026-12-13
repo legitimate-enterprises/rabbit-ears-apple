@@ -23,8 +23,8 @@ struct FavoriteButton: View {
     }
 }
 
-/// Add to or Remove from Favorites, in a tile's or row's menu, where no star is on screen.
-struct FavoriteMenuItem: View {
+/// A song row's star, after its length: filled amber once the profile has starred the song.
+struct SongStar: View {
     @Environment(AppModel.self) private var app
     let id: UID
 
@@ -33,7 +33,11 @@ struct FavoriteMenuItem: View {
         Button {
             Task { await app.setFavorite(!on, id) }
         } label: {
-            Label(on ? "Remove from Favorites" : "Add to Favorites", systemImage: on ? "star.slash" : "star")
+            Image(systemName: on ? "star.fill" : "star").foregroundStyle(on ? Theme.amber : Theme.secondary)
         }
+        .buttonStyle(.plain)
+        .help(on ? "Unfavorite" : "Favorite")
+        .accessibilityLabel("Favorite")
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 }

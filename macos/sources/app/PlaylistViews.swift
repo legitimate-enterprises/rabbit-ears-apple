@@ -65,7 +65,7 @@ struct PlaylistNameSheet: View {
     }
 }
 
-/// Nothing for a kid, who only reads.
+/// Add to playlist in a menu; nothing for a kid, who only reads.
 struct PlaylistMenu: View {
     @Environment(PlaylistsModel.self) private var playlists: PlaylistsModel?
     @Environment(Browser.self) private var browser
@@ -73,50 +73,30 @@ struct PlaylistMenu: View {
     /// The edition chosen on details, added without another question.
     var editionId: UID?
     var collectionId: UID?
+    var itemIds: [UID] = []
     let kind: PlaylistKind
-    /// A bordered button beside Play on a details page; a plain menu item elsewhere.
-    var asButton = false
 
     var body: some View {
         if let playlists, playlists.adult {
             let lists = playlists.editable(kind)
-            if asButton {
-                Menu {
-                    choices(lists, playlists)
-                } label: {
-                    Text("Add to playlist")
+            Menu {
+                ForEach(lists, id: \.id) { list in
+                    Button(list.name) {
+                        Task {
+                            await playlists.add(
+                                item: itemId, edition: editionId, collection: collectionId, items: itemIds, to: list.id)
+                        }
+                    }
                 }
-                .menuStyle(.button).menuIndicator(.hidden).buttonStyle(SecondaryButtonStyle()).fixedSize()
-            } else {
-                Menu("Add to playlist") { choices(lists, playlists) }
-                StationMenu(itemId: itemId, editionId: editionId, collectionId: collectionId, kind: kind)
+                if !lists.isEmpty { Divider() }
+                Button("New playlist…") {
+                    browser.naming = PlaylistNameRequest(
+                        kind: kind, itemId: itemId, editionId: editionId, collectionId: collectionId, itemIds: itemIds)
+                }
+            } label: {
+                MenuEntryLabel(.addToPlaylist)
             }
         }
-    }
-
-    @ViewBuilder
-    private func choices(_ lists: [Playlist], _ playlists: PlaylistsModel) -> some View {
-        ForEach(lists, id: \.id) { list in
-            Button(list.name) {
-                Task { await playlists.add(item: itemId, edition: editionId, collection: collectionId, to: list.id) }
-            }
-        }
-        if !lists.isEmpty { Divider() }
-        Button("New playlist…") {
-            browser.naming = PlaylistNameRequest(
-                kind: kind, itemId: itemId, editionId: editionId, collectionId: collectionId)
-        }
-    }
-}
-
-extension PlaylistsModel {
-    /// Adds the item, or else the collection as one entry, to a playlist or a station's own.
-    /// Whether it went in; a title of several editions without one chosen stops for the question.
-    @discardableResult
-    func add(item: UID?, edition: UID?, collection: UID?, to playlistId: UID) async -> Bool {
-        if let collection { return await add(collection: collection, to: playlistId) }
-        if let item { return await add(item, to: playlistId, edition: edition) }
-        return false
     }
 }
 
@@ -133,38 +113,6 @@ extension View {
                 Button(Editions.label(edition)) { Task { await playlists?.answer(question, with: edition) } }
             }
             Button("Cancel", role: .cancel) {}
-        }
-    }
-}
-
-struct PlaylistActions: View {
-    @Environment(Browser.self) private var browser
-    @Environment(PlaylistsModel.self) private var playlists: PlaylistsModel?
-    let playlist: Playlist
-
-    var body: some View {
-        DownloadMenu(.playlist(playlist))
-        if playlist.isOwned {
-            if playlist.smart == true {
-                Button("Edit rules…") { browser.smartRules = SmartRulesRequest(target: .playlist(playlist)) }
-                    .needsServer(.smartRules)
-            }
-            Button("Share…") { browser.sharing = playlist }
-            Button("Rename…") { browser.naming = PlaylistNameRequest(renaming: playlist) }
-            if let playlists { imageActions(playlists) }
-            Button("Delete…", role: .destructive) { browser.deleting = playlist }
-        }
-    }
-
-    @ViewBuilder private func imageActions(_ playlists: PlaylistsModel) -> some View {
-        Button("Set image…") { browser.imaging = ImageRequest(playlist: playlist, profileId: playlists.profileId) }
-        if playlist.imageUrl != nil {
-            Button("Remove image") {
-                let target = ImageTarget.playlist(profileId: playlists.profileId, playlistId: playlist.id)
-                Task {
-                    if await CustomImageModel(client: playlists.client).remove(from: target) { await playlists.load() }
-                }
-            }
         }
     }
 }
@@ -196,7 +144,10 @@ struct PlaylistGrid: View {
 
 struct PlaylistTile: View {
     @Environment(Browser.self) private var browser
+    @Environment(PlaylistsModel.self) private var playlists: PlaylistsModel?
+    @Environment(CatalogModel.self) private var catalog: CatalogModel?
     let playlist: Playlist
+    @State private var order: ContainerOrder?
 
     var body: some View {
         Button {
@@ -204,10 +155,12 @@ struct PlaylistTile: View {
         } label: {
             VStack(alignment: .leading, spacing: 6) {
                 Art(
-                    id: playlist.artItemId ?? playlist.id, aspect: playlist.kind == .music ? 1 : 2 / 3,
-                    url: playlist.imageUrl, placeholder: .playlist,
+                    id: playlist.artItemId ?? playlist.id, aspect: playlist.aspect, url: playlist.imageUrl,
+                    placeholder: .playlist,
                     badges: StatusBadges(
-                        id: playlist.id, scope: .playlist, shared: playlist.isShared, smart: playlist.marksSmart))
+                        id: playlist.id, scope: .playlist, shared: playlist.isShared, smart: playlist.marksSmart)
+                )
+                .overlay(alignment: .topTrailing) { playlist.watchStatus.map { WatchDot(status: $0) } }
                 Text(playlist.name).font(.system(size: 12, weight: .semibold)).lineLimit(2)
                 Text(PlaylistText.summary(playlist)).font(.system(size: 11)).foregroundStyle(Theme.secondary)
                 if let shared = playlist.sharedBy {
@@ -217,18 +170,25 @@ struct PlaylistTile: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .contextMenu { PlaylistActions(playlist: playlist) }
+        .contextMenu { PlaylistMore(playlist: playlist, order: order, tile: true) }
+        .task(id: "\(playlist.id)/\(browser.revision)") {
+            if let playlists, let catalog { order = await playlists.order(of: playlist, catalog: catalog, kept: true) }
+        }
     }
 }
 
-/// Play walks the server's play order, music in the music player and movies
-/// and episodes in the video player.
+/// Play walks the server's play order, music in the music player and movies, episodes and videos in the
+/// video player, from the profile's place in all but music.
 struct PlaylistScreen: View {
+    @Environment(AppModel.self) private var app
     @Environment(PlaylistsModel.self) private var playlists
-    @Environment(MusicPlayer.self) private var player: MusicPlayer?
+    @Environment(CatalogModel.self) private var catalog
+    @Environment(MusicPlayer.self) private var music: MusicPlayer?
     @Environment(Browser.self) private var browser
     let id: UID
     @State private var entries: [PlaylistEntry]?
+    @State private var order: ContainerOrder?
+    @State private var together: WatchTogetherModel?
 
     var body: some View {
         if let playlist = playlists.playlists.first(where: { $0.id == id }) {
@@ -247,20 +207,33 @@ struct PlaylistScreen: View {
             }
             .padding(EdgeInsets(top: 18, leading: 22, bottom: 12, trailing: 22))
             .pageTitle(playlist.name)
-            .task(id: "\(id)/\(browser.revision)") { entries = await playlists.entries(of: id) }
+            // A watch-state or place change raises the revision, so the place and rows follow it.
+            .task(id: "\(id)/\(browser.revision)") {
+                entries = await playlists.entries(of: id)
+                order = await playlists.order(of: playlist, catalog: catalog)
+            }
+            // Watch together plays the row Play would, outside the playlist's place.
+            .watchTogether(itemId: playlist.kind == .music ? nil : order?.playItemId, model: $together) {
+                position, session in
+                player.play(playlist, at: order?.play.index ?? 0, from: position, together: session, in: catalog)
+            }
         } else {
             ContentUnavailableView("Not available", systemImage: "questionmark.square.dashed")
         }
     }
 
+    private var player: PlaylistPlayer {
+        PlaylistPlayer(playlists: playlists, browser: browser, music: music, app: app)
+    }
+
     private func header(_ playlist: Playlist) -> some View {
         HStack(alignment: .top, spacing: 24) {
             Art(
-                id: playlist.artItemId ?? playlist.id, aspect: playlist.kind == .music ? 1 : 2 / 3, radius: 10,
-                url: playlist.imageUrl, placeholder: .playlist,
+                id: playlist.artItemId ?? playlist.id, aspect: playlist.aspect, radius: 10, url: playlist.imageUrl,
+                placeholder: .playlist,
                 badges: StatusBadges(id: playlist.id, scope: .playlist, shared: playlist.isShared)
             )
-            .frame(width: 150)
+            .frame(width: playlist.kind == .youtube ? 240 : 150)
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 10) {
                     Text(playlist.name).font(.system(size: 26, weight: .bold))
@@ -270,28 +243,23 @@ struct PlaylistScreen: View {
                 if let shared = playlist.sharedBy {
                     Text(shared).font(.system(size: 13)).foregroundStyle(Theme.secondary)
                 }
+                TogetherLobby(together: together)
                 Flow {
-                    Button {
-                        start(playlist, from: nil, shuffled: false)
-                    } label: {
-                        Label("Play", systemImage: "play.fill")
-                    }
-                    .buttonStyle(PrimaryButtonStyle())
-                    if playlist.kind == .music {
-                        Button {
-                            start(playlist, from: nil, shuffled: true)
-                        } label: {
-                            Label("Shuffle", systemImage: "shuffle")
+                    // Music keeps no place, so its Play has no span.
+                    let play = playlist.kind == .music ? nil : order?.play
+                    ContainerPlayButtons(
+                        label: play?.label ?? "Play", span: play?.span,
+                        play: { player.play(playlist, at: play?.index ?? 0) },
+                        shuffle: entries?.isEmpty == false ? { player.play(playlist, shuffled: true) } : nil,
+                        together: together)
+                    if let status = playlist.watchStatus {
+                        WatchedButton(status: status) {
+                            player.setWatched(status.toggled, playlist, catalog: catalog)
                         }
-                        .buttonStyle(SecondaryButtonStyle())
                     }
-                    Menu {
-                        PlaylistActions(playlist: playlist)
-                    } label: {
-                        Image(systemName: "ellipsis")
-                    }
-                    .menuStyle(.button).menuIndicator(.hidden).buttonStyle(SecondaryButtonStyle()).fixedSize()
-                    .accessibilityLabel("More")
+                    FavoriteButton(id: playlist.id)
+                    MoreButton { PlaylistMore(playlist: playlist, order: order, together: together) }
+                    TogetherControl(together: together)
                 }
             }
         }
@@ -300,22 +268,9 @@ struct PlaylistScreen: View {
     private func list(_ playlist: Playlist, _ entries: [PlaylistEntry]) -> some View {
         PlaylistEntryList(
             playlistId: id, entries: Binding(get: { entries }, set: { self.entries = $0 }),
-            editable: playlists.adult && playlist.isEditable
+            editable: playlists.adult && playlist.isEditable, numbered: true, current: order?.currentEntry
         ) { entry in
-            start(playlist, from: entry, shuffled: false)
-        }
-    }
-
-    /// From the top, or from where an entry's rows begin in the play order.
-    private func start(_ playlist: Playlist, from entry: PlaylistEntry?, shuffled: Bool) {
-        Task {
-            guard let rows = await playlists.playOrder(of: id) else { return }
-            guard let start = entry.map({ rows.start(of: $0.id) }) ?? 0 else { return }
-            if playlist.kind == .music {
-                await player?.play(rows.songs, from: start, source: playlist.name, playlistId: id, shuffled: shuffled)
-            } else if let queue = VideoQueue(rows, start: start, playlistId: id) {
-                browser.play(queue)
-            }
+            if let start = order?.start(of: entry.id) { player.play(playlist, at: start) }
         }
     }
 }
@@ -328,52 +283,97 @@ struct PlaylistEntryList: View {
     let playlistId: UID
     @Binding var entries: [PlaylistEntry]
     var editable = true
+    /// A playlist numbers its rows, and marks the one its place is on.
+    var numbered = false
+    var current: UID?
     /// What a row's tap plays; a station's rows play nothing.
     var play: ((PlaylistEntry) -> Void)?
 
     var body: some View {
         List {
-            ForEach(entries, id: \.id) { entry in
-                row(entry)
-                    .contentShape(.rect)
-                    .onTapGesture { play?(entry) }
-                    .contextMenu {
-                        if let item = entry.item {
-                            ItemContextMenu(item: item, play: play.map { play in { play(entry) } })
-                        }
-                        if editable { Button("Remove") { remove(entry) } }
+            ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
+                Group {
+                    if numbered {
+                        NumberedRow(number: index + 1, current: entry.id == current) { row(entry) }
+                    } else {
+                        row(entry)
                     }
-                    .listRowBackground(Color.clear).listRowSeparator(.hidden)
+                }
+                .contentShape(.rect)
+                .onTapGesture { play?(entry) }
+                .contextMenu {
+                    menu(entry)
+                    if editable {
+                        Divider()
+                        Button("Remove") { remove(entry) }
+                    }
+                }
+                .listRowBackground(Color.clear).listRowSeparator(.hidden)
             }
             .onMove(perform: editable ? { offsets, destination in move(offsets, destination) } : nil)
         }
         .listStyle(.plain).scrollContentBackground(.hidden)
     }
 
+    /// The row's right-click menu, as its tile's elsewhere, playing in the playlist where its rows play.
+    @ViewBuilder private func menu(_ entry: PlaylistEntry) -> some View {
+        // A station's rows play nothing from here, so their menus offer no Play.
+        let playHere = play.map { play in { play(entry) } }
+        if let item = entry.item {
+            TitleMenu(item: item, tile: true, play: playHere)
+        } else if let song = entry.song {
+            MusicMenu(song: song, tile: true, play: playHere)
+        } else if let album = entry.album {
+            MusicMenu(album: album, tile: true, play: playHere)
+        } else if let artist = entry.artist {
+            MusicMenu(artist: artist, tile: true, play: playHere)
+        } else if let video = entry.video {
+            VideoMenu(video: video, tile: true, play: playHere)
+        } else if let channel = entry.channel {
+            ChannelMenu(channel: channel, tile: true, play: playHere)
+        } else if let playHere {
+            Button(action: playHere) { MenuEntryLabel(.play(resume: false)) }
+        }
+    }
+
     private func row(_ entry: PlaylistEntry) -> some View {
         let music = entry.song != nil || entry.album != nil || entry.artist != nil
+        let video = entry.video != nil || entry.channel != nil
+        let current = entry.id == current
         return HStack(spacing: 12) {
             Art(
-                id: entry.artId, aspect: music ? 1 : 2 / 3, radius: 4, collection: entry.kind == .collection,
-                placeholder: entry.kind == .collection ? .collection : .playlist,
+                id: entry.artId, aspect: music ? 1 : video ? 16 / 9 : 2 / 3, radius: 4,
+                collection: entry.kind == .collection,
+                placeholder: entry.kind == .collection ? .collection : video ? .video : .playlist,
                 badges: entry.song.map { StatusBadges(id: $0.id) }
             )
-            .frame(width: 36)
-            .overlay(alignment: .topTrailing) { catalog.catalog.watchStatus(entry).map { WatchDot(status: $0) } }
+            .frame(width: video ? 64 : 36)
+            .overlay(alignment: .topTrailing) { watchStatus(entry).map { WatchDot(status: $0) } }
             .overlay(alignment: .bottom) {
-                if play != nil, let progress = catalog.catalog.resumeProgress(entry) { ProgressBar(value: progress) }
+                if play != nil, let progress = progress(entry) { ProgressBar(value: progress) }
             }
             VStack(alignment: .leading, spacing: 1) {
                 Text(PlaylistText.title(entry)).font(.system(size: 13, weight: .semibold)).lineLimit(1)
+                    .foregroundStyle(current ? Theme.amber : Theme.primary)
                 Text(PlaylistText.detail(entry, catalog: catalog.catalog)).font(.system(size: 12))
                     .foregroundStyle(Theme.secondary).lineLimit(1)
             }
             Spacer()
-            if entry.kind == .song || entry.kind == .episode {
+            if entry.kind == .song || entry.kind == .episode || entry.kind == .video {
                 Text(Format.clock(seconds: Double(entry.durationMs) / 1000)).monospacedDigit()
                     .font(.system(size: 13)).foregroundStyle(Theme.secondary)
             }
+            if let song = entry.song { SongStar(id: song.id) }
         }
+    }
+
+    /// The row's own watch mark, as a season's episodes show theirs.
+    private func watchStatus(_ entry: PlaylistEntry) -> WatchStatus? {
+        entry.video?.watchStatus ?? entry.channel?.watchStatus ?? catalog.catalog.watchStatus(entry)
+    }
+
+    private func progress(_ entry: PlaylistEntry) -> Double? {
+        entry.video?.progress ?? catalog.catalog.resumeProgress(entry)
     }
 
     private func remove(_ entry: PlaylistEntry) {

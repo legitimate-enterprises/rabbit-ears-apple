@@ -97,6 +97,8 @@ final class Browser: VideoBrowser {
     var sharing: Playlist?
     var imaging: ImageRequest?
     var smartRules: SmartRulesRequest?
+    /// Whom each channel is for, which a video's menu away from its details shows.
+    var channelMarks: [UID: Audience] = [:]
     /// The rule editor a name sheet's Create with Smart on leads to, shown once that sheet is gone.
     var smartNext: SmartRulesRequest?
     /// The movies or tv station playing in the player, in place of `playing`.
@@ -335,14 +337,9 @@ struct ListsSidebarSections: View {
         if let playlists, !playlists.playlists.isEmpty || adult {
             Section {
                 ForEach(playlists.playlists, id: \.id) { playlist in
-                    HStack(spacing: 5) {
-                        Text(playlist.name)
-                        StatusBadges(
-                            id: playlist.id, scope: .playlist, shared: playlist.isShared, smart: playlist.marksSmart,
-                            inline: true)
-                    }
-                    .tag(SidebarSection.playlist(playlist.id))
-                    .contextMenu { PlaylistActions(playlist: playlist) }
+                    SidebarPlaylistRow(playlist: playlist)
+                        .tag(SidebarSection.playlist(playlist.id))
+                        .environment(playlists)
                 }
             } header: {
                 Text("Playlists")
@@ -360,6 +357,27 @@ struct ListsSidebarSections: View {
             } header: {
                 Text("Stations")
             }
+        }
+    }
+}
+
+/// A sidebar playlist, its right-click menu the playlist's More over the replica's place.
+private struct SidebarPlaylistRow: View {
+    @Environment(PlaylistsModel.self) private var playlists
+    @Environment(CatalogModel.self) private var catalog
+    @Environment(Browser.self) private var browser
+    let playlist: Playlist
+    @State private var order: ContainerOrder?
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Text(playlist.name)
+            StatusBadges(
+                id: playlist.id, scope: .playlist, shared: playlist.isShared, smart: playlist.marksSmart, inline: true)
+        }
+        .contextMenu { PlaylistMore(playlist: playlist, order: order) }
+        .task(id: "\(playlist.id)/\(browser.revision)") {
+            order = await playlists.order(of: playlist, catalog: catalog, kept: true)
         }
     }
 }

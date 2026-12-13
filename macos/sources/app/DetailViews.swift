@@ -99,14 +99,15 @@ struct PlayableDetail: View {
                             systemImage: "play.fill")
                     }
                     .buttonStyle(PrimaryButtonStyle()).needsServer(.play, item.id)
-                    DetailMoreMenu(
-                        item: item, together: together, editionId: cuts.sent(together: false) ?? nil,
-                        startOver: inProgress && together?.inSync != true
+                    DetailControls(
+                        item: item, editionId: cuts.sent(together: false) ?? nil, inProgress: inProgress,
+                        together: together,
+                        startOver: together?.inSync != true
                             ? {
                                 browser.play(
                                     item, in: catalog, audioTrackId: cuts.sentAudio(together: sharing),
                                     edition: sent, from: 0, together: together)
-                            } : nil, cuts: cuts)
+                            } : nil)
                     if cuts.offered && !sharing {
                         Picker("Edition", selection: $cuts.editionId) {
                             ForEach(cuts.editions, id: \.id) { Text(Editions.label($0)).tag(Optional($0.id)) }
@@ -176,6 +177,7 @@ struct GroupDetail: View {
     @Environment(AppModel.self) private var app
     let item: Item
     @State private var credits: Credits?
+    @State private var together: WatchTogetherModel?
 
     var body: some View {
         let catalog = model.catalog
@@ -191,26 +193,29 @@ struct GroupDetail: View {
                     left: play.flatMap { $0.resumes ? catalog.remainingMs($0.target.id) : nil }.map {
                         Format.remaining(ms: $0)
                     })
+                TogetherLobby(together: together)
                 Flow {
-                    if let play {
-                        Button {
-                            browser.play(play.target, in: catalog)
-                        } label: {
-                            Label(play.label, systemImage: "play.fill")
-                        }
-                        .buttonStyle(PrimaryButtonStyle()).needsServer(.play, play.target.id)
+                    if let play, let label = catalog.containerPlay(item.id) {
+                        let episodes = catalog.episodes(under: item.id)
+                        ContainerPlayButtons(
+                            label: label.label, span: label.span, playId: play.target.id,
+                            play: { browser.play(play.target, in: catalog) },
+                            shuffle: episodes.contains(where: VideoQueue.shuffles)
+                                ? { browser.shuffle(episodes, downloads: app.downloads, profile: model.profileId) }
+                                : nil, together: together)
                     }
-                    let episodes = catalog.episodes(under: item.id)
-                    DetailMoreMenu(
-                        item: item,
-                        shuffle: episodes.contains(where: VideoQueue.shuffles)
-                            ? { browser.shuffle(episodes, downloads: app.downloads, profile: model.profileId) } : nil)
+                    DetailControls(item: item, together: together)
+                    TogetherControl(together: together)
                 }
                 if let overview = item.metadata?.overview {
                     Text(overview).font(.system(size: 13)).foregroundStyle(Theme.synopsis).frame(
                         maxWidth: 560, alignment: .leading)
                 }
             }
+        }
+        // Watch together plays the episode Play would.
+        .watchTogether(itemId: play?.target.id, model: $together) { position, session in
+            if let target = play?.target { browser.play(target, in: model.catalog, from: position, together: session) }
         }
         VStack(alignment: .leading, spacing: 10) {
             Text(show ? "Seasons" : "Episodes").font(.system(size: 15, weight: .bold))
@@ -224,25 +229,6 @@ struct GroupDetail: View {
         }
         .task(id: item.id) { if show { credits = await model.credits(item.id) } }
         if let credits { CreditsSection(credits: credits) }
-    }
-}
-
-/// Shuffle on a show, season or collection; absent when nothing in it has a file.
-struct ShuffleButton: View {
-    @Environment(AppModel.self) private var app
-    @Environment(CatalogModel.self) private var catalog
-    @Environment(Browser.self) private var browser
-    let items: [Item]
-
-    var body: some View {
-        if items.contains(where: VideoQueue.shuffles) {
-            Button {
-                browser.shuffle(items, downloads: app.downloads, profile: catalog.profileId)
-            } label: {
-                Label("Shuffle", systemImage: "shuffle")
-            }
-            .buttonStyle(SecondaryButtonStyle()).fixedSize()
-        }
     }
 }
 
@@ -266,7 +252,7 @@ struct SeasonTile: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain).dimmedOffline(item.id)
-        .contextMenu { ItemContextMenu(item: item, play: { browser.play(item, in: model.catalog) }) }
+        .contextMenu { ItemContextMenu(item: item, here: [.show]) }
     }
 }
 
@@ -313,7 +299,7 @@ struct EpisodeRow: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain).dimmedOffline(item.id)
-        .contextMenu { ItemContextMenu(item: item, play: { browser.play(item, in: catalog) }) }
+        .contextMenu { ItemContextMenu(item: item, here: numbered ? [.season] : []) }
         .accessibilityAddTraits(current ? .isSelected : [])
     }
 }

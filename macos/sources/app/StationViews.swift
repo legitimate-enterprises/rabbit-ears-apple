@@ -148,9 +148,9 @@ struct StationsScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
-                ForEach([PlaylistKind.movies, .tv, .music], id: \.self) { kind in
+                ForEach([PlaylistKind.movies, .tv, .music, .youtube], id: \.self) { kind in
                     VStack(alignment: .leading, spacing: 12) {
-                        Heading(text: kind == .movies ? "Movies" : kind == .tv ? "TV" : "Music")
+                        Heading(text: [.movies: "Movies", .tv: "TV", .music: "Music"][kind] ?? "YouTube")
                         StationGrid(kind: kind)
                     }
                 }
@@ -344,20 +344,15 @@ struct StationMenu: View {
     var itemId: UID?
     var editionId: UID?
     var collectionId: UID?
+    var itemIds: [UID] = []
     let kind: PlaylistKind
-    var asButton = false
 
     var body: some View {
         if let stations, let playlists, playlists.adult {
-            if asButton {
-                Menu {
-                    choices(stations.mine(kind), playlists)
-                } label: {
-                    Text("Add to station")
-                }
-                .menuStyle(.button).menuIndicator(.hidden).buttonStyle(SecondaryButtonStyle()).fixedSize()
-            } else {
-                Menu("Add to station") { choices(stations.mine(kind), playlists) }
+            Menu {
+                choices(stations.mine(kind), playlists)
+            } label: {
+                MenuEntryLabel(.addToStation)
             }
         }
     }
@@ -368,7 +363,8 @@ struct StationMenu: View {
             Button(station.name) {
                 Task {
                     if await playlists.add(
-                        item: itemId, edition: editionId, collection: collectionId, to: station.playlistId)
+                        item: itemId, edition: editionId, collection: collectionId, items: itemIds,
+                        to: station.playlistId)
                     {
                         browser.rescheduling = station
                     }
@@ -379,7 +375,7 @@ struct StationMenu: View {
         if !mine.isEmpty { Divider() }
         Button("New station…") {
             browser.editingStation = StationEditRequest(
-                kind: kind, itemId: itemId, editionId: editionId, collectionId: collectionId)
+                kind: kind, itemId: itemId, editionId: editionId, collectionId: collectionId, itemIds: itemIds)
         }
     }
 }

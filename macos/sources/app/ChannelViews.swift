@@ -9,6 +9,7 @@ struct ChannelScreen: View {
     @State private var sort = YouTubeVideoSort.newest
     @State private var detail: ChannelDetail?
     @State private var failed = false
+    @State private var together: WatchTogetherModel?
 
     var body: some View {
         Group {
@@ -27,7 +28,9 @@ struct ChannelScreen: View {
                         LazyVGrid(
                             columns: [GridItem(.adaptive(minimum: 220), spacing: 16, alignment: .top)], spacing: 18
                         ) {
-                            ForEach(detail.videos, id: \.id) { VideoTile(video: $0, showsChannel: false) }
+                            ForEach(detail.videos, id: \.id) {
+                                VideoTile(video: $0, showsChannel: false, here: [.channel])
+                            }
                         }
                     }
                     .padding(EdgeInsets(top: 18, leading: 22, bottom: 24, trailing: 22))
@@ -44,33 +47,19 @@ struct ChannelScreen: View {
             detail = try? await app.youtubeModel?.channel(id, sort: sort)
             failed = detail == nil
         }
+        // Watch together plays the newest video, as Play does.
+        .watchTogether(itemId: detail.flatMap(newestVideo)?.id, model: $together) { position, session in
+            if let newest = detail.flatMap(newestVideo) { browser.play(newest, from: position, together: session) }
+        }
     }
 
-    /// Download, then for any adult whom the channel is for.
-    private func more(_ channel: YouTubeChannel) -> some View {
-        Menu {
-            DownloadMenu(.channel(channel))
-            if app.isAdult {
-                Divider()
-                AudienceMenu(channel.shownAudience.value1) { audience in
-                    Task {
-                        do { try await app.youtubeModel?.setAudience(audience, channel: channel.id) } catch {
-                            app.live.say(error.localizedDescription)
-                        }
-                        browser.revision += 1
-                    }
-                }
-            }
-        } label: {
-            Image(systemName: "ellipsis")
-        }
-        .menuStyle(.button).menuIndicator(.hidden).buttonStyle(SecondaryButtonStyle()).fixedSize()
-        .accessibilityLabel("More")
+    private func newestVideo(_ detail: ChannelDetail) -> YouTubeVideo? {
+        detail.videos.max { ($0.publishedOn ?? "") < ($1.publishedOn ?? "") }
     }
 
     private func header(_ detail: ChannelDetail) -> some View {
         let channel = detail.channel
-        let newest = detail.videos.max { ($0.publishedOn ?? "") < ($1.publishedOn ?? "") }
+        let newest = newestVideo(detail)
         return HStack(alignment: .top, spacing: 24) {
             Art(id: channel.id, circle: true, placeholder: .channel).frame(width: 130)
             VStack(alignment: .leading, spacing: 14) {
@@ -81,15 +70,11 @@ struct ChannelScreen: View {
                     if let last = channel.lastVideoOn { Text("Last video \(Format.published(last))") }
                 }
                 .font(.system(size: 13)).foregroundStyle(Theme.secondary)
-                HStack(spacing: 10) {
-                    if let newest {
-                        Button {
-                            browser.play(newest)
-                        } label: {
-                            Label("Play newest", systemImage: "play.fill")
-                        }
-                        .buttonStyle(PrimaryButtonStyle())
-                    }
+                TogetherLobby(together: together)
+                Flow {
+                    ContainerPlayButtons(
+                        label: "Play", playId: newest?.id, play: { if let newest { browser.play(newest) } },
+                        shuffle: detail.videos.isEmpty ? nil : { shuffle(detail.videos) }, together: together)
                     WatchedButton(status: channel.watchStatus) {
                         Task {
                             try? await app.youtubeModel?.setWatched(channel.watchStatus.toggled, channel: channel.id)
@@ -97,7 +82,10 @@ struct ChannelScreen: View {
                         }
                     }
                     FavoriteButton(id: channel.id)
-                    more(channel)
+                    MoreButton {
+                        ChannelMenu(channel: channel, together: together) { if let newest { browser.play(newest) } }
+                    }
+                    TogetherControl(together: together)
                 }
                 if let overview = channel.overview {
                     Text(overview).font(.system(size: 13)).foregroundStyle(Theme.synopsis)
@@ -105,5 +93,10 @@ struct ChannelScreen: View {
                 }
             }
         }
+    }
+
+    private func shuffle(_ videos: [YouTubeVideo]) {
+        guard let profile = app.activeProfile?.id else { return }
+        browser.shuffle(videos.map(Item.init(video:)), downloads: app.downloads, profile: profile)
     }
 }

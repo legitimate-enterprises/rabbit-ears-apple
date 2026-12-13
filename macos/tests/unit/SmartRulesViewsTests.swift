@@ -124,7 +124,9 @@ final class SmartRulesViewsTests: XCTestCase {
             return playlist
         }
         let app = try await signedIn()
-        let page = PlaylistScreen(id: 4).environment(playlists).environment(Browser()).environment(app)
+        let catalog = CatalogModel(client: synced.client, replica: synced.replica, profileId: 1)
+        let page = PlaylistScreen(id: 4).environment(playlists).environment(catalog).environment(Browser())
+            .environment(app)
         try await show(page.frame(maxWidth: .infinity, maxHeight: .infinity).background(Theme.ground))
         try await TextRecognition.require()
         let view = try XCTUnwrap(window?.contentView)
