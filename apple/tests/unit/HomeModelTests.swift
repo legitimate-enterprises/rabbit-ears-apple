@@ -94,6 +94,45 @@ final class HomeModelTests: XCTestCase {
         XCTAssertEqual(titles(home), [["Dune"], ["Arrival"]])
         XCTAssertEqual(home.rows.map(\.kind), [.continueWatching, .recentlyAdded])
         XCTAssertTrue(home.loaded)
+        XCTAssertTrue(home.settled, "a server that cannot be reached does not hold the splash")
+    }
+
+    /// Kept rows may be stale, so drawing them alone does not settle Home.
+    func testKeptRowsDoNotSettleHomeBeforeTheServerAnswers() async throws {
+        let replica = try library()
+        try answer(1, [rows(.recentlyAdded, movie(21, "Arrival"))])
+        await HomeModel().load(catalog(replica), server: server)
+        try answer(1, [rows(.recentlyAdded, movie(22, "Heat"))])
+        transport.hold = { [latch] _ in await latch.wait() }
+
+        let home = HomeModel()
+        let load = Task { await home.load(catalog(replica), server: server) }
+        try await until { !home.rows.isEmpty }
+        XCTAssertEqual(titles(home), [["Arrival"]])
+        XCTAssertFalse(home.settled, "the splash would lift on rows the server is about to replace")
+
+        latch.open()
+        _ = await load.value
+        XCTAssertEqual(titles(home), [["Heat"]])
+        XCTAssertTrue(home.settled)
+    }
+
+    func testKeptRowsSettleHomeWhenTheServerIsSlowToAnswer() async throws {
+        let replica = try library()
+        try answer(1, [rows(.recentlyAdded, movie(21, "Arrival"))])
+        await HomeModel().load(catalog(replica), server: server)
+        transport.hold = { [latch] _ in await latch.wait() }
+
+        let home = HomeModel(patience: .milliseconds(100))
+        let load = Task { await home.load(catalog(replica), server: server) }
+        try await until { !home.rows.isEmpty }
+        XCTAssertFalse(home.settled)
+        try await until { home.settled }
+        XCTAssertEqual(titles(home), [["Arrival"]])
+        XCTAssertFalse(home.loaded)
+
+        latch.open()
+        _ = await load.value
     }
 
     /// A Home row setting changed here, offline too, shows on the kept

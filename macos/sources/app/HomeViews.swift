@@ -19,8 +19,7 @@ struct HomeView: View {
             .padding(EdgeInsets(top: 34, leading: 22, bottom: 24, trailing: 22))
         }
         .reloadingHome(home, with: model, also: browser.revision - browser.watchedRises)
-        // Rows to show, or the answer that there are none, is what the launch's splash waits on.
-        .onChange(of: home.loaded || !home.rows.isEmpty, initial: true) { _, ready in
+        .onChange(of: home.settled, initial: true) { _, ready in
             if ready { app.launching.handOff() }
         }
     }

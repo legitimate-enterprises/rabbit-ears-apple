@@ -35,6 +35,8 @@ public enum LaunchPace {
     public static let bare = Duration.milliseconds(600)
     /// A renamed server's old name out and new name in, in seconds.
     public static let rename = 0.15
+    /// The longest Home's kept rows wait under the splash for the server's.
+    public static let fresh = Duration.seconds(3)
     /// The longest the splash covers browsing; past it the screen beneath shows as it is.
     public static let patience = Duration.seconds(15)
 }

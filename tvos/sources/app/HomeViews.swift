@@ -42,8 +42,7 @@ struct HomeView: View {
         .scrollClipDisabled()
         // Again when a player closes, so a video just finished leaves.
         .reloadingHome(home, with: model, also: browser.returns - browser.watchedReturns)
-        // Rows to show, or the answer that there are none, is what the launch's splash waits on.
-        .onChange(of: home.loaded || !home.rows.isEmpty, initial: true) { _, ready in
+        .onChange(of: home.settled, initial: true) { _, ready in
             if ready { app.launching.handOff() }
         }
         .task(id: shelf) {
