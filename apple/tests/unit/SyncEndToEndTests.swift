@@ -252,7 +252,7 @@ final class SyncEndToEndTests: XCTestCase {
             await sam.load()
             return sam.playlists.contains { $0.id == playlist.id }
         }
-        XCTAssertTrue(device.sent.paths().contains("/sync/snapshot"), "a share defines the household's scope")
+        XCTAssertFalse(device.sent.paths().contains("/sync/snapshot"), "a share widens the scope by a diff")
         let theirs = try await kid.rest.listPlaylists(path: .init(profileId: kid.id)).ok.body.json.items
         Parity.list(sam.playlists, theirs, "Sam's playlists after the share")
     }
