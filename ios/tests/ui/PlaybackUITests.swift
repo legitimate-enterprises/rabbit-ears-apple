@@ -36,7 +36,6 @@ final class PlaybackUITests: XCTestCase {
 
         let profile = app.buttons[demo.profile]
         XCTAssertTrue(profile.waitForExistence(timeout: 20))
-        captureStoreImage("01-profiles", app: app)
         tap(profile)
         let movies = app.tabBars.buttons["Movies"]
         // The offer can rise between the reading and the tap and take the tap, so the profile
@@ -50,13 +49,11 @@ final class PlaybackUITests: XCTestCase {
         if decline.waitForExistence(timeout: 8) { decline.tap() }
         let title = app.staticTexts[demo.movie].firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 15))
-        captureStoreImage("02-home", app: app)
         tap(movies)
         assertSelecting(in: app, tap: tap)
         tap(title)
         let play = app.buttons.matching(NSPredicate(format: "label IN {'Play', 'Resume'}")).firstMatch
         XCTAssertTrue(play.waitForExistence(timeout: 15))
-        captureStoreImage("03-movie-details", app: app)
         tap(play)
         assertPlaybackStarted(in: app)
 

@@ -51,29 +51,15 @@ the App Store is done by hand in App Store Connect.
 - `assets/` App Store listing and screenshots.
 
 ------------------------------------------------------------------------
-## Simulator UI tests and store screenshots
+## Simulator UI tests
 `make -C ios test-ui` and `make -C tvos test-ui` exercise sign-in, profile
 selection, movie browsing and advancing video playback. Both run in CI and
 through root `make test`. Beyond the requirements of tests that run a server,
 they need iOS and tvOS 27+ simulator runtimes, a logged-in macOS desktop
 session and `ffprobe`. Missing prerequisites or skipped tests fail the run.
 
-`make screenshots` runs those flows and exports three anonymous images per
-client: profiles, home and movie details. Each run creates its own simulator
-and local server, with fictional movies, original landscape artwork and demo
-profiles. It never connects to a personal server or reuses a signed-in device,
-so no credentials or image redaction are needed.
-
-The iPhone images are 1206 × 2622; Apple TV images are 3840 × 2160. Each client
-validates its complete set before replacing its directory under
-`assets/apple-app-store/`; failed tests or invalid exports keep the previous
-set. Logs and XCTest result bundles stay under that client's `build/ui-tests/`.
-
-`make screenshots SCREENSHOT_CLIENTS="ios"` selects a subset; the root target
-runs each selected client's own `screenshots` target. macOS has none. A new
-client needs that target, its platform and image size in
-`apple/scripts/run-simulator-ui-tests.sh` and
-`apple/scripts/export-screenshots.swift`, and a place in `SCREENSHOT_CLIENTS`.
+Each run creates its own simulator and local server with fictional media.
+Logs and XCTest result bundles stay under that client's `build/ui-tests/`.
 
 ------------------------------------------------------------------------
 *End of README*

@@ -110,10 +110,3 @@ clean: ## Remove build products, generated projects and the server's source
 deploy: ## Tag origin/main for release and push the tag (make deploy YES=1)
 	scripts/cut-release.sh $(if $(YES),--yes)
 
-SCREENSHOT_CLIENTS ?= ios tvos
-.PHONY: screenshots
-screenshots: ## Reproduce store images (SCREENSHOT_CLIENTS="ios tvos" selects clients)
-	@test -n "$(strip $(SCREENSHOT_CLIENTS))" || { echo "Select at least one SCREENSHOT_CLIENTS client" >&2; exit 1; }
-	@for client in $(SCREENSHOT_CLIENTS); do \
-		$(MAKE) --no-print-directory -C "$$client" screenshots || exit $$?; \
-	done

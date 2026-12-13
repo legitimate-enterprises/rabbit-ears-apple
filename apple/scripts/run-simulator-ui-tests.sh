@@ -5,8 +5,8 @@ here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
 platform="${1:-}"
 mode="${2:-test}"
-case "$platform/$mode" in ios/test|ios/screenshots|tvos/test|tvos/screenshots) ;; *)
-    echo "usage: $0 ios|tvos test|screenshots" >&2; exit 64 ;;
+case "$platform/$mode" in ios/test|tvos/test) ;; *)
+    echo "usage: $0 ios|tvos test" >&2; exit 64 ;;
 esac
 for tool in xcrun xcodebuild xcodegen make jq python3 go ffmpeg ffprobe; do
     command -v "$tool" >/dev/null || { echo "missing required tool: $tool" >&2; exit 1; }
@@ -15,12 +15,10 @@ case "$platform" in
     ios)
         runtime_platform=iOS
         device=com.apple.CoreSimulator.SimDeviceType.iPhone-16-Pro
-        output="$root/assets/apple-app-store/screenshots-iphone"
         ;;
     tvos)
         runtime_platform=tvOS
         device=com.apple.CoreSimulator.SimDeviceType.Apple-TV-4K-3rd-generation-4K
-        output="$root/assets/apple-app-store/screenshots-apple-tv"
         ;;
 esac
 runtime="$(xcrun simctl list runtimes --json | jq -r --arg platform "$runtime_platform" --arg device "$device" '
@@ -70,8 +68,6 @@ if [ "$platform" = ios ]; then
     xcrun simctl status_bar "$simulator" override --time '9:41' --dataNetwork wifi \
         --wifiMode active --wifiBars 3 --batteryState charged --batteryLevel 100
 fi
-export TEST_RUNNER_RABBIT_EARS_UI_SCREENSHOTS=0
-if [ "$mode" = screenshots ]; then export TEST_RUNNER_RABBIT_EARS_UI_SCREENSHOTS=1; fi
 echo "Running $platform critical path with an isolated demo server"
 # The Apple TV focus tests open a YouTube video and an artist, which only the server's own test media hold.
 fixtures=()
@@ -85,9 +81,5 @@ if ! jq -e '.totalTestCount > 0 and .passedTests == .totalTestCount and .failedT
     and .skippedTests == 0 and .expectedFailures == 0' "$run_dir/summary.json" >/dev/null; then
     echo "UI suite did not run every test successfully: $run_dir/summary.json" >&2
     exit 1
-fi
-if [ "$mode" = screenshots ]; then
-    xcrun xcresulttool export attachments --path "$run_dir/results.xcresult" --output-path "$run_dir/attachments"
-    xcrun swift "$here/export-screenshots.swift" "$platform" "$run_dir/attachments" "$output"
 fi
 echo "$platform UI tests passed; results: $run_dir/results.xcresult"

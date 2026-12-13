@@ -40,10 +40,9 @@ build: ## Compile check of the API package
 test: test-unit test-integration ## Every tier
 
 # The kit's tests run in each app's suite.
-test-unit: ## Release and screenshot export script tests
+test-unit: ## Release and simulator runner script tests
 	scripts/test-release-scripts.sh
 	python3 scripts/test-app-store-submit.py
-	scripts/test-screenshot-export.sh
 	scripts/test-simulator-ui-runner.sh
 
 test-integration: server-deps ## The demo server the UI tests use, against a real server at openapi.yaml's version
@@ -52,10 +51,10 @@ test-integration: server-deps ## The demo server the UI tests use, against a rea
 SWIFT_FORMAT := $(if $(shell command -v xcrun),xcrun swift-format,swift-format)
 
 style: ## swift-format in checking mode
-	$(SWIFT_FORMAT) lint --strict --recursive sources tests scripts/export-screenshots.swift $(EXTRA_SWIFT)
+	$(SWIFT_FORMAT) lint --strict --recursive sources tests $(EXTRA_SWIFT)
 
 format: ## swift-format in place
-	$(SWIFT_FORMAT) format --in-place --recursive sources tests scripts/export-screenshots.swift $(EXTRA_SWIFT)
+	$(SWIFT_FORMAT) format --in-place --recursive sources tests $(EXTRA_SWIFT)
 
 lint: drift ## SwiftLint and ShellCheck in checking mode, API package drift, and stale API filter entries
 	scripts/check-api-filter.sh

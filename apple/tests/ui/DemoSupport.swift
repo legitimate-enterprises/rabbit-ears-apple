@@ -14,7 +14,7 @@ struct DemoConfiguration {
             guard let value = environment["RABBIT_EARS_UI_" + key], !value.isEmpty else {
                 throw NSError(
                     domain: "DemoConfiguration", code: 1,
-                    userInfo: [NSLocalizedDescriptionKey: "Run make test-ui or make screenshots; missing " + key])
+                    userInfo: [NSLocalizedDescriptionKey: "Run make test-ui; missing " + key])
             }
             return value
         }
@@ -28,16 +28,6 @@ struct DemoConfiguration {
 
 @MainActor
 extension XCTestCase {
-    /// Store exports include only these named attachments, never failure diagnostics.
-    func captureStoreImage(_ name: String, app: XCUIApplication) {
-        guard ProcessInfo.processInfo.environment["RABBIT_EARS_UI_SCREENSHOTS"] == "1" else { return }
-        guard let settled = settledScreenshot(app) else { return XCTFail("The screenshot did not settle: " + name) }
-        let attachment = XCTAttachment(screenshot: settled)
-        attachment.name = "store-" + name
-        attachment.lifetime = .keepAlways
-        add(attachment)
-    }
-
     /// The page once local artwork, which loads asynchronously, has rendered and it stops changing; nil if it
     /// never settles.
     func settledScreenshot(_ app: XCUIApplication) -> XCUIScreenshot? {

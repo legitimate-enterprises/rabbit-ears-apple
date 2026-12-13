@@ -61,11 +61,8 @@ release-clean: ## Remove the provisioning profiles a release installed
 clean: ## Remove the generated project and build products
 	rm -rf build $(PROJECT)
 
-.PHONY: test-ui screenshots
+.PHONY: test-ui
 
 test-ui: ## Sign in, browse and play video on a disposable simulator and demo server
 	$(MAKE) --no-print-directory -C ../apple server-deps
 	../apple/scripts/run-simulator-ui-tests.sh tvos test
-
-screenshots: ## Export anonymous App Store screenshots from the simulator UI test
-	../apple/scripts/run-simulator-ui-tests.sh tvos screenshots

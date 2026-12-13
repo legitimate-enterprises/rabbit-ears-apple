@@ -12,19 +12,16 @@ final class PlaybackUITests: XCTestCase {
 
         showProfiles(app, demo)
         let profile = app.buttons[demo.profile]
-        captureStoreImage("01-profiles", app: app)
         select(profile, in: app)
         let movies = app.buttons["section-movies"]
         XCTAssertTrue(movies.waitForExistence(timeout: 20))
         let title = app.staticTexts[demo.movie].firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 15))
-        captureStoreImage("02-home", app: app)
         select(movies, in: app)
         let tile = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", demo.movie)).firstMatch
         select(tile, in: app)
         let play = app.buttons.matching(NSPredicate(format: "label IN {'Play', 'Resume'}")).firstMatch
         XCTAssertTrue(play.waitForExistence(timeout: 15))
-        captureStoreImage("03-movie-details", app: app)
         select(play, in: app)
         assertPlaybackStarted(in: app)
         assertHoldingRightScans(in: app)

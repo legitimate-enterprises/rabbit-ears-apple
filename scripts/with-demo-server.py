@@ -161,7 +161,7 @@ def child_environment(base):
 
 
 def main(command):
-    # With --fixtures the server's own test media are scanned too, for tests beyond the screenshots' catalog.
+    # With --fixtures the server's own test media are scanned too, for tests beyond the default catalog.
     fixtures = command[:1] == ["--fixtures"]
     if fixtures:
         command = command[1:]
