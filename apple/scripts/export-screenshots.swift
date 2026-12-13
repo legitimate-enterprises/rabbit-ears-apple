@@ -53,6 +53,12 @@ struct ScreenshotExport {
         }
         guard !images.isEmpty else { throw InvalidExport("no store screenshots") }
         try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
+        if arguments[4] == "all" {  // A full set replaces every image, including any of an older set's names.
+            for file in try FileManager.default.contentsOfDirectory(at: output, includingPropertiesForKeys: nil)
+            where file.pathExtension == "png" {
+                try FileManager.default.removeItem(at: file)
+            }
+        }
         for (name, image) in images {
             try write(image, to: output.appendingPathComponent(name + ".png"))
         }

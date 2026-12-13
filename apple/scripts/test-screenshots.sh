@@ -65,6 +65,8 @@ if "$tmp/export" watch "$tmp/attachments" "$tmp/output" all > "$tmp/log" 2>&1; t
 fi
 
 rm -rf "$tmp/output"
+mkdir "$tmp/output"
+printf 'old' > "$tmp/output/10-song-art.png"
 manifest "${all[@]}"
 "$tmp/export" macos "$tmp/attachments" "$tmp/output" all > "$tmp/log"
 written=("$tmp/output"/*)
