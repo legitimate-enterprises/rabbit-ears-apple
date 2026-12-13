@@ -31,7 +31,7 @@ public final class Replica: Sendable {
             "occasion_exclusion", "occasion_phrase", "server_info", "collection", "collection_movie", "account_allow",
             "holiday", "holiday_date", "holiday_color", "smart_list",
         ],
-        .watched: ["watch_state"],
+        .watched: ["watch_state", "playlist_progress", "collection_progress"],
         .playlists: [
             "playlist", "playlist_entry", "playlist_share", "playlist_household_share", "cover", "smart_list",
         ],
@@ -41,7 +41,7 @@ public final class Replica: Sendable {
             "friend_request", "friend_request_in", "friend_request_decline", "profile_offer_in",
             "profile_offer_decline", "home_row",
         ],
-        .favorites: ["favorite"],
+        .favorites: ["favorite", "favorite_playlist", "favorite_collection"],
     ]
 
     /// Foreign keys are off on every connection, so an action's touched

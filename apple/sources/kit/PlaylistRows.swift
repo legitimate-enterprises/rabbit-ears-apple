@@ -26,6 +26,12 @@ enum PlaylistRows {
         .first
     }
 
+    /// The rows of playlist `p` the profile may see and has not marked watched.
+    private static let unwatched = """
+        (SELECT COUNT(*) \(seenRows) AND NOT EXISTS (SELECT 1 FROM watch_state w
+            WHERE w.account_id = :profile AND w.item_id = r.item_id AND w.watched))
+        """
+
     private static let listed = "(SELECT playlist_id FROM profile_playlist WHERE account_id = :profile)"
 
     private static func playlists(
@@ -46,6 +52,7 @@ enum PlaylistRows {
                         OR EXISTS (SELECT 1 FROM playlist_household_share s WHERE s.playlist_id = p.id) AS any_share,
                     (SELECT COUNT(*) \(seenRows)) AS item_count,
                     (SELECT COALESCE(SUM(r.runtime_ms), 0) \(seenRows)) AS duration_ms,
+                    \(unwatched) AS unwatched_count,
                     (SELECT a FROM (SELECT f.rank, f.id,
                         COALESCE(CASE WHEN \(seen("f.item_id")) THEN f.item_id END,
                             (SELECT item.id FROM collection_movie cm JOIN item ON item.id = cm.item_id
@@ -74,7 +81,8 @@ enum PlaylistRows {
                 id: id, profileId: row["account_id"], name: row["name"], access: access,
                 shared: !owned || row["any_share"], smart: row["smart"], ownerName: owned ? nil : row["owner_name"],
                 kind: kind,
-                itemCount: row["item_count"], durationMs: row["duration_ms"], artItemId: row["art_item_id"],
+                itemCount: row["item_count"], unwatchedCount: kind == .music ? nil : row["unwatched_count"],
+                durationMs: row["duration_ms"], artItemId: row["art_item_id"],
                 lastPlayedAt: (row["last_played_at"] as Int64?).map(ReplicaRows.instant), posterUrl: row["poster_url"],
                 imageUrl: (row["cover_id"] as UID?).map { "/api/v2/profiles/\(profile)/playlists/\(id)/image?v=\($0)" },
                 createdAt: ReplicaRows.instant(row["created_at"]), modifiedAt: ReplicaRows.instant(row["modified_at"]),
@@ -86,15 +94,7 @@ enum PlaylistRows {
     /// positions count every entry, and a kid, or an adult hiding kids'
     /// content, gets only those standing for a row it may see.
     static func entries(_ db: Database, profile: UID, playlist: UID) throws -> [PlaylistEntry] {
-        let totals = Dictionary(
-            uniqueKeysWithValues: try Row.fetchAll(
-                db,
-                sql: """
-                    SELECT r.entry_id, COUNT(*) AS n, COALESCE(SUM(r.runtime_ms), 0) AS ms FROM playlist_row r
-                    WHERE r.playlist_id = :playlist AND \(seen("r.item_id"))
-                    GROUP BY r.entry_id
-                    """, arguments: ["playlist": playlist, "profile": profile]
-            ).map { ($0["entry_id"] as UID, (count: $0["n"] as Int, ms: $0["ms"] as Int64)) })
+        let totals = try totals(db, profile: profile, playlist: playlist)
         let narrowed =
             try Int.fetchOne(
                 db, sql: "SELECT browse_mode FROM profile_audience WHERE account_id = ?", arguments: [profile])
@@ -113,6 +113,7 @@ enum PlaylistRows {
         let songs = try songs(db, profile, itemIds)
         let albums = try albums(db, profile, itemIds)
         let artists = try artists(db, profile, itemIds)
+        let videos = try videos(db, profile, itemIds)
         let collections = try CollectionRows.collections(
             db, ids: rows.compactMap { $0["collection_id"] as UID? }, profile: profile)
         return try rows.compactMap { row -> PlaylistEntry? in
@@ -142,10 +143,26 @@ enum PlaylistRows {
             case .song: entry.song = songs[itemId]
             case .album: entry.album = albums[itemId]
             case .artist: entry.artist = artists[itemId]
+            case .video: entry.video = videos[itemId]
+            case .channel:
+                entry.channel = try YouTubeRows.channels(db, profile, id: itemId, audience: .open).first
             default: (entry.item, entry.show) = (items[itemId]?.item, items[itemId]?.show)
             }
             return entry
         }
+    }
+
+    /// Each entry's rows the profile may see: how many, and their runtime.
+    private static func totals(_ db: Database, profile: UID, playlist: UID) throws -> [UID: (count: Int, ms: Int64)] {
+        Dictionary(
+            uniqueKeysWithValues: try Row.fetchAll(
+                db,
+                sql: """
+                    SELECT r.entry_id, COUNT(*) AS n, COALESCE(SUM(r.runtime_ms), 0) AS ms FROM playlist_row r
+                    WHERE r.playlist_id = :playlist AND \(seen("r.item_id"))
+                    GROUP BY r.entry_id
+                    """, arguments: ["playlist": playlist, "profile": profile]
+            ).map { ($0["entry_id"] as UID, (count: $0["n"] as Int, ms: $0["ms"] as Int64)) })
     }
 
     /// What playing the playlist plays to the profile, as listPlaylistPlayOrder answers.
@@ -160,6 +177,7 @@ enum PlaylistRows {
                 """, arguments: ["playlist": playlist, "profile": profile])
         let ids = rows.map { $0["item_id"] as UID }
         let songs = try songs(db, profile, ids)
+        let videos = try videos(db, profile, ids)
         let items = try catalogItems(db, profile, ids)
         var names: [UID: String?] = [:]
         return try rows.compactMap { row -> PlayOrderRow? in
@@ -172,6 +190,8 @@ enum PlaylistRows {
             }
             if let song = songs[itemId] {
                 (out.song, out.durationMs) = (song, song.durationMs)
+            } else if let video = videos[itemId] {
+                out.video = video
             } else {
                 (out.item, out.show) = (items[itemId]?.item, items[itemId]?.show)
             }
@@ -197,6 +217,13 @@ enum PlaylistRows {
         let all = try ReplicaRows.items(db, ids: ids + shows.values, for: profile)
         let items = Dictionary(all.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         return items.mapValues { item in (item, shows[item.id].flatMap { items[$0] }) }
+    }
+
+    /// YouTube videos by id, with the profile's watch state; one the profile may not open is left out.
+    static func videos(_ db: Database, _ profile: UID, _ ids: [UID]) throws -> [UID: YouTubeVideo] {
+        guard !ids.isEmpty else { return [:] }
+        let filter = YouTubeRows.VideoFilter(onDevice: Set(ids), limit: ids.count, audience: .open)
+        return Dictionary(try YouTubeRows.videos(db, profile, filter).0.map { ($0.id, $0) }) { first, _ in first }
     }
 
     /// Songs by id, as the server's music views read them with nothing left out.

@@ -188,6 +188,30 @@ final class PlaylistEntriesTests: XCTestCase {
         XCTAssertNil(rows.start(of: 42), "an entry that stands for nothing now")
     }
 
+    func testAYouTubePlaylistPlaysItsVideosAndAChannelsOldestFirstAndCountsWhatIsUnwatched() async throws {
+        try await synced.replica.write { db in
+            try db.playlist(8, "Shop class", kind: "youtube")
+            try db.library(4, "youtube")
+            try db.channel(60, "Shop")
+            try db.video(70, "Gears", channel: 60, published: "2026-03-01T00:00:00Z", durationMs: 60_000)
+            try db.video(71, "Lathes", channel: 60, published: "2026-01-01T00:00:00Z", durationMs: 60_000)
+            try db.watch(71, for: 1, watched: true)
+            try db.entry(50, in: 8, item: 70, rank: "a0")
+            try db.entry(51, in: 8, item: 60, rank: "a1")
+        }
+        let rowsRead = await model.playOrder(of: 8)
+        let rows = try XCTUnwrap(rowsRead)
+        XCTAssertEqual(rows.map(\.itemId), [70, 71, 70])
+        XCTAssertEqual(rows.compactMap(\.video?.title), ["Gears", "Lathes", "Gears"])
+        let queue = try XCTUnwrap(VideoQueue(rows, start: 1, playlistId: 8, name: "Shop class"))
+        XCTAssertEqual(queue.current.id, 71)
+        let entries = await model.entries(of: 8)
+        XCTAssertEqual(entries?.map(PlaylistText.title), ["Gears", "Shop"])
+        await model.load()
+        XCTAssertEqual(model.playlists.first { $0.id == 8 }?.unwatchedCount, 2)
+        XCTAssertNil(model.playlists.first { $0.id == 3 }?.unwatchedCount, "a music playlist is never watched")
+    }
+
     /// The server takes at most 2,000 entries a call, so a larger batch goes
     /// as consecutive calls, each touching its own rows, ranked on from the one before.
     func testABatchOverWhatOneCallTakesIsQueuedAsConsecutiveCalls() async throws {

@@ -53,4 +53,9 @@ extension VideoBrowser {
             editionId: Editions.started(edition, item: target.id, in: catalog, together: together != nil),
             positionMs: positionMs, together: together)
     }
+
+    /// Plays a playlist's or collection's row in its queue, resuming it unless `positionMs` says where.
+    public func play(_ queue: VideoQueue, from positionMs: Int64? = nil) {
+        playing = PlayRequest(item: queue.current, editionId: queue.editionId, positionMs: positionMs, queue: queue)
+    }
 }

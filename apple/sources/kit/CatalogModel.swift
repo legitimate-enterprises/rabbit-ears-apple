@@ -62,7 +62,7 @@ public final class CatalogModel {
     public private(set) var loaded = false
     /// Counts each finished `load`, so a view can follow the catalog reloading.
     public private(set) var revision = 0
-    public private(set) var error: String?
+    public internal(set) var error: String?
     public let profileId: UID
     public let client: Client
     public let replica: Replica

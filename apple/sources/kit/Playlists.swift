@@ -210,7 +210,7 @@ public final class PlaylistsModel {
     }
 
     /// The kinds of item whose entry plays one edition.
-    private nonisolated static let titles: Set<String> = ["movie", "episode", "song"]
+    private nonisolated static let titles: Set<String> = ["movie", "episode", "song", "video"]
     private nonisolated static let wrongKind = "The item does not belong in this kind of playlist."
 
     /// The playlist the profile may add to, as the server refuses one it may only read; one it cannot see is not found.
@@ -233,6 +233,7 @@ public final class PlaylistsModel {
 
     private nonisolated static let holds: [PlaylistKind: Set<String>] = [
         .movies: ["movie"], .tv: ["show", "season", "episode"], .music: ["artist", "album", "song"],
+        .youtube: ["video", "channel"],
     ]
 
     public func remove(_ entry: PlaylistEntry) async {
@@ -301,6 +302,7 @@ extension PlaylistKind {
     public init(holding kind: ItemKind) {
         self = kind == .movie ? .movies : .tv
     }
+
 }
 
 extension PlaylistEntry {
@@ -339,29 +341,51 @@ extension Array where Element == PlayOrderRow {
     }
 }
 
-/// A movies or tv playlist, or a Shuffle, in the video player: its movies
-/// and episodes in play order and the row on screen, each row playing its
-/// own edition. Ending a row plays the next.
+/// A movies, tv or YouTube playlist, a collection, or a Shuffle, in the
+/// video player: its movies, episodes and videos in play order and the row
+/// on screen, each row playing its own edition. Ending a row plays the next.
 public struct VideoQueue: Hashable, Sendable {
-    /// Nil for a Shuffle, which plays only its own rows.
+    /// Nil for a collection and a Shuffle.
     public let playlistId: UID?
+    /// The collection played in order; nil for a playlist and a Shuffle.
+    public let collectionId: UID?
+    /// The playlist's or collection's name, for its line.
+    public let name: String?
     public let items: [Item]
     private let rows: [PlayOrderRow]
     public let index: Int
 
-    public init?(_ rows: [PlayOrderRow], start: Int, playlistId: UID?) {
-        let rows = rows.filter { $0.item != nil }
+    public init?(
+        _ rows: [PlayOrderRow], start: Int, playlistId: UID?, collectionId: UID? = nil, name: String? = nil
+    ) {
+        let rows = rows.filter { $0.item != nil || $0.video != nil }
         guard rows.indices.contains(start) else { return nil }
         self.rows = rows
-        self.items = rows.compactMap(\.item)
+        self.items = rows.compactMap { $0.item ?? $0.video.map(Item.init(video:)) }
         self.index = start
         self.playlistId = playlistId
+        self.collectionId = collectionId
+        self.name = name
+    }
+
+    /// A collection's movies in its order, from `start`.
+    public init?(collection: UID, name: String, movies: [Item], start: Int) {
+        let rows = movies.map { PlayOrderRow(entryId: $0.id, itemId: $0.id, kind: .movie, item: $0) }
+        self.init(rows, start: start, playlistId: nil, collectionId: collection, name: name)
     }
 
     public var current: Item { items[index] }
     public var editionId: UID? { rows[index].editionId }
     /// Present only while the title has more than one edition.
     public var editionName: String? { rows[index].editionName }
-    public var next: VideoQueue? { VideoQueue(rows, start: index + 1, playlistId: playlistId) }
-    public func at(_ row: Int) -> VideoQueue? { VideoQueue(rows, start: row, playlistId: playlistId) }
+    public var next: VideoQueue? { at(index + 1) }
+    public func at(_ row: Int) -> VideoQueue? {
+        VideoQueue(rows, start: row, playlistId: playlistId, collectionId: collectionId, name: name)
+    }
+
+    /// startPlayback's index: the row of a playlist's play order, which moves the profile's place there.
+    public var playIndex: Int? { playlistId == nil ? nil : index }
+
+    /// `5 of 27 in MCU Chronological`, in a named playlist or collection.
+    public var line: String? { name.map { "\(index + 1) of \(items.count) in \($0)" } }
 }

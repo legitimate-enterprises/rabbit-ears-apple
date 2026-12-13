@@ -14,7 +14,7 @@ extension VideoQueue {
 
     public static func shuffles(_ item: Item) -> Bool { item.unavailable != true }
 
-    public var isShuffle: Bool { playlistId == nil }
+    public var isShuffle: Bool { playlistId == nil && collectionId == nil }
 }
 
 extension VideoBrowser {

@@ -134,6 +134,38 @@ final class LiveFeedTests: XCTestCase {
     }
 }
 
+extension LiveFeedTests {
+    func testAPlaceMovingCountsAsWatchedAndAPlaylistOrCollectionStarAsFavorites() async throws {
+        let app = try SyncedApp()
+        defer { app.remove() }
+        let sync = try await app.synced()
+        let live = app.model.live
+        await app.until { live.library > 0 && live.household > 0 }
+        let (watched, favorites) = (live.watched, live.favorites)
+        try await sync.replica.write {
+            try $0.execute(
+                sql: "INSERT INTO playlist_progress(account_id, playlist_id, seq, started_at, changed_at) "
+                    + "VALUES (\(sqlID(1)), \(sqlID(3)), 0, 0, 0)")
+        }
+        await app.until { live.watched > watched }
+        try await sync.replica.write {
+            try $0.execute(
+                sql: "INSERT INTO collection_progress(account_id, collection_id, seq, started_at, changed_at) "
+                    + "VALUES (\(sqlID(1)), \(sqlID(5)), 0, 0, 0)")
+        }
+        await app.until { live.watched > watched + 1 }
+        try await sync.replica.write {
+            try $0.execute(sql: "INSERT INTO favorite_playlist VALUES (\(sqlID(1)), \(sqlID(3)), 0)")
+        }
+        await app.until { live.favorites > favorites }
+        try await sync.replica.write {
+            try $0.execute(sql: "INSERT INTO favorite_collection VALUES (\(sqlID(1)), \(sqlID(5)), 0)")
+        }
+        await app.until { live.favorites > favorites + 1 }
+        XCTAssertEqual([live.watched, live.favorites], [watched + 2, favorites + 2])
+    }
+}
+
 @MainActor
 final class HandoffTests: XCTestCase {
     var transport: RoutingTransport!

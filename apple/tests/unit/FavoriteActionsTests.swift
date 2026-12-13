@@ -104,4 +104,39 @@ final class FavoriteActionsTests: ActionQueueCase {
         let left = try await queued(replica)
         XCTAssertEqual(left, [])
     }
+
+    func testAPlaylistOrCollectionStarLandsInItsOwnTable() async throws {
+        let replica = try fixture.v1 { db in
+            try db.account(1, "Avery")
+            try db.playlist(3, "Marathon")
+            try db.collection(5, "Comet saga")
+        }
+        let queue = queue(replica)
+        try await queue.putFavorite(item: 3, as: 1)
+        try await queue.putFavorite(item: 5, as: 1)
+        let tables = try await replica.read { db in
+            [
+                try UID.fetchAll(db, sql: "SELECT playlist_id FROM favorite_playlist"),
+                try UID.fetchAll(db, sql: "SELECT collection_id FROM favorite_collection"),
+                try UID.fetchAll(db, sql: "SELECT item_id FROM favorite"),
+            ]
+        }
+        XCTAssertEqual(tables, [[3], [5], []])
+        let touched = try await actions(replica)
+        XCTAssertEqual(touched.map { $0.split(separator: " ")[3] }, ["favorite_playlist", "favorite_collection"])
+        let ids = await MainActor.run { Favorites() }.loaded(profile: 1, replica: replica)
+        XCTAssertEqual(ids, [3, 5])
+        try await queue.deleteFavorite(item: 3, as: 1)
+        let left: [UID] = try await replica.read {
+            try UID.fetchAll($0, sql: "SELECT playlist_id FROM favorite_playlist")
+        }
+        XCTAssertEqual(left, [])
+    }
+}
+
+extension Favorites {
+    fileprivate func loaded(profile: UID, replica: Replica) async -> Set<UID> {
+        await load(profile: profile, replica: replica)
+        return ids
+    }
 }

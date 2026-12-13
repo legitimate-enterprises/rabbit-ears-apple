@@ -31,6 +31,8 @@ public final class Favorites {
                     SELECT f.item_id, i.kind FROM favorite f JOIN item i ON i.id = f.item_id
                     WHERE f.account_id = ?1
                         AND f.item_id IN (SELECT item_id FROM profile_item_open WHERE account_id = ?1)
+                    UNION ALL SELECT playlist_id, 'playlist' FROM favorite_playlist WHERE account_id = ?1
+                    UNION ALL SELECT collection_id, 'collection' FROM favorite_collection WHERE account_id = ?1
                     """, arguments: [profile]
             ).compactMap { row in FavoriteKind(rawValue: row["kind"]).map { (row["item_id"] as UID, $0) } }
         }

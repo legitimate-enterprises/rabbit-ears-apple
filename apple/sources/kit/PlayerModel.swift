@@ -55,6 +55,10 @@ public final class PlayerModel {
     let profileId: UID
     /// The playlist whose play order this item is a row of.
     private let playlistId: UID?
+    /// The row of that play order, which moves the profile's place in the playlist.
+    private let index: Int?
+    /// The collection it plays in, which moves the profile's place in it.
+    private let collectionId: UID?
     private let capabilities: any CapabilitySource
     private let fetchText: @Sendable (URL) async throws -> String
     /// What this device is called in copy, as in "on this Mac".
@@ -63,6 +67,7 @@ public final class PlayerModel {
     public init(
         client: Client, replica: Replica? = nil, endpoint: ServerEndpoint, profileId: UID, item: Item?,
         output: any VideoOutput, capabilities: any CapabilitySource, device: String = "Mac", playlistId: UID? = nil,
+        index: Int? = nil, collectionId: UID? = nil,
         fetchText: @escaping @Sendable (URL) async throws -> String = { url in
             String(bytes: try await URLSession.shared.data(from: url).0, encoding: .utf8) ?? ""
         }
@@ -77,6 +82,8 @@ public final class PlayerModel {
         self.fetchText = fetchText
         self.device = device
         self.playlistId = playlistId
+        self.index = index
+        self.collectionId = collectionId
         output.onFailure = { [weak self] reason in Task { await self?.playerFailed(reason) } }
         output.onStall = { [weak self] in Task { await self?.stalled() } }
         capabilities.onChange = { [weak self] group in Task { await self?.capabilitiesChanged(group) } }
@@ -114,24 +121,16 @@ public final class PlayerModel {
         return options
     }
 
-    /// Where the pointer is on the scrub bar, as a frame URL; nil when the file has no previews.
-    public func previewURL(at seconds: Double) -> URL? {
-        stream?.previews?.url(at: seconds, endpoint: endpoint)
-    }
-
-    public func cue(at seconds: Double) -> String? {
-        subtitleChoice == .off ? nil : cues.text(at: seconds)
-    }
-
     /// A nil edition plays the default; a nil position resumes from the
     /// profile's watch state when it belongs to the edition played.
     public func start(audioTrackId: UID? = nil, editionId: UID? = nil, positionMs: Int64? = nil) async {
         self.audioTrackId = audioTrackId
-        await begin { [client, profileId, item, playlistId] snapshot in
+        await begin { [client, profileId, item, playlistId, index, collectionId] snapshot in
             guard let item else { return nil }
             let request = Components.Schemas.PlaybackRequest(
                 profileId: profileId, itemId: item.id, editionId: editionId, audioTrackId: audioTrackId,
-                positionMs: positionMs, playlistId: playlistId, snapshot: snapshot)
+                positionMs: positionMs, playlistId: playlistId, index: index, collectionId: collectionId,
+                snapshot: snapshot)
             return try await client.startPlayback(body: .json(request)).created.body.json
         }
     }
@@ -372,5 +371,16 @@ public final class PlayerModel {
         } else {
             self.error = AppError.from(error, unauthorized: .signedOut).localizedDescription
         }
+    }
+}
+
+extension PlayerModel {
+    /// Where the pointer is on the scrub bar, as a frame URL; nil when the file has no previews.
+    public func previewURL(at seconds: Double) -> URL? {
+        stream?.previews?.url(at: seconds, endpoint: endpoint)
+    }
+
+    public func cue(at seconds: Double) -> String? {
+        subtitleChoice == .off ? nil : cues.text(at: seconds)
     }
 }

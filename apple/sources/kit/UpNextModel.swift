@@ -12,6 +12,8 @@ public final class UpNextModel {
 
     /// What the card names: "Up next: \(title)".
     public let title: String
+    /// `5 of 27 in MCU Chronological` while it plays in a playlist or collection.
+    public var line: String? { request.queue?.line }
     /// What Play now plays, in the player already open.
     public let request: PlayRequest
     public private(set) var autoplay: Bool
@@ -70,7 +72,8 @@ public final class UpNextModel {
             else { return nil }
             return try titled(next, profile, db)
         }
-        guard !queue.isShuffle else { return try nextShuffled(in: queue, profile, db) }
+        // A collection plays its movies in the order it was opened with, as a Shuffle plays its own.
+        guard queue.playlistId != nil else { return try nextShuffled(in: queue, profile, db) }
         return try nextRow(after: id, in: queue, profile, db)
     }
 

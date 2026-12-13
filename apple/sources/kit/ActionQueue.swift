@@ -40,7 +40,7 @@ public actor ActionQueue {
     /// Counts the queued changes, which every action but an error report is: a report writes no row.
     static let changesQueued = "SELECT count(*) FROM queue.action WHERE operation_id <> 'reportClientErrors'"
 
-    private let replica: Replica
+    let replica: Replica
     private let client: Client
     /// The real client's encoding with no middlewares and a transport that sends nothing.
     private let recorder = Client.connect(to: ServerEndpoint.default.baseURL, token: nil, transport: ActionRecorder())
