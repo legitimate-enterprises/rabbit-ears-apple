@@ -109,10 +109,11 @@ final class PlaylistSharesTests: XCTestCase {
     /// In household 7, Home, unless told otherwise.
     private static func candidate(
         _ id: UID, _ name: String, kind: String = "adult", household: UID = 7, householdName: String = "Home",
-        color: String = "#2E6B5B"
+        color: String = "#2E6B5B", avatarUrl: String? = nil
     ) -> String {
         #"{"profileId":"\#(id)","name":"\#(name)","kind":"\#(kind)","householdId":"\#(household)","#
-            + #""householdName":"\#(householdName)","color":"\#(color)"}"#
+            + #""householdName":"\#(householdName)","color":"\#(color)""#
+            + (avatarUrl.map { #","avatarUrl":"\#($0)""# } ?? "") + "}"
     }
 
     func testListsHouseholdsAndProfilesWithWhatEachMayDo() async throws {
@@ -128,7 +129,9 @@ final class PlaylistSharesTests: XCTestCase {
                 "GET /profiles/\(UID.n(1))/share-candidates": (
                     .ok,
                     Fixtures.page([
-                        Self.candidate(2, "Helga", household: 8, householdName: "Helga's household", color: "#6B3A2E"),
+                        Self.candidate(
+                            2, "Helga", household: 8, householdName: "Helga's household", color: "#6B3A2E",
+                            avatarUrl: "/api/v2/profiles/x/avatar"),
                         Self.candidate(4, "Jason", kind: "kid", household: 8, householdName: "Helga's household"),
                         Self.candidate(5, "Pat", household: 9, householdName: "Helga's household"),
                     ])
@@ -163,6 +166,7 @@ final class PlaylistSharesTests: XCTestCase {
         XCTAssertEqual(
             model.profiles.map(\.rgb), [0x6B3A2E, 0x2E6B5B, 0x2E6B5B, ProfilePalette.placeholder(UID.n(9))],
             "a share with no color of its own wears its id's, as the server's")
+        XCTAssertEqual(model.profiles.first?.face.avatarUrl, "/api/v2/profiles/x/avatar")
         XCTAssertEqual(model.profiles.map { model.access($0) }, [.write, nil, nil, .read])
         XCTAssertEqual(model.profiles.map(\.choices), [[.read, .write], [.read], [.read, .write], [.read]])
         XCTAssertEqual(PlaylistShareAccess?.none.label, "Not shared")

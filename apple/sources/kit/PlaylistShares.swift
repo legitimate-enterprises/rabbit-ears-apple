@@ -44,11 +44,18 @@ public struct ShareProfile: Identifiable, Hashable, Sendable {
     public let choices: [PlaylistShareAccess]
     /// Its color as 0xRRGGBB, for its initial's circle; nil when the server sent none.
     public let rgb: UInt32?
-    public var face: PersonFace { PersonFace(id: id, name: name, rgb: rgb ?? ProfilePalette.placeholder(id)) }
+    let avatarUrl: String?
+    public var face: PersonFace {
+        PersonFace(
+            id: id, name: name, rgb: rgb ?? ProfilePalette.placeholder(id), asksServer: avatarUrl != nil,
+            avatarUrl: avatarUrl)
+    }
 
     init(
-        id: UID, name: String, kind: Components.Schemas.AccountKind, color: String?, household: String?
+        id: UID, name: String, kind: Components.Schemas.AccountKind, color: String?, household: String?,
+        avatarUrl: String?
     ) {
+        self.avatarUrl = avatarUrl
         self.id = id
         self.name = name
         rgb = color.flatMap(ProfilePalette.rgb)
@@ -90,14 +97,15 @@ public final class PlaylistSharesModel {
         let household = { (id: UID?) in named.first { $0.id == id }?.name }
         let listed = candidates.map {
             ShareProfile(
-                id: $0.profileId, name: $0.name, kind: $0.kind, color: $0.color, household: household($0.householdId))
+                id: $0.profileId, name: $0.name, kind: $0.kind, color: $0.color, household: household($0.householdId),
+                avatarUrl: $0.avatarUrl)
         }
         let others = shares.filter { share in !candidates.contains { $0.profileId == share.profileId } }
         return listed
             + others.map {
                 ShareProfile(
                     id: $0.profileId, name: $0.name, kind: $0.kind, color: $0.color,
-                    household: household($0.householdId))
+                    household: household($0.householdId), avatarUrl: $0.avatarUrl)
             }
     }
 

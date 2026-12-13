@@ -692,7 +692,7 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/Account/color`.
             public var color: Components.Schemas.ProfileColor?
-            /// Server-relative URL of the adult's Gravatar picture, served by getProfileAvatar with the device token like artwork. Present on getMe, listProfiles, getProfile and listFriends only, for an adult whose email has a Gravatar while the gravatar setting is on; absent for kids. Clients never contact gravatar.com.
+            /// Server-relative URL of the adult's Gravatar picture, served by getProfileAvatar with the device token like artwork; on listAccounts, by getAccountAvatar. Present on getMe, listProfiles, getProfile, listFriends and listAccounts only, for an adult whose email has a Gravatar while the gravatar setting is on; absent for kids. Clients never contact gravatar.com.
             ///
             /// - Remark: Generated from `#/components/schemas/Account/avatarUrl`.
             public var avatarUrl: Swift.String?
@@ -760,7 +760,7 @@ extension Components {
             ///   - movieCeiling:
             ///   - tvCeiling:
             ///   - color: Always present. The profile's own color, else the one the server gives it.
-            ///   - avatarUrl: Server-relative URL of the adult's Gravatar picture, served by getProfileAvatar with the device token like artwork. Present on getMe, listProfiles, getProfile and listFriends only, for an adult whose email has a Gravatar while the gravatar setting is on; absent for kids. Clients never contact gravatar.com.
+            ///   - avatarUrl: Server-relative URL of the adult's Gravatar picture, served by getProfileAvatar with the device token like artwork; on listAccounts, by getAccountAvatar. Present on getMe, listProfiles, getProfile, listFriends and listAccounts only, for an adult whose email has a Gravatar while the gravatar setting is on; absent for kids. Clients never contact gravatar.com.
             ///   - hideKidsContent: Adults only: whether this adult's browsing leaves out kids' content (Item.kidsContent movies and shows with their seasons and episodes, and channels whose YouTubeChannel.audience is kids with their videos), in every list that browses titles: items, search, collections, genres, people, playlists, stations and YouTube. Opening one item, playing it and listItems with kidsContent=true are not affected. Set with setProfilePreferences.
             ///   - autoplay: Always present. Whether Up next plays the next item when a movie, episode or video ends, after a 10-second countdown; on for a new profile. Set with setProfilePreferences.
             ///   - skipForwardSeconds: Always present. How far a player's skip forward control jumps; 10 for a new profile. Set with setProfilePreferences.
@@ -7396,6 +7396,10 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/PlaylistShare/householdId`.
             public var householdId: Components.Schemas.Id?
+            /// The profile's picture, as Account.avatarUrl gives it, while the caller may fetch it with getProfileAvatar.
+            ///
+            /// - Remark: Generated from `#/components/schemas/PlaylistShare/avatarUrl`.
+            public var avatarUrl: Swift.String?
             /// Creates a new `PlaylistShare`.
             ///
             /// - Parameters:
@@ -7407,6 +7411,7 @@ extension Components {
             ///   - createdAt:
             ///   - color: The profile's shown color, as Account.color reports it. Always sent.
             ///   - householdId: The household to label the profile with: the first of the owner's households, their own first, that the profile is in; else the profile's own household. Always sent.
+            ///   - avatarUrl: The profile's picture, as Account.avatarUrl gives it, while the caller may fetch it with getProfileAvatar.
             public init(
                 playlistId: Components.Schemas.Id,
                 profileId: Components.Schemas.Id,
@@ -7415,7 +7420,8 @@ extension Components {
                 access: Components.Schemas.PlaylistShareAccess,
                 createdAt: Foundation.Date,
                 color: Components.Schemas.ProfileColor? = nil,
-                householdId: Components.Schemas.Id? = nil
+                householdId: Components.Schemas.Id? = nil,
+                avatarUrl: Swift.String? = nil
             ) {
                 self.playlistId = playlistId
                 self.profileId = profileId
@@ -7425,6 +7431,7 @@ extension Components {
                 self.createdAt = createdAt
                 self.color = color
                 self.householdId = householdId
+                self.avatarUrl = avatarUrl
             }
             public enum CodingKeys: String, CodingKey {
                 case playlistId
@@ -7435,6 +7442,7 @@ extension Components {
                 case createdAt
                 case color
                 case householdId
+                case avatarUrl
             }
         }
         /// - Remark: Generated from `#/components/schemas/PlaylistShareInput`.
@@ -7563,6 +7571,10 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/ShareCandidate/householdId`.
             public var householdId: Components.Schemas.Id?
+            /// The profile's picture, as Account.avatarUrl gives it, while the caller may fetch it with getProfileAvatar.
+            ///
+            /// - Remark: Generated from `#/components/schemas/ShareCandidate/avatarUrl`.
+            public var avatarUrl: Swift.String?
             /// Creates a new `ShareCandidate`.
             ///
             /// - Parameters:
@@ -7572,13 +7584,15 @@ extension Components {
             ///   - householdName: The name of householdId's household, which tells two of one name apart.
             ///   - color: The profile's shown color, as Account.color reports it. Always sent.
             ///   - householdId: The household to label the profile with: the first of the owner's households, their own first, that the profile is in; else the profile's own household. Always sent.
+            ///   - avatarUrl: The profile's picture, as Account.avatarUrl gives it, while the caller may fetch it with getProfileAvatar.
             public init(
                 profileId: Components.Schemas.Id,
                 name: Swift.String,
                 kind: Components.Schemas.AccountKind,
                 householdName: Swift.String,
                 color: Components.Schemas.ProfileColor? = nil,
-                householdId: Components.Schemas.Id? = nil
+                householdId: Components.Schemas.Id? = nil,
+                avatarUrl: Swift.String? = nil
             ) {
                 self.profileId = profileId
                 self.name = name
@@ -7586,6 +7600,7 @@ extension Components {
                 self.householdName = householdName
                 self.color = color
                 self.householdId = householdId
+                self.avatarUrl = avatarUrl
             }
             public enum CodingKeys: String, CodingKey {
                 case profileId
@@ -7594,6 +7609,7 @@ extension Components {
                 case householdName
                 case color
                 case householdId
+                case avatarUrl
             }
         }
         /// - Remark: Generated from `#/components/schemas/ShareCandidatePage`.
