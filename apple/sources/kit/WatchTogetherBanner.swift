@@ -24,8 +24,8 @@ public final class WatchTogetherBanner {
     static func text(_ together: WatchTogether) -> String {
         var seen: Set<UID> = []
         let names = together.members.filter { seen.insert($0.accountId).inserted }.map(\.name)
-        return
-            "\(WatchTogetherModel.names(names)) \(names.count == 1 ? "is" : "are") in a Watch Together for \(together.title)."
+        let verb = names.count == 1 ? "is" : "are"
+        return "\(WatchTogetherModel.names(names)) \(verb) in a Watch Together for \(together.title)."
     }
 
     /// Lists what the active profile finds now.
