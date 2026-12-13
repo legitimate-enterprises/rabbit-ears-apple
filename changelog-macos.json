@@ -2,74 +2,72 @@
   {
     "date": "2026-12-12",
     "changes": [
-      "For in More is a heading with its choices always shown and the current one checked: Adults, Everyone, Kids and By rating for a movie or show, and Adults, Everyone and Kids for a YouTube channel and its videos. A season and an episode follow their show, and a video its channel. By rating takes the place of Use rating.",
-      "A YouTube channel's page has Play, which plays its newest video, then Shuffle, Watched, Favorite and More.",
-      "Every details page has one row of controls: Play or Resume, then Shuffle on a show, season, album, artist, collection, playlist or channel, then Watched where it applies, Favorite and More. A show's, season's, playlist's or collection's Play names what it plays beside it, as S4 E7 · title or 4 of 27 · title.",
-      "More has the same order everywhere: Start over, Dismiss, Watch together and Download; then Go to show, season, artist, album or channel, Add to playlist and Add to station; then For. Shuffle has its own button, and audio is chosen in the player.",
-      "Right-click a title, video, channel, collection, playlist, album, artist or song for Play or Resume, Mark as watched and Favorite, then everything in its More.",
-      "Playlists and collections keep your place: Play reads Resume and goes on from where you left off, the current row is marked, and More has Start over, Skip to next and Clear progress. Marking titles watched never moves your place.",
+      "For in More shows who a title is for, with the current choice checked.",
+      "Every details page has one row of controls: Play or Resume, Shuffle, Watched, Favorite and More.",
+      "A show's, season's, playlist's or collection's Play names what it plays next.",
+      "More lists the same actions in the same order everywhere.",
+      "Right-click any title, video, channel, collection, playlist, album, artist or song for its quick actions.",
+      "Playlists and collections remember where you left off.",
       "A collection's page lists its movies in order and plays them in that order.",
-      "Playlists and collections can be favorites, and a movies, TV or YouTube playlist can be marked watched.",
-      "A playlist's Share, Edit rules, Rename and Delete move into its More.",
-    "Watch together opens from the More of a show, season, playlist, collection or YouTube channel, on the title its Play would play.",
-    "A playlist's More adds everything in it to another playlist or a station.",
-      "Continue watching on Home names the playlist or collection a title is playing in, as 4 of 27 in its name, and Resume goes on through it. Next up shows that line in place of the show's name and plays inside it, and Up next in the player names it too.",
-      "YouTube has Playlists and Stations. Add videos and channels to them from their More, and play a YouTube playlist like any other.",
-      "A song's star sits after its length in every list of songs.",
+      "Playlists, collections and YouTube channels can be favorites, and playlists and collections can be marked watched.",
+      "A playlist's Share, Edit rules, Rename and Delete are in its More.",
+      "Watch together opens from the More of a show, season, playlist, collection or YouTube channel.",
+      "A playlist's More adds everything in it to another playlist or a station.",
+      "Continue watching, Next up and Up next name the playlist or collection a title is playing in.",
+      "YouTube has Playlists and Stations.",
+      "A song's star comes after its length.",
       "Share a Profile moves from Friends to Household.",
-      "Download no longer asks for a quality. Downloads have a Quality for each library instead: movies 1080p, TV 720p, music AAC 256 and YouTube 720p until changed.",
-      "Downloads have no space limit to set. A download waits only when it would leave the device less than 2 GB free, and Space shows how much downloads use.",
-      "Ask before big downloads asks for more than 50 titles, or for more than 20% of the device's free space.",
+      "Downloads have a Quality for each library instead of asking each time.",
+      "Downloads wait only when they would leave less than 2 GB free.",
+      "Ask before big downloads asks for more than 50 titles or 20% of free space.",
       "Prefer downloads is now Play downloads.",
-      "On a new install, every library keeps watched downloads unless its Keep watched is turned off.",
-      "Preferences has Troubleshooting, after What's new: this Mac's details to copy or send to your server's log, and Clear cached data, Clear all local data and Reset, each asking first. Kids don't see it.",
-      "A title you open and leave within five seconds is no longer in progress.",
-      "Preferences, Playback has Audio language and Subtitle language, Default until changed. A title plays its audio in your language when it has it; with a subtitle language set, audio in another language shows full subtitles in yours, and audio in yours only its forced subtitles.",
-      "A YouTube channel can be a favorite, from Favorite on its page."
+      "New installs keep watched downloads unless Keep watched is turned off.",
+      "Preferences has Troubleshooting, with this Mac's details and options to clear its data.",
+      "A title you leave within five seconds is no longer in progress.",
+      "Preferences, Playback has Audio language and Subtitle language."
     ]
   },
   {
     "date": "2026-12-11",
     "changes": [
-      "A movie in a collection, an episode and a YouTube video end with Next and Previous: the film, episode or video after and before it, each opening in its place. They replace the Previous and Next buttons under Play.",
+      "Movies in a collection, episodes and YouTube videos have Next and Previous.",
       "Details beside Resume on Home opens the episode itself, not its show.",
-      "Continue watching on Home shows how much is watched along the full bottom edge of its picture.",
-      "In Watch together, a transcoded stream seeks back into sync only when more than 3 seconds off, so a slow link is not sent into a stall by each small correction.",
-      "In Watch together, every play, resume and seek waits until everyone's player is ready, then all start on the same frame. A start that takes more than a second shows who it is waiting for; Play/Pause cancels it.",
-      "Friends, requests, profile offers, playlist sharing and Shared by show only people this profile can see, and a station names its owner only to the profiles that can see them.",
-      "Closing a title's page or the player during Watch together leaves it, as Leave does. Join again from the banner to catch up."
+      "Continue watching shows progress along the picture's bottom edge.",
+      "Watch together keeps everyone in sync and starts on the same frame after everyone is ready.",
+      "Friends, requests, offers, playlist sharing and Shared by show only people this profile can see.",
+      "Closing a title's page or the player during Watch together leaves it."
     ]
   },
   {
     "date": "2026-12-10",
     "changes": [
-      "A movie or episode with more than one audio track has Audio in More. Play, Start over and Watch together start with the track chosen; choosing another edition goes back to its default track.",
-      "Kids have Preferences, with only their Playback settings: autoplay and how far to skip.",
+      "A movie or episode with more than one audio track has Audio in More.",
+      "Kids have Preferences with their Playback settings.",
       "Sharing a profile asks for the email of an adult in the other household."
     ]
   },
   {
     "date": "2026-12-09",
     "changes": [
-      "Movies and Shows have a For filter for adults: Anyone, Adults, Everyone or Kids. It replaces the Kids filter.",
-      "On a show or season, Shuffle is in More, so the buttons beside Play are Watched, Favorite and More."
+      "Movies and Shows have a For filter for adults, replacing the Kids filter.",
+      "On a show or season, Shuffle is in More."
     ]
   },
   {
     "date": "2026-12-08",
     "changes": [
-      "For replaces Kids' content: mark a movie, show or YouTube channel, or a whole selection, for adults, everyone or kids. Use rating clears a movie's or show's mark.",
-      "Kids see what is marked for everyone or kids, whatever its rating, and never what is marked for adults. Hiding kids' content leaves out only what is marked for kids."
+      "For replaces Kids' content: mark a title, channel or selection for adults, everyone or kids.",
+      "Kids see what is marked for everyone or kids, and never what is marked for adults."
     ]
   },
   {
     "date": "2026-12-07",
     "changes": [
-      "Connections to a server on your network are encrypted, with nothing to set up.",
-      "When your server's address on your network changes, or the internet is down, the app finds it again on its own.",
-      "Subtitles follow the caption style set in your system settings.",
-      "rabbit-ears:// links open a title, or start playing it.",
-      "Preferences has a Household section: see who's in it, rename it, answer and withdraw profile offers, and open the household on the web.",
+      "Connections to a server on your network are encrypted.",
+      "The app finds your server again when its address changes or the internet is down.",
+      "Subtitles follow your system caption style.",
+      "rabbit-ears:// links open or play a title.",
+      "Preferences has a Household section to see, rename and manage your household.",
       "Friends show their email and how long you've been friends.",
       "The color picker is hidden for a profile that shows a Gravatar."
     ]
@@ -77,9 +75,9 @@
   {
     "date": "2026-12-06",
     "changes": [
-      "Watch Together is a lobby that anyone you watch with can join, before or after it starts. Play Together starts it for everyone in it.",
-      "A banner at the top says when someone starts a Watch Together, with Join and Dismiss.",
-      "Closing the player while others still watch asks whether to keep watching, leave, or end it for everyone."
+      "Watch Together is a lobby anyone you watch with can join, before or after it starts.",
+      "A banner tells you when someone starts a Watch Together.",
+      "Closing the player while others still watch asks whether to keep watching, leave or end it for everyone."
     ]
   },
   {
