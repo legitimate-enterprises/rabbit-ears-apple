@@ -4,7 +4,8 @@
 STACKS := apple macos ios tvos
 
 .DEFAULT_GOAL := help
-.PHONY: help deps generate spec build run test test-unit test-integration test-ui style lint format clean deploy sim sims-up sims-down
+.PHONY: help deps generate spec build run test test-unit test-integration test-ui style lint format clean deploy sim sims-up sims-down \
+	screenshots screenshots-iphone screenshots-ipad screenshots-tv screenshots-macos screenshots-carplay
 
 help: ## Print this target list
 	@grep -hE '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) \
@@ -110,3 +111,17 @@ clean: ## Remove build products, generated projects and the server's source
 deploy: ## Tag origin/main for release and push the tag (make deploy YES=1)
 	scripts/cut-release.sh $(if $(YES),--yes)
 
+# The App Store sets under screenshots/, from the demo server named in
+# .envrc.local. macOS and CarPlay take over this Mac's desktop, so only their
+# own targets run them. ONLY=01,05 takes just those shots.
+screenshots: ## iPhone, iPad and Apple TV store screenshots from the demo server
+	@for device in iphone ipad tv; do scripts/screenshots.sh "$$device" $(ONLY) || exit $$?; done
+
+screenshots-iphone screenshots-ipad screenshots-tv: ## One simulator's store screenshots
+	scripts/screenshots.sh $(@:screenshots-%=%) $(ONLY)
+
+screenshots-macos: ## The Mac's store screenshots; drives this desktop and replaces the Mac app's sign-in
+	scripts/screenshots.sh macos $(ONLY)
+
+screenshots-carplay: ## CarPlay store screenshots from a connected iPhone and CarPlay Simulator
+	scripts/screenshots-carplay.sh

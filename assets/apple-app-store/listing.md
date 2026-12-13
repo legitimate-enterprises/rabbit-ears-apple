@@ -125,12 +125,16 @@ CarPlay (iPhone): the app uses the CarPlay audio entitlement to browse and play 
 
 ## Screenshots
 
-| Platform | Size | Count |
-|---|---|---|
-| iPhone with Dynamic Island (medium display) | 1206 × 2622 | up to 10 |
-| iPad 13-inch | 2064 × 2752 | up to 10 |
-| Mac | 2880 × 1800 | up to 10 |
-| Apple TV | 3840 × 2160 | up to 10 |
+`make screenshots` (and `make screenshots-macos`, `make screenshots-carplay`)
+writes them to the repository's `screenshots/` folder.
+
+| Platform | Folder | Size | Count |
+|---|---|---|---|
+| iPhone with Dynamic Island (medium display) | `screenshots/iphone/` | 1206 × 2622 | up to 10 |
+| iPad 13-inch | `screenshots/ipad/` | 2064 × 2752 | up to 10 |
+| Mac | `screenshots/macos/` | 2880 × 1800 | up to 10 |
+| Apple TV | `screenshots/tv/` | 3840 × 2160 | up to 10 |
+| CarPlay | `screenshots/carplay/` | the head unit's | not uploaded |
 
 Shots, in order, on every platform: Home with Continue Watching; a movie's
 details; the video player paused with its controls; music Now Playing with
@@ -138,3 +142,5 @@ its artwork; Who's Watching with adult and kid profiles; Stations with
 something on air; Watch Together with a second viewer joined. They come from
 the demo server's Creative Commons and public-domain media, with original
 album covers, as the demo household The Riveras.
+
+CarPlay: the Road Trip playlist's tracks, then Now Playing from it.

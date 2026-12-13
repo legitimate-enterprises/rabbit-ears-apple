@@ -155,6 +155,22 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         TEST_TARGET_NAME: RabbitEars
 
+  # The App Store set, which only `make screenshots` runs, in its own scheme.
+  RabbitEarsScreenshots:
+    type: bundle.ui-testing
+    platform: tvOS
+    sources:
+      - path: tests/screenshots
+      - path: ../apple/tests/screenshots
+      - path: ../apple/tests/ui/DemoSupport.swift
+      - path: tests/ui/RemoteSupport.swift
+    dependencies:
+      - target: RabbitEars
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: RabbitEars
+
 schemes:
   RabbitEars:
     build:
@@ -164,3 +180,10 @@ schemes:
       targets:
         - RabbitEarsTests
         - RabbitEarsUITests
+  Screenshots:
+    build:
+      targets:
+        RabbitEars: all
+    test:
+      targets:
+        - RabbitEarsScreenshots

@@ -5,3 +5,11 @@
 export TEST_RUNNER_RABBIT_EARS_UI_SERVER=http://localhost:8477
 export TEST_RUNNER_RABBIT_EARS_UI_EMAIL=replace-me
 export TEST_RUNNER_RABBIT_EARS_UI_PASSWORD=replace-me
+#
+# make screenshots: the demo server, the adult whose profile the shots show,
+# and the adult who joins their Watch Together.
+export SCREENSHOTS_SERVER=https://rabbit-ears-demo.legitimate.enterprises
+export SCREENSHOTS_EMAIL=replace-me
+export SCREENSHOTS_PASSWORD=replace-me
+export SCREENSHOTS_GUEST_EMAIL=replace-me
+export SCREENSHOTS_GUEST_PASSWORD=replace-me

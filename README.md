@@ -48,7 +48,10 @@ the App Store is done by hand in App Store Connect.
 - `ios/` iOS app.
 - `tvos/` Apple TV app.
 - `scripts/` release, CI and demo server tooling.
-- `assets/` App Store listing and screenshots.
+- `assets/` App Store listing.
+- `screenshots/` App Store screenshots, which `make screenshots` writes.
+- [docs/manual-checks.md](docs/manual-checks.md) what a person checks on
+  them and on a device.
 
 ------------------------------------------------------------------------
 ## Simulator UI tests
@@ -60,6 +63,26 @@ session and `ffprobe`. Missing prerequisites or skipped tests fail the run.
 
 Each run creates its own simulator and local server with fictional media.
 Logs and XCTest result bundles stay under that client's `build/ui-tests/`.
+
+------------------------------------------------------------------------
+## Store screenshots
+`make screenshots` signs the iPhone, iPad and Apple TV apps in to the demo
+server named in `.envrc.local` (see `.envrc.local.sample`) and writes each
+device's App Store set to `screenshots/<device>/`, replacing the committed
+images. Each device has its own target too (`make screenshots-iphone`);
+`ONLY=01,05` takes just those shots.
+- Each simulator is the run's own, named "Rabbit Ears Screenshots
+  <device>", and stays signed in between runs.
+- The run fails on an error, alert, spinner or keyboard on screen, a missing
+  profile, station or Watch Together guest, or an image of the wrong size.
+- It leaves the demo as it found it: the movie's resume position at 2:48, no
+  Watch Together of its own open, and no new devices: its API sign-ins are
+  kept in `build/screenshots/` and reused.
+- `make screenshots-macos` drives this Mac's desktop: it runs the checkout's
+  Mac app in a 1440×900 window on a Retina display. It signs the app out of
+  any other server and keeps its demo sign-in for later runs.
+- `make screenshots-carplay` needs a connected iPhone and Apple's CarPlay
+  Simulator; without them it says so and stops.
 
 ------------------------------------------------------------------------
 *End of README*

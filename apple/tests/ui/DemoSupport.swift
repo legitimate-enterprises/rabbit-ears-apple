@@ -30,12 +30,12 @@ struct DemoConfiguration {
 extension XCTestCase {
     /// The page once local artwork, which loads asynchronously, has rendered and it stops changing; nil if it
     /// never settles.
-    func settledScreenshot(_ app: XCUIApplication) -> XCUIScreenshot? {
-        var previous = app.screenshot()
+    func settledScreenshot(_ element: XCUIElement) -> XCUIScreenshot? {
+        var previous = element.screenshot()
         var stable = 0
         for _ in 0..<20 {
             Thread.sleep(forTimeInterval: 0.25)
-            let current = app.screenshot()
+            let current = element.screenshot()
             stable = current.pngRepresentation == previous.pngRepresentation ? stable + 1 : 0
             previous = current
             if stable >= 4 { return current }
@@ -57,6 +57,8 @@ extension XCTestCase {
             if !seek.exists {
                 #if os(tvOS)
                     XCUIRemote.shared.press(.down)
+                #elseif os(macOS)
+                    app.hover()
                 #else
                     app.tap()
                 #endif

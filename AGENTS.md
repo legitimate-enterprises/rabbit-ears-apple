@@ -13,8 +13,8 @@
   and downloads against a real server.
 - Comments explain intent, invariants and side effects of non-obvious code.
   Never what the code does, never history or rationale.
-- No Markdown beyond `README.md`, `AGENTS.md` and `memory.md`. No ADRs, no
-  decision logs.
+- No Markdown beyond `README.md`, `AGENTS.md`, `memory.md` and
+  `docs/manual-checks.md`. No ADRs, no decision logs.
 - Never edit `openapi.yaml` or `apple/api/Sources/RabbitEarsAPI/Generated`:
   `make spec` replaces the first and `make generate` writes the second. The
   apps may assume the API of the spec's `info.version`.
