@@ -27,16 +27,18 @@ enum Theme {
     }
 }
 
-/// The canvas focus treatment in place of the system's.
+/// The canvas focus treatment in place of the system's. `rest` is the label's color unfocused; a label
+/// must not set its own, which would win over the dark one on the focused fill.
 struct FocusLift: ViewModifier {
     @Environment(\.isFocused) private var focused
     var scale: CGFloat = 1.08
     var fills = true
     var radius: CGFloat?
+    var rest = Theme.light
 
     func body(content: Content) -> some View {
         content
-            .foregroundStyle(focused && fills ? Theme.ground : Theme.light)
+            .foregroundStyle(focused && fills ? Theme.ground : rest)
             .background {
                 if focused && fills {
                     if let radius {
@@ -58,11 +60,10 @@ struct TabButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 26, weight: .semibold))
-            .foregroundStyle(current ? .white : Theme.tabText)
             .padding(.horizontal, 26)
             .frame(height: 56)
             .background(.white.opacity(current ? 0.26 : 0), in: .capsule)
-            .modifier(FocusLift())
+            .modifier(FocusLift(rest: current ? .white : Theme.tabText))
     }
 }
 
