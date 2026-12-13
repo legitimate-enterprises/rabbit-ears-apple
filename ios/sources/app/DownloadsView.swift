@@ -86,7 +86,7 @@ struct DownloadsPreferences: View {
     }
 
     private var device: some View {
-        Section("On this iPhone, for every profile") {
+        Section("On this \(UIDevice.current.model), for every profile") {
             @Bindable var store = store
             Toggle(isOn: $store.wifiOnly) { SettingText(title: "Wi-Fi only") }
             SettingText(title: "Space", detail: "\(Format.bytes(store.usedBytes)) used")

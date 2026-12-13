@@ -54,15 +54,22 @@ final class CapabilitySnapshotTests: XCTestCase {
     }
 
     func testQualityHeadingNamesTheLimitAwayAndTheRouteAtHome() {
-        XCTAssertEqual(QualityHeading.text(away: false, path: PathFacts(), airPlay: nil), "Playing on this iPhone")
         XCTAssertEqual(
-            QualityHeading.text(away: false, path: PathFacts(), airPlay: "Living room"), "Playing on Living room")
-        XCTAssertEqual(QualityHeading.text(away: true, path: PathFacts(), airPlay: nil), "Away from home")
+            QualityHeading.text(away: false, path: PathFacts(), airPlay: nil, device: "iPhone"),
+            "Playing on this iPhone")
         XCTAssertEqual(
-            QualityHeading.text(away: true, path: PathFacts(expensive: true), airPlay: nil),
+            QualityHeading.text(away: false, path: PathFacts(), airPlay: nil, device: "iPad"), "Playing on this iPad")
+        XCTAssertEqual(
+            QualityHeading.text(away: false, path: PathFacts(), airPlay: "Living room", device: "iPhone"),
+            "Playing on Living room")
+        XCTAssertEqual(
+            QualityHeading.text(away: true, path: PathFacts(), airPlay: nil, device: "iPhone"), "Away from home")
+        XCTAssertEqual(
+            QualityHeading.text(away: true, path: PathFacts(expensive: true), airPlay: nil, device: "iPhone"),
             "On cellular, up to 4 Mb/s")
         XCTAssertEqual(
-            QualityHeading.text(away: true, path: PathFacts(expensive: true, constrained: true), airPlay: nil),
+            QualityHeading.text(
+                away: true, path: PathFacts(expensive: true, constrained: true), airPlay: nil, device: "iPhone"),
             "Low Data Mode, up to 1.5 Mb/s")
     }
 }

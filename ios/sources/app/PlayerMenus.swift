@@ -86,7 +86,8 @@ struct QualityPopup: View {
     var body: some View {
         PopupMenu(
             heading: QualityHeading.text(
-                away: model.stream?.away == true, path: capabilities.facts().path, airPlay: capabilities.airPlayName),
+                away: model.stream?.away == true, path: capabilities.facts().path, airPlay: capabilities.airPlayName,
+                device: UIDevice.current.model),
             width: 340
         ) {
             ForEach(model.qualityOptions) { option in

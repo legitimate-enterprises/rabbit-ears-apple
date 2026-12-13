@@ -94,10 +94,10 @@ public final class SystemCapabilities: CapabilitySource {
 /// The quality menu's first line: what limits the stream away from home,
 /// or where it plays at home.
 public enum QualityHeading {
-    public static func text(away: Bool, path: PathFacts, airPlay: String?) -> String {
+    public static func text(away: Bool, path: PathFacts, airPlay: String?, device: String) -> String {
         if path.constrained { return "Low Data Mode, up to 1.5 Mb/s" }
         if path.expensive { return "On cellular, up to 4 Mb/s" }
         if away { return "Away from home" }
-        return "Playing on \(airPlay ?? "this iPhone")"
+        return "Playing on \(airPlay ?? "this \(device)")"
     }
 }
