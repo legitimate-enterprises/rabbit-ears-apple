@@ -10,7 +10,7 @@ import XCTest
 /// people only through the views ReplicaPeople makes over them.
 final class PeopleVisibilityTests: XCTestCase {
     private static var root: URL {
-        URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../..").standardized
+        URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../..").resolvingSymlinksInPath()
     }
 
     /// Each app source file's path from the repository root, with its text.
@@ -21,9 +21,10 @@ final class PeopleVisibilityTests: XCTestCase {
                 at: root.appending(path: folder), includingPropertiesForKeys: nil)
             let all = files ?? FileManager.DirectoryEnumerator()
             for case let file as URL in all where file.pathExtension == "swift" {
+                let path = file.resolvingSymlinksInPath().path(percentEncoded: false)
                 found.append(
                     (
-                        String(file.standardized.path(percentEncoded: false).dropFirst(root.path.count + 1)),
+                        String(path.dropFirst(root.path.count + 1)),
                         try String(contentsOf: file, encoding: .utf8)
                     ))
             }
