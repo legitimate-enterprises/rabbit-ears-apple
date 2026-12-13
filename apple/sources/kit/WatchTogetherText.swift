@@ -38,8 +38,13 @@ extension WatchTogetherModel {
     }
 
     /// Each member, earliest first, this device's as "You".
-    public var lobbyNames: [String] {
-        current?.members.map { isThisDevice($0) ? "You" : name($0) } ?? []
+    public var lobbyNames: [String] { lobbyMembers.map(\.name) }
+
+    /// The lobby's members as `lobbyNames` names them, each with their picture.
+    public var lobbyMembers: [LobbyMember] {
+        (current?.members ?? []).enumerated().map { index, member in
+            LobbyMember(id: index, name: isThisDevice(member) ? "You" : name(member), face: member.face)
+        }
     }
 
     /// What closing the player says while others watch on: "Helga and Jason are
@@ -55,16 +60,6 @@ extension WatchTogetherModel {
             let name = current.pausedByName
         else { return nil }
         return "\(name) paused"
-    }
-
-    /// Who `leftNotice` or `pausedNotice` is about.
-    public var noticeFace: PersonFace? {
-        if leftNotice != nil, let member = leftMember {
-            return PersonFace(
-                id: member.accountId, name: member.name, rgb: ProfilePalette.placeholder(member.accountId))
-        }
-        guard pausedNotice != nil, let id = current?.pausedById, let name = current?.pausedByName else { return nil }
-        return PersonFace(id: id, name: name, rgb: ProfilePalette.placeholder(id))
     }
 
     /// "Join Helga", naming the earliest member, while one on this title is open to join.
@@ -99,4 +94,18 @@ extension WatchTogetherModel {
 extension WatchTogetherModel {
     /// Idle: none of the lobby, sync, Join or an invite shows, so More offers Watch together.
     public var canOpen: Bool { !inLobby && syncLabel == nil && joinLabel == nil && invite == nil }
+}
+
+public struct LobbyMember: Identifiable, Equatable {
+    public let id: Int
+    public let name: String
+    public let face: PersonFace
+}
+
+extension WatchTogetherMember {
+    public var face: PersonFace {
+        PersonFace(
+            id: accountId, name: name, rgb: color.flatMap(ProfilePalette.rgb) ?? ProfilePalette.placeholder(accountId),
+            asksServer: avatarUrl != nil, avatarUrl: avatarUrl)
+    }
 }

@@ -261,7 +261,7 @@ struct WhosWatchingView: View {
                         if profile.hasPin { pinFor = profile } else { choose(profile) }
                     } label: {
                         VStack(spacing: 12) {
-                            Avatar(account: profile)
+                            Avatar(account: profile, size: 120)
                                 .overlay(alignment: .bottomTrailing) {
                                     if profile.hasPin {
                                         Circle().fill(Theme.ground).frame(width: 30, height: 30)

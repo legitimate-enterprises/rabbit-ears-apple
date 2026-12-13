@@ -692,7 +692,7 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/Account/color`.
             public var color: Components.Schemas.ProfileColor?
-            /// Server-relative URL of the adult's Gravatar picture, served by getProfileAvatar with the device token like artwork. Present on getMe, listProfiles and getProfile only, for an adult whose email has a Gravatar while the gravatar setting is on; absent for kids. Clients never contact gravatar.com.
+            /// Server-relative URL of the adult's Gravatar picture, served by getProfileAvatar with the device token like artwork. Present on getMe, listProfiles, getProfile and listFriends only, for an adult whose email has a Gravatar while the gravatar setting is on; absent for kids. Clients never contact gravatar.com.
             ///
             /// - Remark: Generated from `#/components/schemas/Account/avatarUrl`.
             public var avatarUrl: Swift.String?
@@ -760,7 +760,7 @@ extension Components {
             ///   - movieCeiling:
             ///   - tvCeiling:
             ///   - color: Always present. The profile's own color, else the one the server gives it.
-            ///   - avatarUrl: Server-relative URL of the adult's Gravatar picture, served by getProfileAvatar with the device token like artwork. Present on getMe, listProfiles and getProfile only, for an adult whose email has a Gravatar while the gravatar setting is on; absent for kids. Clients never contact gravatar.com.
+            ///   - avatarUrl: Server-relative URL of the adult's Gravatar picture, served by getProfileAvatar with the device token like artwork. Present on getMe, listProfiles, getProfile and listFriends only, for an adult whose email has a Gravatar while the gravatar setting is on; absent for kids. Clients never contact gravatar.com.
             ///   - hideKidsContent: Adults only: whether this adult's browsing leaves out kids' content (Item.kidsContent movies and shows with their seasons and episodes, and channels whose YouTubeChannel.audience is kids with their videos), in every list that browses titles: items, search, collections, genres, people, playlists, stations and YouTube. Opening one item, playing it and listItems with kidsContent=true are not affected. Set with setProfilePreferences.
             ///   - autoplay: Always present. Whether Up next plays the next item when a movie, episode or video ends, after a 10-second countdown; on for a new profile. Set with setProfilePreferences.
             ///   - skipForwardSeconds: Always present. How far a player's skip forward control jumps; 10 for a new profile. Set with setProfilePreferences.
@@ -1385,6 +1385,10 @@ extension Components {
             public var fromName: Swift.String
             /// - Remark: Generated from `#/components/schemas/IncomingProfileOffer/fromColor`.
             public var fromColor: Components.Schemas.ProfileColor
+            /// The sender's picture, as Account.avatarUrl gives it.
+            ///
+            /// - Remark: Generated from `#/components/schemas/IncomingProfileOffer/fromAvatarUrl`.
+            public var fromAvatarUrl: Swift.String?
             /// - Remark: Generated from `#/components/schemas/IncomingProfileOffer/createdAt`.
             public var createdAt: Foundation.Date
             /// - Remark: Generated from `#/components/schemas/IncomingProfileOffer/expiresAt`.
@@ -1401,6 +1405,7 @@ extension Components {
             ///   - fromProfileId: The adult who offered.
             ///   - fromName:
             ///   - fromColor:
+            ///   - fromAvatarUrl: The sender's picture, as Account.avatarUrl gives it.
             ///   - createdAt:
             ///   - expiresAt:
             public init(
@@ -1413,6 +1418,7 @@ extension Components {
                 fromProfileId: Components.Schemas.Id,
                 fromName: Swift.String,
                 fromColor: Components.Schemas.ProfileColor,
+                fromAvatarUrl: Swift.String? = nil,
                 createdAt: Foundation.Date,
                 expiresAt: Foundation.Date
             ) {
@@ -1425,6 +1431,7 @@ extension Components {
                 self.fromProfileId = fromProfileId
                 self.fromName = fromName
                 self.fromColor = fromColor
+                self.fromAvatarUrl = fromAvatarUrl
                 self.createdAt = createdAt
                 self.expiresAt = expiresAt
             }
@@ -1438,6 +1445,7 @@ extension Components {
                 case fromProfileId
                 case fromName
                 case fromColor
+                case fromAvatarUrl
                 case createdAt
                 case expiresAt
             }
@@ -1545,6 +1553,10 @@ extension Components {
             public var fromName: Swift.String
             /// - Remark: Generated from `#/components/schemas/IncomingFriendRequest/fromColor`.
             public var fromColor: Components.Schemas.ProfileColor
+            /// The sender's picture, as Account.avatarUrl gives it.
+            ///
+            /// - Remark: Generated from `#/components/schemas/IncomingFriendRequest/fromAvatarUrl`.
+            public var fromAvatarUrl: Swift.String?
             /// - Remark: Generated from `#/components/schemas/IncomingFriendRequest/createdAt`.
             public var createdAt: Foundation.Date
             /// - Remark: Generated from `#/components/schemas/IncomingFriendRequest/expiresAt`.
@@ -1556,6 +1568,7 @@ extension Components {
             ///   - fromProfileId:
             ///   - fromName:
             ///   - fromColor:
+            ///   - fromAvatarUrl: The sender's picture, as Account.avatarUrl gives it.
             ///   - createdAt:
             ///   - expiresAt:
             public init(
@@ -1563,6 +1576,7 @@ extension Components {
                 fromProfileId: Components.Schemas.Id,
                 fromName: Swift.String,
                 fromColor: Components.Schemas.ProfileColor,
+                fromAvatarUrl: Swift.String? = nil,
                 createdAt: Foundation.Date,
                 expiresAt: Foundation.Date
             ) {
@@ -1570,6 +1584,7 @@ extension Components {
                 self.fromProfileId = fromProfileId
                 self.fromName = fromName
                 self.fromColor = fromColor
+                self.fromAvatarUrl = fromAvatarUrl
                 self.createdAt = createdAt
                 self.expiresAt = expiresAt
             }
@@ -1578,6 +1593,7 @@ extension Components {
                 case fromProfileId
                 case fromName
                 case fromColor
+                case fromAvatarUrl
                 case createdAt
                 case expiresAt
             }
@@ -8524,6 +8540,14 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/WatchTogetherMember/name`.
             public var name: Swift.String
+            /// Always present. The member's color, as Account.color gives it.
+            ///
+            /// - Remark: Generated from `#/components/schemas/WatchTogetherMember/color`.
+            public var color: Components.Schemas.ProfileColor?
+            /// The member's picture, as Account.avatarUrl gives it, while the caller may fetch it with getProfileAvatar.
+            ///
+            /// - Remark: Generated from `#/components/schemas/WatchTogetherMember/avatarUrl`.
+            public var avatarUrl: Swift.String?
             /// - Remark: Generated from `#/components/schemas/WatchTogetherMember/role`.
             public var role: Components.Schemas.WatchTogetherRole
             /// The member's device, as Helga is on her Apple TV.
@@ -8547,6 +8571,8 @@ extension Components {
             /// - Parameters:
             ///   - accountId:
             ///   - name: As Helga in In sync with Helga.
+            ///   - color: Always present. The member's color, as Account.color gives it.
+            ///   - avatarUrl: The member's picture, as Account.avatarUrl gives it, while the caller may fetch it with getProfileAvatar.
             ///   - role:
             ///   - deviceName: The member's device, as Helga is on her Apple TV.
             ///   - platform:
@@ -8556,6 +8582,8 @@ extension Components {
             public init(
                 accountId: Components.Schemas.Id,
                 name: Swift.String,
+                color: Components.Schemas.ProfileColor? = nil,
+                avatarUrl: Swift.String? = nil,
                 role: Components.Schemas.WatchTogetherRole,
                 deviceName: Swift.String,
                 platform: Components.Schemas.Platform,
@@ -8565,6 +8593,8 @@ extension Components {
             ) {
                 self.accountId = accountId
                 self.name = name
+                self.color = color
+                self.avatarUrl = avatarUrl
                 self.role = role
                 self.deviceName = deviceName
                 self.platform = platform
@@ -8575,6 +8605,8 @@ extension Components {
             public enum CodingKeys: String, CodingKey {
                 case accountId
                 case name
+                case color
+                case avatarUrl
                 case role
                 case deviceName
                 case platform

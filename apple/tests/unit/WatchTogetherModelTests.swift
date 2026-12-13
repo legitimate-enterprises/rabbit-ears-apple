@@ -5,8 +5,13 @@ import XCTest
 @testable import RabbitEarsKit
 
 extension Fixtures {
-    static func member(_ id: UID, _ name: String, role: String, thisDevice: Bool? = nil) -> String {
-        let here = thisDevice.map { #","thisDevice":\#($0)"# } ?? ""
+    static func member(
+        _ id: UID, _ name: String, role: String, thisDevice: Bool? = nil, color: String? = nil,
+        avatarUrl: String? = nil
+    ) -> String {
+        let here =
+            thisDevice.map { #","thisDevice":\#($0)"# } ?? ""
+            + (color.map { #","color":"\#($0)""# } ?? "") + (avatarUrl.map { #","avatarUrl":"\#($0)""# } ?? "")
         return #"{"accountId":"\#(id)","name":"\#(name)","role":"\#(role)","deviceName":"Living room","#
             + #""platform":"tvos","present":true,"joinedAt":"2026-11-14T20:00:00Z"\#(here)}"#
     }
@@ -108,8 +113,6 @@ final class WatchTogetherModelTests: XCTestCase {
         XCTAssertTrue(output.isPaused)
         XCTAssertEqual(output.seeks, [65_000])
         XCTAssertEqual(model.pausedNotice, "Helga paused")
-        XCTAssertEqual(model.noticeFace?.name, "Helga")
-        XCTAssertEqual(model.noticeFace?.id, UID.n(3))
     }
 
     /// Polls the shared position 65 s while the player sits `off` ms behind it.

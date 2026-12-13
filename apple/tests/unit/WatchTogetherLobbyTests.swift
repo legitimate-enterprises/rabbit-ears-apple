@@ -57,6 +57,7 @@ final class WatchTogetherLobbyTests: XCTestCase {
         XCTAssertTrue(model.inLobby)
         XCTAssertEqual(model.lobbyHeading, "Watch Together · 3 here")
         XCTAssertEqual(model.lobbyNames, ["Helga", "You", "Jason"])
+        XCTAssertEqual(model.lobbyMembers.map(\.face.id), [UID.n(3), UID.n(1), UID.n(4)])
         XCTAssertEqual(model.others, ["Helga", "Jason"])
         XCTAssertEqual(model.syncLabel, "In sync with Helga and Jason")
         XCTAssertEqual(model.stillWatching, "Helga and Jason are still watching Dune.")

@@ -76,10 +76,13 @@ private struct TogetherLobby: View {
                 Label(together.lobbyHeading ?? "", systemImage: "person.2")
                     .font(.system(size: 30, weight: .bold)).foregroundStyle(Theme.green)
                 HStack(spacing: 16) {
-                    ForEach(Array(together.lobbyNames.enumerated()), id: \.offset) { _, name in
-                        Text(name).font(.system(size: 28, weight: .semibold)).lineLimit(1)
-                            .padding(.horizontal, 24).frame(height: 56)
-                            .background(Theme.control, in: .capsule)
+                    ForEach(together.lobbyMembers) { member in
+                        HStack(spacing: 12) {
+                            Avatar(face: member.face, size: 44)
+                            Text(member.name).font(.system(size: 28, weight: .semibold)).lineLimit(1)
+                        }
+                        .padding(.leading, 6).padding(.trailing, 24).frame(height: 56)
+                        .background(Theme.control, in: .capsule)
                     }
                 }
                 Text("The lobby will stay open until someone presses play.")
@@ -111,8 +114,7 @@ struct TogetherBanner: View {
         let banner = app.togetherBanner
         if browser.playing == nil, let text = banner.text {
             HStack(spacing: 28) {
-                Image(systemName: "person.2.fill").font(.system(size: 30, weight: .semibold))
-                    .foregroundStyle(Theme.amber)
+                HStack(spacing: -12) { ForEach(banner.faces, id: \.id) { Avatar(face: $0, size: 64) } }
                 Text(text).font(.system(size: 30, weight: .semibold)).foregroundStyle(Theme.light).lineLimit(2)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Button("Join") { Task { await join(banner) } }
@@ -151,16 +153,12 @@ struct SyncChip: View {
     }
 }
 
-/// "Helga paused" or "Jason left", with their picture.
+/// "Helga paused" or "Jason left".
 struct MemberNotice: View {
     let text: String
-    let face: PersonFace?
 
     var body: some View {
-        HStack(spacing: 24) {
-            if let face { Avatar(face: face, size: 84) }
-            Text(text).font(.system(size: 42, weight: .bold))
-        }
+        Text(text).font(.system(size: 42, weight: .bold))
         .padding(24)
         .background(Theme.card.opacity(0.96), in: .rect(cornerRadius: 28))
         .shadow(color: .black.opacity(0.6), radius: 40, y: 20)

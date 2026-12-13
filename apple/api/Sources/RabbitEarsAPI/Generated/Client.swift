@@ -4762,7 +4762,7 @@ public struct Client: APIProtocol {
     }
     /// An adult's Gravatar picture, which Account.avatarUrl points at.
     ///
-    /// The server keeps a copy and refreshes it daily. Not found for a kid, for an adult without a Gravatar, and while the gravatar setting is off. Any profile of the device household, or one the active profile sees; it answers while the device is locked, for Who's watching.
+    /// The server keeps a copy and refreshes it daily. Not found for a kid, for an adult without a Gravatar, and while the gravatar setting is off. Any profile of the device household, one the active profile sees, or the sender of a friend request or profile offer the active adult has received and not declined; it answers while the device is locked, for Who's watching.
     ///
     /// - Remark: HTTP `GET /profiles/{profileId}/avatar`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/avatar/get(getProfileAvatar)`.

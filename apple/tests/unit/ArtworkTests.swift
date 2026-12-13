@@ -272,6 +272,17 @@ final class ArtworkTests: XCTestCase {
         XCTAssertNil(none)
     }
 
+    func testAFaceTheServerHasAPictureForResolvesToAnImage() async {
+        let transport = ArtworkTransport()
+        transport.image = Self.png(width: 200, height: 200)
+        let store = ArtworkStore(client: ServerEndpoint.default.client(token: "tok", transport: transport))
+        let face = PersonFace(id: UID.n(1), name: "Helga", rgb: 0, avatarUrl: "/api/v2/profiles/x/avatar")
+        let picture = await store.avatarImage(face, maxPixel: 64)
+        XCTAssertNotNil(picture, "a monogram never stays when the picture is there")
+        let none = await store.avatarImage(PersonFace(id: UID.n(2), name: "Robin", rgb: 0), maxPixel: 64)
+        XCTAssertNil(none, "a 404 leaves the monogram")
+    }
+
     func testTilesDecodeInStepsOf64PixelsAndKeepAColorPerId() {
         XCTAssertEqual(ArtImage.pixels(100, 2), 256)
         XCTAssertEqual(ArtImage.pixels(96, 2), 192)

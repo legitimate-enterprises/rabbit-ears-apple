@@ -50,7 +50,6 @@ public final class WatchTogetherModel {
     public private(set) var ending: Ending?
     /// "Helga left", for a few seconds after members leave one that goes on.
     public private(set) var leftNotice: String?
-    private(set) var leftMember: WatchTogetherMember?
     /// "Waiting for everyone": a row per device once a hold has lasted a second, each ticked for a moment
     /// once all are ready, as playback starts. Cleared at once when the start is cancelled.
     public internal(set) var waiting: [WatchTogetherHoldDevice]?
@@ -313,7 +312,7 @@ public final class WatchTogetherModel {
                 && !after.members.contains { $0.accountId == member.accountId && $0.joinedAt == member.joinedAt }
         }
         guard !gone.isEmpty else { return }
-        (leftNotice, leftMember) = ("\(Self.names(gone.map(name))) left", gone.first)
+        leftNotice = "\(Self.names(gone.map(name))) left"
         leftNoticeEnds?.cancel()
         leftNoticeEnds = Task { [weak self] in
             try? await Task.sleep(for: .seconds(4))

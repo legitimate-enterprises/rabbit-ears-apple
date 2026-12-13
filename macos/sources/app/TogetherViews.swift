@@ -78,10 +78,13 @@ struct TogetherLobby: View {
             VStack(alignment: .leading, spacing: 10) {
                 Label(heading, systemImage: "person.2").font(.system(size: 14, weight: .bold))
                 Flow {
-                    ForEach(Array(together.lobbyNames.enumerated()), id: \.offset) { _, name in
-                        Text(name).font(.system(size: 13, weight: .semibold))
-                            .padding(.horizontal, 12).frame(height: 26)
-                            .background(.white.opacity(0.1), in: .capsule)
+                    ForEach(together.lobbyMembers) { member in
+                        HStack(spacing: 6) {
+                            Avatar(face: member.face, size: 20)
+                            Text(member.name).font(.system(size: 13, weight: .semibold))
+                        }
+                        .padding(.leading, 3).padding(.trailing, 12).frame(height: 26)
+                        .background(.white.opacity(0.1), in: .capsule)
                     }
                 }
                 Text("The lobby will stay open until someone presses play.")
@@ -105,7 +108,7 @@ struct TogetherBanner: View {
         let banner = app.togetherBanner
         if browser.playing == nil, let text = banner.text {
             HStack(spacing: 12) {
-                Image(systemName: "person.2.fill").foregroundStyle(Theme.amber)
+                HStack(spacing: -6) { ForEach(banner.faces, id: \.id) { Avatar(face: $0, size: 24) } }
                 Text(text).font(.system(size: 13)).lineLimit(2)
                 Spacer(minLength: 0)
                 Button("Join") { join(banner) }.buttonStyle(PrimaryButtonStyle())

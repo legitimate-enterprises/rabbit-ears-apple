@@ -61,7 +61,7 @@ struct ProfileFace: View {
 
     var body: some View {
         VStack(spacing: 40) {
-            Avatar(account: profile)
+            Avatar(account: profile, size: 200)
                 .overlay(alignment: .bottomTrailing) {
                     if profile.hasPin {
                         Circle().fill(Theme.ground).frame(width: 64, height: 64)

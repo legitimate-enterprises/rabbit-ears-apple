@@ -31,9 +31,13 @@ struct TogetherNotice: View {
             Label(model.lobbyHeading ?? "", systemImage: "person.2")
                 .font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.amber)
             HStack(spacing: 6) {
-                ForEach(Array(model.lobbyNames.enumerated()), id: \.offset) { _, name in
-                    Text(name).font(.system(size: 13, weight: .semibold))
-                        .padding(.horizontal, 10).frame(height: 26).background(.white.opacity(0.12), in: .capsule)
+                ForEach(model.lobbyMembers) { member in
+                    HStack(spacing: 6) {
+                        Avatar(face: member.face, size: 20)
+                        Text(member.name).font(.system(size: 13, weight: .semibold))
+                    }
+                    .padding(.leading, 3).padding(.trailing, 10).frame(height: 26)
+                    .background(.white.opacity(0.12), in: .capsule)
                 }
             }
             Text("The lobby will stay open until someone presses play.")
@@ -61,7 +65,12 @@ struct TogetherBannerView: View {
     var body: some View {
         if let text = model.togetherBanner.text {
             VStack(alignment: .leading, spacing: 10) {
-                Label(text, systemImage: "person.2").font(.system(size: 14, weight: .semibold))
+                HStack(spacing: 10) {
+                    HStack(spacing: -6) {
+                        ForEach(model.togetherBanner.faces, id: \.id) { Avatar(face: $0, size: 28) }
+                    }
+                    Text(text).font(.system(size: 14, weight: .semibold))
+                }
                 HStack(spacing: 10) {
                     Button("Join") { Task { await join() } }.buttonStyle(PrimaryButtonStyle(height: 36))
                     Button("Dismiss") { model.togetherBanner.dismiss() }.buttonStyle(SecondaryButtonStyle(height: 36))

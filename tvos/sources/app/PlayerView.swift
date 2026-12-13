@@ -56,7 +56,7 @@ struct PlayerSurface: View {
             if let devices = request.together?.waiting {
                 WaitingCard(devices: devices).transition(.opacity)
             } else if let notice = request.together?.leftNotice ?? request.together?.pausedNotice {
-                MemberNotice(text: notice, face: request.together?.noticeFace).allowsHitTesting(false)
+                MemberNotice(text: notice).allowsHitTesting(false)
             }
             if let error = model.error {
                 VStack(spacing: 30) {

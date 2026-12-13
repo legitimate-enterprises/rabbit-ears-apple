@@ -53,6 +53,19 @@ final class WatchTogetherBannerTests: XCTestCase {
         transport.routes["GET /watch-together"] = (.ok, Fixtures.page([json]))
         await banner.refresh(client)
         XCTAssertEqual(banner.text, "Helga and Jason are in a Watch Together for Dune.")
+        XCTAssertEqual(banner.faces.map(\.id), [UID.n(3), UID.n(4)], "one picture each")
+    }
+
+    func testAMembersColorAndPictureReachItsFace() async {
+        let json = Fixtures.together(5).replacingOccurrences(
+            of: Fixtures.member(3, "Helga", role: "host"),
+            with: Fixtures.member(3, "Helga", role: "host", color: "#2E6B5B", avatarUrl: "/api/v2/profiles/x/avatar"))
+        transport.routes["GET /watch-together"] = (.ok, Fixtures.page([json]))
+        await banner.refresh(client)
+        let face = banner.faces.first
+        XCTAssertEqual(face?.rgb, 0x2E6B5B)
+        XCTAssertEqual(face?.avatarUrl, "/api/v2/profiles/x/avatar")
+        XCTAssertEqual(face?.asksServer, true)
     }
 
     func testTheNewestThisDeviceIsNotInAndHasNotDismissedIsShown() async {

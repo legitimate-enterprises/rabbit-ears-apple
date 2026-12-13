@@ -20,10 +20,17 @@ public final class WatchTogetherBanner {
 
     public var text: String? { shown.map(Self.text) }
 
-    /// "Helga and Jason are in a Watch Together for Dune.": each person once, whatever number of devices.
-    static func text(_ together: WatchTogether) -> String {
+    /// Each person in it once, whatever number of devices, earliest first.
+    public static func people(_ together: WatchTogether) -> [WatchTogetherMember] {
         var seen: Set<UID> = []
-        let names = together.members.filter { seen.insert($0.accountId).inserted }.map(\.name)
+        return together.members.filter { seen.insert($0.accountId).inserted }
+    }
+
+    public var faces: [PersonFace] { shown.map { Self.people($0).map(\.face) } ?? [] }
+
+    /// "Helga and Jason are in a Watch Together for Dune."
+    static func text(_ together: WatchTogether) -> String {
+        let names = people(together).map(\.name)
         let verb = names.count == 1 ? "is" : "are"
         return "\(WatchTogetherModel.names(names)) \(verb) in a Watch Together for \(together.title)."
     }
