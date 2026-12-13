@@ -39,7 +39,10 @@ struct TroubleshootingPane: View {
                 }
                 .buttonStyle(SecondaryButtonStyle())
                 ForEach(LocalClear.shown(downloads: model.downloads != nil), id: \.self) { clear in
-                    SettingRow(title: clear.title, detail: clear.detail(details.sizes, online: details.online)) {
+                    SettingRow(
+                        title: clear.title, detail: clear.detail(details.sizes, online: details.online),
+                        callout: clear.callout
+                    ) {
                         Button("\(clear.button)\u{2026}", role: .destructive) { confirm(clear) }
                             .buttonStyle(SecondaryButtonStyle())
                             .disabled(clear != .reset && !details.online)

@@ -43,9 +43,15 @@ struct TroubleshootingPage: View {
                         Button {
                             confirm(clear)
                         } label: {
-                            SettingText(title: clear.title, detail: clear.detail(details.sizes, online: details.online))
-                                .foregroundStyle(Theme.error)
-                                .frame(minHeight: 44)
+                            VStack(alignment: .leading, spacing: 2) {
+                                SettingText(title: clear.title).foregroundStyle(Theme.error)
+                                if let callout = clear.callout {
+                                    Text(callout).font(.system(size: 12, weight: .semibold)).foregroundStyle(.orange)
+                                }
+                                Text(clear.detail(details.sizes, online: details.online))
+                                    .font(.system(size: 12)).foregroundStyle(Theme.secondary)
+                            }
+                            .frame(minHeight: 44)
                         }
                         .disabled(clear != .reset && !details.online)
                     }

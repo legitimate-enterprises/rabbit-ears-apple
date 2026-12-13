@@ -103,6 +103,7 @@ struct DownloadsSection: View {
 struct SettingRow<Control: View>: View {
     let title: String
     var detail: String?
+    var callout: String?
     @ViewBuilder let control: Control
 
     var body: some View {
@@ -110,6 +111,7 @@ struct SettingRow<Control: View>: View {
         HStack(spacing: 16) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.system(size: 13, weight: .semibold))
+                if let callout { Text(callout).font(.system(size: 12, weight: .semibold)).foregroundStyle(.orange) }
                 if let detail {
                     Text(detail).font(.system(size: 12)).foregroundStyle(Theme.secondary)
                 }

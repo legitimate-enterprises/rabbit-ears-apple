@@ -43,6 +43,9 @@ struct TroubleshootingList: View {
                             }
                             .buttonStyle(TVButtonStyle())
                             .disabled(clear != .reset && !details.online)
+                            if let callout = clear.callout {
+                                Text(callout).font(.system(size: 26, weight: .semibold)).foregroundStyle(.orange)
+                            }
                             Text(clear.detail(details.sizes, online: details.online))
                                 .font(.system(size: 26)).foregroundStyle(Theme.secondary)
                         }

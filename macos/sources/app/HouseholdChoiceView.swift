@@ -13,8 +13,6 @@ struct HouseholdChoiceView: View {
     var body: some View {
         AccountCard {
             Text("Which household is this Mac in?").font(.system(size: 22, weight: .bold))
-            Text("You are in more than one. Who's watching shows the profiles of the household you pick.")
-                .foregroundStyle(Theme.secondary)
             Picker("Household", selection: $chosen) {
                 ForEach(Array(model.households.enumerated()), id: \.element.id) { index, household in
                     Text("\(household.name)'s household · \(index == 0 ? "Yours" : "Visiting")")
@@ -29,7 +27,7 @@ struct HouseholdChoiceView: View {
             .buttonStyle(PrimaryButtonStyle(fullWidth: true, height: 44))
             .keyboardShortcut(.defaultAction)
             .disabled(busy || chosen == nil)
-            Text("Asked once, after signing in. Sign out to change it.").font(.system(size: 13))
+            Text("Your choice will be remembered on this Mac.").font(.system(size: 13))
                 .foregroundStyle(Theme.secondary)
         }
         .onAppear { if chosen == nil { chosen = model.households.first?.id } }

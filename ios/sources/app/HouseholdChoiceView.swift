@@ -11,13 +11,12 @@ struct HouseholdChoiceView: View {
     @State private var error: String?
     @State private var busy = false
 
+    private var device: String { UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone" }
+
     var body: some View {
         AccountPage(name: model.serverName, encrypted: model.serverEncrypted) {
-            Text("Which household is this \(UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone") in?")
+            Text("Which household is this \(device) in?")
                 .font(.system(size: 26, weight: .bold)).multilineTextAlignment(.center).frame(maxWidth: .infinity)
-            Text("You are in more than one. Who's watching shows the profiles of the household you pick.")
-                .font(.system(size: 14)).foregroundStyle(Theme.secondary).multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
             VStack(spacing: 0) {
                 ForEach(Array(model.households.enumerated()), id: \.element.id) { index, household in
                     RadioRow(
@@ -39,7 +38,7 @@ struct HouseholdChoiceView: View {
             }
             .buttonStyle(PrimaryButtonStyle(fullWidth: true))
             .disabled(busy || chosen == nil)
-            Text("Asked once, after signing in. Sign out to change it.").font(.system(size: 13))
+            Text("Your choice will be remembered on this \(device).").font(.system(size: 13))
                 .foregroundStyle(Theme.secondary).frame(maxWidth: .infinity)
         }
         .onAppear { if chosen == nil { chosen = model.households.first?.id } }

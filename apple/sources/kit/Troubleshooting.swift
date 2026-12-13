@@ -29,6 +29,9 @@ public enum LocalClear: CaseIterable, Sendable {
         }
     }
 
+    /// Shown in the warning color above the detail.
+    public var callout: String? { self == .reset ? "Nuke everything; the factory reset button." : nil }
+
     public var button: String {
         switch self {
         case .cachedData: "Clear"

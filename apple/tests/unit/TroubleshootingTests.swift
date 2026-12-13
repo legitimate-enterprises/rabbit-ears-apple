@@ -135,6 +135,10 @@ final class TroubleshootingTests: XCTestCase {
         XCTAssertTrue(LocalClear.allLocalData.detail(sizes, online: true).contains("4 MB"))
     }
 
+    func testOnlyResetIsCalledOut() {
+        XCTAssertEqual(LocalClear.allCases.map(\.callout), [nil, nil, "Nuke everything; the factory reset button."])
+    }
+
     func testClearAllLocalDataIsOnlyWhereThereAreDownloads() {
         XCTAssertEqual(LocalClear.shown(downloads: true), [.cachedData, .allLocalData, .reset])
         XCTAssertEqual(LocalClear.shown(downloads: false), [.cachedData, .reset])

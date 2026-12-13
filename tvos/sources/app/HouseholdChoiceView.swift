@@ -13,8 +13,6 @@ struct HouseholdChoiceView: View {
         AccountPage(name: model.serverName, encrypted: model.serverEncrypted) {
             VStack(alignment: .leading, spacing: 0) {
                 Text("Which household is this Apple TV in?").font(.system(size: 64, weight: .bold))
-                Text("You are in more than one. Who's watching shows the profiles of the household you pick.")
-                    .font(.system(size: 30)).foregroundStyle(Theme.secondary).padding(.top, 20)
                 VStack(alignment: .leading, spacing: 24) {
                     ForEach(Array(model.households.enumerated()), id: \.element.id) { index, household in
                         Button {
@@ -39,7 +37,7 @@ struct HouseholdChoiceView: View {
                     if let error { Text(error).font(.system(size: 28)).foregroundStyle(Theme.amber) }
                 }
                 .padding(.top, 44)
-                Text("Asked once, after signing in. Sign out to change it.").font(.system(size: 28))
+                Text("Your choice will be remembered on this Apple TV.").font(.system(size: 28))
                     .foregroundStyle(Theme.secondary).padding(.top, 44)
             }
             .padding(.leading, 120).padding(.top, 120)
