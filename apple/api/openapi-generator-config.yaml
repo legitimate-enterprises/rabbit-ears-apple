@@ -27,6 +27,7 @@ filter:
     - createPlaylistShare
     - createStation
     - deleteAccount
+    - deleteCollectionProgress
     - deleteDownload
     - deleteFavorite
     - deleteFriend
@@ -36,6 +37,7 @@ filter:
     - deletePlaylist
     - deletePlaylistHouseholdShare
     - deletePlaylistImage
+    - deletePlaylistProgress
     - deletePlaylistShare
     - deleteProfile
     - deleteProfileOffer
@@ -48,6 +50,7 @@ filter:
     - endSession
     - getAccountDeletion
     - getArtwork
+    - getCollectionProgress
     - getDeviceLinkByCode
     - getDownload
     - getHealth
@@ -60,6 +63,7 @@ filter:
     - getPlaybackSession
     - getPlaylist
     - getPlaylistImage
+    - getPlaylistProgress
     - getPlaylistRules
     - getProfile
     - getProfileAvatar
@@ -104,7 +108,9 @@ filter:
     - movePlaybackSession
     - openWatchTogether
     - pollDeviceLink
+    - putCollectionProgress
     - putFavorite
+    - putPlaylistProgress
     - putWatchState
     - putWatchStates
     - putYouTubeChannelWatchState

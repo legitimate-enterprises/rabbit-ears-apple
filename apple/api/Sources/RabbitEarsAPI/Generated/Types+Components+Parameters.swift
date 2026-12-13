@@ -72,6 +72,10 @@ extension Components {
         public typealias ShareHouseholdId = Components.Schemas.Id
         /// - Remark: Generated from `#/components/parameters/CollectionId`.
         public typealias CollectionId = Components.Schemas.Id
+        /// When it was cleared, as a device that was offline knows it; a time ahead of the server's is taken as now. Progress that changed later stays, and the answer is still 204.
+        ///
+        /// - Remark: Generated from `#/components/parameters/ProgressAt`.
+        public typealias ProgressAt = Foundation.Date
         /// - Remark: Generated from `#/components/parameters/WatchTogetherId`.
         public typealias WatchTogetherId = Components.Schemas.Id
         /// The member's latest round trip to the server, in milliseconds, from a request that was not held. Without it the member needs the full second.

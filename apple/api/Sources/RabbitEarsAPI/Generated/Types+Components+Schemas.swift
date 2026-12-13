@@ -1111,7 +1111,7 @@ extension Components {
                 case nextOffset
             }
         }
-        /// The kinds of item a profile favorites.
+        /// The kinds of item, and the collections and playlists, a profile favorites.
         ///
         /// - Remark: Generated from `#/components/schemas/FavoriteKind`.
         @frozen public enum FavoriteKind: String, Codable, Hashable, Sendable, CaseIterable {
@@ -1124,9 +1124,13 @@ extension Components {
             case song = "song"
             case video = "video"
             case channel = "channel"
+            case collection = "collection"
+            case playlist = "playlist"
         }
         /// - Remark: Generated from `#/components/schemas/Favorite`.
         public struct Favorite: Codable, Hashable, Sendable {
+            /// The id of the item, or of the collection or playlist for those kinds.
+            ///
             /// - Remark: Generated from `#/components/schemas/Favorite/itemId`.
             public var itemId: Components.Schemas.Id
             /// - Remark: Generated from `#/components/schemas/Favorite/kind`.
@@ -1138,7 +1142,7 @@ extension Components {
             /// Creates a new `Favorite`.
             ///
             /// - Parameters:
-            ///   - itemId:
+            ///   - itemId: The id of the item, or of the collection or playlist for those kinds.
             ///   - kind:
             ///   - createdAt: When the profile favorited it.
             public init(
@@ -3093,6 +3097,18 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/HomeEntry/showProgress`.
             public var showProgress: Components.Schemas.ShowProgress?
+            /// The playlist whose current item item or video is, with playlistProgress: it plays there, startPlayback taking its playlistId and playlistProgress.index.
+            ///
+            /// - Remark: Generated from `#/components/schemas/HomeEntry/playlist`.
+            public var playlist: Components.Schemas.Playlist?
+            /// - Remark: Generated from `#/components/schemas/HomeEntry/playlistProgress`.
+            public var playlistProgress: Components.Schemas.PlaylistProgress?
+            /// The TMDB collection whose current movie item is, with collectionProgress: item plays there, startPlayback taking its collectionId.
+            ///
+            /// - Remark: Generated from `#/components/schemas/HomeEntry/collection`.
+            public var collection: Components.Schemas.Collection?
+            /// - Remark: Generated from `#/components/schemas/HomeEntry/collectionProgress`.
+            public var collectionProgress: Components.Schemas.CollectionProgress?
             /// A video, with the profile's watch state.
             ///
             /// - Remark: Generated from `#/components/schemas/HomeEntry/video`.
@@ -3108,6 +3124,10 @@ extension Components {
             ///   - show: An episode's show.
             ///   - watchState: The profile's state of item; absent when it has none.
             ///   - showProgress: A show's, as listShowProgress has it.
+            ///   - playlist: The playlist whose current item item or video is, with playlistProgress: it plays there, startPlayback taking its playlistId and playlistProgress.index.
+            ///   - playlistProgress:
+            ///   - collection: The TMDB collection whose current movie item is, with collectionProgress: item plays there, startPlayback taking its collectionId.
+            ///   - collectionProgress:
             ///   - video: A video, with the profile's watch state.
             ///   - station: A station, with what is on air.
             public init(
@@ -3115,6 +3135,10 @@ extension Components {
                 show: Components.Schemas.Item? = nil,
                 watchState: Components.Schemas.WatchState? = nil,
                 showProgress: Components.Schemas.ShowProgress? = nil,
+                playlist: Components.Schemas.Playlist? = nil,
+                playlistProgress: Components.Schemas.PlaylistProgress? = nil,
+                collection: Components.Schemas.Collection? = nil,
+                collectionProgress: Components.Schemas.CollectionProgress? = nil,
                 video: Components.Schemas.YouTubeVideo? = nil,
                 station: Components.Schemas.Station? = nil
             ) {
@@ -3122,6 +3146,10 @@ extension Components {
                 self.show = show
                 self.watchState = watchState
                 self.showProgress = showProgress
+                self.playlist = playlist
+                self.playlistProgress = playlistProgress
+                self.collection = collection
+                self.collectionProgress = collectionProgress
                 self.video = video
                 self.station = station
             }
@@ -3130,6 +3158,10 @@ extension Components {
                 case show
                 case watchState
                 case showProgress
+                case playlist
+                case playlistProgress
+                case collection
+                case collectionProgress
                 case video
                 case station
             }
@@ -3872,7 +3904,7 @@ extension Components {
                 case nextEpisodeId
             }
         }
-        /// What Up next plays: item for a movie or episode, video for a YouTube video. Play it with startPlayback, its itemId, its editionId, and the playlistId it came from.
+        /// What Up next plays: item for a movie or episode, video for a YouTube video. Play it with startPlayback, its itemId, its editionId, and the playlistId and index, or collectionId, it came from.
         ///
         /// - Remark: Generated from `#/components/schemas/UpNext`.
         public struct UpNext: Codable, Hashable, Sendable {
@@ -3898,6 +3930,10 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/UpNext/index`.
             public var index: Swift.Int?
+            /// The collection getUpNext was asked with, which startPlayback passes to play it there.
+            ///
+            /// - Remark: Generated from `#/components/schemas/UpNext/collectionId`.
+            public var collectionId: Components.Schemas.Id?
             /// - Remark: Generated from `#/components/schemas/UpNext/item`.
             public var item: Components.Schemas.Item?
             /// - Remark: Generated from `#/components/schemas/UpNext/video`.
@@ -3910,6 +3946,7 @@ extension Components {
             ///   - title: What the card names: a movie's or video's title, an episode's as `Show · S1 E2 · Title`, and from a playlist ` · Edition` while the title has more than one edition.
             ///   - editionId: From a playlist, the edition its row plays; absent for the default.
             ///   - index: From a playlist, the row's index in the play order, which the next getUpNext passes.
+            ///   - collectionId: The collection getUpNext was asked with, which startPlayback passes to play it there.
             ///   - item:
             ///   - video:
             public init(
@@ -3918,6 +3955,7 @@ extension Components {
                 title: Swift.String,
                 editionId: Components.Schemas.Id? = nil,
                 index: Swift.Int? = nil,
+                collectionId: Components.Schemas.Id? = nil,
                 item: Components.Schemas.Item? = nil,
                 video: Components.Schemas.YouTubeVideo? = nil
             ) {
@@ -3926,6 +3964,7 @@ extension Components {
                 self.title = title
                 self.editionId = editionId
                 self.index = index
+                self.collectionId = collectionId
                 self.item = item
                 self.video = video
             }
@@ -3935,8 +3974,223 @@ extension Components {
                 case title
                 case editionId
                 case index
+                case collectionId
                 case item
                 case video
+            }
+        }
+        /// A profile's progress through a playlist (movies or tv) or a TMDB
+        /// collection is the row of the play order it last started from or
+        /// moved to, the anchor, and when its run began. What plays now is
+        /// derived from it whenever it is read, over the play order the
+        /// profile browses (listPlaylistPlayOrder, listCollectionMovies). Only
+        /// two things move it on: an item played to the end (as marks it
+        /// watched) in a session startPlayback began in the container, and
+        /// skip. Marking watched or unwatched never moves it, and it never
+        /// changes a watch state.
+        ///
+        /// The anchor row is the anchor's entry with its item, else the item's
+        /// first row. It is current until it is played to the end in the
+        /// container after it was moved there, or has no file on disk; then
+        /// the first row after it that was not played to the end in the
+        /// container during the run and has a file on disk is. With no anchor
+        /// row left (its entry and item removed, or not seen), the rows from
+        /// its former index are those candidates.
+        ///
+        /// - resuming: the current item has a resume position.
+        /// - next: it has none.
+        /// - complete: no row is current; the next move begins a new run.
+        ///
+        ///
+        /// - Remark: Generated from `#/components/schemas/ContainerProgressStatus`.
+        @frozen public enum ContainerProgressStatus: String, Codable, Hashable, Sendable, CaseIterable {
+            case resuming = "resuming"
+            case next = "next"
+            case complete = "complete"
+        }
+        /// - Remark: Generated from `#/components/schemas/PlaylistProgress`.
+        public struct PlaylistProgress: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/PlaylistProgress/playlistId`.
+            public var playlistId: Components.Schemas.Id
+            /// - Remark: Generated from `#/components/schemas/PlaylistProgress/status`.
+            public var status: Components.Schemas.ContainerProgressStatus
+            /// The current row's entry; absent when complete.
+            ///
+            /// - Remark: Generated from `#/components/schemas/PlaylistProgress/entryId`.
+            public var entryId: Components.Schemas.Id?
+            /// The current row's item; absent when complete.
+            ///
+            /// - Remark: Generated from `#/components/schemas/PlaylistProgress/itemId`.
+            public var itemId: Components.Schemas.Id?
+            /// The current row's index in the play order, from 0; count when complete.
+            ///
+            /// - Remark: Generated from `#/components/schemas/PlaylistProgress/index`.
+            public var index: Swift.Int
+            /// Rows of the play order.
+            ///
+            /// - Remark: Generated from `#/components/schemas/PlaylistProgress/count`.
+            public var count: Swift.Int
+            /// When the current run began.
+            ///
+            /// - Remark: Generated from `#/components/schemas/PlaylistProgress/startedAt`.
+            public var startedAt: Foundation.Date
+            /// When the anchor last moved.
+            ///
+            /// - Remark: Generated from `#/components/schemas/PlaylistProgress/changedAt`.
+            public var changedAt: Foundation.Date
+            /// Creates a new `PlaylistProgress`.
+            ///
+            /// - Parameters:
+            ///   - playlistId:
+            ///   - status:
+            ///   - entryId: The current row's entry; absent when complete.
+            ///   - itemId: The current row's item; absent when complete.
+            ///   - index: The current row's index in the play order, from 0; count when complete.
+            ///   - count: Rows of the play order.
+            ///   - startedAt: When the current run began.
+            ///   - changedAt: When the anchor last moved.
+            public init(
+                playlistId: Components.Schemas.Id,
+                status: Components.Schemas.ContainerProgressStatus,
+                entryId: Components.Schemas.Id? = nil,
+                itemId: Components.Schemas.Id? = nil,
+                index: Swift.Int,
+                count: Swift.Int,
+                startedAt: Foundation.Date,
+                changedAt: Foundation.Date
+            ) {
+                self.playlistId = playlistId
+                self.status = status
+                self.entryId = entryId
+                self.itemId = itemId
+                self.index = index
+                self.count = count
+                self.startedAt = startedAt
+                self.changedAt = changedAt
+            }
+            public enum CodingKeys: String, CodingKey {
+                case playlistId
+                case status
+                case entryId
+                case itemId
+                case index
+                case count
+                case startedAt
+                case changedAt
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/CollectionProgress`.
+        public struct CollectionProgress: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/CollectionProgress/collectionId`.
+            public var collectionId: Components.Schemas.Id
+            /// - Remark: Generated from `#/components/schemas/CollectionProgress/status`.
+            public var status: Components.Schemas.ContainerProgressStatus
+            /// The current movie; absent when complete.
+            ///
+            /// - Remark: Generated from `#/components/schemas/CollectionProgress/itemId`.
+            public var itemId: Components.Schemas.Id?
+            /// The current movie's index in listCollectionMovies order, from 0; count when complete.
+            ///
+            /// - Remark: Generated from `#/components/schemas/CollectionProgress/index`.
+            public var index: Swift.Int
+            /// Movies of the collection the profile may see.
+            ///
+            /// - Remark: Generated from `#/components/schemas/CollectionProgress/count`.
+            public var count: Swift.Int
+            /// When the current run began.
+            ///
+            /// - Remark: Generated from `#/components/schemas/CollectionProgress/startedAt`.
+            public var startedAt: Foundation.Date
+            /// When the anchor last moved.
+            ///
+            /// - Remark: Generated from `#/components/schemas/CollectionProgress/changedAt`.
+            public var changedAt: Foundation.Date
+            /// Creates a new `CollectionProgress`.
+            ///
+            /// - Parameters:
+            ///   - collectionId:
+            ///   - status:
+            ///   - itemId: The current movie; absent when complete.
+            ///   - index: The current movie's index in listCollectionMovies order, from 0; count when complete.
+            ///   - count: Movies of the collection the profile may see.
+            ///   - startedAt: When the current run began.
+            ///   - changedAt: When the anchor last moved.
+            public init(
+                collectionId: Components.Schemas.Id,
+                status: Components.Schemas.ContainerProgressStatus,
+                itemId: Components.Schemas.Id? = nil,
+                index: Swift.Int,
+                count: Swift.Int,
+                startedAt: Foundation.Date,
+                changedAt: Foundation.Date
+            ) {
+                self.collectionId = collectionId
+                self.status = status
+                self.itemId = itemId
+                self.index = index
+                self.count = count
+                self.startedAt = startedAt
+                self.changedAt = changedAt
+            }
+            public enum CodingKeys: String, CodingKey {
+                case collectionId
+                case status
+                case itemId
+                case index
+                case count
+                case startedAt
+                case changedAt
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/ContainerProgressInput`.
+        public struct ContainerProgressInput: Codable, Hashable, Sendable {
+            /// The row moved to, from 0.
+            ///
+            /// - Remark: Generated from `#/components/schemas/ContainerProgressInput/index`.
+            public var index: Swift.Int
+            /// That row's item.
+            ///
+            /// - Remark: Generated from `#/components/schemas/ContainerProgressInput/itemId`.
+            public var itemId: Components.Schemas.Id
+            /// Begin a new run (Start over), whether or not the stored one is complete. Otherwise a move continues the run unless there is none or it is complete.
+            ///
+            /// - Remark: Generated from `#/components/schemas/ContainerProgressInput/restart`.
+            public var restart: Swift.Bool?
+            /// Move to the row after it (Skip to next); after the last row, the run is complete.
+            ///
+            /// - Remark: Generated from `#/components/schemas/ContainerProgressInput/skip`.
+            public var skip: Swift.Bool?
+            /// When the move happened, as a device that was offline knows it; absent is now, and a time ahead of the server's is taken as now. The move applies only over progress that changed no later; otherwise the stored progress stays and is the answer.
+            ///
+            /// - Remark: Generated from `#/components/schemas/ContainerProgressInput/at`.
+            public var at: Foundation.Date?
+            /// Creates a new `ContainerProgressInput`.
+            ///
+            /// - Parameters:
+            ///   - index: The row moved to, from 0.
+            ///   - itemId: That row's item.
+            ///   - restart: Begin a new run (Start over), whether or not the stored one is complete. Otherwise a move continues the run unless there is none or it is complete.
+            ///   - skip: Move to the row after it (Skip to next); after the last row, the run is complete.
+            ///   - at: When the move happened, as a device that was offline knows it; absent is now, and a time ahead of the server's is taken as now. The move applies only over progress that changed no later; otherwise the stored progress stays and is the answer.
+            public init(
+                index: Swift.Int,
+                itemId: Components.Schemas.Id,
+                restart: Swift.Bool? = nil,
+                skip: Swift.Bool? = nil,
+                at: Foundation.Date? = nil
+            ) {
+                self.index = index
+                self.itemId = itemId
+                self.restart = restart
+                self.skip = skip
+                self.at = at
+            }
+            public enum CodingKeys: String, CodingKey {
+                case index
+                case itemId
+                case restart
+                case skip
+                case at
             }
         }
         /// Severity, in ascending order, except troubleshooting: a report a person sent from a client's Troubleshooting page, which is no severity.
@@ -5155,6 +5409,14 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/PlaybackRequest/playlistId`.
             public var playlistId: Components.Schemas.Id?
+            /// With playlistId, the row of its play order, as listPlaylistPlayOrder has it, this plays: progress through a movies or tv playlist moves to it, as putPlaylistProgress, and playing it to the end moves that progress on. Absent (as for shuffle) moves nothing. The item not in the play order answers 400 with the field itemId.
+            ///
+            /// - Remark: Generated from `#/components/schemas/PlaybackRequest/index`.
+            public var index: Swift.Int?
+            /// The TMDB collection, one the profile may see, this movie plays in: progress through it moves to the movie, as putCollectionProgress, and playing it to the end moves that progress on. Not with playlistId. A collection the profile may not see is not found; one without the movie answers 400 with the field itemId.
+            ///
+            /// - Remark: Generated from `#/components/schemas/PlaybackRequest/collectionId`.
+            public var collectionId: Components.Schemas.Id?
             /// - Remark: Generated from `#/components/schemas/PlaybackRequest/snapshot`.
             public var snapshot: Components.Schemas.CapabilitySnapshot
             /// Creates a new `PlaybackRequest`.
@@ -5167,6 +5429,8 @@ extension Components {
             ///   - subtitleTrackId:
             ///   - positionMs: Absent resumes from watch state.
             ///   - playlistId: The playlist, the profile's own or shared with it, this item plays from, as a row of its play order; it stamps the playlist's lastPlayedAt for Recently played.
+            ///   - index: With playlistId, the row of its play order, as listPlaylistPlayOrder has it, this plays: progress through a movies or tv playlist moves to it, as putPlaylistProgress, and playing it to the end moves that progress on. Absent (as for shuffle) moves nothing. The item not in the play order answers 400 with the field itemId.
+            ///   - collectionId: The TMDB collection, one the profile may see, this movie plays in: progress through it moves to the movie, as putCollectionProgress, and playing it to the end moves that progress on. Not with playlistId. A collection the profile may not see is not found; one without the movie answers 400 with the field itemId.
             ///   - snapshot:
             public init(
                 profileId: Components.Schemas.Id,
@@ -5176,6 +5440,8 @@ extension Components {
                 subtitleTrackId: Components.Schemas.Id? = nil,
                 positionMs: Swift.Int64? = nil,
                 playlistId: Components.Schemas.Id? = nil,
+                index: Swift.Int? = nil,
+                collectionId: Components.Schemas.Id? = nil,
                 snapshot: Components.Schemas.CapabilitySnapshot
             ) {
                 self.profileId = profileId
@@ -5185,6 +5451,8 @@ extension Components {
                 self.subtitleTrackId = subtitleTrackId
                 self.positionMs = positionMs
                 self.playlistId = playlistId
+                self.index = index
+                self.collectionId = collectionId
                 self.snapshot = snapshot
             }
             public enum CodingKeys: String, CodingKey {
@@ -5195,6 +5463,8 @@ extension Components {
                 case subtitleTrackId
                 case positionMs
                 case playlistId
+                case index
+                case collectionId
                 case snapshot
             }
         }
@@ -6876,13 +7146,14 @@ extension Components {
                 case at
             }
         }
-        /// The library kind a playlist holds. movies takes movies and collections; tv takes shows, seasons and episodes; music takes artists, albums and songs.
+        /// The library kind a playlist holds. movies takes movies and collections; tv takes shows, seasons and episodes; music takes artists, albums and songs; youtube takes YouTube videos and channels, a channel standing for its videos by publish date, oldest first.
         ///
         /// - Remark: Generated from `#/components/schemas/PlaylistKind`.
         @frozen public enum PlaylistKind: String, Codable, Hashable, Sendable, CaseIterable {
             case movies = "movies"
             case tv = "tv"
             case music = "music"
+            case youtube = "youtube"
         }
         /// - Remark: Generated from `#/components/schemas/Playlist`.
         public struct Playlist: Codable, Hashable, Sendable {
@@ -6914,6 +7185,10 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/Playlist/itemCount`.
             public var itemCount: Swift.Int
+            /// Of those rows, how many the active profile has not marked watched; the playlist is watched when it is 0 with itemCount above 0. Absent for a music playlist, which is never watched. Always sent otherwise; optional so a copy a client stored before the field existed still reads.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Playlist/unwatchedCount`.
+            public var unwatchedCount: Swift.Int?
             /// The play order's rows' edition runtimes added up.
             ///
             /// - Remark: Generated from `#/components/schemas/Playlist/durationMs`.
@@ -6958,6 +7233,7 @@ extension Components {
             ///   - ownerName: The owner's name, present when the playlist is shared with the profile or a household of theirs, for "Shared by".
             ///   - kind:
             ///   - itemCount: Rows of the play order now, as 48 songs; a container counts what it expands to.
+            ///   - unwatchedCount: Of those rows, how many the active profile has not marked watched; the playlist is watched when it is 0 with itemCount above 0. Absent for a music playlist, which is never watched. Always sent otherwise; optional so a copy a client stored before the field existed still reads.
             ///   - durationMs: The play order's rows' edition runtimes added up.
             ///   - artItemId: The item whose poster stands for the playlist: the item of its first entry the active profile may see, which may be a show, season, artist or album, or for a collection its first such movie.
             ///   - lastPlayedAt: When playback last started with this playlistId.
@@ -6977,6 +7253,7 @@ extension Components {
                 ownerName: Swift.String? = nil,
                 kind: Components.Schemas.PlaylistKind,
                 itemCount: Swift.Int,
+                unwatchedCount: Swift.Int? = nil,
                 durationMs: Swift.Int64,
                 artItemId: Components.Schemas.Id? = nil,
                 lastPlayedAt: Foundation.Date? = nil,
@@ -6996,6 +7273,7 @@ extension Components {
                 self.ownerName = ownerName
                 self.kind = kind
                 self.itemCount = itemCount
+                self.unwatchedCount = unwatchedCount
                 self.durationMs = durationMs
                 self.artItemId = artItemId
                 self.lastPlayedAt = lastPlayedAt
@@ -7016,6 +7294,7 @@ extension Components {
                 case ownerName
                 case kind
                 case itemCount
+                case unwatchedCount
                 case durationMs
                 case artItemId
                 case lastPlayedAt
@@ -7432,7 +7711,7 @@ extension Components {
                 case total
             }
         }
-        /// What an entry is, or what a play order row plays (movie, episode or song only).
+        /// What an entry is, or what a play order row plays (movie, episode, song or video only).
         ///
         /// - Remark: Generated from `#/components/schemas/PlaylistEntryKind`.
         @frozen public enum PlaylistEntryKind: String, Codable, Hashable, Sendable, CaseIterable {
@@ -7443,6 +7722,8 @@ extension Components {
             case artist = "artist"
             case album = "album"
             case song = "song"
+            case video = "video"
+            case channel = "channel"
             case collection = "collection"
         }
         /// One entry: itemId, or collectionId for a collection. The object its
@@ -7451,7 +7732,9 @@ extension Components {
         /// collection for a collection. The row's title is
         /// item.metadata.title else item.parsedTitle, artist.name,
         /// album.title, song.title or collection.name; its art is that
-        /// object's posterUrl.
+        /// object's posterUrl. For a YouTube playlist, video is a YouTube
+        /// video and channel a YouTube channel, whose title is video.title or
+        /// channel.title.
         ///
         ///
         /// - Remark: Generated from `#/components/schemas/PlaylistEntry`.
@@ -7504,6 +7787,10 @@ extension Components {
             public var album: Components.Schemas.MusicAlbum?
             /// - Remark: Generated from `#/components/schemas/PlaylistEntry/song`.
             public var song: Components.Schemas.MusicSong?
+            /// - Remark: Generated from `#/components/schemas/PlaylistEntry/video`.
+            public var video: Components.Schemas.YouTubeVideo?
+            /// - Remark: Generated from `#/components/schemas/PlaylistEntry/channel`.
+            public var channel: Components.Schemas.YouTubeChannel?
             /// - Remark: Generated from `#/components/schemas/PlaylistEntry/collection`.
             public var collection: Components.Schemas.Collection?
             /// - Remark: Generated from `#/components/schemas/PlaylistEntry/addedAt`.
@@ -7539,6 +7826,8 @@ extension Components {
             ///   - artist:
             ///   - album:
             ///   - song:
+            ///   - video:
+            ///   - channel:
             ///   - collection:
             ///   - addedAt:
             ///   - createdAt:
@@ -7562,6 +7851,8 @@ extension Components {
                 artist: Components.Schemas.MusicArtist? = nil,
                 album: Components.Schemas.MusicAlbum? = nil,
                 song: Components.Schemas.MusicSong? = nil,
+                video: Components.Schemas.YouTubeVideo? = nil,
+                channel: Components.Schemas.YouTubeChannel? = nil,
                 collection: Components.Schemas.Collection? = nil,
                 addedAt: Foundation.Date,
                 createdAt: Foundation.Date,
@@ -7585,6 +7876,8 @@ extension Components {
                 self.artist = artist
                 self.album = album
                 self.song = song
+                self.video = video
+                self.channel = channel
                 self.collection = collection
                 self.addedAt = addedAt
                 self.createdAt = createdAt
@@ -7609,6 +7902,8 @@ extension Components {
                 case artist
                 case album
                 case song
+                case video
+                case channel
                 case collection
                 case addedAt
                 case createdAt
@@ -7698,7 +7993,8 @@ extension Components {
             }
         }
         /// One row of a playlist's play order: item for a movie or episode,
-        /// with show for an episode, or song. Play it with startPlayback, its
+        /// with show for an episode, song for a song, or video for a YouTube
+        /// video. Play it with startPlayback, its
         /// itemId and its editionId. A title entry's row plays the entry's
         /// edition and is left out while that edition has no files; a
         /// container's rows play each member's default edition.
@@ -7732,6 +8028,8 @@ extension Components {
             public var show: Components.Schemas.Item?
             /// - Remark: Generated from `#/components/schemas/PlaylistPlayOrderItem/song`.
             public var song: Components.Schemas.MusicSong?
+            /// - Remark: Generated from `#/components/schemas/PlaylistPlayOrderItem/video`.
+            public var video: Components.Schemas.YouTubeVideo?
             /// Creates a new `PlaylistPlayOrderItem`.
             ///
             /// - Parameters:
@@ -7744,6 +8042,7 @@ extension Components {
             ///   - item:
             ///   - show:
             ///   - song:
+            ///   - video:
             public init(
                 entryId: Components.Schemas.Id,
                 itemId: Components.Schemas.Id,
@@ -7753,7 +8052,8 @@ extension Components {
                 durationMs: Swift.Int64? = nil,
                 item: Components.Schemas.Item? = nil,
                 show: Components.Schemas.Item? = nil,
-                song: Components.Schemas.MusicSong? = nil
+                song: Components.Schemas.MusicSong? = nil,
+                video: Components.Schemas.YouTubeVideo? = nil
             ) {
                 self.entryId = entryId
                 self.itemId = itemId
@@ -7764,6 +8064,7 @@ extension Components {
                 self.item = item
                 self.show = show
                 self.song = song
+                self.video = video
             }
             public enum CodingKeys: String, CodingKey {
                 case entryId
@@ -7775,6 +8076,7 @@ extension Components {
                 case item
                 case show
                 case song
+                case video
             }
         }
         /// - Remark: Generated from `#/components/schemas/PlaylistPlayOrderPage`.
@@ -8012,7 +8314,12 @@ extension Components {
         /// counts from its last day, so may lie ahead, below 0), lastPlayed
         /// (by the owner) and favorited (the owner's latest star of what
         /// favorite reads) (number); explicit, lossless, favorite (boolean,
-        /// favorite also of its album or an artist of it).
+        /// favorite also of its album or an artist of it). youtube, of each
+        /// video: title, channel (text); duration in seconds, playCount, and in
+        /// whole days since: added (to the library), published, lastPlayed (by
+        /// the owner) and favorited (the owner's latest star of what favorite
+        /// reads) (number); watched, favorite (boolean, favorite also of its
+        /// channel).
         ///
         ///
         /// - Remark: Generated from `#/components/schemas/SmartCondition`.
@@ -8076,6 +8383,8 @@ extension Components {
             case released = "released"
             case lastPlayed = "lastPlayed"
             case favorited = "favorited"
+            case channel = "channel"
+            case published = "published"
         }
         /// - Remark: Generated from `#/components/schemas/SmartOperator`.
         @frozen public enum SmartOperator: String, Codable, Hashable, Sendable, CaseIterable {
@@ -9058,7 +9367,7 @@ extension Components {
                 case upNext
             }
         }
-        /// One scheduled program: item for a movie or episode, with show for an episode, or song, filled as a play-order row. Its title and art are read as PlaylistEntry describes.
+        /// One scheduled program: item for a movie or episode, with show for an episode, song for a song, or video for a YouTube video, filled as a play-order row. Its title and art are read as PlaylistEntry describes.
         ///
         /// - Remark: Generated from `#/components/schemas/StationProgram`.
         public struct StationProgram: Codable, Hashable, Sendable {
@@ -9084,6 +9393,8 @@ extension Components {
             public var show: Components.Schemas.Item?
             /// - Remark: Generated from `#/components/schemas/StationProgram/song`.
             public var song: Components.Schemas.MusicSong?
+            /// - Remark: Generated from `#/components/schemas/StationProgram/video`.
+            public var video: Components.Schemas.YouTubeVideo?
             /// Creates a new `StationProgram`.
             ///
             /// - Parameters:
@@ -9097,6 +9408,7 @@ extension Components {
             ///   - item:
             ///   - show:
             ///   - song:
+            ///   - video:
             public init(
                 itemId: Components.Schemas.Id,
                 editionId: Components.Schemas.Id,
@@ -9107,7 +9419,8 @@ extension Components {
                 durationMs: Swift.Int64,
                 item: Components.Schemas.Item? = nil,
                 show: Components.Schemas.Item? = nil,
-                song: Components.Schemas.MusicSong? = nil
+                song: Components.Schemas.MusicSong? = nil,
+                video: Components.Schemas.YouTubeVideo? = nil
             ) {
                 self.itemId = itemId
                 self.editionId = editionId
@@ -9119,6 +9432,7 @@ extension Components {
                 self.item = item
                 self.show = show
                 self.song = song
+                self.video = video
             }
             public enum CodingKeys: String, CodingKey {
                 case itemId
@@ -9131,6 +9445,7 @@ extension Components {
                 case item
                 case show
                 case song
+                case video
             }
         }
         /// - Remark: Generated from `#/components/schemas/StationProgramPage`.
@@ -9261,7 +9576,9 @@ extension Components {
         /// playlists. library: a scan of `libraryId` finished having added,
         /// updated or removed something in it, once per scan. household: the
         /// device household's profiles, a profile's preferences or profile
-        /// offers changed, or the offers made to the profile.
+        /// offers changed, or the offers made to the profile. progress: the
+        /// profile's progress through `playlistId` or `collectionId` moved or
+        /// was cleared.
         ///
         ///
         /// - Remark: Generated from `#/components/schemas/EventKind`.
@@ -9273,6 +9590,7 @@ extension Components {
             case playlist = "playlist"
             case library = "library"
             case household = "household"
+            case progress = "progress"
         }
         /// - Remark: Generated from `#/components/schemas/Event`.
         public struct Event: Codable, Hashable, Sendable {
@@ -9296,6 +9614,8 @@ extension Components {
             public var stationId: Components.Schemas.Id?
             /// - Remark: Generated from `#/components/schemas/Event/playlistId`.
             public var playlistId: Components.Schemas.Id?
+            /// - Remark: Generated from `#/components/schemas/Event/collectionId`.
+            public var collectionId: Components.Schemas.Id?
             /// - Remark: Generated from `#/components/schemas/Event/watchTogetherId`.
             public var watchTogetherId: Components.Schemas.Id?
             /// - Remark: Generated from `#/components/schemas/Event/libraryId`.
@@ -9310,6 +9630,7 @@ extension Components {
             ///   - deviceId: The device of a playback event's session.
             ///   - stationId:
             ///   - playlistId:
+            ///   - collectionId:
             ///   - watchTogetherId:
             ///   - libraryId:
             public init(
@@ -9320,6 +9641,7 @@ extension Components {
                 deviceId: Components.Schemas.Id? = nil,
                 stationId: Components.Schemas.Id? = nil,
                 playlistId: Components.Schemas.Id? = nil,
+                collectionId: Components.Schemas.Id? = nil,
                 watchTogetherId: Components.Schemas.Id? = nil,
                 libraryId: Components.Schemas.Id? = nil
             ) {
@@ -9330,6 +9652,7 @@ extension Components {
                 self.deviceId = deviceId
                 self.stationId = stationId
                 self.playlistId = playlistId
+                self.collectionId = collectionId
                 self.watchTogetherId = watchTogetherId
                 self.libraryId = libraryId
             }
@@ -9341,6 +9664,7 @@ extension Components {
                 case deviceId
                 case stationId
                 case playlistId
+                case collectionId
                 case watchTogetherId
                 case libraryId
             }

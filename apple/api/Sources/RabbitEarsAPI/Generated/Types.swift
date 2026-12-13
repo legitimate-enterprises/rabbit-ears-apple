@@ -281,14 +281,16 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `PUT /profiles/{profileId}/allowed-items/{itemId}`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/allowed-items/{itemId}/put(allowItem)`.
     func allowItem(_ input: Operations.AllowItem.Input) async throws -> Operations.AllowItem.Output
-    /// The profile's favorites, most recently favorited first, then by item id.
+    /// The profile's favorites, most recently favorited first, then by id.
     ///
-    /// Only items the profile browses: a favorite hidden from it, as by a kid's ceilings, is kept and listed again once it may be seen. An adult with hideKidsContent is not listed kids' content (Item.kidsContent, YouTubeChannel.audience kids).
+    /// Only what the profile browses: a favorite hidden from it, as by a kid's ceilings, is kept and listed again once it may be seen. An adult with hideKidsContent is not listed kids' content (Item.kidsContent, YouTubeChannel.audience kids). A playlist is listed while the profile owns it or it is shared with the profile, and for a kid while it plays something the kid may see; a collection while listCollections lists it.
     ///
     /// - Remark: HTTP `GET /profiles/{profileId}/favorites`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/favorites/get(listFavorites)`.
     func listFavorites(_ input: Operations.ListFavorites.Input) async throws -> Operations.ListFavorites.Output
-    /// Favorite an item of a FavoriteKind the profile may see.
+    /// Favorite an item, collection or playlist of a FavoriteKind the profile may see.
+    ///
+    /// The id is an item's, a collection's or a playlist's; a playlist is one the profile owns or is shared with it, a station's own playlist none of them.
     ///
     /// - Remark: HTTP `PUT /profiles/{profileId}/favorites/{itemId}`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/favorites/{itemId}/put(putFavorite)`.
@@ -322,7 +324,7 @@ public protocol APIProtocol: Sendable {
     func dismissWatchState(_ input: Operations.DismissWatchState.Input) async throws -> Operations.DismissWatchState.Output
     /// Count one finished play the server did not see.
     ///
-    /// For a play the server did not stream, such as of a downloaded file, sent once per play when it ends. playCount goes up by one, and lastPlayedAt becomes the latest play, in whatever order plays and putWatchState arrive. Over a state that changed no later than at, the item is watched and resumes from the start of the edition played; a state that changed later stays. Playback the server streams counts a play only when it marks the item watched, so a client sends no putWatchState with watched true for a play it records.
+    /// For a play the server did not stream, such as of a downloaded file, sent once per play when it ends. playCount goes up by one, and lastPlayedAt becomes the latest play, in whatever order plays and putWatchState arrive. Over a state that changed no later than at, the item is watched and resumes from the start of the edition played; a state that changed later stays. Playback the server streams counts a play each time a session's reported position reaches the end (90% of the file), whether or not the item was already watched, so a client sends no putWatchState with watched true for a play it records.
     ///
     /// - Remark: HTTP `POST /profiles/{profileId}/watch-state/{itemId}/plays`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/watch-state/{itemId}/plays/post(recordPlay)`.
@@ -330,13 +332,48 @@ public protocol APIProtocol: Sendable {
     /// What plays when a movie, episode or video ends.
     ///
     /// From a playlist, the next row of its play order (listPlaylistPlayOrder): after row index when given, else after the item's first row. Otherwise an episode's next episode in play order, seasons by number with specials (season 0 or none) last, then by episode number; a movie's next movie in its TMDB collection as listCollectionMovies orders them; a video's next video in its channel by publish date, oldest first. Only what the active profile may see and with a file on disk counts; anything else is skipped. A client asks for neither a station nor a Watch together, which close at their end.
+    /// From a playlist or collectionId where the item is the anchor of the profile's progress (ContainerProgressStatus), the first row after the anchor row that was not played to the end there in the run and has a file on disk, in the play order the profile browses; none answers 204.
     ///
     /// - Remark: HTTP `GET /profiles/{profileId}/up-next/{itemId}`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/up-next/{itemId}/get(getUpNext)`.
     func getUpNext(_ input: Operations.GetUpNext.Input) async throws -> Operations.GetUpNext.Output
+    /// The profile's progress through the playlist, as ContainerProgressStatus explains. A playlist with none, or one that keeps none (music, a station's own), is not found.
+    ///
+    /// - Remark: HTTP `GET /profiles/{profileId}/playlists/{playlistId}/progress`.
+    /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/progress/get(getPlaylistProgress)`.
+    func getPlaylistProgress(_ input: Operations.GetPlaylistProgress.Input) async throws -> Operations.GetPlaylistProgress.Output
+    /// Move the profile's place in the playlist.
+    ///
+    /// Moves it to the row of the play order at index, or the item's first row when that row is not the item's; skip moves it to the row after that one instead (Skip to next). An item not in the play order the profile sees answers 400 with the field itemId; a music or station playlist answers 409. startPlayback with an index moves it too, as this does without restart or skip.
+    ///
+    /// - Remark: HTTP `PUT /profiles/{profileId}/playlists/{playlistId}/progress`.
+    /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/progress/put(putPlaylistProgress)`.
+    func putPlaylistProgress(_ input: Operations.PutPlaylistProgress.Input) async throws -> Operations.PutPlaylistProgress.Output
+    /// Clear the profile's progress through the playlist.
+    ///
+    /// - Remark: HTTP `DELETE /profiles/{profileId}/playlists/{playlistId}/progress`.
+    /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/progress/delete(deletePlaylistProgress)`.
+    func deletePlaylistProgress(_ input: Operations.DeletePlaylistProgress.Input) async throws -> Operations.DeletePlaylistProgress.Output
+    /// The profile's progress through the collection's movies it may see, in listCollectionMovies order, as ContainerProgressStatus explains. A collection with none, or one getCollection would not find, is not found.
+    ///
+    /// - Remark: HTTP `GET /profiles/{profileId}/collections/{collectionId}/progress`.
+    /// - Remark: Generated from `#/paths//profiles/{profileId}/collections/{collectionId}/progress/get(getCollectionProgress)`.
+    func getCollectionProgress(_ input: Operations.GetCollectionProgress.Input) async throws -> Operations.GetCollectionProgress.Output
+    /// Move the profile's place in the collection.
+    ///
+    /// As putPlaylistProgress, over the collection's movies. startPlayback with a collectionId moves it too.
+    ///
+    /// - Remark: HTTP `PUT /profiles/{profileId}/collections/{collectionId}/progress`.
+    /// - Remark: Generated from `#/paths//profiles/{profileId}/collections/{collectionId}/progress/put(putCollectionProgress)`.
+    func putCollectionProgress(_ input: Operations.PutCollectionProgress.Input) async throws -> Operations.PutCollectionProgress.Output
+    /// Clear the profile's progress through the collection.
+    ///
+    /// - Remark: HTTP `DELETE /profiles/{profileId}/collections/{collectionId}/progress`.
+    /// - Remark: Generated from `#/paths//profiles/{profileId}/collections/{collectionId}/progress/delete(deleteCollectionProgress)`.
+    func deleteCollectionProgress(_ input: Operations.DeleteCollectionProgress.Input) async throws -> Operations.DeleteCollectionProgress.Output
     /// Mark many watched, or unwatched, at once.
     ///
-    /// Marks each item as `putWatchState` does with positionMs 0: a movie, episode or YouTube video itself, a show or season every episode of it the profile may see, a channel every video of it. Another kind answers 400 with the field itemIds; an item the profile may not see is not found. Nothing is marked unless every item may be.
+    /// Marks each item as `putWatchState` does with positionMs 0: a movie, episode or YouTube video itself, a show or season every episode of it the profile may see, a channel every video of it, a collection every movie of it the profile may see, and a movies, tv or youtube playlist the profile may read every item of its play order it may see. Another kind, and a music playlist, answers 400 with the field itemIds; an item, collection or playlist the profile may not see is not found. Nothing is marked unless every one may be.
     ///
     /// - Remark: HTTP `PUT /profiles/{profileId}/watch-state/batch`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/watch-state/batch/put(putWatchStates)`.
@@ -446,16 +483,24 @@ public protocol APIProtocol: Sendable {
     /// - continue_watching: movies, episodes and YouTube videos with a
     ///   resume position, watched or not, most recently played first;
     ///   titles before videos on a tie. At most 20. Clients feature the
-    ///   first.
+    ///   first. A title or video that is the current item of a playlist or
+    ///   collection whose progress is resuming carries it, the latest
+    ///   active of several (listPlaylistProgress).
     /// - next_up: of the shows the profile has played (ShowProgress
-    ///   lastPlayedAt), the episode ShowProgress.nextEpisodeId names,
-    ///   most recently played show first, then by Item.sortTitle. One
-    ///   every file of which is missing gives way to the first unwatched
+    ///   lastPlayedAt), the episode ShowProgress.nextEpisodeId names, and
+    ///   of the playlists and collections with progress at status next,
+    ///   the current item, a video of a YouTube playlist as video, with its
+    ///   container; most recent activity first
+    ///   (a show's lastPlayedAt, a container's as listPlaylistProgress
+    ///   has it), then shows by Item.sortTitle. A show's episode every
+    ///   file of which is missing gives way to the first unwatched
     ///   episode after it in play order that has a file on disk, as
     ///   getUpNext skips; a show with none is left out. A show whose next
     ///   episode is in progress is left out, since continue_watching
-    ///   holds it. Specials (season 0) are in play order, last. At most
-    ///   12.
+    ///   holds it. Specials (season 0) are in play order, last. An item
+    ///   in continue_watching or earlier in next_up is left out; where a
+    ///   show and a container would show the same item, the container's
+    ///   entry takes the show's place. At most 12.
     /// - on_now: the stations listStations lists with something on air,
     ///   by name. At most 20.
     /// - occasion: one row per occasion listActiveOccasions lists for
@@ -703,7 +748,7 @@ public protocol APIProtocol: Sendable {
     /// The profile's own playlists and those shared with it, by name.
     ///
     /// A playlist belongs to one profile and holds one library kind:
-    /// movies, tv or music. Its owner may share it with other profiles
+    /// movies, tv, music or youtube. Its owner may share it with other profiles
     /// (listPlaylistShares) and with households
     /// (listPlaylistHouseholdShares); it is then listed for everyone it
     /// reaches too, with access and ownerName. While a music library
@@ -753,9 +798,9 @@ public protocol APIProtocol: Sendable {
     ///
     /// A movies playlist takes movies and collections; a tv playlist takes
     /// shows, seasons and episodes; a music playlist takes artists, albums
-    /// and songs. Another kind, YouTube channels and videos among them,
-    /// answers 400; an item or collection the profile may not see answers
-    /// 404. The same item may
+    /// and songs; a youtube playlist takes YouTube channels and videos.
+    /// Another kind answers 400; an item or collection the profile may not
+    /// see answers 404. The same item may
     /// appear more than once, and a show may sit beside its own episodes.
     ///
     /// A movie, episode or song entry plays one edition. editionId names
@@ -783,8 +828,10 @@ public protocol APIProtocol: Sendable {
     /// album to its songs by
     /// disc then track; an artist to the songs on its albums or performed
     /// by it, by album year newest first (no year last), then album
-    /// title, then disc and track. Containers are expanded at read time,
-    /// so new episodes and songs appear with no edit. Nothing is
+    /// title, then disc and track; a YouTube channel to its videos by
+    /// publish date, oldest first, then by when they were added. Containers
+    /// are expanded at read time, so new episodes, songs and videos
+    /// appear with no edit. Nothing is
     /// deduplicated. A client plays each row with startPlayback, passing
     /// its itemId and the playlistId, and never expands a container
     /// itself. Paging and errors are as listPlaylistEntries.
@@ -1146,7 +1193,7 @@ public protocol APIProtocol: Sendable {
     ///
     /// A station is continuous programming, in the manner of a broadcast
     /// channel, from exactly one playlist of its owner, whose kind it
-    /// takes: movies, tv or music. The server alone decides its order and
+    /// takes: movies, tv, music or youtube. The server alone decides its order and
     /// what is on; nobody pauses or seeks a station, and tuning in joins
     /// what is on at its live position.
     ///
@@ -2095,9 +2142,9 @@ extension APIProtocol {
             headers: headers
         ))
     }
-    /// The profile's favorites, most recently favorited first, then by item id.
+    /// The profile's favorites, most recently favorited first, then by id.
     ///
-    /// Only items the profile browses: a favorite hidden from it, as by a kid's ceilings, is kept and listed again once it may be seen. An adult with hideKidsContent is not listed kids' content (Item.kidsContent, YouTubeChannel.audience kids).
+    /// Only what the profile browses: a favorite hidden from it, as by a kid's ceilings, is kept and listed again once it may be seen. An adult with hideKidsContent is not listed kids' content (Item.kidsContent, YouTubeChannel.audience kids). A playlist is listed while the profile owns it or it is shared with the profile, and for a kid while it plays something the kid may see; a collection while listCollections lists it.
     ///
     /// - Remark: HTTP `GET /profiles/{profileId}/favorites`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/favorites/get(listFavorites)`.
@@ -2112,7 +2159,9 @@ extension APIProtocol {
             headers: headers
         ))
     }
-    /// Favorite an item of a FavoriteKind the profile may see.
+    /// Favorite an item, collection or playlist of a FavoriteKind the profile may see.
+    ///
+    /// The id is an item's, a collection's or a playlist's; a playlist is one the profile owns or is shared with it, a station's own playlist none of them.
     ///
     /// - Remark: HTTP `PUT /profiles/{profileId}/favorites/{itemId}`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/favorites/{itemId}/put(putFavorite)`.
@@ -2206,7 +2255,7 @@ extension APIProtocol {
     }
     /// Count one finished play the server did not see.
     ///
-    /// For a play the server did not stream, such as of a downloaded file, sent once per play when it ends. playCount goes up by one, and lastPlayedAt becomes the latest play, in whatever order plays and putWatchState arrive. Over a state that changed no later than at, the item is watched and resumes from the start of the edition played; a state that changed later stays. Playback the server streams counts a play only when it marks the item watched, so a client sends no putWatchState with watched true for a play it records.
+    /// For a play the server did not stream, such as of a downloaded file, sent once per play when it ends. playCount goes up by one, and lastPlayedAt becomes the latest play, in whatever order plays and putWatchState arrive. Over a state that changed no later than at, the item is watched and resumes from the start of the edition played; a state that changed later stays. Playback the server streams counts a play each time a session's reported position reaches the end (90% of the file), whether or not the item was already watched, so a client sends no putWatchState with watched true for a play it records.
     ///
     /// - Remark: HTTP `POST /profiles/{profileId}/watch-state/{itemId}/plays`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/watch-state/{itemId}/plays/post(recordPlay)`.
@@ -2224,6 +2273,7 @@ extension APIProtocol {
     /// What plays when a movie, episode or video ends.
     ///
     /// From a playlist, the next row of its play order (listPlaylistPlayOrder): after row index when given, else after the item's first row. Otherwise an episode's next episode in play order, seasons by number with specials (season 0 or none) last, then by episode number; a movie's next movie in its TMDB collection as listCollectionMovies orders them; a video's next video in its channel by publish date, oldest first. Only what the active profile may see and with a file on disk counts; anything else is skipped. A client asks for neither a station nor a Watch together, which close at their end.
+    /// From a playlist or collectionId where the item is the anchor of the profile's progress (ContainerProgressStatus), the first row after the anchor row that was not played to the end there in the run and has a file on disk, in the play order the profile browses; none answers 204.
     ///
     /// - Remark: HTTP `GET /profiles/{profileId}/up-next/{itemId}`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/up-next/{itemId}/get(getUpNext)`.
@@ -2238,9 +2288,99 @@ extension APIProtocol {
             headers: headers
         ))
     }
+    /// The profile's progress through the playlist, as ContainerProgressStatus explains. A playlist with none, or one that keeps none (music, a station's own), is not found.
+    ///
+    /// - Remark: HTTP `GET /profiles/{profileId}/playlists/{playlistId}/progress`.
+    /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/progress/get(getPlaylistProgress)`.
+    public func getPlaylistProgress(
+        path: Operations.GetPlaylistProgress.Input.Path,
+        headers: Operations.GetPlaylistProgress.Input.Headers = .init()
+    ) async throws -> Operations.GetPlaylistProgress.Output {
+        try await getPlaylistProgress(Operations.GetPlaylistProgress.Input(
+            path: path,
+            headers: headers
+        ))
+    }
+    /// Move the profile's place in the playlist.
+    ///
+    /// Moves it to the row of the play order at index, or the item's first row when that row is not the item's; skip moves it to the row after that one instead (Skip to next). An item not in the play order the profile sees answers 400 with the field itemId; a music or station playlist answers 409. startPlayback with an index moves it too, as this does without restart or skip.
+    ///
+    /// - Remark: HTTP `PUT /profiles/{profileId}/playlists/{playlistId}/progress`.
+    /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/progress/put(putPlaylistProgress)`.
+    public func putPlaylistProgress(
+        path: Operations.PutPlaylistProgress.Input.Path,
+        headers: Operations.PutPlaylistProgress.Input.Headers = .init(),
+        body: Operations.PutPlaylistProgress.Input.Body
+    ) async throws -> Operations.PutPlaylistProgress.Output {
+        try await putPlaylistProgress(Operations.PutPlaylistProgress.Input(
+            path: path,
+            headers: headers,
+            body: body
+        ))
+    }
+    /// Clear the profile's progress through the playlist.
+    ///
+    /// - Remark: HTTP `DELETE /profiles/{profileId}/playlists/{playlistId}/progress`.
+    /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/progress/delete(deletePlaylistProgress)`.
+    public func deletePlaylistProgress(
+        path: Operations.DeletePlaylistProgress.Input.Path,
+        query: Operations.DeletePlaylistProgress.Input.Query = .init(),
+        headers: Operations.DeletePlaylistProgress.Input.Headers = .init()
+    ) async throws -> Operations.DeletePlaylistProgress.Output {
+        try await deletePlaylistProgress(Operations.DeletePlaylistProgress.Input(
+            path: path,
+            query: query,
+            headers: headers
+        ))
+    }
+    /// The profile's progress through the collection's movies it may see, in listCollectionMovies order, as ContainerProgressStatus explains. A collection with none, or one getCollection would not find, is not found.
+    ///
+    /// - Remark: HTTP `GET /profiles/{profileId}/collections/{collectionId}/progress`.
+    /// - Remark: Generated from `#/paths//profiles/{profileId}/collections/{collectionId}/progress/get(getCollectionProgress)`.
+    public func getCollectionProgress(
+        path: Operations.GetCollectionProgress.Input.Path,
+        headers: Operations.GetCollectionProgress.Input.Headers = .init()
+    ) async throws -> Operations.GetCollectionProgress.Output {
+        try await getCollectionProgress(Operations.GetCollectionProgress.Input(
+            path: path,
+            headers: headers
+        ))
+    }
+    /// Move the profile's place in the collection.
+    ///
+    /// As putPlaylistProgress, over the collection's movies. startPlayback with a collectionId moves it too.
+    ///
+    /// - Remark: HTTP `PUT /profiles/{profileId}/collections/{collectionId}/progress`.
+    /// - Remark: Generated from `#/paths//profiles/{profileId}/collections/{collectionId}/progress/put(putCollectionProgress)`.
+    public func putCollectionProgress(
+        path: Operations.PutCollectionProgress.Input.Path,
+        headers: Operations.PutCollectionProgress.Input.Headers = .init(),
+        body: Operations.PutCollectionProgress.Input.Body
+    ) async throws -> Operations.PutCollectionProgress.Output {
+        try await putCollectionProgress(Operations.PutCollectionProgress.Input(
+            path: path,
+            headers: headers,
+            body: body
+        ))
+    }
+    /// Clear the profile's progress through the collection.
+    ///
+    /// - Remark: HTTP `DELETE /profiles/{profileId}/collections/{collectionId}/progress`.
+    /// - Remark: Generated from `#/paths//profiles/{profileId}/collections/{collectionId}/progress/delete(deleteCollectionProgress)`.
+    public func deleteCollectionProgress(
+        path: Operations.DeleteCollectionProgress.Input.Path,
+        query: Operations.DeleteCollectionProgress.Input.Query = .init(),
+        headers: Operations.DeleteCollectionProgress.Input.Headers = .init()
+    ) async throws -> Operations.DeleteCollectionProgress.Output {
+        try await deleteCollectionProgress(Operations.DeleteCollectionProgress.Input(
+            path: path,
+            query: query,
+            headers: headers
+        ))
+    }
     /// Mark many watched, or unwatched, at once.
     ///
-    /// Marks each item as `putWatchState` does with positionMs 0: a movie, episode or YouTube video itself, a show or season every episode of it the profile may see, a channel every video of it. Another kind answers 400 with the field itemIds; an item the profile may not see is not found. Nothing is marked unless every item may be.
+    /// Marks each item as `putWatchState` does with positionMs 0: a movie, episode or YouTube video itself, a show or season every episode of it the profile may see, a channel every video of it, a collection every movie of it the profile may see, and a movies, tv or youtube playlist the profile may read every item of its play order it may see. Another kind, and a music playlist, answers 400 with the field itemIds; an item, collection or playlist the profile may not see is not found. Nothing is marked unless every one may be.
     ///
     /// - Remark: HTTP `PUT /profiles/{profileId}/watch-state/batch`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/watch-state/batch/put(putWatchStates)`.
@@ -2472,16 +2612,24 @@ extension APIProtocol {
     /// - continue_watching: movies, episodes and YouTube videos with a
     ///   resume position, watched or not, most recently played first;
     ///   titles before videos on a tie. At most 20. Clients feature the
-    ///   first.
+    ///   first. A title or video that is the current item of a playlist or
+    ///   collection whose progress is resuming carries it, the latest
+    ///   active of several (listPlaylistProgress).
     /// - next_up: of the shows the profile has played (ShowProgress
-    ///   lastPlayedAt), the episode ShowProgress.nextEpisodeId names,
-    ///   most recently played show first, then by Item.sortTitle. One
-    ///   every file of which is missing gives way to the first unwatched
+    ///   lastPlayedAt), the episode ShowProgress.nextEpisodeId names, and
+    ///   of the playlists and collections with progress at status next,
+    ///   the current item, a video of a YouTube playlist as video, with its
+    ///   container; most recent activity first
+    ///   (a show's lastPlayedAt, a container's as listPlaylistProgress
+    ///   has it), then shows by Item.sortTitle. A show's episode every
+    ///   file of which is missing gives way to the first unwatched
     ///   episode after it in play order that has a file on disk, as
     ///   getUpNext skips; a show with none is left out. A show whose next
     ///   episode is in progress is left out, since continue_watching
-    ///   holds it. Specials (season 0) are in play order, last. At most
-    ///   12.
+    ///   holds it. Specials (season 0) are in play order, last. An item
+    ///   in continue_watching or earlier in next_up is left out; where a
+    ///   show and a container would show the same item, the container's
+    ///   entry takes the show's place. At most 12.
     /// - on_now: the stations listStations lists with something on air,
     ///   by name. At most 20.
     /// - occasion: one row per occasion listActiveOccasions lists for
@@ -2953,7 +3101,7 @@ extension APIProtocol {
     /// The profile's own playlists and those shared with it, by name.
     ///
     /// A playlist belongs to one profile and holds one library kind:
-    /// movies, tv or music. Its owner may share it with other profiles
+    /// movies, tv, music or youtube. Its owner may share it with other profiles
     /// (listPlaylistShares) and with households
     /// (listPlaylistHouseholdShares); it is then listed for everyone it
     /// reaches too, with access and ownerName. While a music library
@@ -3059,9 +3207,9 @@ extension APIProtocol {
     ///
     /// A movies playlist takes movies and collections; a tv playlist takes
     /// shows, seasons and episodes; a music playlist takes artists, albums
-    /// and songs. Another kind, YouTube channels and videos among them,
-    /// answers 400; an item or collection the profile may not see answers
-    /// 404. The same item may
+    /// and songs; a youtube playlist takes YouTube channels and videos.
+    /// Another kind answers 400; an item or collection the profile may not
+    /// see answers 404. The same item may
     /// appear more than once, and a show may sit beside its own episodes.
     ///
     /// A movie, episode or song entry plays one edition. editionId names
@@ -3099,8 +3247,10 @@ extension APIProtocol {
     /// album to its songs by
     /// disc then track; an artist to the songs on its albums or performed
     /// by it, by album year newest first (no year last), then album
-    /// title, then disc and track. Containers are expanded at read time,
-    /// so new episodes and songs appear with no edit. Nothing is
+    /// title, then disc and track; a YouTube channel to its videos by
+    /// publish date, oldest first, then by when they were added. Containers
+    /// are expanded at read time, so new episodes, songs and videos
+    /// appear with no edit. Nothing is
     /// deduplicated. A client plays each row with startPlayback, passing
     /// its itemId and the playlistId, and never expands a container
     /// itself. Paging and errors are as listPlaylistEntries.
@@ -3724,7 +3874,7 @@ extension APIProtocol {
     ///
     /// A station is continuous programming, in the manner of a broadcast
     /// channel, from exactly one playlist of its owner, whose kind it
-    /// takes: movies, tv or music. The server alone decides its order and
+    /// takes: movies, tv, music or youtube. The server alone decides its order and
     /// what is on; nobody pauses or seeks a station, and tuning in joins
     /// what is on at its live position.
     ///

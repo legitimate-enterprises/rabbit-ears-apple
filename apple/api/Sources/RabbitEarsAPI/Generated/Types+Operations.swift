@@ -7268,9 +7268,9 @@ public enum Operations {
             }
         }
     }
-    /// The profile's favorites, most recently favorited first, then by item id.
+    /// The profile's favorites, most recently favorited first, then by id.
     ///
-    /// Only items the profile browses: a favorite hidden from it, as by a kid's ceilings, is kept and listed again once it may be seen. An adult with hideKidsContent is not listed kids' content (Item.kidsContent, YouTubeChannel.audience kids).
+    /// Only what the profile browses: a favorite hidden from it, as by a kid's ceilings, is kept and listed again once it may be seen. An adult with hideKidsContent is not listed kids' content (Item.kidsContent, YouTubeChannel.audience kids). A playlist is listed while the profile owns it or it is shared with the profile, and for a kid while it plays something the kid may see; a collection while listCollections lists it.
     ///
     /// - Remark: HTTP `GET /profiles/{profileId}/favorites`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/favorites/get(listFavorites)`.
@@ -7495,7 +7495,9 @@ public enum Operations {
             }
         }
     }
-    /// Favorite an item of a FavoriteKind the profile may see.
+    /// Favorite an item, collection or playlist of a FavoriteKind the profile may see.
+    ///
+    /// The id is an item's, a collection's or a playlist's; a playlist is one the profile owns or is shared with it, a station's own playlist none of them.
     ///
     /// - Remark: HTTP `PUT /profiles/{profileId}/favorites/{itemId}`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/favorites/{itemId}/put(putFavorite)`.
@@ -8763,7 +8765,7 @@ public enum Operations {
     }
     /// Count one finished play the server did not see.
     ///
-    /// For a play the server did not stream, such as of a downloaded file, sent once per play when it ends. playCount goes up by one, and lastPlayedAt becomes the latest play, in whatever order plays and putWatchState arrive. Over a state that changed no later than at, the item is watched and resumes from the start of the edition played; a state that changed later stays. Playback the server streams counts a play only when it marks the item watched, so a client sends no putWatchState with watched true for a play it records.
+    /// For a play the server did not stream, such as of a downloaded file, sent once per play when it ends. playCount goes up by one, and lastPlayedAt becomes the latest play, in whatever order plays and putWatchState arrive. Over a state that changed no later than at, the item is watched and resumes from the start of the edition played; a state that changed later stays. Playback the server streams counts a play each time a session's reported position reaches the end (90% of the file), whether or not the item was already watched, so a client sends no putWatchState with watched true for a play it records.
     ///
     /// - Remark: HTTP `POST /profiles/{profileId}/watch-state/{itemId}/plays`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/watch-state/{itemId}/plays/post(recordPlay)`.
@@ -8979,6 +8981,7 @@ public enum Operations {
     /// What plays when a movie, episode or video ends.
     ///
     /// From a playlist, the next row of its play order (listPlaylistPlayOrder): after row index when given, else after the item's first row. Otherwise an episode's next episode in play order, seasons by number with specials (season 0 or none) last, then by episode number; a movie's next movie in its TMDB collection as listCollectionMovies orders them; a video's next video in its channel by publish date, oldest first. Only what the active profile may see and with a file on disk counts; anything else is skipped. A client asks for neither a station nor a Watch together, which close at their end.
+    /// From a playlist or collectionId where the item is the anchor of the profile's progress (ContainerProgressStatus), the first row after the anchor row that was not played to the end there in the run and has a file on disk, in the play order the profile browses; none answers 204.
     ///
     /// - Remark: HTTP `GET /profiles/{profileId}/up-next/{itemId}`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/up-next/{itemId}/get(getUpNext)`.
@@ -9011,6 +9014,10 @@ public enum Operations {
                 ///
                 /// - Remark: Generated from `#/paths/profiles/{profileId}/up-next/{itemId}/GET/query/playlistId`.
                 public var playlistId: Components.Schemas.Id?
+                /// The TMDB collection the item was played in, as startPlayback's collectionId; not with playlistId. A collection the profile may not see, or that does not hold the item, is not found.
+                ///
+                /// - Remark: Generated from `#/paths/profiles/{profileId}/up-next/{itemId}/GET/query/collectionId`.
+                public var collectionId: Components.Schemas.Id?
                 /// The row of the play order playing, counted from 0; with playlistId only.
                 ///
                 /// - Remark: Generated from `#/paths/profiles/{profileId}/up-next/{itemId}/GET/query/index`.
@@ -9019,12 +9026,15 @@ public enum Operations {
                 ///
                 /// - Parameters:
                 ///   - playlistId: The playlist the item was played from, a row of its play order.
+                ///   - collectionId: The TMDB collection the item was played in, as startPlayback's collectionId; not with playlistId. A collection the profile may not see, or that does not hold the item, is not found.
                 ///   - index: The row of the play order playing, counted from 0; with playlistId only.
                 public init(
                     playlistId: Components.Schemas.Id? = nil,
+                    collectionId: Components.Schemas.Id? = nil,
                     index: Swift.Int? = nil
                 ) {
                     self.playlistId = playlistId
+                    self.collectionId = collectionId
                     self.index = index
                 }
             }
@@ -9267,9 +9277,1236 @@ public enum Operations {
             }
         }
     }
+    /// The profile's progress through the playlist, as ContainerProgressStatus explains. A playlist with none, or one that keeps none (music, a station's own), is not found.
+    ///
+    /// - Remark: HTTP `GET /profiles/{profileId}/playlists/{playlistId}/progress`.
+    /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/progress/get(getPlaylistProgress)`.
+    public enum GetPlaylistProgress {
+        public static let id: Swift.String = "getPlaylistProgress"
+        public struct Input: Sendable, Hashable {
+            /// - Remark: Generated from `#/paths/profiles/{profileId}/playlists/{playlistId}/progress/GET/path`.
+            public struct Path: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/profiles/{profileId}/playlists/{playlistId}/progress/GET/path/profileId`.
+                public var profileId: Components.Parameters.ProfileId
+                /// - Remark: Generated from `#/paths/profiles/{profileId}/playlists/{playlistId}/progress/GET/path/playlistId`.
+                public var playlistId: Components.Parameters.PlaylistId
+                /// Creates a new `Path`.
+                ///
+                /// - Parameters:
+                ///   - profileId:
+                ///   - playlistId:
+                public init(
+                    profileId: Components.Parameters.ProfileId,
+                    playlistId: Components.Parameters.PlaylistId
+                ) {
+                    self.profileId = profileId
+                    self.playlistId = playlistId
+                }
+            }
+            public var path: Operations.GetPlaylistProgress.Input.Path
+            /// - Remark: Generated from `#/paths/profiles/{profileId}/playlists/{playlistId}/progress/GET/header`.
+            public struct Headers: Sendable, Hashable {
+                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.GetPlaylistProgress.AcceptableContentType>]
+                /// Creates a new `Headers`.
+                ///
+                /// - Parameters:
+                ///   - accept:
+                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.GetPlaylistProgress.AcceptableContentType>] = .defaultValues()) {
+                    self.accept = accept
+                }
+            }
+            public var headers: Operations.GetPlaylistProgress.Input.Headers
+            /// Creates a new `Input`.
+            ///
+            /// - Parameters:
+            ///   - path:
+            ///   - headers:
+            public init(
+                path: Operations.GetPlaylistProgress.Input.Path,
+                headers: Operations.GetPlaylistProgress.Input.Headers = .init()
+            ) {
+                self.path = path
+                self.headers = headers
+            }
+        }
+        @frozen public enum Output: Sendable, Hashable {
+            public struct Ok: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/profiles/{profileId}/playlists/{playlistId}/progress/GET/responses/200/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/profiles/{profileId}/playlists/{playlistId}/progress/GET/responses/200/content/application\/json`.
+                    case json(Components.Schemas.PlaylistProgress)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.PlaylistProgress {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.GetPlaylistProgress.Output.Ok.Body
+                /// Creates a new `Ok`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.GetPlaylistProgress.Output.Ok.Body) {
+                    self.body = body
+                }
+            }
+            /// Progress.
+            ///
+            /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/progress/get(getPlaylistProgress)/responses/200`.
+            ///
+            /// HTTP response code: `200 ok`.
+            case ok(Operations.GetPlaylistProgress.Output.Ok)
+            /// The associated value of the enum case if `self` is `.ok`.
+            ///
+            /// - Throws: An error if `self` is not `.ok`.
+            /// - SeeAlso: `.ok`.
+            public var ok: Operations.GetPlaylistProgress.Output.Ok {
+                get throws {
+                    switch self {
+                    case let .ok(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "ok",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Missing, unknown or revoked device token, or bad credentials.
+            ///
+            /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/progress/get(getPlaylistProgress)/responses/401`.
+            ///
+            /// HTTP response code: `401 unauthorized`.
+            case unauthorized(Components.Responses.Unauthorized)
+            /// The associated value of the enum case if `self` is `.unauthorized`.
+            ///
+            /// - Throws: An error if `self` is not `.unauthorized`.
+            /// - SeeAlso: `.unauthorized`.
+            public var unauthorized: Components.Responses.Unauthorized {
+                get throws {
+                    switch self {
+                    case let .unauthorized(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// No such resource visible to this device.
+            ///
+            /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/progress/get(getPlaylistProgress)/responses/404`.
+            ///
+            /// HTTP response code: `404 notFound`.
+            case notFound(Components.Responses.NotFound)
+            /// The associated value of the enum case if `self` is `.notFound`.
+            ///
+            /// - Throws: An error if `self` is not `.notFound`.
+            /// - SeeAlso: `.notFound`.
+            public var notFound: Components.Responses.NotFound {
+                get throws {
+                    switch self {
+                    case let .notFound(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "notFound",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Undocumented response.
+            ///
+            /// A response with a code that is not documented in the OpenAPI document.
+            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
+        }
+        @frozen public enum AcceptableContentType: AcceptableProtocol {
+            case json
+            case other(Swift.String)
+            public init?(rawValue: Swift.String) {
+                switch rawValue.lowercased() {
+                case "application/json":
+                    self = .json
+                default:
+                    self = .other(rawValue)
+                }
+            }
+            public var rawValue: Swift.String {
+                switch self {
+                case let .other(string):
+                    return string
+                case .json:
+                    return "application/json"
+                }
+            }
+            public static var allCases: [Self] {
+                [
+                    .json
+                ]
+            }
+        }
+    }
+    /// Move the profile's place in the playlist.
+    ///
+    /// Moves it to the row of the play order at index, or the item's first row when that row is not the item's; skip moves it to the row after that one instead (Skip to next). An item not in the play order the profile sees answers 400 with the field itemId; a music or station playlist answers 409. startPlayback with an index moves it too, as this does without restart or skip.
+    ///
+    /// - Remark: HTTP `PUT /profiles/{profileId}/playlists/{playlistId}/progress`.
+    /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/progress/put(putPlaylistProgress)`.
+    public enum PutPlaylistProgress {
+        public static let id: Swift.String = "putPlaylistProgress"
+        public struct Input: Sendable, Hashable {
+            /// - Remark: Generated from `#/paths/profiles/{profileId}/playlists/{playlistId}/progress/PUT/path`.
+            public struct Path: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/profiles/{profileId}/playlists/{playlistId}/progress/PUT/path/profileId`.
+                public var profileId: Components.Parameters.ProfileId
+                /// - Remark: Generated from `#/paths/profiles/{profileId}/playlists/{playlistId}/progress/PUT/path/playlistId`.
+                public var playlistId: Components.Parameters.PlaylistId
+                /// Creates a new `Path`.
+                ///
+                /// - Parameters:
+                ///   - profileId:
+                ///   - playlistId:
+                public init(
+                    profileId: Components.Parameters.ProfileId,
+                    playlistId: Components.Parameters.PlaylistId
+                ) {
+                    self.profileId = profileId
+                    self.playlistId = playlistId
+                }
+            }
+            public var path: Operations.PutPlaylistProgress.Input.Path
+            /// - Remark: Generated from `#/paths/profiles/{profileId}/playlists/{playlistId}/progress/PUT/header`.
+            public struct Headers: Sendable, Hashable {
+                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.PutPlaylistProgress.AcceptableContentType>]
+                /// Creates a new `Headers`.
+                ///
+                /// - Parameters:
+                ///   - accept:
+                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.PutPlaylistProgress.AcceptableContentType>] = .defaultValues()) {
+                    self.accept = accept
+                }
+            }
+            public var headers: Operations.PutPlaylistProgress.Input.Headers
+            /// - Remark: Generated from `#/paths/profiles/{profileId}/playlists/{playlistId}/progress/PUT/requestBody`.
+            @frozen public enum Body: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/profiles/{profileId}/playlists/{playlistId}/progress/PUT/requestBody/content/application\/json`.
+                case json(Components.Schemas.ContainerProgressInput)
+            }
+            public var body: Operations.PutPlaylistProgress.Input.Body
+            /// Creates a new `Input`.
+            ///
+            /// - Parameters:
+            ///   - path:
+            ///   - headers:
+            ///   - body:
+            public init(
+                path: Operations.PutPlaylistProgress.Input.Path,
+                headers: Operations.PutPlaylistProgress.Input.Headers = .init(),
+                body: Operations.PutPlaylistProgress.Input.Body
+            ) {
+                self.path = path
+                self.headers = headers
+                self.body = body
+            }
+        }
+        @frozen public enum Output: Sendable, Hashable {
+            public struct Ok: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/profiles/{profileId}/playlists/{playlistId}/progress/PUT/responses/200/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/profiles/{profileId}/playlists/{playlistId}/progress/PUT/responses/200/content/application\/json`.
+                    case json(Components.Schemas.PlaylistProgress)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.PlaylistProgress {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.PutPlaylistProgress.Output.Ok.Body
+                /// Creates a new `Ok`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.PutPlaylistProgress.Output.Ok.Body) {
+                    self.body = body
+                }
+            }
+            /// The progress stored.
+            ///
+            /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/progress/put(putPlaylistProgress)/responses/200`.
+            ///
+            /// HTTP response code: `200 ok`.
+            case ok(Operations.PutPlaylistProgress.Output.Ok)
+            /// The associated value of the enum case if `self` is `.ok`.
+            ///
+            /// - Throws: An error if `self` is not `.ok`.
+            /// - SeeAlso: `.ok`.
+            public var ok: Operations.PutPlaylistProgress.Output.Ok {
+                get throws {
+                    switch self {
+                    case let .ok(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "ok",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// The request failed validation.
+            ///
+            /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/progress/put(putPlaylistProgress)/responses/400`.
+            ///
+            /// HTTP response code: `400 badRequest`.
+            case badRequest(Components.Responses.BadRequest)
+            /// The associated value of the enum case if `self` is `.badRequest`.
+            ///
+            /// - Throws: An error if `self` is not `.badRequest`.
+            /// - SeeAlso: `.badRequest`.
+            public var badRequest: Components.Responses.BadRequest {
+                get throws {
+                    switch self {
+                    case let .badRequest(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "badRequest",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Missing, unknown or revoked device token, or bad credentials.
+            ///
+            /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/progress/put(putPlaylistProgress)/responses/401`.
+            ///
+            /// HTTP response code: `401 unauthorized`.
+            case unauthorized(Components.Responses.Unauthorized)
+            /// The associated value of the enum case if `self` is `.unauthorized`.
+            ///
+            /// - Throws: An error if `self` is not `.unauthorized`.
+            /// - SeeAlso: `.unauthorized`.
+            public var unauthorized: Components.Responses.Unauthorized {
+                get throws {
+                    switch self {
+                    case let .unauthorized(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// No such resource visible to this device.
+            ///
+            /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/progress/put(putPlaylistProgress)/responses/404`.
+            ///
+            /// HTTP response code: `404 notFound`.
+            case notFound(Components.Responses.NotFound)
+            /// The associated value of the enum case if `self` is `.notFound`.
+            ///
+            /// - Throws: An error if `self` is not `.notFound`.
+            /// - SeeAlso: `.notFound`.
+            public var notFound: Components.Responses.NotFound {
+                get throws {
+                    switch self {
+                    case let .notFound(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "notFound",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// The write collides with existing state.
+            ///
+            /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/progress/put(putPlaylistProgress)/responses/409`.
+            ///
+            /// HTTP response code: `409 conflict`.
+            case conflict(Components.Responses.Conflict)
+            /// The associated value of the enum case if `self` is `.conflict`.
+            ///
+            /// - Throws: An error if `self` is not `.conflict`.
+            /// - SeeAlso: `.conflict`.
+            public var conflict: Components.Responses.Conflict {
+                get throws {
+                    switch self {
+                    case let .conflict(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "conflict",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Undocumented response.
+            ///
+            /// A response with a code that is not documented in the OpenAPI document.
+            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
+        }
+        @frozen public enum AcceptableContentType: AcceptableProtocol {
+            case json
+            case other(Swift.String)
+            public init?(rawValue: Swift.String) {
+                switch rawValue.lowercased() {
+                case "application/json":
+                    self = .json
+                default:
+                    self = .other(rawValue)
+                }
+            }
+            public var rawValue: Swift.String {
+                switch self {
+                case let .other(string):
+                    return string
+                case .json:
+                    return "application/json"
+                }
+            }
+            public static var allCases: [Self] {
+                [
+                    .json
+                ]
+            }
+        }
+    }
+    /// Clear the profile's progress through the playlist.
+    ///
+    /// - Remark: HTTP `DELETE /profiles/{profileId}/playlists/{playlistId}/progress`.
+    /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/progress/delete(deletePlaylistProgress)`.
+    public enum DeletePlaylistProgress {
+        public static let id: Swift.String = "deletePlaylistProgress"
+        public struct Input: Sendable, Hashable {
+            /// - Remark: Generated from `#/paths/profiles/{profileId}/playlists/{playlistId}/progress/DELETE/path`.
+            public struct Path: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/profiles/{profileId}/playlists/{playlistId}/progress/DELETE/path/profileId`.
+                public var profileId: Components.Parameters.ProfileId
+                /// - Remark: Generated from `#/paths/profiles/{profileId}/playlists/{playlistId}/progress/DELETE/path/playlistId`.
+                public var playlistId: Components.Parameters.PlaylistId
+                /// Creates a new `Path`.
+                ///
+                /// - Parameters:
+                ///   - profileId:
+                ///   - playlistId:
+                public init(
+                    profileId: Components.Parameters.ProfileId,
+                    playlistId: Components.Parameters.PlaylistId
+                ) {
+                    self.profileId = profileId
+                    self.playlistId = playlistId
+                }
+            }
+            public var path: Operations.DeletePlaylistProgress.Input.Path
+            /// - Remark: Generated from `#/paths/profiles/{profileId}/playlists/{playlistId}/progress/DELETE/query`.
+            public struct Query: Sendable, Hashable {
+                /// When it was cleared, as a device that was offline knows it; a time ahead of the server's is taken as now. Progress that changed later stays, and the answer is still 204.
+                ///
+                /// - Remark: Generated from `#/paths/profiles/{profileId}/playlists/{playlistId}/progress/DELETE/query/at`.
+                public var at: Components.Parameters.ProgressAt?
+                /// Creates a new `Query`.
+                ///
+                /// - Parameters:
+                ///   - at: When it was cleared, as a device that was offline knows it; a time ahead of the server's is taken as now. Progress that changed later stays, and the answer is still 204.
+                public init(at: Components.Parameters.ProgressAt? = nil) {
+                    self.at = at
+                }
+            }
+            public var query: Operations.DeletePlaylistProgress.Input.Query
+            /// - Remark: Generated from `#/paths/profiles/{profileId}/playlists/{playlistId}/progress/DELETE/header`.
+            public struct Headers: Sendable, Hashable {
+                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.DeletePlaylistProgress.AcceptableContentType>]
+                /// Creates a new `Headers`.
+                ///
+                /// - Parameters:
+                ///   - accept:
+                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.DeletePlaylistProgress.AcceptableContentType>] = .defaultValues()) {
+                    self.accept = accept
+                }
+            }
+            public var headers: Operations.DeletePlaylistProgress.Input.Headers
+            /// Creates a new `Input`.
+            ///
+            /// - Parameters:
+            ///   - path:
+            ///   - query:
+            ///   - headers:
+            public init(
+                path: Operations.DeletePlaylistProgress.Input.Path,
+                query: Operations.DeletePlaylistProgress.Input.Query = .init(),
+                headers: Operations.DeletePlaylistProgress.Input.Headers = .init()
+            ) {
+                self.path = path
+                self.query = query
+                self.headers = headers
+            }
+        }
+        @frozen public enum Output: Sendable, Hashable {
+            public struct NoContent: Sendable, Hashable {
+                /// Creates a new `NoContent`.
+                public init() {}
+            }
+            /// Cleared.
+            ///
+            /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/progress/delete(deletePlaylistProgress)/responses/204`.
+            ///
+            /// HTTP response code: `204 noContent`.
+            case noContent(Operations.DeletePlaylistProgress.Output.NoContent)
+            /// Cleared.
+            ///
+            /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/progress/delete(deletePlaylistProgress)/responses/204`.
+            ///
+            /// HTTP response code: `204 noContent`.
+            public static var noContent: Self {
+                .noContent(.init())
+            }
+            /// The associated value of the enum case if `self` is `.noContent`.
+            ///
+            /// - Throws: An error if `self` is not `.noContent`.
+            /// - SeeAlso: `.noContent`.
+            public var noContent: Operations.DeletePlaylistProgress.Output.NoContent {
+                get throws {
+                    switch self {
+                    case let .noContent(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "noContent",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// The request failed validation.
+            ///
+            /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/progress/delete(deletePlaylistProgress)/responses/400`.
+            ///
+            /// HTTP response code: `400 badRequest`.
+            case badRequest(Components.Responses.BadRequest)
+            /// The associated value of the enum case if `self` is `.badRequest`.
+            ///
+            /// - Throws: An error if `self` is not `.badRequest`.
+            /// - SeeAlso: `.badRequest`.
+            public var badRequest: Components.Responses.BadRequest {
+                get throws {
+                    switch self {
+                    case let .badRequest(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "badRequest",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Missing, unknown or revoked device token, or bad credentials.
+            ///
+            /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/progress/delete(deletePlaylistProgress)/responses/401`.
+            ///
+            /// HTTP response code: `401 unauthorized`.
+            case unauthorized(Components.Responses.Unauthorized)
+            /// The associated value of the enum case if `self` is `.unauthorized`.
+            ///
+            /// - Throws: An error if `self` is not `.unauthorized`.
+            /// - SeeAlso: `.unauthorized`.
+            public var unauthorized: Components.Responses.Unauthorized {
+                get throws {
+                    switch self {
+                    case let .unauthorized(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// No such resource visible to this device.
+            ///
+            /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/progress/delete(deletePlaylistProgress)/responses/404`.
+            ///
+            /// HTTP response code: `404 notFound`.
+            case notFound(Components.Responses.NotFound)
+            /// The associated value of the enum case if `self` is `.notFound`.
+            ///
+            /// - Throws: An error if `self` is not `.notFound`.
+            /// - SeeAlso: `.notFound`.
+            public var notFound: Components.Responses.NotFound {
+                get throws {
+                    switch self {
+                    case let .notFound(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "notFound",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Undocumented response.
+            ///
+            /// A response with a code that is not documented in the OpenAPI document.
+            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
+        }
+        @frozen public enum AcceptableContentType: AcceptableProtocol {
+            case json
+            case other(Swift.String)
+            public init?(rawValue: Swift.String) {
+                switch rawValue.lowercased() {
+                case "application/json":
+                    self = .json
+                default:
+                    self = .other(rawValue)
+                }
+            }
+            public var rawValue: Swift.String {
+                switch self {
+                case let .other(string):
+                    return string
+                case .json:
+                    return "application/json"
+                }
+            }
+            public static var allCases: [Self] {
+                [
+                    .json
+                ]
+            }
+        }
+    }
+    /// The profile's progress through the collection's movies it may see, in listCollectionMovies order, as ContainerProgressStatus explains. A collection with none, or one getCollection would not find, is not found.
+    ///
+    /// - Remark: HTTP `GET /profiles/{profileId}/collections/{collectionId}/progress`.
+    /// - Remark: Generated from `#/paths//profiles/{profileId}/collections/{collectionId}/progress/get(getCollectionProgress)`.
+    public enum GetCollectionProgress {
+        public static let id: Swift.String = "getCollectionProgress"
+        public struct Input: Sendable, Hashable {
+            /// - Remark: Generated from `#/paths/profiles/{profileId}/collections/{collectionId}/progress/GET/path`.
+            public struct Path: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/profiles/{profileId}/collections/{collectionId}/progress/GET/path/profileId`.
+                public var profileId: Components.Parameters.ProfileId
+                /// - Remark: Generated from `#/paths/profiles/{profileId}/collections/{collectionId}/progress/GET/path/collectionId`.
+                public var collectionId: Components.Parameters.CollectionId
+                /// Creates a new `Path`.
+                ///
+                /// - Parameters:
+                ///   - profileId:
+                ///   - collectionId:
+                public init(
+                    profileId: Components.Parameters.ProfileId,
+                    collectionId: Components.Parameters.CollectionId
+                ) {
+                    self.profileId = profileId
+                    self.collectionId = collectionId
+                }
+            }
+            public var path: Operations.GetCollectionProgress.Input.Path
+            /// - Remark: Generated from `#/paths/profiles/{profileId}/collections/{collectionId}/progress/GET/header`.
+            public struct Headers: Sendable, Hashable {
+                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.GetCollectionProgress.AcceptableContentType>]
+                /// Creates a new `Headers`.
+                ///
+                /// - Parameters:
+                ///   - accept:
+                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.GetCollectionProgress.AcceptableContentType>] = .defaultValues()) {
+                    self.accept = accept
+                }
+            }
+            public var headers: Operations.GetCollectionProgress.Input.Headers
+            /// Creates a new `Input`.
+            ///
+            /// - Parameters:
+            ///   - path:
+            ///   - headers:
+            public init(
+                path: Operations.GetCollectionProgress.Input.Path,
+                headers: Operations.GetCollectionProgress.Input.Headers = .init()
+            ) {
+                self.path = path
+                self.headers = headers
+            }
+        }
+        @frozen public enum Output: Sendable, Hashable {
+            public struct Ok: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/profiles/{profileId}/collections/{collectionId}/progress/GET/responses/200/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/profiles/{profileId}/collections/{collectionId}/progress/GET/responses/200/content/application\/json`.
+                    case json(Components.Schemas.CollectionProgress)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.CollectionProgress {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.GetCollectionProgress.Output.Ok.Body
+                /// Creates a new `Ok`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.GetCollectionProgress.Output.Ok.Body) {
+                    self.body = body
+                }
+            }
+            /// Progress.
+            ///
+            /// - Remark: Generated from `#/paths//profiles/{profileId}/collections/{collectionId}/progress/get(getCollectionProgress)/responses/200`.
+            ///
+            /// HTTP response code: `200 ok`.
+            case ok(Operations.GetCollectionProgress.Output.Ok)
+            /// The associated value of the enum case if `self` is `.ok`.
+            ///
+            /// - Throws: An error if `self` is not `.ok`.
+            /// - SeeAlso: `.ok`.
+            public var ok: Operations.GetCollectionProgress.Output.Ok {
+                get throws {
+                    switch self {
+                    case let .ok(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "ok",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Missing, unknown or revoked device token, or bad credentials.
+            ///
+            /// - Remark: Generated from `#/paths//profiles/{profileId}/collections/{collectionId}/progress/get(getCollectionProgress)/responses/401`.
+            ///
+            /// HTTP response code: `401 unauthorized`.
+            case unauthorized(Components.Responses.Unauthorized)
+            /// The associated value of the enum case if `self` is `.unauthorized`.
+            ///
+            /// - Throws: An error if `self` is not `.unauthorized`.
+            /// - SeeAlso: `.unauthorized`.
+            public var unauthorized: Components.Responses.Unauthorized {
+                get throws {
+                    switch self {
+                    case let .unauthorized(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// No such resource visible to this device.
+            ///
+            /// - Remark: Generated from `#/paths//profiles/{profileId}/collections/{collectionId}/progress/get(getCollectionProgress)/responses/404`.
+            ///
+            /// HTTP response code: `404 notFound`.
+            case notFound(Components.Responses.NotFound)
+            /// The associated value of the enum case if `self` is `.notFound`.
+            ///
+            /// - Throws: An error if `self` is not `.notFound`.
+            /// - SeeAlso: `.notFound`.
+            public var notFound: Components.Responses.NotFound {
+                get throws {
+                    switch self {
+                    case let .notFound(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "notFound",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Undocumented response.
+            ///
+            /// A response with a code that is not documented in the OpenAPI document.
+            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
+        }
+        @frozen public enum AcceptableContentType: AcceptableProtocol {
+            case json
+            case other(Swift.String)
+            public init?(rawValue: Swift.String) {
+                switch rawValue.lowercased() {
+                case "application/json":
+                    self = .json
+                default:
+                    self = .other(rawValue)
+                }
+            }
+            public var rawValue: Swift.String {
+                switch self {
+                case let .other(string):
+                    return string
+                case .json:
+                    return "application/json"
+                }
+            }
+            public static var allCases: [Self] {
+                [
+                    .json
+                ]
+            }
+        }
+    }
+    /// Move the profile's place in the collection.
+    ///
+    /// As putPlaylistProgress, over the collection's movies. startPlayback with a collectionId moves it too.
+    ///
+    /// - Remark: HTTP `PUT /profiles/{profileId}/collections/{collectionId}/progress`.
+    /// - Remark: Generated from `#/paths//profiles/{profileId}/collections/{collectionId}/progress/put(putCollectionProgress)`.
+    public enum PutCollectionProgress {
+        public static let id: Swift.String = "putCollectionProgress"
+        public struct Input: Sendable, Hashable {
+            /// - Remark: Generated from `#/paths/profiles/{profileId}/collections/{collectionId}/progress/PUT/path`.
+            public struct Path: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/profiles/{profileId}/collections/{collectionId}/progress/PUT/path/profileId`.
+                public var profileId: Components.Parameters.ProfileId
+                /// - Remark: Generated from `#/paths/profiles/{profileId}/collections/{collectionId}/progress/PUT/path/collectionId`.
+                public var collectionId: Components.Parameters.CollectionId
+                /// Creates a new `Path`.
+                ///
+                /// - Parameters:
+                ///   - profileId:
+                ///   - collectionId:
+                public init(
+                    profileId: Components.Parameters.ProfileId,
+                    collectionId: Components.Parameters.CollectionId
+                ) {
+                    self.profileId = profileId
+                    self.collectionId = collectionId
+                }
+            }
+            public var path: Operations.PutCollectionProgress.Input.Path
+            /// - Remark: Generated from `#/paths/profiles/{profileId}/collections/{collectionId}/progress/PUT/header`.
+            public struct Headers: Sendable, Hashable {
+                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.PutCollectionProgress.AcceptableContentType>]
+                /// Creates a new `Headers`.
+                ///
+                /// - Parameters:
+                ///   - accept:
+                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.PutCollectionProgress.AcceptableContentType>] = .defaultValues()) {
+                    self.accept = accept
+                }
+            }
+            public var headers: Operations.PutCollectionProgress.Input.Headers
+            /// - Remark: Generated from `#/paths/profiles/{profileId}/collections/{collectionId}/progress/PUT/requestBody`.
+            @frozen public enum Body: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/profiles/{profileId}/collections/{collectionId}/progress/PUT/requestBody/content/application\/json`.
+                case json(Components.Schemas.ContainerProgressInput)
+            }
+            public var body: Operations.PutCollectionProgress.Input.Body
+            /// Creates a new `Input`.
+            ///
+            /// - Parameters:
+            ///   - path:
+            ///   - headers:
+            ///   - body:
+            public init(
+                path: Operations.PutCollectionProgress.Input.Path,
+                headers: Operations.PutCollectionProgress.Input.Headers = .init(),
+                body: Operations.PutCollectionProgress.Input.Body
+            ) {
+                self.path = path
+                self.headers = headers
+                self.body = body
+            }
+        }
+        @frozen public enum Output: Sendable, Hashable {
+            public struct Ok: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/profiles/{profileId}/collections/{collectionId}/progress/PUT/responses/200/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/profiles/{profileId}/collections/{collectionId}/progress/PUT/responses/200/content/application\/json`.
+                    case json(Components.Schemas.CollectionProgress)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.CollectionProgress {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.PutCollectionProgress.Output.Ok.Body
+                /// Creates a new `Ok`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.PutCollectionProgress.Output.Ok.Body) {
+                    self.body = body
+                }
+            }
+            /// The progress stored.
+            ///
+            /// - Remark: Generated from `#/paths//profiles/{profileId}/collections/{collectionId}/progress/put(putCollectionProgress)/responses/200`.
+            ///
+            /// HTTP response code: `200 ok`.
+            case ok(Operations.PutCollectionProgress.Output.Ok)
+            /// The associated value of the enum case if `self` is `.ok`.
+            ///
+            /// - Throws: An error if `self` is not `.ok`.
+            /// - SeeAlso: `.ok`.
+            public var ok: Operations.PutCollectionProgress.Output.Ok {
+                get throws {
+                    switch self {
+                    case let .ok(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "ok",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// The request failed validation.
+            ///
+            /// - Remark: Generated from `#/paths//profiles/{profileId}/collections/{collectionId}/progress/put(putCollectionProgress)/responses/400`.
+            ///
+            /// HTTP response code: `400 badRequest`.
+            case badRequest(Components.Responses.BadRequest)
+            /// The associated value of the enum case if `self` is `.badRequest`.
+            ///
+            /// - Throws: An error if `self` is not `.badRequest`.
+            /// - SeeAlso: `.badRequest`.
+            public var badRequest: Components.Responses.BadRequest {
+                get throws {
+                    switch self {
+                    case let .badRequest(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "badRequest",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Missing, unknown or revoked device token, or bad credentials.
+            ///
+            /// - Remark: Generated from `#/paths//profiles/{profileId}/collections/{collectionId}/progress/put(putCollectionProgress)/responses/401`.
+            ///
+            /// HTTP response code: `401 unauthorized`.
+            case unauthorized(Components.Responses.Unauthorized)
+            /// The associated value of the enum case if `self` is `.unauthorized`.
+            ///
+            /// - Throws: An error if `self` is not `.unauthorized`.
+            /// - SeeAlso: `.unauthorized`.
+            public var unauthorized: Components.Responses.Unauthorized {
+                get throws {
+                    switch self {
+                    case let .unauthorized(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// No such resource visible to this device.
+            ///
+            /// - Remark: Generated from `#/paths//profiles/{profileId}/collections/{collectionId}/progress/put(putCollectionProgress)/responses/404`.
+            ///
+            /// HTTP response code: `404 notFound`.
+            case notFound(Components.Responses.NotFound)
+            /// The associated value of the enum case if `self` is `.notFound`.
+            ///
+            /// - Throws: An error if `self` is not `.notFound`.
+            /// - SeeAlso: `.notFound`.
+            public var notFound: Components.Responses.NotFound {
+                get throws {
+                    switch self {
+                    case let .notFound(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "notFound",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Undocumented response.
+            ///
+            /// A response with a code that is not documented in the OpenAPI document.
+            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
+        }
+        @frozen public enum AcceptableContentType: AcceptableProtocol {
+            case json
+            case other(Swift.String)
+            public init?(rawValue: Swift.String) {
+                switch rawValue.lowercased() {
+                case "application/json":
+                    self = .json
+                default:
+                    self = .other(rawValue)
+                }
+            }
+            public var rawValue: Swift.String {
+                switch self {
+                case let .other(string):
+                    return string
+                case .json:
+                    return "application/json"
+                }
+            }
+            public static var allCases: [Self] {
+                [
+                    .json
+                ]
+            }
+        }
+    }
+    /// Clear the profile's progress through the collection.
+    ///
+    /// - Remark: HTTP `DELETE /profiles/{profileId}/collections/{collectionId}/progress`.
+    /// - Remark: Generated from `#/paths//profiles/{profileId}/collections/{collectionId}/progress/delete(deleteCollectionProgress)`.
+    public enum DeleteCollectionProgress {
+        public static let id: Swift.String = "deleteCollectionProgress"
+        public struct Input: Sendable, Hashable {
+            /// - Remark: Generated from `#/paths/profiles/{profileId}/collections/{collectionId}/progress/DELETE/path`.
+            public struct Path: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/profiles/{profileId}/collections/{collectionId}/progress/DELETE/path/profileId`.
+                public var profileId: Components.Parameters.ProfileId
+                /// - Remark: Generated from `#/paths/profiles/{profileId}/collections/{collectionId}/progress/DELETE/path/collectionId`.
+                public var collectionId: Components.Parameters.CollectionId
+                /// Creates a new `Path`.
+                ///
+                /// - Parameters:
+                ///   - profileId:
+                ///   - collectionId:
+                public init(
+                    profileId: Components.Parameters.ProfileId,
+                    collectionId: Components.Parameters.CollectionId
+                ) {
+                    self.profileId = profileId
+                    self.collectionId = collectionId
+                }
+            }
+            public var path: Operations.DeleteCollectionProgress.Input.Path
+            /// - Remark: Generated from `#/paths/profiles/{profileId}/collections/{collectionId}/progress/DELETE/query`.
+            public struct Query: Sendable, Hashable {
+                /// When it was cleared, as a device that was offline knows it; a time ahead of the server's is taken as now. Progress that changed later stays, and the answer is still 204.
+                ///
+                /// - Remark: Generated from `#/paths/profiles/{profileId}/collections/{collectionId}/progress/DELETE/query/at`.
+                public var at: Components.Parameters.ProgressAt?
+                /// Creates a new `Query`.
+                ///
+                /// - Parameters:
+                ///   - at: When it was cleared, as a device that was offline knows it; a time ahead of the server's is taken as now. Progress that changed later stays, and the answer is still 204.
+                public init(at: Components.Parameters.ProgressAt? = nil) {
+                    self.at = at
+                }
+            }
+            public var query: Operations.DeleteCollectionProgress.Input.Query
+            /// - Remark: Generated from `#/paths/profiles/{profileId}/collections/{collectionId}/progress/DELETE/header`.
+            public struct Headers: Sendable, Hashable {
+                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.DeleteCollectionProgress.AcceptableContentType>]
+                /// Creates a new `Headers`.
+                ///
+                /// - Parameters:
+                ///   - accept:
+                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.DeleteCollectionProgress.AcceptableContentType>] = .defaultValues()) {
+                    self.accept = accept
+                }
+            }
+            public var headers: Operations.DeleteCollectionProgress.Input.Headers
+            /// Creates a new `Input`.
+            ///
+            /// - Parameters:
+            ///   - path:
+            ///   - query:
+            ///   - headers:
+            public init(
+                path: Operations.DeleteCollectionProgress.Input.Path,
+                query: Operations.DeleteCollectionProgress.Input.Query = .init(),
+                headers: Operations.DeleteCollectionProgress.Input.Headers = .init()
+            ) {
+                self.path = path
+                self.query = query
+                self.headers = headers
+            }
+        }
+        @frozen public enum Output: Sendable, Hashable {
+            public struct NoContent: Sendable, Hashable {
+                /// Creates a new `NoContent`.
+                public init() {}
+            }
+            /// Cleared.
+            ///
+            /// - Remark: Generated from `#/paths//profiles/{profileId}/collections/{collectionId}/progress/delete(deleteCollectionProgress)/responses/204`.
+            ///
+            /// HTTP response code: `204 noContent`.
+            case noContent(Operations.DeleteCollectionProgress.Output.NoContent)
+            /// Cleared.
+            ///
+            /// - Remark: Generated from `#/paths//profiles/{profileId}/collections/{collectionId}/progress/delete(deleteCollectionProgress)/responses/204`.
+            ///
+            /// HTTP response code: `204 noContent`.
+            public static var noContent: Self {
+                .noContent(.init())
+            }
+            /// The associated value of the enum case if `self` is `.noContent`.
+            ///
+            /// - Throws: An error if `self` is not `.noContent`.
+            /// - SeeAlso: `.noContent`.
+            public var noContent: Operations.DeleteCollectionProgress.Output.NoContent {
+                get throws {
+                    switch self {
+                    case let .noContent(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "noContent",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// The request failed validation.
+            ///
+            /// - Remark: Generated from `#/paths//profiles/{profileId}/collections/{collectionId}/progress/delete(deleteCollectionProgress)/responses/400`.
+            ///
+            /// HTTP response code: `400 badRequest`.
+            case badRequest(Components.Responses.BadRequest)
+            /// The associated value of the enum case if `self` is `.badRequest`.
+            ///
+            /// - Throws: An error if `self` is not `.badRequest`.
+            /// - SeeAlso: `.badRequest`.
+            public var badRequest: Components.Responses.BadRequest {
+                get throws {
+                    switch self {
+                    case let .badRequest(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "badRequest",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Missing, unknown or revoked device token, or bad credentials.
+            ///
+            /// - Remark: Generated from `#/paths//profiles/{profileId}/collections/{collectionId}/progress/delete(deleteCollectionProgress)/responses/401`.
+            ///
+            /// HTTP response code: `401 unauthorized`.
+            case unauthorized(Components.Responses.Unauthorized)
+            /// The associated value of the enum case if `self` is `.unauthorized`.
+            ///
+            /// - Throws: An error if `self` is not `.unauthorized`.
+            /// - SeeAlso: `.unauthorized`.
+            public var unauthorized: Components.Responses.Unauthorized {
+                get throws {
+                    switch self {
+                    case let .unauthorized(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// No such resource visible to this device.
+            ///
+            /// - Remark: Generated from `#/paths//profiles/{profileId}/collections/{collectionId}/progress/delete(deleteCollectionProgress)/responses/404`.
+            ///
+            /// HTTP response code: `404 notFound`.
+            case notFound(Components.Responses.NotFound)
+            /// The associated value of the enum case if `self` is `.notFound`.
+            ///
+            /// - Throws: An error if `self` is not `.notFound`.
+            /// - SeeAlso: `.notFound`.
+            public var notFound: Components.Responses.NotFound {
+                get throws {
+                    switch self {
+                    case let .notFound(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "notFound",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Undocumented response.
+            ///
+            /// A response with a code that is not documented in the OpenAPI document.
+            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
+        }
+        @frozen public enum AcceptableContentType: AcceptableProtocol {
+            case json
+            case other(Swift.String)
+            public init?(rawValue: Swift.String) {
+                switch rawValue.lowercased() {
+                case "application/json":
+                    self = .json
+                default:
+                    self = .other(rawValue)
+                }
+            }
+            public var rawValue: Swift.String {
+                switch self {
+                case let .other(string):
+                    return string
+                case .json:
+                    return "application/json"
+                }
+            }
+            public static var allCases: [Self] {
+                [
+                    .json
+                ]
+            }
+        }
+    }
     /// Mark many watched, or unwatched, at once.
     ///
-    /// Marks each item as `putWatchState` does with positionMs 0: a movie, episode or YouTube video itself, a show or season every episode of it the profile may see, a channel every video of it. Another kind answers 400 with the field itemIds; an item the profile may not see is not found. Nothing is marked unless every item may be.
+    /// Marks each item as `putWatchState` does with positionMs 0: a movie, episode or YouTube video itself, a show or season every episode of it the profile may see, a channel every video of it, a collection every movie of it the profile may see, and a movies, tv or youtube playlist the profile may read every item of its play order it may see. Another kind, and a music playlist, answers 400 with the field itemIds; an item, collection or playlist the profile may not see is not found. Nothing is marked unless every one may be.
     ///
     /// - Remark: HTTP `PUT /profiles/{profileId}/watch-state/batch`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/watch-state/batch/put(putWatchStates)`.
@@ -12411,16 +13648,24 @@ public enum Operations {
     /// - continue_watching: movies, episodes and YouTube videos with a
     ///   resume position, watched or not, most recently played first;
     ///   titles before videos on a tie. At most 20. Clients feature the
-    ///   first.
+    ///   first. A title or video that is the current item of a playlist or
+    ///   collection whose progress is resuming carries it, the latest
+    ///   active of several (listPlaylistProgress).
     /// - next_up: of the shows the profile has played (ShowProgress
-    ///   lastPlayedAt), the episode ShowProgress.nextEpisodeId names,
-    ///   most recently played show first, then by Item.sortTitle. One
-    ///   every file of which is missing gives way to the first unwatched
+    ///   lastPlayedAt), the episode ShowProgress.nextEpisodeId names, and
+    ///   of the playlists and collections with progress at status next,
+    ///   the current item, a video of a YouTube playlist as video, with its
+    ///   container; most recent activity first
+    ///   (a show's lastPlayedAt, a container's as listPlaylistProgress
+    ///   has it), then shows by Item.sortTitle. A show's episode every
+    ///   file of which is missing gives way to the first unwatched
     ///   episode after it in play order that has a file on disk, as
     ///   getUpNext skips; a show with none is left out. A show whose next
     ///   episode is in progress is left out, since continue_watching
-    ///   holds it. Specials (season 0) are in play order, last. At most
-    ///   12.
+    ///   holds it. Specials (season 0) are in play order, last. An item
+    ///   in continue_watching or earlier in next_up is left out; where a
+    ///   show and a container would show the same item, the container's
+    ///   entry takes the show's place. At most 12.
     /// - on_now: the stations listStations lists with something on air,
     ///   by name. At most 20.
     /// - occasion: one row per occasion listActiveOccasions lists for
@@ -17826,7 +19071,7 @@ public enum Operations {
     /// The profile's own playlists and those shared with it, by name.
     ///
     /// A playlist belongs to one profile and holds one library kind:
-    /// movies, tv or music. Its owner may share it with other profiles
+    /// movies, tv, music or youtube. Its owner may share it with other profiles
     /// (listPlaylistShares) and with households
     /// (listPlaylistHouseholdShares); it is then listed for everyone it
     /// reaches too, with access and ownerName. While a music library
@@ -19408,9 +20653,9 @@ public enum Operations {
     ///
     /// A movies playlist takes movies and collections; a tv playlist takes
     /// shows, seasons and episodes; a music playlist takes artists, albums
-    /// and songs. Another kind, YouTube channels and videos among them,
-    /// answers 400; an item or collection the profile may not see answers
-    /// 404. The same item may
+    /// and songs; a youtube playlist takes YouTube channels and videos.
+    /// Another kind answers 400; an item or collection the profile may not
+    /// see answers 404. The same item may
     /// appear more than once, and a show may sit beside its own episodes.
     ///
     /// A movie, episode or song entry plays one edition. editionId names
@@ -19715,8 +20960,10 @@ public enum Operations {
     /// album to its songs by
     /// disc then track; an artist to the songs on its albums or performed
     /// by it, by album year newest first (no year last), then album
-    /// title, then disc and track. Containers are expanded at read time,
-    /// so new episodes and songs appear with no edit. Nothing is
+    /// title, then disc and track; a YouTube channel to its videos by
+    /// publish date, oldest first, then by when they were added. Containers
+    /// are expanded at read time, so new episodes, songs and videos
+    /// appear with no edit. Nothing is
     /// deduplicated. A client plays each row with startPlayback, passing
     /// its itemId and the playlistId, and never expands a container
     /// itself. Paging and errors are as listPlaylistEntries.
@@ -26732,7 +27979,7 @@ public enum Operations {
     ///
     /// A station is continuous programming, in the manner of a broadcast
     /// channel, from exactly one playlist of its owner, whose kind it
-    /// takes: movies, tv or music. The server alone decides its order and
+    /// takes: movies, tv, music or youtube. The server alone decides its order and
     /// what is on; nobody pauses or seeks a station, and tuning in joins
     /// what is on at its live position.
     ///

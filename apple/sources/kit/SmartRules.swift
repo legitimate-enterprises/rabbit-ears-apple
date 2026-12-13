@@ -29,13 +29,16 @@ extension SmartField {
             ]
         case .music:
             [.title, .artist, .album, .year, .genre, .duration, .explicit, .lossless, .playCount, .favorite]
+        case .youtube:
+            [.title, .channel, .duration, .published, .watched, .playCount, .favorite]
         }
     }
 
     public var type: SmartValueType {
         switch self {
-        case .title, .contentRating, .genre, .cast, .director, .show, .artist, .album: .text
-        case .year, .runtime, .playCount, .season, .episode, .duration, .added, .released, .lastPlayed, .favorited:
+        case .title, .contentRating, .genre, .cast, .director, .show, .artist, .album, .channel: .text
+        case .year, .runtime, .playCount, .season, .episode, .duration, .added, .released, .lastPlayed, .favorited,
+            .published:
             .number
         case .hdr, .uhd, .watched, .favorite, .explicit, .lossless: .boolean
         }
@@ -70,6 +73,8 @@ extension SmartField {
         case .released: "Released"
         case .lastPlayed: "Last played"
         case .favorited: "Favorited"
+        case .channel: "Channel"
+        case .published: "Published"
         }
     }
 
@@ -78,7 +83,7 @@ extension SmartField {
         switch self {
         case .runtime: "min"
         case .duration: "s"
-        case .added, .released, .lastPlayed, .favorited: "days ago"
+        case .added, .released, .lastPlayed, .favorited, .published: "days ago"
         default: nil
         }
     }

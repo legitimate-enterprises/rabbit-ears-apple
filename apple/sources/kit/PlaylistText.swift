@@ -15,13 +15,15 @@ public enum PlaylistText {
             case .movies: "movie"
             case .tv: "episode"
             case .music: "song"
+            case .youtube: "video"
             }
         return Format.count(playlist.itemCount, noun)
     }
 
     public static func title(_ entry: PlaylistEntry) -> String {
         named(
-            entry.item.map(Catalog.title) ?? entry.artist?.name ?? entry.album?.title ?? entry.song?.title
+            entry.item.map(Catalog.title) ?? entry.video?.title ?? entry.channel?.title ?? entry.artist?.name ?? entry
+                .album?.title ?? entry.song?.title
                 ?? entry.collection?.name ?? "", edition: entry.editionName)
     }
 
@@ -53,6 +55,8 @@ public enum PlaylistText {
             case .album: [entry.album?.artistName, Format.count(entry.itemCount, "song")]
             case .song: [entry.song?.artistName, entry.song?.albumTitle]
             case .collection: [Format.count(entry.itemCount, "movie")]
+            case .video: [Format.duration(ms: entry.durationMs), entry.video?.channelTitle]
+            case .channel: [Format.count(entry.itemCount, "video")]
             }
         return Format.joined(parts)
     }

@@ -73,7 +73,7 @@ public struct StationForm: Equatable, Sendable {
         switch kind {
         case .movies: .hour
         case .tv: .halfHour
-        case .music: .continuous
+        case .music, .youtube: .continuous
         }
     }
 

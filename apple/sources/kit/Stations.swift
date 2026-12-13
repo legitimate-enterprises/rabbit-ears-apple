@@ -270,6 +270,7 @@ public enum StationText {
             case .movies: "Movies"
             case .tv: "TV"
             case .music: "Music"
+            case .youtube: "YouTube"
             }
         return "\(kind): \(station.name)"
     }
@@ -296,6 +297,7 @@ public enum StationText {
         case .movies: "Movies station"
         case .tv: "TV station"
         case .music: "Music station"
+        case .youtube: "YouTube station"
         }
     }
 
