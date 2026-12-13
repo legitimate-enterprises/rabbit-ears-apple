@@ -107,11 +107,15 @@ final class DetailStandardTests: XCTestCase {
         XCTAssertEqual(catalog.playAction(for: 12)?.resumes, false)
     }
 
-    private func file(height: Int?, width: Int? = nil, hdr: String? = nil, audio: String = "", subtitles: [String] = []) -> MediaSummary {
+    /// Overrides the 16:9 width `file` gives a height.
+    private var width: Int?
+
+    private func file(height: Int?, hdr: String? = nil, audio: String = "", subtitles: [String] = []) -> MediaSummary {
         var tracks: [String] = []
         if let height {
+            let width = width ?? height * 16 / 9
             tracks.append(
-                #"{"id":"\#(UID.n(1))","streamIndex":0,"kind":"video","codec":"hevc","width":\#(width ?? height * 16 / 9),"#
+                #"{"id":"\#(UID.n(1))","streamIndex":0,"kind":"video","codec":"hevc","width":\#(width),"#
                     + #""height":\#(height),"isDefault":true,"isForced":false"#
                     + (hdr.map { #","hdrFormat":"\#($0)""# } ?? "") + "}")
         }
@@ -144,7 +148,8 @@ final class DetailStandardTests: XCTestCase {
     }
 
     func testFormatLineCountsWidthToo() {
-        XCTAssertEqual(file(height: 804, width: 1920).formatLine.map(\.text), ["1080p"])
+        width = 1920
+        XCTAssertEqual(file(height: 804).formatLine.map(\.text), ["1080p"])
     }
 
     func testFormatLineHasEachPartInOrderWithGenericSymbols() {
