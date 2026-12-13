@@ -275,13 +275,13 @@ public enum EpisodeText {
     /// What a screen reader says of a tile that plays at once: `Play Severance, S1 E2 Half Loop`.
     public static func playLabel(_ item: Item, _ catalog: Catalog) -> String {
         guard item.kind == .episode else { return "Play \(Catalog.title(item))" }
-        return
-            "Play \(Catalog.title(catalog.show(of: item) ?? item)), \(Format.episodeCode(item)) \(Catalog.title(item))"
+        let named = [Format.episodeCode(item), Format.episodeTitle(item)].compactMap { $0 }.joined(separator: " ")
+        return "Play \(Catalog.title(catalog.show(of: item) ?? item)), \(named)"
     }
 
     public static func line(_ item: Item, _ catalog: Catalog) -> String {
         var parts: [String] = []
-        if item.kind == .episode { parts += [Format.episodeCode(item), Catalog.title(item)] }
+        if item.kind == .episode { parts += [Format.episodeCode(item)] + [Format.episodeTitle(item)].compactMap { $0 } }
         if let left = catalog.remainingMs(item.id) {
             parts.append(Format.remaining(ms: left))
         } else if item.kind != .episode {

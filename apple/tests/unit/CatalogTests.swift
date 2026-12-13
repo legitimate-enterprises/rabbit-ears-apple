@@ -309,6 +309,32 @@ final class FormatTests: XCTestCase {
         XCTAssertEqual(Format.resolution(width: 854, height: 480), "480p")
     }
 
+    func testQualityFollowsTheServersBands() {
+        XCTAssertEqual(Format.quality(width: 1920, height: 804), "1080p", "a wide, short frame")
+        XCTAssertEqual(Format.quality(width: 1600, height: 600), "1080p")
+        XCTAssertEqual(Format.quality(width: 1000, height: 1000), "1080p")
+        XCTAssertEqual(Format.quality(width: 1280, height: 534), "720p")
+        XCTAssertEqual(Format.quality(width: 854, height: 480), "SD")
+        XCTAssertEqual(Format.quality(width: 3200, height: 1000), "4K")
+    }
+
+    func testAnUntitledEpisodeShowsOnlyItsCode() {
+        let items = [
+            Fixtures.item(10, "show", "Severance"), Fixtures.item(11, "season", "Season 1", parent: 10, season: 1),
+            Fixtures.item(105, "episode", "S01E05", parent: 11, season: 1, episode: 5),
+            Fixtures.item(106, "episode", "S01E05", parent: 11, season: 1, episode: 6),
+            Fixtures.item(107, "episode", "Half Loop", parent: 11, season: 1, episode: 7),
+        ].map { Fixtures.decode($0, as: Item.self) }
+        let catalog = Catalog(items: items, watch: [])
+        XCTAssertNil(Format.episodeTitle(catalog.item(105)!))
+        XCTAssertEqual(Format.episodeTitle(catalog.item(106)!), "S01E05", "another episode's code is a real title")
+        XCTAssertEqual(Format.episodeTitle(catalog.item(107)!), "Half Loop")
+        XCTAssertEqual(Catalog.playerSubtitle(catalog.item(105)!), "S1 E5")
+        XCTAssertEqual(Catalog.playerSubtitle(catalog.item(107)!), "S1 E7 · Half Loop")
+        XCTAssertEqual(EpisodeText.line(catalog.item(105)!, catalog), "S1 E5")
+        XCTAssertEqual(EpisodeText.playLabel(catalog.item(105)!, catalog), "Play Severance, S1 E5")
+    }
+
     func testPillReadsWhatWasNegotiated() {
         let hdr = Components.Schemas.Negotiated(
             verdict: .directPlay, width: 3840, height: 2160, hdrFormat: .hdr10, bitrate: 38_000_000)

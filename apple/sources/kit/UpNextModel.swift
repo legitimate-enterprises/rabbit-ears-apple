@@ -156,8 +156,8 @@ public final class UpNextModel {
         else { return Next(item: item, title: Catalog.title(item)) }
         return Next(
             item: item,
-            title: "\(Catalog.title(show)) · S\(season.seasonNumber ?? 0) E\(item.episodeNumber ?? 0) · "
-                + Catalog.title(item)
+            title: [Catalog.title(show), "S\(season.seasonNumber ?? 0) E\(item.episodeNumber ?? 0)", Format.episodeTitle(item)]
+                .compactMap { $0 }.joined(separator: " · ")
         )
     }
 

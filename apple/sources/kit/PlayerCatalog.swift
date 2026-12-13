@@ -8,7 +8,8 @@ extension Catalog {
 
     /// "S1 E2 · Title" for an episode; nil for anything else.
     public static func playerSubtitle(_ item: Item) -> String? {
-        item.kind == .episode ? "\(Format.episodeCode(item)) · \(title(item))" : nil
+        item.kind == .episode
+            ? [Format.episodeCode(item), Format.episodeTitle(item)].compactMap { $0 }.joined(separator: " · ") : nil
     }
 
     /// The episode after this one in viewing order. Specials (season 0)

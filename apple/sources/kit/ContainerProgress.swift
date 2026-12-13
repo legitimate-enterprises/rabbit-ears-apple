@@ -104,7 +104,7 @@ extension Catalog {
     public func containerPlay(_ id: Item.ID) -> ContainerPlay? {
         guard let target = resumeTarget(for: id) else { return nil }
         let code = "S\(target.seasonNumber ?? 0) E\(target.episodeNumber ?? 0)"
-        return ContainerPlay(resume: watchStatus(id) == .partial, span: "\(code) · \(Self.title(target))")
+        return ContainerPlay(resume: watchStatus(id) == .partial, span: [code, Format.episodeTitle(target)].compactMap { $0 }.joined(separator: " · "))
     }
 }
 
