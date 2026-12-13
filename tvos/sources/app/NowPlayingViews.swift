@@ -79,7 +79,7 @@ struct NowPlayingView: View {
                 Button {
                     player.setShuffle(!player.queue.shuffled)
                 } label: {
-                    Label("Shuffle", systemImage: "shuffle")
+                    Label("Shuffle", systemImage: "shuffle").labelStyle(.iconOnly)
                 }
                 .buttonStyle(ToggleStyle(on: player.queue.shuffled))
                 .focused($focus, equals: .shuffle)
@@ -88,7 +88,9 @@ struct NowPlayingView: View {
                 } label: {
                     Label(
                         player.queue.repeatMode.label,
-                        systemImage: player.queue.repeatMode == .one ? "repeat.1" : "repeat")
+                        systemImage: player.queue.repeatMode == .one ? "repeat.1" : "repeat"
+                    )
+                    .labelStyle(.iconOnly)
                 }
                 .buttonStyle(ToggleStyle(on: player.queue.repeatMode != .off))
                 .focused($focus, equals: .repeat)
@@ -103,10 +105,11 @@ struct NowPlayingView: View {
                 Button {
                     Task { await player.stop() }
                 } label: {
-                    Label("Stop", systemImage: "stop.fill")
+                    Label("Stop", systemImage: "stop.fill").labelStyle(.iconOnly)
                 }
                 .buttonStyle(ToggleStyle(on: false))
                 Text("Click left or right to change track").font(.system(size: 28)).foregroundStyle(Theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                     .padding(.leading, 8)
             }
             .focusSection()

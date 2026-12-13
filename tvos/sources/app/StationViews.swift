@@ -211,7 +211,7 @@ struct StationNowPlaying: View {
                 Button {
                     Task { await player.stop() }
                 } label: {
-                    Label("Stop", systemImage: "stop.fill")
+                    Label("Stop", systemImage: "stop.fill").labelStyle(.iconOnly)
                 }
                 .buttonStyle(PlayerButtonStyle())
                 Text("Play joins the station where it is.").font(.system(size: 28)).foregroundStyle(Theme.secondary)
