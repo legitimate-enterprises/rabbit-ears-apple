@@ -26,7 +26,8 @@ struct PlayerScreen: View {
             let model = PlayerModel(
                 client: client, replica: catalog.replica, endpoint: endpoint, profileId: profileId,
                 item: request.item, output: output, capabilities: capabilities, device: "Apple TV",
-                playlistId: request.queue?.playlistId)
+                playlistId: request.queue?.playlistId, index: request.queue?.playIndex,
+                collectionId: request.queue?.collectionId)
             self.output = output
             self.model = model
             await model.start(request)

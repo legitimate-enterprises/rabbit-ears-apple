@@ -5,7 +5,10 @@ import SwiftUI
 struct SeasonTile: View {
     @Environment(CatalogModel.self) private var model
     @Environment(Browser.self) private var browser
+    @Environment(AppModel.self) private var app
     let item: Item
+    /// The pages it is on, whose Go to its menu leaves out.
+    var here: Set<MenuGoTo> = []
 
     var body: some View {
         let status = model.catalog.watchStatus(item.id)
@@ -24,14 +27,17 @@ struct SeasonTile: View {
             }
         }
         .buttonStyle(CardButtonStyle())
-        .contextMenu { ItemContextMenu(item: item) }
+        .titleMenu(TitleMenu(model: model, app: app, browser: browser, item: item), here: here)
     }
 }
 
 struct EpisodeRow: View {
     @Environment(CatalogModel.self) private var model
     @Environment(Browser.self) private var browser
+    @Environment(AppModel.self) private var app
     let item: Item
+    /// The pages it is on, whose Go to its menu leaves out.
+    var here: Set<MenuGoTo> = []
     /// A season's own list numbers its episodes; a neighbor on a detail page does not.
     var numbered = true
     /// Opens in place of this page, so Back returns to where it was opened from.
@@ -68,7 +74,7 @@ struct EpisodeRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .buttonStyle(RowButtonStyle())
-        .contextMenu { ItemContextMenu(item: item) }
+        .titleMenu(TitleMenu(model: model, app: app, browser: browser, item: item), here: here)
     }
 }
 

@@ -164,16 +164,22 @@ struct PlayableDetail: View {
         .buttonStyle(TVButtonStyle(primary: true))
         ItemWatchedButton(item: item)
         FavoriteButton(id: item.id)
+        let menu = TitleMenu(model: model, app: app, browser: browser, item: item)
         MoreButton(
-            startOver: inProgress && !synced
-                ? {
-                    browser.play(
-                        item, in: catalog, audioTrackId: cuts.sentAudio(together: sharing),
-                        edition: cuts.sent(together: sharing), from: 0)
-                } : nil,
-            together: together, cuts: cuts,
-            dismiss: catalog.isInProgress(item.id) ? { Task { await model.dismiss(item) } } : nil, title: item)
-        if !sharing { EditionMenu(cuts: cuts) }
+            menu: menu.menu(inProgress: inProgress && !synced, together: together?.canOpen == true),
+            adding: AddTarget(itemIds: [item.id], kind: menu.adding.kind, editionId: cuts.sent(together: false) ?? nil),
+            choose: menu.choose
+        ) { entry in
+            menu.perform(entry, together: together) {
+                browser.play(
+                    item, in: catalog, audioTrackId: cuts.sentAudio(together: sharing),
+                    edition: cuts.sent(together: sharing), from: 0)
+            }
+        }
+        if !sharing {
+            EditionMenu(cuts: cuts)
+            AudioMenu(cuts: cuts)
+        }
     }
 
     /// The tracks of the chosen edition's first copy.
@@ -207,9 +213,9 @@ struct PlayableDetail: View {
 /// A show: its seasons, a Resume for the right episode, and the cast.
 struct ShowDetail: View {
     @Environment(CatalogModel.self) private var model
-    @Environment(Browser.self) private var browser
     let item: Item
     @State private var credits: Credits?
+    @State private var together: WatchTogetherModel?
 
     var body: some View {
         let catalog = model.catalog
@@ -223,21 +229,10 @@ struct ShowDetail: View {
                     ArtBlock(item: item, radius: 16).frame(width: 400)
                     VStack(alignment: .leading, spacing: 0) {
                         DetailHeader(heading: catalog.heading(item), left: left)
-                        HStack(spacing: 24) {
-                            if let play {
-                                Button {
-                                    browser.play(play.target, in: catalog)
-                                } label: {
-                                    Label(play.label, systemImage: "play.fill")
-                                }
-                                .buttonStyle(TVButtonStyle(primary: true))
-                            }
-                            ItemWatchedButton(item: item)
-                            FavoriteButton(id: item.id)
-                            MoreButton(shuffling: catalog.episodes(under: item.id), title: item)
+                        TogetherActions(together: together) {
+                            ContainerControls(item: item, together: together, here: [.show]).padding(.top, 32)
+                                .focusSection()
                         }
-                        .padding(.top, 32)
-                        .focusSection()
                         if let overview = item.metadata?.overview {
                             Text(overview).font(.system(size: 28)).foregroundStyle(Theme.synopsis).lineLimit(3)
                                 .padding(.top, 30)
@@ -245,7 +240,7 @@ struct ShowDetail: View {
                         Text("Seasons").font(.system(size: 34, weight: .bold)).padding(.top, 36)
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(alignment: .top, spacing: 28) {
-                                ForEach(catalog.children(of: item.id)) { SeasonTile(item: $0) }
+                                ForEach(catalog.children(of: item.id)) { SeasonTile(item: $0, here: [.show]) }
                             }
                             .padding(.vertical, 20)
                         }
@@ -260,15 +255,16 @@ struct ShowDetail: View {
         }
         .scrollClipDisabled()
         .task(id: item.id) { credits = await model.credits(item.id) }
+        .modifier(ContainerTogether(item: play?.target, together: $together))
     }
 }
 
 /// A season: the poster and actions on the left, its episodes down the right.
 struct SeasonDetail: View {
     @Environment(CatalogModel.self) private var model
-    @Environment(Browser.self) private var browser
     let item: Item
     @FocusState private var episode: Item.ID?
+    @State private var together: WatchTogetherModel?
 
     var body: some View {
         let catalog = model.catalog
@@ -278,35 +274,20 @@ struct SeasonDetail: View {
             VStack(alignment: .leading, spacing: 0) {
                 ArtBlock(item: item, radius: 16).frame(width: 280)
                 DetailHeader(heading: catalog.heading(item), titleSize: 48).padding(.top, 26)
-                VStack(alignment: .leading, spacing: 20) {
-                    HStack(spacing: 20) {
-                        if let play {
-                            Button {
-                                browser.play(play.target, in: catalog)
-                            } label: {
-                                Label(play.label, systemImage: "play.fill")
-                            }
-                            .buttonStyle(TVButtonStyle(primary: true))
-                        }
-                    }
-                    HStack(spacing: 20) {
-                        ItemWatchedButton(item: item)
-                        FavoriteButton(id: item.id)
-                        MoreButton(shuffling: catalog.episodes(under: item.id), title: item)
-                    }
+                TogetherActions(together: together) {
+                    ContainerControls(item: item, together: together, here: [.season]).padding(.top, 30)
+                        .focusSection()
                 }
-                .padding(.top, 30)
-                .focusSection()
                 if let overview = item.metadata?.overview {
                     Text(overview).font(.system(size: 28)).foregroundStyle(Theme.synopsis).lineLimit(5)
                         .padding(.top, 30)
                 }
             }
-            .frame(width: 560, alignment: .leading)
+            .frame(width: 900, alignment: .leading)
             .padding(.top, 20)
             ScrollView {
                 VStack(spacing: 28) {
-                    ForEach(children) { EpisodeRow(item: $0).focused($episode, equals: $0.id) }
+                    ForEach(children) { EpisodeRow(item: $0, here: [.season]).focused($episode, equals: $0.id) }
                 }
                 .padding(.vertical, 34)
                 .padding(.horizontal, 20)
@@ -316,5 +297,40 @@ struct SeasonDetail: View {
             .defaultFocus($episode, play?.target.id)
         }
         .padding(Theme.safeArea)
+        .modifier(ContainerTogether(item: play?.target, together: $together))
+    }
+}
+
+/// A show's or season's controls: Play or Resume with the episode it plays, Shuffle, Watched, Favorite and More.
+private struct ContainerControls: View {
+    @Environment(CatalogModel.self) private var model
+    @Environment(Browser.self) private var browser
+    @Environment(AppModel.self) private var app
+    let item: Item
+    let together: WatchTogetherModel?
+    let here: Set<MenuGoTo>
+
+    var body: some View {
+        let catalog = model.catalog
+        let menu = TitleMenu(model: model, app: app, browser: browser, item: item)
+        HStack(spacing: 20) {
+            if let target = catalog.playAction(for: item.id)?.target, let play = catalog.containerPlay(item.id) {
+                Button {
+                    browser.play(target, in: catalog)
+                } label: {
+                    Label(play.label, systemImage: "play.fill")
+                }
+                .buttonStyle(TVButtonStyle(primary: true))
+                PlaySpan(text: play.span)
+            }
+            ShuffleButton(
+                items: catalog.episodes(under: item.id), browser: browser, app: app, profile: model.profileId)
+            ItemWatchedButton(item: item)
+            FavoriteButton(id: item.id)
+            MoreButton(
+                menu: menu.menu(here: here, together: together?.canOpen == true), adding: menu.adding,
+                choose: menu.choose
+            ) { menu.perform($0, together: together) }
+        }
     }
 }

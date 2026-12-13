@@ -7,9 +7,13 @@ let videoColumns = Array(repeating: GridItem(.fixed(410), spacing: 40, alignment
 struct YouTubeScreen: View {
     @Environment(AppModel.self) private var app
     @Environment(Browser.self) private var browser
+    @Environment(PlaylistsModel.self) private var playlists
     /// A stored Unwatched reads as Videos.
     @AppStorage("youtube.chip") private var stored = YouTubeTab.videos
     @State private var board: YouTubeBoard?
+    /// Playlists or Stations in place of the board's tabs.
+    @State private var lists: YouTubeView?
+    @State private var stations: [Station]?
 
     private var tab: YouTubeTab { stored.tab }
 
@@ -20,12 +24,19 @@ struct YouTubeScreen: View {
         let (sort, reversed) = (app.sort(list), app.reversed(list))
         ScrollView {
             VStack(alignment: .leading, spacing: 44) {
-                ViewTabs(options: YouTubeTab.tabs, label: \.rawValue, selection: $stored) {
+                ViewTabs(
+                    options: YouTubeView.views(playlists: playlists.offersView(.youtube)), label: \.title,
+                    selection: view
+                ) {
                     ListMenus(
-                        caption: board?.caption(tab, filters: filters) ?? "", list: list,
+                        caption: caption(filters), list: lists == nil ? list : nil,
                         choices: (board?.channels ?? []).map(ListChoice.init))
                 }
-                content(filters)
+                switch lists {
+                case .playlists: PlaylistTiles(kind: .youtube)
+                case .stations: StationTiles(kind: .youtube, list: $stations)
+                default: content(filters)
+                }
             }
             .padding(EdgeInsets(top: shellTop + 8, leading: 80, bottom: 60, trailing: 80))
         }
@@ -45,6 +56,26 @@ struct YouTubeScreen: View {
         }
         // Returning from the player refreshes the rows in place; the focused tile stays.
         .task(id: browser.returns) { await board?.refresh(tab, sort: sort, reversed: reversed) }
+    }
+
+    private var view: Binding<YouTubeView> {
+        Binding(
+            get: { lists ?? .board(tab) },
+            set: { chosen in
+                if case .board(let tab) = chosen {
+                    (stored, lists) = (tab, nil)
+                } else {
+                    lists = chosen
+                }
+            })
+    }
+
+    private func caption(_ filters: ListFilters) -> String {
+        switch lists {
+        case .playlists: Format.count(playlists.playlists(.youtube).count, "playlist")
+        case .stations: StationTiles.count(stations)
+        default: board?.caption(tab, filters: filters) ?? ""
+        }
     }
 
     @ViewBuilder
@@ -74,32 +105,49 @@ struct YouTubeScreen: View {
 
 struct VideoTile: View {
     @Environment(Browser.self) private var browser
+    @Environment(AppModel.self) private var app
+    @Environment(CatalogModel.self) private var catalog
+    @Environment(PlaylistsModel.self) private var playlists
+    @Environment(CollectionsModel.self) private var collections
     let video: YouTubeVideo
     /// A channel's own screen leaves its name out of every tile.
     var showsChannel = true
+    /// Next up's playlist, which it plays in at once and whose line replaces the channel's.
+    var container: HomeEntry?
 
     var body: some View {
         Button {
-            browser.open(.video(video.id))
+            if let container {
+                Task {
+                    if let queue = await container.queue(playlists: playlists, collections: collections) {
+                        browser.play(queue)
+                    } else {
+                        browser.play(video)
+                    }
+                }
+            } else {
+                browser.open(.video(video.id))
+            }
         } label: {
             VStack(alignment: .leading, spacing: 14) {
                 ArtBlock(id: video.id, aspect: 16 / 9, placeholder: .video)
                     .overlay(alignment: .topTrailing) {
                         WatchDot(status: video.watchStatus)
                     }
+                    .overlay { if container != nil { PlayBadge(size: 72) } }
                     .overlay(alignment: .bottom) {
                         if let progress = video.progress { ProgressBar(value: progress).padding(14) }
                     }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(video.title).font(.system(size: 28, weight: .semibold)).lineLimit(1)
-                    Text(Format.video(video, inChannel: !showsChannel)).font(.system(size: 26)).foregroundStyle(
-                        .secondary
-                    ).lineLimit(1)
+                    Text(container?.containerLine ?? Format.video(video, inChannel: !showsChannel))
+                        .font(.system(size: 26)).foregroundStyle(.secondary).lineLimit(1)
                 }
             }
         }
         .buttonStyle(CardButtonStyle())
-        .contextMenu { VideoContextMenu(video: video, goesToChannel: showsChannel) }
+        .videoMenu(
+            VideoMenu(model: catalog, app: app, browser: browser, video: video), here: showsChannel ? [] : [.channel])
     }
 }
 
@@ -127,9 +175,11 @@ struct ChannelTile: View {
 struct ChannelView: View {
     @Environment(AppModel.self) private var app
     @Environment(Browser.self) private var browser
+    @Environment(CatalogModel.self) private var catalog
     let id: UID
     @State private var detail: ChannelDetail?
     @State private var loaded = false
+    @State private var together: WatchTogetherModel?
 
     var body: some View {
         ScrollView {
@@ -154,6 +204,7 @@ struct ChannelView: View {
             detail = try? await app.youTubeModel?.channel(id)
             loaded = true
         }
+        .modifier(ContainerTogether(item: detail?.videos.first.map(Item.init(video:)), together: $together))
     }
 
     private func header(_ detail: ChannelDetail) -> some View {
@@ -170,37 +221,55 @@ struct ChannelView: View {
                     ]
                 )
                 .padding(.top, 4)
-                HStack(spacing: 24) {
-                    if let newest = detail.videos.first {
-                        Button {
-                            browser.play(newest)
-                        } label: {
-                            Label("Play newest", systemImage: "play.fill")
-                        }
-                        .buttonStyle(TVButtonStyle(primary: true))
-                    }
-                    WatchedButton(status: channel.watchStatus) {
-                        Task {
-                            try? await app.youTubeModel?.setWatched(channel.watchStatus.toggled, channel: channel.id)
-                            self.detail = try? await app.youTubeModel?.channel(id)
-                        }
-                    }
-                    FavoriteButton(id: channel.id)
-                    MoreButton(
-                        audience: app.activeProfile?.kind == .adult
-                            ? AudienceMenu(channel.shownAudience.value1) { audience in
-                                Task {
-                                    try? await app.youTubeModel?.setAudience(audience, channel: channel.id)
-                                    self.detail = try? await app.youTubeModel?.channel(id)
-                                }
-                            } : nil)
+                TogetherActions(together: together) {
+                    controls(detail).padding(.top, 28).focusSection()
                 }
-                .padding(.top, 28)
-                .focusSection()
                 if let overview = channel.overview {
                     Text(overview).font(.system(size: 28)).foregroundStyle(Theme.synopsis).lineLimit(3).padding(
                         .top, 28)
                 }
+            }
+        }
+    }
+}
+
+extension ChannelView {
+    /// Play plays the newest video; Shuffle every video in the channel.
+    private func controls(_ detail: ChannelDetail) -> some View {
+        let channel = detail.channel
+        let adult = app.activeProfile?.kind == .adult
+        return HStack(spacing: 24) {
+            if let newest = detail.videos.first {
+                Button {
+                    browser.play(newest)
+                } label: {
+                    Label("Play", systemImage: "play.fill")
+                }
+                .buttonStyle(TVButtonStyle(primary: true))
+            }
+            ShuffleButton(
+                items: detail.videos.map(Item.init(video:)), browser: browser, app: app, profile: catalog.profileId)
+            WatchedButton(status: channel.watchStatus) {
+                Task {
+                    try? await app.youTubeModel?.setWatched(channel.watchStatus.toggled, channel: channel.id)
+                    self.detail = try? await app.youTubeModel?.channel(id)
+                }
+            }
+            FavoriteButton(id: channel.id)
+            MoreButton(
+                menu: MoreMenu(
+                    subject: .channel, adult: adult, downloads: false, audience: channel.shownAudience.value1,
+                    watchTogether: together?.canOpen == true
+                ).sections,
+                adding: AddTarget(itemIds: [channel.id], kind: .youtube)
+            ) { choice in
+                guard let audience = choice.audience else { return }
+                Task {
+                    try? await app.youTubeModel?.setAudience(audience, channel: channel.id)
+                    self.detail = try? await app.youTubeModel?.channel(id)
+                }
+            } perform: { entry in
+                if entry == .watchTogether { Task { await together?.open() } }
             }
         }
     }

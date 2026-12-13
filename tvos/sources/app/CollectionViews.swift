@@ -45,16 +45,21 @@ struct CollectionTile: View {
     }
 }
 
-/// A collection: its art, name and overview, then its movies in release order.
+/// A collection: its art, name and overview, then its movies in release order; a movie's Play plays on through it.
 struct CollectionView: View {
     @Environment(CollectionsModel.self) private var collections
     @Environment(CatalogModel.self) private var model
+    @Environment(Browser.self) private var browser
+    @Environment(AppModel.self) private var app
     let id: UID
     @State private var movies: [Item]?
+    @State private var place: ContainerPlace?
+    @State private var together: WatchTogetherModel?
     @FocusState private var movie: Item.ID?
 
     var body: some View {
         let collection = collections.collections.first { $0.id == id }
+        let shown = (movies ?? []).map { model.catalog.item($0.id) ?? $0 }
         ScrollView {
             VStack(alignment: .leading, spacing: 50) {
                 if let collection {
@@ -70,13 +75,18 @@ struct CollectionView: View {
                                 Text(overview).font(.system(size: 28)).foregroundStyle(Theme.synopsis).lineLimit(4)
                                     .padding(.top, 30)
                             }
-                            ShuffleButton(items: movies ?? []).padding(.top, 32).focusSection()
+                            TogetherActions(together: together) {
+                                controls(collection, shown).padding(.top, 32).focusSection()
+                            }
                         }
                     }
-                    if let movies {
+                    if movies != nil {
                         LazyVGrid(columns: GridView.columns, alignment: .leading, spacing: 50) {
-                            ForEach(movies) {
-                                Tile(item: model.catalog.item($0.id) ?? $0).focused($movie, equals: $0.id)
+                            ForEach(Array(shown.enumerated()), id: \.element.id) { index, item in
+                                Tile(item: item, current: index == place?.current) {
+                                    play(collection, at: index, item: item.id)
+                                }
+                                .focused($movie, equals: item.id)
                             }
                         }
                         .focusSection()
@@ -91,12 +101,87 @@ struct CollectionView: View {
             .padding(Theme.safeArea)
         }
         .scrollClipDisabled()
-        // Opens on the first movie, not on Shuffle above it.
+        // Opens on the first movie, not on the controls above it.
         .defaultFocus($movie, movies?.first?.id)
         .background(Theme.ground)
         .ignoresSafeArea()
         .toolbar(.hidden, for: .navigationBar)
-        .task(id: id) { movies = await collections.movies(of: id) }
+        .task(id: id) {
+            movies = await collections.movies(of: id)
+            await loadPlace()
+        }
+        // The server's word that the place moved, or a play here that moved it.
+        .task(id: "\(browser.returns)/\(app.live.watched)") { if movies != nil { await loadPlace() } }
+        .modifier(ContainerTogether(item: playing(shown), together: $together))
+    }
+
+    private func loadPlace() async {
+        place = await model.place(in: .collection(id), items: (movies ?? []).map(\.id))
+    }
+
+    /// What Play plays: the place's movie, else the first.
+    private func playing(_ movies: [Item]) -> Item? {
+        let index = ContainerPlay(place: place, titles: movies.map(Catalog.title)).index
+        return movies.indices.contains(index) ? movies[index] : nil
+    }
+
+    private func controls(_ collection: MovieCollection, _ movies: [Item]) -> some View {
+        let button = ContainerPlay(place: place, titles: movies.map(Catalog.title))
+        let status = model.catalog.watchStatus(ofMovies: movies.map(\.id))
+        return HStack(spacing: 20) {
+            if !movies.isEmpty {
+                Button {
+                    play(collection, at: button.index, item: place?.itemId)
+                } label: {
+                    Label(button.label, systemImage: "play.fill")
+                }
+                .buttonStyle(TVButtonStyle(primary: true))
+                PlaySpan(text: button.span)
+            }
+            ShuffleButton(items: movies, browser: browser, app: app, profile: model.profileId)
+            WatchedButton(status: status) { Task { await model.setWatched(status.toggled, for: movies) } }
+            FavoriteButton(id: collection.id)
+            MoreButton(
+                menu: MoreMenu(
+                    subject: .collection, adult: app.activeProfile?.kind == .adult,
+                    hasProgress: place?.resumes == true, downloads: false, watchTogether: together?.canOpen == true
+                ).sections,
+                adding: AddTarget(collectionId: collection.id, kind: .movies)
+            ) { entry in
+                perform(entry, collection, movies)
+            }
+        }
+    }
+
+    private func perform(_ entry: MenuEntry, _ collection: MovieCollection, _ movies: [Item]) {
+        let container = ProgressContainer.collection(collection.id)
+        switch entry {
+        case .startOverProgress:
+            guard let first = movies.first else { return }
+            Task {
+                await model.startOver(container, first: first.id)
+                if let queue = await collections.queue(collection, at: 0) { browser.play(queue, from: 0) }
+                await loadPlace()
+            }
+        case .skipToNext:
+            guard let index = place?.current, movies.indices.contains(index) else { return }
+            let next = movies.indices.contains(index + 1) ? movies[index + 1].id : nil
+            Task {
+                await model.skip(container, from: index, itemId: movies[index].id, next: next)
+                await loadPlace()
+            }
+        case .clearProgress:
+            Task {
+                await model.clearProgress(container)
+                await loadPlace()
+            }
+        case .watchTogether: Task { await together?.open() }
+        default: break
+        }
+    }
+
+    private func play(_ collection: MovieCollection, at index: Int, item: UID?) {
+        Task { if let queue = await collections.queue(collection, at: index, item: item) { browser.play(queue) } }
     }
 }
 
@@ -114,24 +199,5 @@ struct CollectionsLine: View {
             }
         }
         .focusSection()
-    }
-}
-
-/// Shuffle on a show, season or collection; absent when nothing in it has a file.
-struct ShuffleButton: View {
-    @Environment(AppModel.self) private var app
-    @Environment(CatalogModel.self) private var catalog
-    @Environment(Browser.self) private var browser
-    let items: [Item]
-
-    var body: some View {
-        if items.contains(where: VideoQueue.shuffles) {
-            Button {
-                browser.shuffle(items, downloads: app.downloads, profile: catalog.profileId)
-            } label: {
-                Label("Shuffle", systemImage: "shuffle")
-            }
-            .buttonStyle(TVButtonStyle())
-        }
     }
 }

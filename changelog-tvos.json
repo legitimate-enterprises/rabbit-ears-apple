@@ -2,8 +2,14 @@
   {
     "date": "2026-12-12",
     "changes": [
-      "More on a movie, show, season, episode, YouTube channel and video, and a title's long-press menu, end with For: who it is for, opening Adults, Everyone and Kids with the current one checked. A season and an episode follow their show, and a video its channel.",
-      "A YouTube channel has More beside Watched, and a video's More has Start over.",
+      "More on a movie, show, season, episode, YouTube channel and video, and a title's long-press menu, end with For: a heading over Adults, Everyone and Kids, with the current one checked, and By rating for a title, checked while it has no mark and clearing one. A season and an episode follow their show, and a video its channel, which is for adults until marked.",
+      "A YouTube channel has Play, Shuffle, Watched, Favorite and More, and a video's More has Start over.",
+      "Every page has one row of buttons: Play or Resume, then Watched, Favorite and More. A show, season, collection, playlist, album, artist and YouTube channel add Shuffle, an icon after Play, and a show or season names the episode Play starts beside it, as S4 E7 · Title. Shuffle and Audio leave More; Audio sits beside the edition.",
+      "More opens a list: Start over, Dismiss and Watch together, then Go to show, season, artist, album or channel, then Add to playlist and Add to station for adults, then For. A song has a star and More after its length, and a tile's long-press menu starts with Play or Resume, Mark as watched and Favorite.",
+      "Playlists and collections keep your place: Play reads Resume with 4 of 27 · Title beside it and goes on from there, the title you're on is marked in amber, and More starts with Start over, Skip to next and Clear progress. A title finished there moves you on; marking titles watched doesn't.",
+      "Playlists and collections have Watched and Favorite, and a playlist's rows show whether you've watched each one. Play in a collection movie's long-press menu plays on through the collection.",
+      "On Home, Continue watching shows 4 of 27 in MCU Chronological above Resume for a title in a playlist or collection, and Resume plays on in it. A Next up title from one shows that line in place of its show and plays in it, and the player's Up next names it too.",
+      "YouTube has Playlists and Stations. Add a video or a channel to one from its More.",
       "Preferences has Troubleshooting, after What's new: this Apple TV's details to send to your server's log, and Clear cached data and Reset, each asking first. Kids don't see it.",
       "A title you open and leave within five seconds is no longer in progress.",
       "Preferences, Playback has Audio language and Subtitle language, Default until changed. A title plays its audio in your language when it has it; with a subtitle language set, audio in another language shows full subtitles in yours, and audio in yours only its forced subtitles.",

@@ -131,6 +131,26 @@ struct EditionMenu: View {
     }
 }
 
+/// With more than one audio track, the pick of the one play starts with, beside the edition.
+struct AudioMenu: View {
+    let cuts: EditionChoice
+
+    var body: some View {
+        if let file = cuts.file, !cuts.audioChoices.isEmpty {
+            let media = MediaSummary(file)
+            Menu {
+                Picker("Audio", selection: Binding(get: { cuts.audio?.id }, set: { cuts.audioTrackId = $0 })) {
+                    ForEach(cuts.audioChoices, id: \.id) { Text(media.label($0)).tag(Optional($0.id)) }
+                }
+            } label: {
+                Label(cuts.audio.map(media.label) ?? "Audio", systemImage: "speaker.wave.2").lineLimit(1)
+            }
+            .buttonStyle(TVButtonStyle())
+            .accessibilityLabel("Audio")
+        }
+    }
+}
+
 struct PlayerMenu<Content: View>: View {
     let heading: String?
     let width: CGFloat

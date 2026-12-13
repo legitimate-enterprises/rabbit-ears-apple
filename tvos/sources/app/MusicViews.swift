@@ -113,21 +113,28 @@ struct AlbumTile: View {
             }
         }
         .buttonStyle(CardButtonStyle())
-        .contextMenu {
-            Button("Play", systemImage: "play.fill") { play(shuffled: false) }
-            Button("Shuffle", systemImage: "shuffle") { play(shuffled: true) }
-            // An artist's own page captions its albums by year.
-            if caption == nil {
-                Button("Go to artist", systemImage: "music.mic") { browser.open(.artist(album.artistId)) }
+        .tileMenu(
+            MoreMenu(
+                subject: .album, adult: app.activeProfile?.kind == .adult, downloads: false,
+                // An artist's own page captions its albums by year.
+                here: caption == nil ? [] : [.artist],
+                tile: MenuTile(watched: nil, favorite: app.favorites.contains(album.id))
+            ).sections,
+            adding: AddTarget(itemIds: [album.id], kind: .music)
+        ) { entry in
+            switch entry {
+            case .play: play()
+            case .favorite(let on): Task { await app.setFavorite(!on, album.id) }
+            case .goToArtist: browser.open(.artist(album.artistId))
+            default: break
             }
-            FavoriteMenuItem(id: album.id)
         }
     }
 
-    private func play(shuffled: Bool) {
+    private func play() {
         Task {
             guard let detail = try? await app.musicModel?.album(album.id) else { return }
-            await player.play(detail.songs, source: album.title, shuffled: shuffled)
+            await player.play(detail.songs, source: album.title)
         }
     }
 }
@@ -165,20 +172,41 @@ struct BarsIcon: View {
     }
 }
 
+/// A song: the row plays it; its star and More follow its length.
 struct TrackRow: View {
     @Environment(MusicPlayer.self) private var player
+    @Environment(AppModel.self) private var app
+    @Environment(Browser.self) private var browser
     let song: MusicSong
     var number: Int?
     var detail: String?
+    /// The pages it is on, whose Go to its More leaves out.
+    var here: Set<MenuGoTo> = []
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
-            TrackLine(
-                song: song, number: number, detail: detail,
-                playing: player.stream != nil && player.current?.id == song.id)
+        HStack(spacing: 16) {
+            Button(action: action) {
+                TrackLine(
+                    song: song, number: number, detail: detail,
+                    playing: player.stream != nil && player.current?.id == song.id)
+            }
+            .buttonStyle(RowButtonStyle(radius: 14, scale: 1.02))
+            FavoriteButton(id: song.id)
+            MoreButton(
+                menu: MoreMenu(
+                    subject: .song, adult: app.activeProfile?.kind == .adult, downloads: false, here: here
+                ).sections,
+                adding: AddTarget(itemIds: [song.id], kind: .music)
+            ) { entry in
+                switch entry {
+                case .goToArtist: browser.open(.artist(song.artistId))
+                case .goToAlbum: browser.open(.album(song.albumId))
+                default: break
+                }
+            }
         }
-        .buttonStyle(RowButtonStyle(radius: 14, scale: 1.02))
+        .focusSection()
     }
 }
 

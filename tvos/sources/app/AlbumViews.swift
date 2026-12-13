@@ -57,13 +57,15 @@ struct ArtistView: View {
                         Label("Play", systemImage: "play.fill")
                     }
                     .buttonStyle(TVButtonStyle(primary: true))
-                    Button {
-                        play(artist, shuffled: true)
-                    } label: {
-                        Label("Shuffle", systemImage: "shuffle")
-                    }
-                    .buttonStyle(TVButtonStyle())
+                    ShuffleButton { play(artist, shuffled: true) }
                     FavoriteButton(id: artist.id)
+                    MoreButton(
+                        menu: MoreMenu(
+                            subject: .artist, adult: app.activeProfile?.kind == .adult, downloads: false,
+                            here: [.artist]
+                        ).sections,
+                        adding: AddTarget(itemIds: [artist.id], kind: .music)
+                    ) { _ in }
                 }
                 .padding(.top, 28)
                 .focusSection()
@@ -81,7 +83,7 @@ struct ArtistView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Popular").font(.system(size: 34, weight: .bold)).padding(.bottom, 8)
             ForEach(Array(detail.popular.enumerated()), id: \.element.id) { index, song in
-                TrackRow(song: song, number: index + 1) {
+                TrackRow(song: song, number: index + 1, here: [.artist]) {
                     Task { await player.play(detail.popular, from: index, source: detail.artist.name) }
                 }
             }
@@ -175,13 +177,16 @@ struct AlbumView: View {
                     Label("Play", systemImage: "play.fill")
                 }
                 .buttonStyle(TVButtonStyle(primary: true))
-                Button {
-                    Task { await player.play(detail.songs, source: album.title, shuffled: true) }
-                } label: {
-                    Label("Shuffle", systemImage: "shuffle")
-                }
-                .buttonStyle(TVButtonStyle())
+                ShuffleButton { Task { await player.play(detail.songs, source: album.title, shuffled: true) } }
                 FavoriteButton(id: album.id)
+                MoreButton(
+                    menu: MoreMenu(
+                        subject: .album, adult: app.activeProfile?.kind == .adult, downloads: false, here: [.album]
+                    ).sections,
+                    adding: AddTarget(itemIds: [album.id], kind: .music)
+                ) { entry in
+                    if entry == .goToArtist { browser.open(.artist(album.artistId)) }
+                }
             }
             .padding(.top, 28)
             .focusSection()
@@ -198,7 +203,7 @@ struct AlbumView: View {
                     Text("Disc \(song.discNumber ?? 1)").font(.system(size: 30, weight: .bold))
                         .foregroundStyle(Theme.secondary).padding(.horizontal, 22).padding(.top, index == 0 ? 0 : 24)
                 }
-                TrackRow(song: song, number: song.trackNumber ?? index + 1) {
+                TrackRow(song: song, number: song.trackNumber ?? index + 1, here: [.album]) {
                     Task { await player.play(detail.songs, from: index, source: detail.album.title) }
                 }
             }

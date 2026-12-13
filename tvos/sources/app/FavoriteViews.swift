@@ -29,16 +29,3 @@ struct FavoriteButton: View {
         }
     }
 }
-
-/// A tile's long-press item, where no star is on screen.
-struct FavoriteMenuItem: View {
-    @Environment(AppModel.self) private var app
-    let id: UID
-
-    var body: some View {
-        let on = app.favorites.contains(id)
-        Button(on ? "Remove from Favorites" : "Add to Favorites", systemImage: on ? "star.slash" : "star") {
-            Task { await app.setFavorite(!on, id) }
-        }
-    }
-}

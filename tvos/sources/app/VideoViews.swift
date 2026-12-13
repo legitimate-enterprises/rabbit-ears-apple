@@ -125,23 +125,15 @@ struct VideoDetailView: View {
                 }
             }
             FavoriteButton(id: video.id)
+            let menu = VideoMenu(
+                model: catalog, app: app, browser: browser, video: video, audience: detail?.channelAudience
+            ) {
+                Task { detail = try? await app.youTubeModel?.video(id) }
+            }
             MoreButton(
-                startOver: started && !synced ? { browser.play(video, from: 0, together: together) } : nil,
-                together: together,
-                dismiss: video.positionMs > 0
-                    ? {
-                        Task {
-                            await catalog.dismiss(Item(video: video))
-                            detail = try? await app.youTubeModel?.video(id)
-                        }
-                    } : nil,
-                audience: app.activeProfile?.kind == .adult
-                    ? AudienceMenu(detail?.channelAudience ?? .adults) { audience in
-                        Task {
-                            try? await app.youTubeModel?.setAudience(audience, channel: video.channelId)
-                            detail = try? await app.youTubeModel?.video(id)
-                        }
-                    } : nil)
+                menu: menu.menu(inProgress: started && !synced, together: together?.canOpen == true),
+                adding: menu.adding, choose: menu.choose
+            ) { menu.perform($0, together: together) }
         }
     }
 }
@@ -149,6 +141,8 @@ struct VideoDetailView: View {
 /// A video as an episode's row, opening in place of this page.
 struct VideoRow: View {
     @Environment(Browser.self) private var browser
+    @Environment(AppModel.self) private var app
+    @Environment(CatalogModel.self) private var catalog
     let video: YouTubeVideo
 
     var body: some View {
@@ -172,6 +166,6 @@ struct VideoRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .buttonStyle(RowButtonStyle())
-        .contextMenu { VideoContextMenu(video: video) }
+        .videoMenu(VideoMenu(model: catalog, app: app, browser: browser, video: video))
     }
 }
