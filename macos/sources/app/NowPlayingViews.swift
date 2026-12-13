@@ -186,6 +186,7 @@ struct NowPlayingScreen: View {
                     player.setShuffle(!player.queue.shuffled)
                 } label: {
                     Label("Shuffle", systemImage: "shuffle")
+                        .labelStyle(.iconOnly)
                         .foregroundStyle(player.queue.shuffled ? Theme.amber : .white)
                 }
                 .buttonStyle(SecondaryButtonStyle())
@@ -193,6 +194,7 @@ struct NowPlayingScreen: View {
                     player.setRepeat(Self.nextRepeat(player.queue.repeatMode))
                 } label: {
                     Label("Repeat", systemImage: player.queue.repeatMode == .one ? "repeat.1" : "repeat")
+                        .labelStyle(.iconOnly)
                         .foregroundStyle(player.queue.repeatMode == .off ? .white : Theme.amber)
                 }
                 .buttonStyle(SecondaryButtonStyle())
@@ -291,6 +293,7 @@ struct NowPlayingScreen: View {
                     Task { await player.leaveStation() }
                 } label: {
                     Label("Stop", systemImage: "stop.fill")
+                        .labelStyle(.iconOnly)
                 }
                 .buttonStyle(SecondaryButtonStyle())
                 Text("Play joins \(station.name) where it is.").font(.system(size: 12))
