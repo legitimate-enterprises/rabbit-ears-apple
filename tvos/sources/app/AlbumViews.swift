@@ -39,42 +39,45 @@ struct ArtistView: View {
     private func header(_ detail: ArtistDetail) -> some View {
         let artist = detail.artist
         return HStack(alignment: .top, spacing: 56) {
-            ArtBlock(id: artist.id, radius: 140, placeholder: .artist).frame(width: 280)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(artist.name).font(.system(size: 100, weight: .bold)).lineLimit(1).minimumScaleFactor(0.5)
-                MetaLine(
-                    parts: [
-                        Format.count(artist.albumCount, "album"),
-                        Format.count(artist.songCount, "song"),
-                        artist.genres.first?.name ?? "",
-                    ]
-                )
-                .padding(.top, 4)
-                HStack(spacing: 24) {
-                    Button {
-                        play(artist, shuffled: false)
-                    } label: {
-                        Label("Play", systemImage: "play.fill")
+            HStack(alignment: .top, spacing: 56) {
+                ArtBlock(id: artist.id, radius: 140, placeholder: .artist).frame(width: 280)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(artist.name).font(.system(size: 100, weight: .bold)).lineLimit(1).minimumScaleFactor(0.5)
+                    MetaLine(
+                        parts: [
+                            Format.count(artist.albumCount, "album"),
+                            Format.count(artist.songCount, "song"),
+                            artist.genres.first?.name ?? "",
+                        ]
+                    )
+                    .padding(.top, 4)
+                    HStack(spacing: 24) {
+                        Button {
+                            play(artist, shuffled: false)
+                        } label: {
+                            Label("Play", systemImage: "play.fill")
+                        }
+                        .buttonStyle(TVButtonStyle(primary: true))
+                        ShuffleButton { play(artist, shuffled: true) }
+                        FavoriteButton(id: artist.id)
+                        MoreButton(
+                            menu: MoreMenu(
+                                subject: .artist, adult: app.activeProfile?.kind == .adult, downloads: false,
+                                here: [.artist]
+                            ).sections,
+                            adding: AddTarget(itemIds: [artist.id], kind: .music)
+                        ) { _ in }
                     }
-                    .buttonStyle(TVButtonStyle(primary: true))
-                    ShuffleButton { play(artist, shuffled: true) }
-                    FavoriteButton(id: artist.id)
-                    MoreButton(
-                        menu: MoreMenu(
-                            subject: .artist, adult: app.activeProfile?.kind == .adult, downloads: false,
-                            here: [.artist]
-                        ).sections,
-                        adding: AddTarget(itemIds: [artist.id], kind: .music)
-                    ) { _ in }
+                    .padding(.top, 28)
+                    .focusSection()
+                    if let overview = artist.overview {
+                        Text(overview).font(.system(size: 28)).foregroundStyle(Theme.synopsis).lineLimit(4).padding(
+                            .top, 28)
+                    }
                 }
-                .padding(.top, 28)
-                .focusSection()
-                if let overview = artist.overview {
-                    Text(overview).font(.system(size: 28)).foregroundStyle(Theme.synopsis).lineLimit(4).padding(
-                        .top, 28)
-                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .headerFocusSection()
             if !detail.popular.isEmpty { popular(detail) }
         }
     }

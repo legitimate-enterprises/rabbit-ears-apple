@@ -73,7 +73,10 @@ fi
 export TEST_RUNNER_RABBIT_EARS_UI_SCREENSHOTS=0
 if [ "$mode" = screenshots ]; then export TEST_RUNNER_RABBIT_EARS_UI_SCREENSHOTS=1; fi
 echo "Running $platform critical path with an isolated demo server"
-run_logged "$run_dir/tests.log" "$root/scripts/with-demo-server.py" -- \
+# The Apple TV focus tests open a YouTube video and an artist, which only the server's own test media hold.
+fixtures=()
+if [ "$platform/$mode" = tvos/test ]; then fixtures=(--fixtures); fi
+run_logged "$run_dir/tests.log" "$root/scripts/with-demo-server.py" ${fixtures[@]+"${fixtures[@]}"} -- \
     "${build[@]}" -destination "id=$simulator" -resultBundlePath "$run_dir/results.xcresult" \
     -test-timeouts-enabled YES -default-test-execution-time-allowance 420 \
     -maximum-test-execution-time-allowance 420 test-without-building

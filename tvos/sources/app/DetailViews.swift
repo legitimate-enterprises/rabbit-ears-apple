@@ -106,6 +106,7 @@ struct PlayableDetail: View {
                         if !collectionsIn.isEmpty { CollectionsLine(collections: collectionsIn).padding(.top, 30) }
                     }
                 }
+                .headerFocusSection()
                 if !episode, let related { RelatedShelves(related: related) }
                 if !episode { OccasionShelves(itemId: item.id) }
                 if let credits, !episode, !credits.cast.isEmpty { CastRow(credits: credits) }
@@ -248,6 +249,7 @@ struct ShowDetail: View {
                         .focusSection()
                     }
                 }
+                .headerFocusSection()
                 if let credits, !credits.cast.isEmpty { CastRow(credits: credits) }
                 if let credits, !credits.crewPeople.isEmpty { CrewRow(credits: credits) }
             }

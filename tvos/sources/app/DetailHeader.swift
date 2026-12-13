@@ -2,6 +2,13 @@ import RabbitEarsAPI
 import RabbitEarsKit
 import SwiftUI
 
+extension View {
+    /// Full width, so Up from anywhere in the rows below a page's header reaches the controls beside the poster.
+    func headerFocusSection() -> some View {
+        frame(maxWidth: .infinity, alignment: .leading).focusSection()
+    }
+}
+
 /// The header every detail page shares: eyebrow links, title with its rating, facts, and the format line.
 struct DetailHeader: View {
     @Environment(Browser.self) private var browser

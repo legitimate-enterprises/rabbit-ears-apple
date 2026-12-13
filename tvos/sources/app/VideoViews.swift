@@ -104,6 +104,7 @@ struct VideoDetailView: View {
                 .padding(.top, 30)
             }
         }
+        .headerFocusSection()
     }
 
     private func actions(_ video: YouTubeVideo, started: Bool, synced: Bool) -> some View {

@@ -230,6 +230,7 @@ struct ChannelView: View {
                 }
             }
         }
+        .headerFocusSection()
     }
 }
 

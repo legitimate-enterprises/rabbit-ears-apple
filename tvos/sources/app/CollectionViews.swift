@@ -80,6 +80,7 @@ struct CollectionView: View {
                             }
                         }
                     }
+                    .headerFocusSection()
                     if movies != nil {
                         LazyVGrid(columns: GridView.columns, alignment: .leading, spacing: 50) {
                             ForEach(Array(shown.enumerated()), id: \.element.id) { index, item in
