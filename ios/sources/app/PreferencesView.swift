@@ -27,7 +27,7 @@ struct PreferencesView: View {
             }
         }
         .preferencesPage("Preferences")
-        .onAppear { if model.activeProfile?.kind != .adult { chosen = .playback } }
+        .onAppear { if model.activeProfile.map({ $0.kind != .adult }) == true { chosen = .playback } }
         // A household live event, as a request received or accepted elsewhere, reads them again.
         .task(id: model.live.household) {
             let next = friends ?? FriendsModel(app: model)
@@ -58,7 +58,8 @@ struct PreferencesView: View {
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: 6, leading: 4, bottom: 6, trailing: 4))
                 let sections = PreferencesLayout.sections(
-                    kid: profile.kind != .adult, downloads: model.downloads != nil, household: model.householdPage != nil,
+                    kid: profile.kind != .adult, downloads: model.downloads != nil,
+                    household: model.householdPage != nil,
                     friends: friends?.offered == true)
                 ForEach(sections, id: \.self) { group in
                     Section {

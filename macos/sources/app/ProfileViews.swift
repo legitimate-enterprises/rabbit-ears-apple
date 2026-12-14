@@ -84,7 +84,7 @@ struct PreferencesView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .pageTitle("Preferences")
-        .onAppear { if model.activeProfile?.kind != .adult { pane = .playback } }
+        .onAppear { if model.activeProfile.map({ $0.kind != .adult }) == true { pane = .playback } }
         .sheet(isPresented: $settingPin) { if let profile = model.activeProfile { PinSheet(member: profile) } }
         .sheet(isPresented: $changingPassword) { ChangePasswordView() }
         .sheet(isPresented: $deleting) { DeleteAccountView() }

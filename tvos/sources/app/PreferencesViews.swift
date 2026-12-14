@@ -18,7 +18,7 @@ struct PreferencesView: View {
             Text("Preferences").font(.system(size: 72, weight: .bold))
         } rows: {
             let sections = PreferencesSection.shown(
-                kid: model.activeProfile?.kind != .adult, household: model.householdPage != nil)
+                kid: model.activeProfile.map({ $0.kind != .adult }) == true, household: model.householdPage != nil)
             ForEach(sections, id: \.self) { section in
                 Button {
                     opened = section
@@ -42,7 +42,7 @@ struct PreferencesView: View {
             }
         }
         .defaultFocus($focus, opened)
-        .onAppear { if model.activeProfile?.kind != .adult { opened = .playback } }
+        .onAppear { if model.activeProfile.map({ $0.kind != .adult }) == true { opened = .playback } }
     }
 }
 
