@@ -160,7 +160,8 @@ public final class MusicModel {
             ArtistDetail(
                 artist: try found(MusicRows.artists(db, me, .init(id: id)).0),
                 popular: try MusicRows.songs(db, me, .init(artistId: id, songSort: .popular, limit: Self.popular)).0,
-                albums: try MusicRows.albums(db, me, .init(artistId: id, albumSort: .year, limit: MusicRows.Filter.all)).0)
+                albums: try MusicRows.albums(db, me, .init(artistId: id, albumSort: .year, limit: MusicRows.Filter.all))
+                    .0)
         }
         guard let served = await served(popularOf: id) else { return held }
         return ArtistDetail(artist: held.artist, popular: served, albums: held.albums)
