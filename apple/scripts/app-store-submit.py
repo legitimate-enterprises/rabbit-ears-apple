@@ -191,9 +191,9 @@ def remove(path):
 
 def upload_screenshot(platform, set_id, path, checksum):
     data = path.read_bytes()
-    shot = write_full("POST", "/appStoreScreenshots", {
-        "type": "appStoreScreenshots", "attributes": {"fileName": path.name, "fileSize": len(data)},
-        "relationships": {"appStoreScreenshotSet": ref("appStoreScreenshotSets", set_id)}})
+    shot = write_full("POST", "/appScreenshots", {
+        "type": "appScreenshots", "attributes": {"fileName": path.name, "fileSize": len(data)},
+        "relationships": {"appScreenshotSet": ref("appScreenshotSets", set_id)}})
     if shot is None:
         return
     for op in shot["attributes"]["uploadOperations"]:
@@ -203,12 +203,12 @@ def upload_screenshot(platform, set_id, path, checksum):
             urllib.request.urlopen(request, timeout=120).read()
         except urllib.error.HTTPError as error:
             fail(f"{platform}: uploading {path.name} returned {error.code}")
-    write_full("PATCH", f"/appStoreScreenshots/{shot['id']}", {"type": "appStoreScreenshots", "id": shot["id"],
+    write_full("PATCH", f"/appScreenshots/{shot['id']}", {"type": "appScreenshots", "id": shot["id"],
                "attributes": {"uploaded": True, "sourceFileChecksum": checksum}})
     for poll in range(SHOT_POLLS):
         if poll:
             time.sleep(min(POLL_SECONDS, 2))
-        state = call("GET", f"{BASE}/appStoreScreenshots/{shot['id']}")["data"]["attributes"]["assetDeliveryState"] or {}
+        state = call("GET", f"{BASE}/appScreenshots/{shot['id']}")["data"]["attributes"]["assetDeliveryState"] or {}
         if state.get("state") == "COMPLETE":
             return
         if state.get("state") == "FAILED":
@@ -234,8 +234,8 @@ def sync_screenshots(platform, version, ours):
         if not found:
             fail(f"{platform}: version {version} has no {LOCALE} localization")
         localization = found[0]["id"]
-        for s in get(f"/appStoreVersionLocalizations/{localization}/appStoreScreenshotSets", {"limit": 200}):
-            shots = get(f"/appStoreScreenshotSets/{s['id']}/appStoreScreenshots", {"limit": 200})
+        for s in get(f"/appStoreVersionLocalizations/{localization}/appScreenshotSets", {"limit": 200}):
+            shots = get(f"/appScreenshotSets/{s['id']}/appScreenshots", {"limit": 200})
             sets[s["attributes"]["screenshotDisplayType"]] = (s["id"], [x["id"] for x in shots])
             # A screenshot Apple has not finished with matches nothing of ours.
             existing[s["attributes"]["screenshotDisplayType"]] = [
@@ -247,15 +247,15 @@ def sync_screenshots(platform, version, ours):
             print(f"{platform}: {display}: {prefix}skip {len(ours[display])} unchanged screenshots")
             continue
         if action == "delete":
-            remove(f"/appStoreScreenshotSets/{sets[display][0]}")
+            remove(f"/appScreenshotSets/{sets[display][0]}")
             print(f"{platform}: {display}: {prefix}delete the set, which is not supplied")
             continue
         set_id, old = sets.get(display, (None, []))
         for shot in old:
-            remove(f"/appStoreScreenshots/{shot}")
+            remove(f"/appScreenshots/{shot}")
         if set_id is None:
-            created = write_full("POST", "/appStoreScreenshotSets", {
-                "type": "appStoreScreenshotSets", "attributes": {"screenshotDisplayType": display},
+            created = write_full("POST", "/appScreenshotSets", {
+                "type": "appScreenshotSets", "attributes": {"screenshotDisplayType": display},
                 "relationships": {"appStoreVersionLocalization": ref("appStoreVersionLocalizations", localization or "<new>")}})
             set_id = created["id"] if created else "<new>"
         for path, checksum in ours[display]:
