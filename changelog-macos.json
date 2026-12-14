@@ -4,7 +4,8 @@
     "changes": [
       "AirPlay sends video to an Apple TV, with subtitles shown on the TV.",
       "Video and video stations appear in Now Playing.",
-      "Now Playing has an AirPlay button for music."
+      "Now Playing has an AirPlay button for music.",
+      "Your sign-in token is only ever sent to your own server."
     ]
   },
   {

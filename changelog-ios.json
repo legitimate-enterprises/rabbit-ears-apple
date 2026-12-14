@@ -5,7 +5,8 @@
       "AirPlay sends video to an Apple TV, with subtitles shown on the TV.",
       "Video and video stations appear on the Lock Screen and in Control Center.",
       "Cast videos, stations and music to a Chromecast; nothing contacts Google until you press Cast.",
-      "Paused music stays paused when it moves to or from a Chromecast."
+      "Paused music stays paused when it moves to or from a Chromecast.",
+      "Your sign-in token is only ever sent to your own server."
     ]
   },
   {
