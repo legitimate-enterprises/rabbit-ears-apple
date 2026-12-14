@@ -33,8 +33,8 @@ struct MiniPlayer: View {
                 .accessibilityLabel("Now playing: \(song.title), \(song.artistName)")
                 Transport()
                 TimelineView(.periodic(from: .now, by: 0.5)) { _ in
-                    let duration = Double(song.durationMs ?? 0) / 1000
-                    let position = scrubbing ?? Double(player.positionMs) / 1000
+                    let time = player.time(song, scrubbing: scrubbing)
+                    let (position, duration) = (time.position, time.duration)
                     HStack(spacing: 10) {
                         Text(Format.clock(seconds: position)).monospacedDigit().fixedSize()
                         ScrubBar(
@@ -103,12 +103,11 @@ struct StationMiniPlayer: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Stop")
             TimelineView(.periodic(from: .now, by: 0.5)) { _ in
-                let duration = Double(song?.durationMs ?? 0) / 1000
-                let position = Double(player.positionMs) / 1000
+                let time = player.time(song)
                 HStack(spacing: 10) {
-                    Text(Format.clock(seconds: position)).monospacedDigit().fixedSize()
-                    ProgressBar(value: duration > 0 ? min(1, position / duration) : 0)
-                    Text(Format.clock(seconds: duration)).monospacedDigit().fixedSize()
+                    Text(Format.clock(seconds: time.position)).monospacedDigit().fixedSize()
+                    ProgressBar(value: time.fraction)
+                    Text(Format.clock(seconds: time.duration)).monospacedDigit().fixedSize()
                 }
                 .font(.system(size: 12)).foregroundStyle(Theme.secondary)
             }

@@ -174,10 +174,11 @@ extension YouTubeVideo {
         return min(1, Double(positionMs) / Double(durationMs))
     }
 
+    /// What is left to watch: `23m left`.
+    public var timeLeft: String { Format.remaining(ms: max(0, (durationMs ?? 0) - positionMs)) }
+
     /// Home's line under a video: `Workbench Weekly · 23m left`.
-    public var resumeLine: String {
-        "\(channelTitle) · \(Format.remaining(ms: max(0, (durationMs ?? 0) - positionMs)))"
-    }
+    public var resumeLine: String { "\(channelTitle) · \(timeLeft)" }
 }
 
 extension Item {

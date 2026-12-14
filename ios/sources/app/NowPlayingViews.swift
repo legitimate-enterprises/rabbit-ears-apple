@@ -56,10 +56,7 @@ struct MiniPlayer: View {
         }
     }
 
-    private func fraction(_ song: MusicSong) -> Double {
-        guard let duration = song.durationMs, duration > 0 else { return 0 }
-        return min(1, max(0, Double(player.positionMs) / Double(duration)))
-    }
+    private func fraction(_ song: MusicSong) -> Double { player.time(song).fraction }
 }
 
 struct NowPlayingView: View {
@@ -247,8 +244,8 @@ struct NowPlayingView: View {
 
     private func scrubber(_ song: MusicSong) -> some View {
         TimelineView(.periodic(from: .now, by: 0.5)) { _ in
-            let duration = Double(song.durationMs ?? 0) / 1000
-            let position = scrubbing ?? Double(player.positionMs) / 1000
+            let time = player.time(song, scrubbing: scrubbing)
+            let (position, duration) = (time.position, time.duration)
             VStack(spacing: 2) {
                 Slider(
                     value: Binding(get: { min(position, max(duration, 1)) }, set: { scrubbing = $0 }),
@@ -264,7 +261,7 @@ struct NowPlayingView: View {
                 HStack {
                     Text(Format.clock(seconds: position))
                     Spacer()
-                    Text("-" + Format.clock(seconds: max(0, duration - position)))
+                    Text(time.left)
                 }
                 .font(.system(size: 12)).monospacedDigit().foregroundStyle(Theme.secondary)
             }

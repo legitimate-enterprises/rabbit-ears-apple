@@ -63,14 +63,13 @@ struct NowPlayingView: View {
             art(song).frame(width: 500, height: 500).shadow(color: .black.opacity(0.5), radius: 40, y: 20)
             TrackLines(title: song.title, artist: song.artistName, album: song.albumTitle).padding(.top, 32)
             TimelineView(.periodic(from: .now, by: 0.5)) { _ in
-                let duration = Double(song.durationMs ?? 0) / 1000
-                let position = min(Double(player.positionMs) / 1000, duration)
+                let time = player.time(song)
                 VStack(spacing: 8) {
-                    ScrubTrack(position: position, duration: duration, scrubbing: false, preview: nil)
+                    ScrubTrack(position: time.position, duration: time.duration, scrubbing: false, preview: nil)
                     HStack {
-                        Text(Format.clock(seconds: position))
+                        Text(Format.clock(seconds: time.position))
                         Spacer()
-                        Text("-" + Format.clock(seconds: duration - position))
+                        Text(time.left)
                     }
                     .font(.system(size: 30)).monospacedDigit()
                 }
