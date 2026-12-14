@@ -156,6 +156,7 @@ struct Transport: View {
 struct NowPlayingScreen: View {
     @Environment(MusicPlayer.self) private var player
     @Environment(Browser.self) private var browser
+    @Environment(MainWindowState.self) private var window
 
     var body: some View {
         if let tuner = player.station {
@@ -199,6 +200,7 @@ struct NowPlayingScreen: View {
                 }
                 .buttonStyle(SecondaryButtonStyle())
                 FavoriteButton(id: song.id)
+                airPlay
             }
             Spacer(minLength: 0)
         }
@@ -296,12 +298,19 @@ struct NowPlayingScreen: View {
                         .labelStyle(.iconOnly)
                 }
                 .buttonStyle(SecondaryButtonStyle())
+                airPlay
                 Text("Play joins \(station.name) where it is.").font(.system(size: 12))
                     .foregroundStyle(Theme.secondary)
             }
             Spacer(minLength: 0)
         }
         .frame(width: 300)
+    }
+
+    @ViewBuilder private var airPlay: some View {
+        if let audio = window.audio {
+            RoutePicker(player: audio.player).frame(width: 44, height: 44).accessibilityLabel("AirPlay")
+        }
     }
 
     /// The station's Up next, read only: the server sets the order.

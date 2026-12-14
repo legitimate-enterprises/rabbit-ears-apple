@@ -31,7 +31,14 @@ public final class AVPlayerOutput: VideoOutput {
     /// What this output loaded; a player shared with the next output is left to that one.
     private weak var item: AVPlayerItem?
 
-    public init(player: AVPlayer = AVPlayer()) { self.player = player }
+    public init(player: AVPlayer = AVPlayer()) {
+        self.player = player
+        player.allowsExternalPlayback = true
+        #if os(iOS) || os(tvOS)
+            // AirPlay video rather than a mirrored screen, which would show the app's controls on the TV.
+            player.usesExternalPlaybackWhileExternalScreenIsActive = true
+        #endif
+    }
 
     public func load(_ url: URL, startingAt seconds: Double, bufferGoal: TimeInterval = 0) {
         let item = AVPlayerItem(url: url)
@@ -81,11 +88,13 @@ public final class AVPlayerOutput: VideoOutput {
     }
 
     /// On the host clock once the item is ready and buffered, which takes
-    /// stall waiting off for the call and a moment after it; otherwise a
-    /// seek and play when the delay has passed.
+    /// stall waiting off for the call and a moment after it; otherwise, and
+    /// over AirPlay, whose receiver keeps its own clock, a seek and play
+    /// when the delay has passed.
     public func play(atMs ms: Int64, after delay: TimeInterval) {
         pending?.cancel()
-        guard let item = player.currentItem, item.status == .readyToPlay, item.isPlaybackLikelyToKeepUp else {
+        guard !isExternal, let item = player.currentItem, item.status == .readyToPlay, item.isPlaybackLikelyToKeepUp
+        else {
             pending = Task { [weak self] in
                 try? await Task.sleep(for: .seconds(delay))
                 guard !Task.isCancelled, let self else { return }
@@ -137,6 +146,12 @@ public final class AVPlayerOutput: VideoOutput {
     /// viewer's, so the stream that replaces it plays.
     public var isPaused: Bool { player.timeControlStatus == .paused && player.currentItem?.status != .failed }
     public var isBuffering: Bool { player.timeControlStatus == .waitingToPlayAtSpecifiedRate }
+    public var isExternal: Bool { player.isExternalPlaybackActive }
+    /// Nil until the item knows it.
+    public var durationMs: Int64? {
+        let seconds = player.currentItem?.duration.seconds ?? .nan
+        return seconds.isFinite ? Int64((seconds * 1000).rounded()) : nil
+    }
     /// Ready once AVPlayer expects the item to play on from where it is without stalling.
     public var readiness: VideoReadiness {
         guard let item = player.currentItem, item.status == .readyToPlay else { return .starting }

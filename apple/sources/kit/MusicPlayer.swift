@@ -182,6 +182,7 @@ public final class MusicPlayer {
         case .next: await next()
         case .previous: await previous()
         case .seek(let ms): seek(toMs: ms)
+        case .skip(let seconds): seek(toMs: output.positionMs + Int64(seconds * 1000))
         case .shuffle(let on): setShuffle(on)
         case .repeatMode(let mode): setRepeat(mode)
         case .stop: await pause()

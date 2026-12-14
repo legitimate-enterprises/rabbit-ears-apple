@@ -366,7 +366,8 @@ public final class WatchTogetherModel {
             (target, allowed) = (hold.positionMs, Self.heldDriftMs)
         } else {
             if !force && (!current.playing || output.isPaused || now() < settledAt) { return }
-            (target, allowed) = (sharedPositionMs(at: now()), transcoding() ? Self.transcodeDriftMs : Self.driftMs)
+            let drift = Self.allowedDriftMs(transcoding: transcoding(), external: output.isExternal)
+            (target, allowed) = (sharedPositionMs(at: now()), drift)
         }
         let drift = output.positionMs - target
         guard abs(drift) > allowed else { return }

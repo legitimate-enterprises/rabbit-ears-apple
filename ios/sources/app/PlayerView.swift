@@ -26,8 +26,7 @@ struct PlayerScreen: View {
             }
         }
         .task {
-            // Plays with the ringer off and keeps playing in picture in picture and over AirPlay.
-            try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
+            AudioSession.activateVideo()
             let output = AVPlayerOutput(player: pip.player)
             let capabilities = AppContext.shared.capabilities
             let model = PlayerModel(
@@ -78,6 +77,7 @@ struct PlayerSurface: View {
             TimelineView(.periodic(from: .now, by: 0.25)) { _ in
                 let now = output.player.currentTime().seconds
                 ZStack {
+                    if output.isExternal { AirPlayNotice(name: capabilities.airPlayName) }
                     if let cue = model.cue(at: now.isFinite ? now : 0) {
                         CaptionText(cue, size: 18)
                             .frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, showControls ? 110 : 30)
@@ -119,6 +119,10 @@ struct PlayerSurface: View {
             if !Task.isCancelled { (showControls, controlsGone) = (false, true) }
         }
         .onChange(of: request.together?.pausedNotice) { poke() }
+        .task {
+            await AppContext.shared.center.showVideo(
+                nowPlaying, output: output, toggle: togglePlay, seek: { seek(toMs: $0) }, skip: skip)
+        }
         .alert("Leaving the player", isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } })) {
             Button("Keep Watching") {}.keyboardShortcut(.defaultAction)
             Button("Leave Watch Together") { exits.leave() }
@@ -280,6 +284,13 @@ struct PlayerSurface: View {
         } else {
             (showControls, controlsGone) = (false, true)
         }
+    }
+
+    private func nowPlaying() -> NowPlayingInfo {
+        VideoTransport(back: app.skipBack, forward: app.skipForward).nowPlaying(
+            title: catalog.catalog.playerTitle(request.item, edition: request.queue?.editionName),
+            subtitle: Catalog.playerSubtitle(request.item), itemId: request.item.id, durationMs: output.durationMs,
+            output: output)
     }
 
     /// While in sync, play, pause and seek go through Watch together so both players follow.

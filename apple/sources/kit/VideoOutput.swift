@@ -17,6 +17,8 @@ public protocol VideoOutput: AnyObject {
     /// Waiting for media to play, as while a seek fills the buffer.
     var isBuffering: Bool { get }
     var readiness: VideoReadiness { get }
+    /// The picture plays on an AirPlay receiver rather than this device's screen.
+    var isExternal: Bool { get }
     func telemetry() async -> Components.Schemas.ThroughputTelemetry
     var onFailure: ((String) -> Void)? { get set }
     var onStall: (() -> Void)? { get set }
@@ -27,6 +29,7 @@ public protocol VideoOutput: AnyObject {
 
 extension VideoOutput {
     public func selectAudio(at index: Int, of count: Int) {}
+    public var isExternal: Bool { false }
 }
 
 /// How near a paused output is to playing at once from where it is.

@@ -1,4 +1,5 @@
 import AppKit
+import MediaPlayer
 import RabbitEarsAPI
 import SwiftUI
 import XCTest
@@ -40,7 +41,9 @@ final class TransportTests: XCTestCase {
 
         browser.playing = PlayRequest(item: Fixtures.decode(Fixtures.item(20, "movie", "Dune"), as: Item.self))
         try await settle()
-        XCTAssertNil(center.onCommand, "Play on a media key must not start the album over a movie")
+        // Play on a media key must not start the album over a movie: the movie's player answers it.
+        XCTAssertEqual(MPNowPlayingInfoCenter.default().nowPlayingInfo?[MPMediaItemPropertyTitle] as? String, "Dune")
+        XCTAssertFalse(MPRemoteCommandCenter.shared().nextTrackCommand.isEnabled)
         XCTAssertEqual(
             transport.queries(.get, "/playback/sessions"), ["itemId=\(UID.n(20))"], "the shared handoff gate is mounted"
         )
@@ -48,6 +51,7 @@ final class TransportTests: XCTestCase {
         browser.playing = nil
         try await settle()
         XCTAssertNotNil(center.onCommand)
+        XCTAssertNil(MPNowPlayingInfoCenter.default().nowPlayingInfo, "the closed movie leaves nothing behind")
 
         browser.tuning = Fixtures.decode(Fixtures.bigScreen, as: Station.self)
         try await settle()

@@ -12,6 +12,7 @@ struct PlayerScreen: View {
     let profileId: UID
     let capabilities: SystemCapabilities
     let pip: PictureInPicture
+    let nowPlaying: any NowPlayingCenter
     let close: () -> Void
     @Environment(CatalogModel.self) private var catalog
     @State private var model: PlayerModel?
@@ -21,7 +22,8 @@ struct PlayerScreen: View {
         ZStack {
             Color.black
             if let model, let output {
-                PlayerSurface(request: request, close: close, model: model, output: output, pip: pip)
+                PlayerSurface(
+                    request: request, close: close, model: model, output: output, pip: pip, nowPlaying: nowPlaying)
             }
         }
         .ignoresSafeArea()
@@ -47,6 +49,7 @@ struct PlayerSurface: View {
     let model: PlayerModel
     let output: AVPlayerOutput
     let pip: PictureInPicture
+    let nowPlaying: any NowPlayingCenter
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showControls = true
     @State private var controlsGone = false
@@ -66,6 +69,7 @@ struct PlayerSurface: View {
             TimelineView(.periodic(from: .now, by: 0.25)) { _ in
                 let now = output.player.currentTime().seconds
                 ZStack {
+                    if output.isExternal { AirPlayNotice(name: nil) }
                     if let cue = model.cue(at: now.isFinite ? now : 0) {
                         CaptionText(cue, size: 22)
                             .frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, showControls ? 120 : 40)
@@ -106,6 +110,10 @@ struct PlayerSurface: View {
         // The replaced player's disappearance ends its session, so there is nothing for `finish` to do.
         .modifier(PlayerLive(request: request, model: model, browser: browser, leave: { endPlayback() }, finish: {}))
         .leavingAlert($stillWatching, leave: { endPlayback() }, endForAll: { endPlayback(endingForAll: true) })
+        .task {
+            await nowPlaying.showVideo(
+                nowPlayingInfo, output: output, toggle: togglePlay, seek: { seek(toMs: $0) }, skip: skip)
+        }
         .task(id: lastActivity) {
             guard await ControlsFade.idle(output.player, for: ControlsFade.delay) else { return }
             if !reduceMotion { withAnimation(ControlsFade.animation) { showControls = false } }
@@ -226,6 +234,13 @@ struct PlayerSurface: View {
     private func poke() {
         (showControls, controlsGone) = (true, false)
         lastActivity = Date()
+    }
+
+    private func nowPlayingInfo() -> NowPlayingInfo {
+        VideoTransport(back: app.skipBack, forward: app.skipForward).nowPlaying(
+            title: catalog.catalog.playerTitle(request.item, edition: request.queue?.editionName),
+            subtitle: Catalog.playerSubtitle(request.item), itemId: request.item.id, durationMs: output.durationMs,
+            output: output)
     }
 
     /// While in sync, play, pause and seek go through Watch together so
@@ -382,17 +397,4 @@ struct PlayerButton: View {
         .buttonStyle(.plain)
         .accessibilityLabel(label)
     }
-}
-
-struct RoutePicker: NSViewRepresentable {
-    let player: AVPlayer
-
-    func makeNSView(context: Context) -> AVRoutePickerView {
-        let view = AVRoutePickerView()
-        view.player = player
-        view.isRoutePickerButtonBordered = false
-        return view
-    }
-
-    func updateNSView(_ view: AVRoutePickerView, context: Context) {}
 }

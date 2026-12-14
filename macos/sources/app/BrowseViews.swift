@@ -200,7 +200,8 @@ struct MainView: View {
                     } player: {
                         PlayerScreen(
                             request: request, client: client, endpoint: endpoint, profileId: profile.id,
-                            capabilities: capabilities, pip: pip, close: { browser.playing = nil }
+                            capabilities: capabilities, pip: pip, nowPlaying: nowPlaying,
+                            close: { browser.playing = nil }
                         )
                         .environment(catalog)
                     }

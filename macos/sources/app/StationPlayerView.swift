@@ -105,6 +105,7 @@ struct StationSurface: View {
             TimelineView(.periodic(from: .now, by: 0.5)) { context in
                 ZStack {
                     let seconds = output.player.currentTime().seconds
+                    if output.isExternal { AirPlayNotice(name: nil) }
                     if let cue = model.cue(at: seconds.isFinite ? seconds : 0) {
                         CaptionText(cue, size: 22)
                             .frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, showControls ? 120 : 40)

@@ -9,7 +9,7 @@ import RabbitEarsAPI
     import AppKit
 #endif
 
-/// What the lock screen, Control Center and CarPlay show for the song playing.
+/// What the lock screen, Control Center and CarPlay show for the song or video playing.
 public struct NowPlayingInfo: Equatable, Sendable {
     public let title: String
     public let artist: String
@@ -23,12 +23,16 @@ public struct NowPlayingInfo: Equatable, Sendable {
     public let repeatMode: RepeatMode
     /// A station: the system offers only stop.
     public let stopOnly: Bool
+    /// A video, whose transport skips and scrubs instead of moving through a queue; nil for music.
+    public var video: VideoTransport?
 }
 
 /// The system's transport buttons, from the lock screen, a headset or the car.
 public enum RemoteCommand: Equatable, Sendable {
     case play, pause, toggle, next, previous, stop
     case seek(ms: Int64)
+    /// Back when negative.
+    case skip(seconds: Double)
     case shuffle(Bool)
     case repeatMode(RepeatMode)
 }
@@ -48,10 +52,18 @@ public enum AudioSession {
     public static func activate() {
         #if os(iOS) || os(tvOS)
             let session = AVAudioSession.sharedInstance()
-            try? session.setCategory(.playback, mode: .default)
+            try? session.setCategory(.playback, mode: .default, policy: .longFormAudio)
             try? session.setActive(true)
         #endif
     }
+
+    #if os(iOS)
+        /// Plays with the ringer off, in picture in picture, and over AirPlay to the receiver long-form video uses.
+        @MainActor
+        public static func activateVideo() {
+            try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback, policy: .longFormVideo)
+        }
+    #endif
 }
 
 /// MPNowPlayingInfoCenter and MPRemoteCommandCenter behind NowPlayingCenter.
@@ -74,6 +86,14 @@ public final class SystemNowPlayingCenter: NowPlayingCenter {
         ]
         for (command, value) in simple {
             command.addTarget { [weak self] _ in Self.handle(self, value) }
+        }
+        commands.skipBackwardCommand.addTarget { [weak self] event in
+            guard let event = event as? MPSkipIntervalCommandEvent else { return .commandFailed }
+            return Self.handle(self, .skip(seconds: -event.interval))
+        }
+        commands.skipForwardCommand.addTarget { [weak self] event in
+            guard let event = event as? MPSkipIntervalCommandEvent else { return .commandFailed }
+            return Self.handle(self, .skip(seconds: event.interval))
         }
         commands.changePlaybackPositionCommand.addTarget { [weak self] event in
             guard let event = event as? MPChangePlaybackPositionCommandEvent else { return .commandFailed }
@@ -124,13 +144,23 @@ public final class SystemNowPlayingCenter: NowPlayingCenter {
             center.playbackState = info.playing ? .playing : .paused
         #endif
         let commands = MPRemoteCommandCenter.shared()
-        let transport: [MPRemoteCommand] = [
-            commands.playCommand, commands.pauseCommand, commands.togglePlayPauseCommand, commands.nextTrackCommand,
-            commands.previousTrackCommand, commands.changePlaybackPositionCommand, commands.changeShuffleModeCommand,
+        let playback: [MPRemoteCommand] = [
+            commands.playCommand, commands.pauseCommand, commands.togglePlayPauseCommand,
+            commands.changePlaybackPositionCommand,
+        ]
+        let queue: [MPRemoteCommand] = [
+            commands.nextTrackCommand, commands.previousTrackCommand, commands.changeShuffleModeCommand,
             commands.changeRepeatModeCommand,
         ]
-        for command in transport { command.isEnabled = !info.stopOnly }
+        for command in playback { command.isEnabled = !info.stopOnly }
+        for command in queue { command.isEnabled = !info.stopOnly && info.video == nil }
         commands.stopCommand.isEnabled = info.stopOnly
+        commands.skipBackwardCommand.isEnabled = info.video != nil
+        commands.skipForwardCommand.isEnabled = info.video != nil
+        if let video = info.video {
+            commands.skipBackwardCommand.preferredIntervals = [NSNumber(value: video.back.rawValue)]
+            commands.skipForwardCommand.preferredIntervals = [NSNumber(value: video.forward.rawValue)]
+        }
         commands.changeShuffleModeCommand.currentShuffleType = info.shuffled ? .items : .off
         commands.changeRepeatModeCommand.currentRepeatType =
             switch info.repeatMode {
@@ -146,7 +176,7 @@ public final class SystemNowPlayingCenter: NowPlayingCenter {
             MPMediaItemPropertyAlbumTitle: info.album,
             MPNowPlayingInfoPropertyElapsedPlaybackTime: Double(info.elapsedMs) / 1000,
             MPNowPlayingInfoPropertyPlaybackRate: info.playing ? 1.0 : 0.0,
-            MPNowPlayingInfoPropertyMediaType: MPNowPlayingInfoMediaType.audio.rawValue,
+            MPNowPlayingInfoPropertyMediaType: (info.video == nil ? MPNowPlayingInfoMediaType.audio : .video).rawValue,
         ]
         if let duration = info.durationMs { values[MPMediaItemPropertyPlaybackDuration] = Double(duration) / 1000 }
         return values

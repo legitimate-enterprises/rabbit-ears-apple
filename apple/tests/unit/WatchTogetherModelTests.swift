@@ -116,8 +116,9 @@ final class WatchTogetherModelTests: XCTestCase {
     }
 
     /// Polls the shared position 65 s while the player sits `off` ms behind it.
-    private func seeks(whenOff off: Int64, transcoding: Bool) async -> [Int64] {
+    private func seeks(whenOff off: Int64, transcoding: Bool, external: Bool = false) async -> [Int64] {
         await joined()
+        output.isExternal = external
         model.attach(output, transcoding: { transcoding })
         output.positionMs = 65_000 - off
         transport.routes["GET /watch-together/\(UID.n(5))"] = (
@@ -145,6 +146,21 @@ final class WatchTogetherModelTests: XCTestCase {
     func testADirectPlayStillSeeksOneSecondOff() async {
         let corrected = await seeks(whenOff: 1_000, transcoding: false)
         XCTAssertEqual(corrected, [65_000])
+    }
+
+    func testAnAirPlayedDirectPlayToleratesOneAndAHalfSecondsOff() async {
+        let tolerated = await seeks(whenOff: 1_500, transcoding: false, external: true)
+        XCTAssertEqual(tolerated, [])
+    }
+
+    func testAnAirPlayedDirectPlaySeeksThreeSecondsOff() async {
+        let corrected = await seeks(whenOff: 3_000, transcoding: false, external: true)
+        XCTAssertEqual(corrected, [65_000])
+    }
+
+    func testAnAirPlayedTranscodeKeepsTheTranscodesLooserThreshold() async {
+        let tolerated = await seeks(whenOff: 2_500, transcoding: true, external: true)
+        XCTAssertEqual(tolerated, [])
     }
 
     func testABufferingPlayerIsNotSeekedAgainUntilItPlays() async {

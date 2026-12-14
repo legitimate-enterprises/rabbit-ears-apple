@@ -45,8 +45,7 @@ struct StationPlayerScreen: View {
         }
         .task {
             guard let replica else { return }
-            // Plays with the ringer off and keeps playing in picture in picture and over AirPlay.
-            try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
+            AudioSession.activateVideo()
             let output = AVPlayerOutput(player: pip.player)
             let capabilities = AppContext.shared.capabilities
             let model = PlayerModel(
@@ -91,6 +90,7 @@ struct StationSurface: View {
             TimelineView(.periodic(from: .now, by: 0.5)) { context in
                 ZStack {
                     let seconds = output.player.currentTime().seconds
+                    if output.isExternal { AirPlayNotice(name: capabilities.airPlayName) }
                     if !tuner.offAir, let cue = model.cue(at: seconds.isFinite ? seconds : 0) {
                         CaptionText(cue, size: 18)
                             .frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, showControls ? 110 : 30)
