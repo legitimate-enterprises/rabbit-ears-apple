@@ -164,7 +164,9 @@ private struct SelectionBar: View {
 
     private func watched(_ watched: Bool, _ ids: [UID]) async {
         if kind.youtube {
-            try? await services.youtube.setWatched(watched, items: ids)
+            do { try await services.youtube.setWatched(watched, items: ids) } catch {
+                app.live.say(error.localizedDescription)
+            }
         } else {
             await catalog.setWatched(watched, for: ids.compactMap(catalog.catalog.item))
         }
@@ -172,7 +174,9 @@ private struct SelectionBar: View {
 
     private func mark(_ audience: Audience, _ ids: [UID]) async {
         if kind.youtube {
-            try? await services.youtube.setAudience(audience, channels: ids)
+            do { try await services.youtube.setAudience(audience, channels: ids) } catch {
+                app.live.say(error.localizedDescription)
+            }
         } else {
             await catalog.setAudience(audience, for: ids.compactMap(catalog.catalog.item))
         }

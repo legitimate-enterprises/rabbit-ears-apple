@@ -252,7 +252,11 @@ extension ChannelView {
                 items: detail.videos.map(Item.init(video:)), browser: browser, app: app, profile: catalog.profileId)
             WatchedButton(status: channel.watchStatus) {
                 Task {
-                    try? await app.youTubeModel?.setWatched(channel.watchStatus.toggled, channel: channel.id)
+                    do {
+                        try await app.youTubeModel?.setWatched(channel.watchStatus.toggled, channel: channel.id)
+                    } catch {
+                        app.live.say(error.localizedDescription)
+                    }
                     self.detail = try? await app.youTubeModel?.channel(id)
                 }
             }
@@ -266,7 +270,9 @@ extension ChannelView {
             ) { choice in
                 guard let audience = choice.audience else { return }
                 Task {
-                    try? await app.youTubeModel?.setAudience(audience, channel: channel.id)
+                    do { try await app.youTubeModel?.setAudience(audience, channel: channel.id) } catch {
+                        app.live.say(error.localizedDescription)
+                    }
                     self.detail = try? await app.youTubeModel?.channel(id)
                 }
             } perform: { entry in

@@ -272,7 +272,11 @@ struct ChannelMenu: View {
                 play: play,
                 markWatched: {
                     Task {
-                        try? await app.youtubeModel?.setWatched(channel.watchStatus.toggled, channel: channel.id)
+                        do {
+                            try await app.youtubeModel?.setWatched(channel.watchStatus.toggled, channel: channel.id)
+                        } catch {
+                            app.live.say(error.localizedDescription)
+                        }
                         browser.revision += 1
                     }
                 }, favoriteId: channel.id, download: .channel(channel),

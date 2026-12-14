@@ -189,7 +189,9 @@ struct VideoMenu: View {
             choose: { choice in
                 guard let audience = choice.audience else { return }
                 Task {
-                    try? await services.youtube.setAudience(audience, channel: video.channelId)
+                    do { try await services.youtube.setAudience(audience, channel: video.channelId) } catch {
+                        app.live.say(error.localizedDescription)
+                    }
                     done()
                 }
             }, act: act)
@@ -250,7 +252,9 @@ struct ChannelMenu: View {
             choose: { choice in
                 guard let audience = choice.audience else { return }
                 Task {
-                    try? await services.youtube.setAudience(audience, channel: channel.id)
+                    do { try await services.youtube.setAudience(audience, channel: channel.id) } catch {
+                        app.live.say(error.localizedDescription)
+                    }
                     done()
                 }
             }, act: act)
@@ -265,7 +269,9 @@ struct ChannelMenu: View {
             }
         case .markWatched(let watched):
             Task {
-                try? await services.youtube.setWatched(!watched, channel: channel.id)
+                do { try await services.youtube.setWatched(!watched, channel: channel.id) } catch {
+                    app.live.say(error.localizedDescription)
+                }
                 done()
             }
         case .favorite(let on): Task { await app.setFavorite(!on, channel.id) }

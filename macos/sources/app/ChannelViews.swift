@@ -77,7 +77,12 @@ struct ChannelScreen: View {
                         shuffle: detail.videos.isEmpty ? nil : { shuffle(detail.videos) }, together: together)
                     WatchedButton(status: channel.watchStatus) {
                         Task {
-                            try? await app.youtubeModel?.setWatched(channel.watchStatus.toggled, channel: channel.id)
+                            do {
+                                try await app.youtubeModel?.setWatched(
+                                    channel.watchStatus.toggled, channel: channel.id)
+                            } catch {
+                                app.live.say(error.localizedDescription)
+                            }
                             browser.revision += 1
                         }
                     }

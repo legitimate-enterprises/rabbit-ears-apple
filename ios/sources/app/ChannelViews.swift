@@ -97,7 +97,9 @@ struct ChannelView: View {
             }
             WatchedButton(status: status) {
                 Task {
-                    try? await services.youtube.setWatched(status.toggled, channel: channel.id)
+                    do { try await services.youtube.setWatched(status.toggled, channel: channel.id) } catch {
+                        app.live.say(error.localizedDescription)
+                    }
                     await load()
                 }
             }

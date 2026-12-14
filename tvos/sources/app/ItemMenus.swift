@@ -101,7 +101,9 @@ struct VideoMenu {
     func choose(_ choice: ForChoice) {
         guard let audience = choice.audience else { return }
         Task {
-            try? await app.youTubeModel?.setAudience(audience, channel: video.channelId)
+            do { try await app.youTubeModel?.setAudience(audience, channel: video.channelId) } catch {
+                app.live.say(error.localizedDescription)
+            }
             changed()
         }
     }
