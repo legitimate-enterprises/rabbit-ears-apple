@@ -192,6 +192,30 @@ final class WatchTogetherLobbyTests: XCTestCase {
         await rebuilt.value
     }
 
+    /// Each close waits its own grace: one that ran out while a later screen was between closing and
+    /// opening again would leave.
+    func testAPlayerRebuiltTwiceStaysIn() async throws {
+        await joined()
+        transport.routes["GET /watch-together/\(UID.n(5))"] = (
+            .ok, Fixtures.together(status: "joined", joined: true, version: 2)
+        )
+        let first = Task { await model.run() }
+        try await Task.sleep(for: .milliseconds(50))
+        first.cancel()
+        await first.value
+        let second = Task { await model.run() }
+        try await Task.sleep(for: .milliseconds(350))
+        second.cancel()
+        await second.value
+        try await Task.sleep(for: .milliseconds(200))
+        let third = Task { await model.run() }
+        try await Task.sleep(for: WatchTogetherModel.leaveGrace + .milliseconds(200))
+        XCTAssertEqual(transport.queries(.delete, "/watch-together/\(UID.n(5))"), [])
+        XCTAssertNotNil(model.current)
+        third.cancel()
+        await third.value
+    }
+
     func testClosingDetailsOutsideOneLeavesNothing() async throws {
         transport.routes["GET /watch-together"] = (.ok, Fixtures.page([]))
         let details = Task { await model.run() }
