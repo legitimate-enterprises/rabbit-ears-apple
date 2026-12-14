@@ -3,7 +3,7 @@ import RabbitEarsAPI
 import TVServices
 
 /// The Top Shelf shows the profile last active on this Apple TV, its
-/// Continue Watching and Up Next as Home has them, and nothing for a
+/// Continue watching and Up Next as Home has them, and nothing for a
 /// profile with a PIN or a device signed out.
 public enum TopShelf {
     /// The profile whose rows the Top Shelf may show, given the one it
@@ -19,7 +19,7 @@ public enum TopShelf {
         }
     }
 
-    /// Home's Continue Watching and Up Next for `profile`, in Home's order,
+    /// Home's Continue watching and Up Next for `profile`, in Home's order,
     /// each a section only when it has a title; nil for a profile with a PIN.
     /// YouTube videos are left out: a link names a movie, show, season or episode.
     public static func snapshot(_ rows: [HomeRow], _ catalog: Catalog, profile: Account) -> TopShelfSnapshot? {
@@ -39,8 +39,8 @@ public enum TopShelf {
             if case .item(let item) = entry { item } else { nil }
         }
         let sections = [
-            TopShelfSnapshot.Section(title: "Continue Watching", entries: entries(resuming ?? [])),
-            TopShelfSnapshot.Section(title: "Next Up", entries: entries(row(.nextUp)?.items ?? [])),
+            TopShelfSnapshot.Section(title: "Continue watching", entries: entries(resuming ?? [])),
+            TopShelfSnapshot.Section(title: "Next up", entries: entries(row(.nextUp)?.items ?? [])),
         ]
         return TopShelfSnapshot(profileId: profile.id.description, sections: sections.filter { !$0.entries.isEmpty })
     }

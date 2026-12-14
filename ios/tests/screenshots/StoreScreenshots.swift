@@ -170,14 +170,14 @@ final class StoreScreenshots: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label == %@", label)).firstMatch
     }
 
-    /// The movie by Home's Continue Watching, which features it. A deep link would put "Safari" in the
+    /// The movie by Home's Continue watching, which features it. A deep link would put "Safari" in the
     /// iPad's status bar, or open a second window.
     func fromHome(_ action: String) {
         home()
         // The Home tab keeps the page it last showed.
         let back = app.buttons["BackButton"].firstMatch
         for _ in 0..<3 where back.exists { tap(back, "Back") }
-        tap(button(action), "Continue Watching " + action)
+        tap(button(action), "Continue watching " + action)
         Thread.sleep(forTimeInterval: 2)
     }
 

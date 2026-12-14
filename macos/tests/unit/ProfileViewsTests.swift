@@ -53,12 +53,12 @@ final class ProfileViewsTests: XCTestCase {
         let text = try await shown().map(\.text)
         for expected in [
             "Avery", "Browsing", "Playback", "Downloads", "This device", "Household", "Account", "Troubleshooting", "Home",
-            "Next Up", "Recently added",
+            "Next up", "Recently added",
         ] {
             XCTAssertTrue(text.contains(expected), "\(expected) in \(text)")
         }
         for gone in [
-            "Done", "Save", "Cancel", "Continue Watching", "Autoplay", "Play downloads", "Password…",
+            "Done", "Save", "Cancel", "Continue watching", "Autoplay", "Play downloads", "Password…",
             "on every device",
         ] {
             XCTAssertFalse(text.contains(gone), "\(gone) in \(text)")
@@ -79,7 +79,7 @@ final class ProfileViewsTests: XCTestCase {
             try await show(PreferencesView(pane: pane), height: 900)
             let text = try await everything()
             for line in expected { XCTAssertTrue(text.contains(line), "\(line) in \(pane): \(text)") }
-            for gone in ["Next Up", "Add a kid…", "Leave this household…"] {
+            for gone in ["Next up", "Add a kid…", "Leave this household…"] {
                 XCTAssertFalse(text.contains(gone), "\(gone) in \(pane): \(text)")
             }
             window?.close()

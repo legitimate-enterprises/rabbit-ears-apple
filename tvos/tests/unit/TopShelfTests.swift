@@ -52,7 +52,7 @@ final class TopShelfTests: XCTestCase {
         ]
         let snapshot = try XCTUnwrap(TopShelf.snapshot(rows, catalog, profile: adult))
         XCTAssertEqual(snapshot.profileId, adult.id.description)
-        XCTAssertEqual(snapshot.sections.map(\.title), ["Continue Watching", "Next Up"])
+        XCTAssertEqual(snapshot.sections.map(\.title), ["Continue watching", "Next up"])
         XCTAssertEqual(snapshot.sections[0].entries.map(\.title), ["Movie", "Show"])
         XCTAssertEqual(snapshot.sections[0].entries.map(\.art), ["backdrop", "poster"])
         let pilot = snapshot.sections[1].entries[0]
@@ -88,7 +88,7 @@ final class TopShelfStoreTests: XCTestCase {
             profileId: profile.description,
             sections: [
                 .init(
-                    title: "Next Up",
+                    title: "Next up",
                     entries: items.map {
                         .init(
                             itemId: $0.description, title: "T", art: "backdrop",

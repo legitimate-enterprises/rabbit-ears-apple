@@ -103,7 +103,7 @@ struct HeroTile: View {
         let catalog = model.catalog
         VStack(alignment: .leading, spacing: 4) {
             Spacer(minLength: 0)
-            Text("Continue Watching").font(.system(size: 12, weight: .semibold))
+            Text("Continue watching").font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(Theme.amber)
             Text(entry.title(catalog)).font(.system(size: 26, weight: .bold)).lineLimit(2)
             Text(entry.line(catalog)).font(.system(size: 13, weight: .medium))
