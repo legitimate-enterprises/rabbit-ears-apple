@@ -61,10 +61,11 @@ struct PreferencesSectionView: View {
             switch section {
             case .browsing: browsing
             case .playback: playback
-            case .thisAppleTV: thisAppleTV
+            case .device: thisAppleTV
             case .household: household
             case .whatsNew: WhatsNewList()
             case .troubleshooting: TroubleshootingList()
+            case .downloads, .friends, .account: EmptyView()  // Not on Apple TV.
             }
             if let error { Text(error).font(.system(size: 28)).foregroundStyle(Theme.amber) }
         }

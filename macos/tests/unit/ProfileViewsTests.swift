@@ -67,10 +67,10 @@ final class ProfileViewsTests: XCTestCase {
 
     func testEachPaneHoldsItsOwnSettings() async throws {
         try await model.choose(model.profiles[0])
-        let panes: [(PreferencesPane, [String])] = [
+        let panes: [(PreferencesSection, [String])] = [
             (.playback, ["Autoplay", "Skip forward", "Skip back", "10 seconds"]),
             (.downloads, ["For Avery", "Play downloads", "On this Mac, for every profile", "Wi-Fi only", "Space"]),
-            (.thisMac, ["Remember profile"]),
+            (.device, ["Remember profile"]),
             (.household, ["Name", "Rename", "Adults", "Kids", "Robin"]),
             (.account, ["Password…", "PIN…", "Admin", "Delete account…"]),
             (.whatsNew, ["Nothing here yet."]),
@@ -151,13 +151,14 @@ final class ProfileViewsTests: XCTestCase {
 
     func testOnlyWhatAProfileHasIsListed() {
         XCTAssertEqual(
-            PreferencesPane.shown(kid: false, downloads: true, household: true, friends: true),
-            [.browsing, .playback, .downloads, .thisMac, .household, .friends, .account, .whatsNew, .troubleshooting])
+            PreferencesSection.shown(kid: false, downloads: true, household: true, friends: true),
+            [.browsing, .playback, .downloads, .device, .household, .friends, .account, .whatsNew, .troubleshooting])
         XCTAssertEqual(
-            PreferencesPane.shown(kid: false, downloads: false, household: false, friends: false),
-            [.browsing, .playback, .thisMac, .account, .whatsNew, .troubleshooting])
-        XCTAssertEqual(PreferencesPane.shown(kid: true, downloads: true, household: true, friends: true), [.playback])
-        XCTAssertEqual(PreferencesPane.thisMac.title, "This device")
+            PreferencesSection.shown(kid: false, downloads: false, household: false, friends: false),
+            [.browsing, .playback, .device, .account, .whatsNew, .troubleshooting])
+        XCTAssertEqual(
+            PreferencesSection.shown(kid: true, downloads: true, household: true, friends: true), [.playback])
+        XCTAssertEqual(PreferencesSection.device.title, "This device")
     }
 
     func testAKidsPreferencesAreTheirPlaybackAlone() async throws {

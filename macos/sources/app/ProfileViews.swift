@@ -26,27 +26,10 @@ struct ProfileMenu: View {
     }
 }
 
-/// Preferences' sections, listed beside the pane in this order.
-enum PreferencesPane: Hashable, CaseIterable {
-    case browsing, playback, downloads, thisMac, household, friends, account, whatsNew, troubleshooting
-
-    var title: String {
-        switch self {
-        case .browsing: "Browsing"
-        case .playback: "Playback"
-        case .downloads: "Downloads"
-        case .thisMac: "This device"
-        case .household: "Household"
-        case .friends: "Friends"
-        case .account: "Account"
-        case .whatsNew: "What\u{2019}s new"
-        case .troubleshooting: "Troubleshooting"
-        }
-    }
-
-    /// A kid's Playback alone. Downloads only where this Mac downloads, Household only for an adult, Friends
-    /// only once the server offers them.
-    static func shown(kid: Bool, downloads: Bool, household: Bool, friends: Bool) -> [PreferencesPane] {
+extension PreferencesSection {
+    /// Preferences' sections, listed beside the pane: a kid's Playback alone. Downloads only where this Mac
+    /// downloads, Household only for an adult, Friends only once the server offers them.
+    static func shown(kid: Bool, downloads: Bool, household: Bool, friends: Bool) -> [PreferencesSection] {
         guard !kid else { return [.playback] }
         return allCases.filter {
             ($0 != .downloads || downloads) && ($0 != .household || household) && ($0 != .friends || friends)
@@ -59,7 +42,7 @@ enum PreferencesPane: Hashable, CaseIterable {
 struct PreferencesView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openURL) private var openURL
-    @State var pane = PreferencesPane.browsing
+    @State var pane = PreferencesSection.browsing
     @State private var error: String?
     @State private var settingPin = false
     @State private var leaving = false
@@ -106,7 +89,7 @@ struct PreferencesView: View {
     private func sections(_ profile: Account) -> some View {
         let received = friends?.waiting ?? 0
         let offers = friends?.householdOffers.count ?? 0
-        let panes = PreferencesPane.shown(
+        let panes = PreferencesSection.shown(
             kid: profile.kind != .adult, downloads: model.downloads != nil, household: model.householdPage != nil,
             friends: friends?.offered == true)
         return VStack(alignment: .leading, spacing: 12) {
@@ -188,7 +171,7 @@ struct PreferencesView: View {
             }
         case .downloads:
             if let store = model.downloads { DownloadsSection(store: store, profile: profile) }
-        case .thisMac:
+        case .device:
             SettingRow(
                 title: "Remember profile", detail: "Open as the last profile used on this Mac, without Who’s watching."
             ) { Toggle("Remember profile", isOn: $model.profileMemory.remember).toggleStyle(.switch) }

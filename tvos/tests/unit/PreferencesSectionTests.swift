@@ -6,19 +6,15 @@ import XCTest
 final class PreferencesSectionTests: XCTestCase {
     private let off = ProfileMemory(remember: false, skipPin: false)
 
-    func testTheSectionsInOrder() {
-        XCTAssertEqual(
-            PreferencesSection.allCases, [.browsing, .playback, .thisAppleTV, .household, .whatsNew, .troubleshooting])
-        XCTAssertEqual(
-            PreferencesSection.allCases.map(\.title),
-            ["Browsing", "Playback", "This device", "Household", "What\u{2019}s new", "Troubleshooting"])
-    }
-
     func testAnAdultSeesEverySectionHouseholdWhereThereIsOneAndAKidOnlyPlayback() {
-        XCTAssertEqual(PreferencesSection.shown(kid: false, household: true), PreferencesSection.allCases)
+        let all = PreferencesSection.shown(kid: false, household: true)
+        XCTAssertEqual(all, [.browsing, .playback, .device, .household, .whatsNew, .troubleshooting])
+        XCTAssertEqual(
+            all.map(\.title),
+            ["Browsing", "Playback", "This device", "Household", "What\u{2019}s new", "Troubleshooting"])
         XCTAssertEqual(
             PreferencesSection.shown(kid: false, household: false),
-            [.browsing, .playback, .thisAppleTV, .whatsNew, .troubleshooting])
+            [.browsing, .playback, .device, .whatsNew, .troubleshooting])
         XCTAssertEqual(PreferencesSection.shown(kid: true, household: true), [.playback])
     }
 
@@ -48,16 +44,16 @@ final class PreferencesSectionTests: XCTestCase {
 
     func testThisAppleTVSaysWhetherItRemembersTheProfile() {
         let adult = Fixtures.decode(Fixtures.adult, as: Account.self)
-        XCTAssertEqual(PreferencesSection.thisAppleTV.summary(of: adult, memory: off), "Remember profile off")
+        XCTAssertEqual(PreferencesSection.device.summary(of: adult, memory: off), "Remember profile off")
         XCTAssertEqual(
-            PreferencesSection.thisAppleTV.summary(of: adult, memory: .init(remember: true, skipPin: true)),
+            PreferencesSection.device.summary(of: adult, memory: .init(remember: true, skipPin: true)),
             "Remember profile on")
     }
 
     func testWithoutAProfileOnlyThisAppleTVAndWhatsNewSayAnything() {
         XCTAssertNil(PreferencesSection.browsing.summary(of: nil, memory: off))
         XCTAssertNil(PreferencesSection.playback.summary(of: nil, memory: off))
-        XCTAssertEqual(PreferencesSection.thisAppleTV.summary(of: nil, memory: off), "Remember profile off")
+        XCTAssertEqual(PreferencesSection.device.summary(of: nil, memory: off), "Remember profile off")
         XCTAssertEqual(PreferencesSection.whatsNew.summary(of: nil, memory: off), Changelog.version)
         XCTAssertNil(PreferencesSection.troubleshooting.summary(of: nil, memory: off))
     }
