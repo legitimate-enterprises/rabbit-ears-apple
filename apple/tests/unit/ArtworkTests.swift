@@ -302,13 +302,19 @@ final class ArtworkTests: XCTestCase {
 /// NSCaches that drop an entry only past their cost limit, oldest first: NSCache itself may drop one at any
 /// time, as under memory pressure, which would fail a test that counts fetches.
 struct KeptEntries<Value> {
-    private var entries: [(key: NSString, value: Value, cost: Int)] = []
+    private struct Entry {
+        let key: NSString
+        let value: Value
+        let cost: Int
+    }
+
+    private var entries: [Entry] = []
 
     func object(_ key: NSString) -> Value? { entries.first { $0.key == key }?.value }
 
     mutating func set(_ value: Value, _ key: NSString, cost: Int, limit: Int) {
         entries.removeAll { $0.key == key }
-        entries.append((key, value, cost))
+        entries.append(Entry(key: key, value: value, cost: cost))
         while limit > 0, entries.count > 1, entries.reduce(0, { $0 + $1.cost }) > limit { entries.removeFirst() }
     }
 }
@@ -316,15 +322,15 @@ struct KeptEntries<Value> {
 final class KeptData: NSCache<NSString, NSData>, @unchecked Sendable {
     private var kept = KeptEntries<NSData>()
     override func object(forKey key: NSString) -> NSData? { kept.object(key) }
-    override func setObject(_ obj: NSData, forKey key: NSString, cost g: Int) {
-        kept.set(obj, key, cost: g, limit: totalCostLimit)
+    override func setObject(_ obj: NSData, forKey key: NSString, cost: Int) {
+        kept.set(obj, key, cost: cost, limit: totalCostLimit)
     }
 }
 
 final class KeptImages: NSCache<NSString, CGImage>, @unchecked Sendable {
     private var kept = KeptEntries<CGImage>()
     override func object(forKey key: NSString) -> CGImage? { kept.object(key) }
-    override func setObject(_ obj: CGImage, forKey key: NSString, cost g: Int) {
-        kept.set(obj, key, cost: g, limit: totalCostLimit)
+    override func setObject(_ obj: CGImage, forKey key: NSString, cost: Int) {
+        kept.set(obj, key, cost: cost, limit: totalCostLimit)
     }
 }
