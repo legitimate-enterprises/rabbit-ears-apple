@@ -31,7 +31,7 @@ extension PlaylistShareAccess? {
 }
 
 extension ShareHousehold {
-    public var profilesLabel: String { "\(profiles) profile" + (profiles == 1 ? "" : "s") }
+    public var profilesLabel: String { Format.count(profiles, "profile") }
 }
 
 /// A profile the owner may share with, or already does.

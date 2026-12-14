@@ -103,18 +103,15 @@ public final class LinkTVModel {
         let minutes = Int(now.timeIntervalSince(preview.createdAt) / 60)
         let ago =
             minutes < 1
-            ? "a moment ago" : minutes < 60 ? "\(count(minutes, "minute")) ago" : "\(count(minutes / 60, "hour")) ago"
+            ? "a moment ago"
+            : minutes < 60 ? "\(Format.count(minutes, "minute")) ago" : "\(Format.count(minutes / 60, "hour")) ago"
         return "Asked to sign in \(ago)"
     }
 
     /// How long the code has left, to the minute begun.
     public static func expires(_ preview: DeviceLinkPreview, now: Date = .now) -> String {
         let minutes = Int((preview.expiresAt.timeIntervalSince(now) / 60).rounded(.up))
-        return minutes <= 0 ? "The code has expired." : "The code expires in \(count(minutes, "minute"))."
-    }
-
-    private static func count(_ amount: Int, _ unit: String) -> String {
-        "\(amount) \(unit)\(amount == 1 ? "" : "s")"
+        return minutes <= 0 ? "The code has expired." : "The code expires in \(Format.count(minutes, "minute"))."
     }
 
     private func fail(_ failure: any Error) {

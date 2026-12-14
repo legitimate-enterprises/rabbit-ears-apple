@@ -98,6 +98,7 @@ public final class MusicBoard {
 
     private static func count(_ pager: Pager<some Sendable>?, _ noun: String?) -> String {
         guard let pager else { return "" }
+        guard let noun else { return pager.countText }
         return plural(pager.count, noun) + (pager.countIsExact ? "" : "+")
     }
 
