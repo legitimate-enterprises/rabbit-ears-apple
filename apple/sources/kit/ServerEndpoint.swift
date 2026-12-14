@@ -74,18 +74,35 @@ public struct ServerEndpoint: Equatable, Hashable, Sendable {
     /// sidecar or the admin pages, as an absolute URL where the server is
     /// reached now; plain http on its own network.
     public func resolve(_ path: String) -> URL {
-        URL(string: path, relativeTo: route.mediaBase)?.absoluteURL ?? baseURL
+        Self.resolve(path, at: route.mediaBase, files: true) ?? baseURL
     }
 
     /// A path that is fetched with the token, at the route's base.
-    func resolveAPI(_ path: String) -> URL {
-        URL(string: path, relativeTo: route.apiBase)?.absoluteURL ?? baseURL
+    func resolveAPI(_ path: String) -> URL? {
+        Self.resolve(path, at: route.apiBase)
     }
 
     /// A stream's path as an absolute URL, at the server's own network
     /// address once a local check has confirmed one, else where it is reached now.
     public func resolveStream(_ path: String) -> URL {
-        URL(string: path, relativeTo: home.stream(else: route.mediaBase))?.absoluteURL ?? baseURL
+        Self.resolve(path, at: home.stream(else: route.mediaBase), files: true) ?? baseURL
+    }
+
+    /// The token, carried only to where calls carrying it go now.
+    func bearer(_ token: String) -> BearerAuth { BearerAuth(token: token) { [route] in route.apiBase } }
+
+    /// Whether `path` names no scheme, host or user of its own, as every address the server sends is.
+    static func serverRelative(_ path: String) -> Bool {
+        guard let url = URL(string: path) else { return false }
+        return url.scheme == nil && url.host() == nil && url.user() == nil && url.password() == nil
+    }
+
+    /// `path` beneath `base` when it is server-relative; with `files`, also
+    /// a file URL, as this device makes for what it keeps.
+    private static func resolve(_ path: String, at base: URL, files: Bool = false) -> URL? {
+        if files, let url = URL(string: path), url.isFileURL, (url.host() ?? "").isEmpty { return url }
+        guard serverRelative(path) else { return nil }
+        return URL(string: path, relativeTo: base)?.absoluteURL
     }
 
     /// Whether the stream now playing was resolved at another address than
@@ -150,8 +167,8 @@ extension ServerEndpoint {
         let middlewares: [any ClientMiddleware] =
             (offline.map { [OfflineMiddleware(store: $0)] } ?? []) + [
                 RouteMiddleware(route: route), ErrorMiddleware(locked: locked),
-            ]
+            ] + (token.map { [bearer($0)] } ?? [])
         return Client.connect(
-            to: baseURL, token: token, transport: transport ?? Client.sharedTransport, middlewares: middlewares)
+            to: baseURL, token: nil, transport: transport ?? Client.sharedTransport, middlewares: middlewares)
     }
 }

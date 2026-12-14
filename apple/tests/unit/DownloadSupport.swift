@@ -156,7 +156,7 @@ final class DownloadHarness {
     let downloader = FakeDownloader()
     let box = FactsBox()
     let directory = FileManager.default.temporaryDirectory.appending(path: "Application Support \(UUID().uuidString)")
-    let endpoint = ServerEndpoint(baseURL: URL(string: "http://rabbit.local:8477")!)
+    let endpoint: ServerEndpoint
     let store: DownloadStore
     let client: Client
     let server = FakeDownloadServer()
@@ -194,7 +194,8 @@ final class DownloadHarness {
         set { server.locked { $0.objects = newValue } }
     }
 
-    init() {
+    init(endpoint: ServerEndpoint = ServerEndpoint(baseURL: URL(string: "http://rabbit.local:8477")!)) {
+        self.endpoint = endpoint
         let box = box
         store = DownloadStore(
             directory: directory, downloader: downloader, facts: { box.facts }, freeBytes: { box.free },

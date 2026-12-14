@@ -3,10 +3,25 @@ import HTTPTypes
 import OpenAPIRuntime
 import OpenAPIURLSession
 
+/// The one place the token is added to a request: only at the scheme, host
+/// and port `origin` answers for that request, and never with a user named.
+/// A call anywhere else throws before it is sent.
 public struct BearerAuth: ClientMiddleware {
     let token: String
+    let origin: @Sendable () -> URL
 
-    public init(token: String) { self.token = token }
+    public init(token: String, origin: @escaping @Sendable () -> URL) {
+        self.token = token
+        self.origin = origin
+    }
+
+    /// `request` carrying the token; nil anywhere else.
+    public func authorized(_ request: URLRequest) -> URLRequest? {
+        guard let url = request.url, admits(url) else { return nil }
+        var request = request
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        return request
+    }
 
     public func intercept(
         _ request: HTTPRequest,
@@ -15,9 +30,19 @@ public struct BearerAuth: ClientMiddleware {
         operationID: String,
         next: (HTTPRequest, HTTPBody?, URL) async throws -> (HTTPResponse, HTTPBody?)
     ) async throws -> (HTTPResponse, HTTPBody?) {
+        // The transport takes the scheme, host and port from baseURL alone, whatever the path.
+        guard admits(baseURL) else { throw URLError(.badURL) }
         var request = request
         request.headerFields[.authorization] = "Bearer \(token)"
         return try await next(request, body, baseURL)
+    }
+
+    private func admits(_ url: URL) -> Bool {
+        let allowed = origin()
+        func port(_ url: URL) -> Int? { url.port ?? ["http": 80, "https": 443][url.scheme?.lowercased() ?? ""] }
+        return url.user() == nil && url.password() == nil && url.host() != nil
+            && url.scheme?.lowercased() == allowed.scheme?.lowercased()
+            && url.host()?.lowercased() == allowed.host()?.lowercased() && port(url) == port(allowed)
     }
 }
 
@@ -92,7 +117,7 @@ extension Client {
             serverURL: server.appending(path: "api/v2"),
             configuration: Configuration(dateTranscoder: ServerDates()),
             transport: transport ?? sharedTransport,
-            middlewares: middlewares + [DeviceHeaders()] + (token.map { [BearerAuth(token: $0)] } ?? [])
+            middlewares: middlewares + [DeviceHeaders()] + (token.map { [BearerAuth(token: $0) { server }] } ?? [])
         )
     }
 }

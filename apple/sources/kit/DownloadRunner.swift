@@ -194,7 +194,10 @@ extension DownloadStore {
         guard let title = ledger.titles[id], let claim = title.claim else { return true }
         let name = "\(id).\(claim.container)"
         let destination = media.appending(path: name)
-        let request = fileRequest(claim.file, link)
+        guard let request = fileRequest(claim.file, link) else {
+            ledger.titles[id]?.state = .pending
+            return false
+        }
         let fetch: (Data?) async throws -> Void = { [downloader] resume in
             try await downloader.fetch(request, to: destination, resumeData: resume) { share in
                 Task { @MainActor [weak self] in self?.progressed(id, share) }
@@ -239,10 +242,9 @@ extension DownloadStore {
         var subtitles: [StoredSubtitle] = []
         for subtitle in ready.subtitles {
             let file = "\(ready.itemId)-\(subtitle.trackId).vtt"
-            guard
+            guard let request = fileRequest(subtitle.url, link),
                 (try? await downloader.fetch(
-                    fileRequest(subtitle.url, link), to: media.appending(path: file), resumeData: nil,
-                    progress: { _ in })) != nil
+                    request, to: media.appending(path: file), resumeData: nil, progress: { _ in })) != nil
             else { continue }
             subtitles.append(
                 StoredSubtitle(
@@ -346,9 +348,11 @@ extension DownloadStore {
 
     /// Low Data Mode never carries a transfer, and a metered path only
     /// with Wi-Fi only off; a transfer keeps the setting it started with.
-    private func fileRequest(_ path: String, _ link: Link) -> URLRequest {
-        var request = URLRequest(url: link.endpoint.resolveAPI(path))
-        request.setValue("Bearer \(link.token)", forHTTPHeaderField: "Authorization")
+    /// Nil for a path off the server, or when the route moved since it resolved.
+    private func fileRequest(_ path: String, _ link: Link) -> URLRequest? {
+        guard let url = link.endpoint.resolveAPI(path),
+            var request = link.endpoint.bearer(link.token).authorized(URLRequest(url: url))
+        else { return nil }
         for (name, value) in DeviceHeaders.fields { request.setValue(value, forHTTPHeaderField: name) }
         request.allowsExpensiveNetworkAccess = !ledger.wifiOnly
         request.allowsConstrainedNetworkAccess = false

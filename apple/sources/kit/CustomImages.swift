@@ -52,7 +52,7 @@ public struct ImageRequest: Identifiable, Sendable {
 public enum CustomImage {
     /// The route an imageUrl names and its version, the cover's id; nil for any other address.
     public static func route(_ url: String) -> (target: ImageTarget, version: String)? {
-        guard let parts = URLComponents(string: url),
+        guard ServerEndpoint.serverRelative(url), let parts = URLComponents(string: url),
             let version = parts.queryItems?.first(where: { $0.name == "v" })?.value, !version.isEmpty
         else { return nil }
         let path = parts.path.split(separator: "/").map(String.init)

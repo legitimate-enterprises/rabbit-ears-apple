@@ -103,6 +103,7 @@ public final class ArtworkStore {
 
     /// The getArtwork path an address names, as `/api/v2/artwork/w500/a.jpg`; nil for any other.
     static func artworkPath(_ url: String) -> Operations.GetArtwork.Input.Path? {
+        guard ServerEndpoint.serverRelative(url) else { return nil }
         let path = (URLComponents(string: url)?.path ?? "").split(separator: "/").map(String.init)
         guard path.count == 5, path[0...2] == ["api", "v2", "artwork"],
             let store = Components.Schemas.ArtworkStore(rawValue: path[3])

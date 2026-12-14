@@ -14,8 +14,11 @@ final class FiveByteServer: @unchecked Sendable {
     private let queue = DispatchQueue(label: "five-byte-server")
     private var held: [NWConnection] = []
     private var count = 0
+    private var heads: [String] = []
     /// Requests received, held ones included.
     var requests: Int { queue.sync { count } }
+    /// What each request received sent, as text.
+    var received: [String] { queue.sync { heads } }
 
     init(holding: Int = 0, cutting: Int = 0, answers: [String: String] = [:]) throws {
         listener = try NWListener(using: .tcp, on: .any)
@@ -23,6 +26,7 @@ final class FiveByteServer: @unchecked Sendable {
             connection.start(queue: queue)
             connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { [unowned self] data, _, _, _ in
                 count += 1
+                heads.append(data.flatMap { String(bytes: $0, encoding: .utf8) } ?? "")
                 let path = data.flatMap { String(bytes: $0, encoding: .utf8) }?.split(separator: " ").dropFirst().first
                 if let path, let reply = answers[String(path)] {
                     Self.answer(connection, reply)
