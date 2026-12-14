@@ -4,6 +4,8 @@ import Foundation
 @MainActor
 public protocol AudioOutput: AnyObject {
     func load(_ url: URL)
+    /// Loads a stream, which `url` reaches from this device, at its position.
+    func load(_ stream: PlaybackStream, from url: URL)
     func play()
     func pause()
     func seek(toMs ms: Int64)
@@ -17,6 +19,13 @@ public protocol AudioOutput: AnyObject {
     var onFailure: ((String) -> Void)? { get set }
     var onEnd: (() -> Void)? { get set }
     var onInterruption: ((AudioInterruption) -> Void)? { get set }
+}
+
+extension AudioOutput {
+    public func load(_ stream: PlaybackStream, from url: URL) {
+        load(url)
+        if stream.positionMs > 0 { seek(toMs: stream.positionMs) }
+    }
 }
 
 /// A call, Siri or another app taking the audio session, which pauses the output, and the system giving it back.

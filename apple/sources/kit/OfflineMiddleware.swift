@@ -110,8 +110,9 @@ extension DownloadStore {
         if call.segments.first == "playback", let id = call.id(after: "sessions"), sessions[id] != nil {
             return await session(id, call)
         }
+        // A Cast receiver cannot read this device's file.
         if call.operation == "startPlayback", let request = call.decode(Components.Schemas.PlaybackRequest.self),
-            settings(request.profileId).preferLocal || isOffline,
+            request.platform != .chromecast, settings(request.profileId).preferLocal || isOffline,
             let answer = await startLocal(request, anyEdition: isOffline)
         {
             return answer
@@ -122,7 +123,9 @@ extension DownloadStore {
     func answerOffline(_ call: LocalCall) async -> LocalAnswer? {
         unreachableSince = now()
         setOffline(true)
-        if call.operation == "startPlayback", let request = call.decode(Components.Schemas.PlaybackRequest.self) {
+        if call.operation == "startPlayback", let request = call.decode(Components.Schemas.PlaybackRequest.self),
+            request.platform != .chromecast
+        {
             return await startLocal(request, anyEdition: true)
         }
         return offlineAnswer(call)

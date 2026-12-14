@@ -7,7 +7,12 @@ extension PlayerModel {
     public func start(_ request: PlayRequest) async {
         request.together?.playerOpened()
         await start(audioTrackId: request.audioTrackId, editionId: request.editionId, positionMs: request.positionMs)
-        request.together?.attach(
+        together = request.together
+        attachTogether()
+    }
+
+    func attachTogether() {
+        together?.attach(
             output,
             transcoding: { [weak self] in
                 self?.stream?.entry.verdict == .videoTranscode || self?.stream?.entry.verdict == .audioTranscode

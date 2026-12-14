@@ -21,7 +21,7 @@ public final class PlayerModel {
 
     /// The movie, episode or video started; nil for a station, whose program the server picks.
     private let item: Item?
-    public let output: any VideoOutput
+    public private(set) var output: any VideoOutput
     public private(set) var stream: PlaybackStream?
     public private(set) var adjusting = false
     public private(set) var error: String?
@@ -34,6 +34,10 @@ public final class PlayerModel {
     /// The file in play, read once for the tracks its menu lists and its chapters.
     private(set) var file: MediaSummary?
     var audioTrackId: UID?
+    /// The edition started, which a move to another output starts again.
+    private var editionId: UID?
+    /// The Watch together this player follows.
+    weak var together: WatchTogetherModel?
     /// The profile's languages, read once.
     var languages: ProfileLanguages?
     /// The audio's language where this player picked the track itself, for a forced subtitle in it.
@@ -88,11 +92,22 @@ public final class PlayerModel {
         self.playlistId = playlistId
         self.index = index
         self.collectionId = collectionId
+        wire()
+        capabilities.onChange = { [weak self] group in Task { await self?.capabilitiesChanged(group) } }
+    }
+
+    private func wire() {
         output.onFailure = { [weak self] reason in Task { await self?.playerFailed(reason) } }
         output.onStall = { [weak self] in Task { await self?.stalled() } }
         output.onExternalChange = { [weak self] in Task { await self?.externalChanged() } }
-        capabilities.onChange = { [weak self] group in Task { await self?.capabilitiesChanged(group) } }
+        cast?.onStream = { [weak self] stream in self?.adopt(stream) }
     }
+
+    /// The output while it is a Cast receiver's.
+    var cast: CastOutput? { output as? CastOutput }
+
+    /// `chromecast` for a session a Cast receiver plays.
+    var platform: Components.Schemas.PlaybackPlatform? { cast == nil ? nil : .chromecast }
 
     public var pill: String {
         stream.map { Format.pill($0.negotiated, auto: $0.auto == true ? currentRung(in: $0) : nil) } ?? ""
@@ -133,12 +148,14 @@ public final class PlayerModel {
     /// profile's watch state when it belongs to the edition played.
     public func start(audioTrackId: UID? = nil, editionId: UID? = nil, positionMs: Int64? = nil) async {
         self.audioTrackId = audioTrackId
-        await begin { [client, profileId, item, playlistId, index, collectionId] snapshot in
+        self.editionId = editionId
+        await begin { [client, profileId, item, playlistId, index, collectionId, platform] snapshot in
             guard let item else { return nil }
-            let request = Components.Schemas.PlaybackRequest(
+            var request = Components.Schemas.PlaybackRequest(
                 profileId: profileId, itemId: item.id, editionId: editionId, audioTrackId: audioTrackId,
                 positionMs: positionMs, playlistId: playlistId, index: index, collectionId: collectionId,
                 snapshot: snapshot)
+            request.platform = platform
             return try await client.startPlayback(body: .json(request)).created.body.json
         }
     }
@@ -155,6 +172,7 @@ public final class PlayerModel {
             var snapshot = await endpoint.snapshot(
                 facts, checkedWith: client, maxBitrate: quality.maxBitrate, auto: quality == .auto)
             snapshot.display = display(facts)
+            if let cast { snapshot = cast.receiver.snapshot(network: snapshot) }
             let answer: PlaybackStream?
             do {
                 answer = try await ask(snapshot)
@@ -169,6 +187,8 @@ public final class PlayerModel {
                 return
             }
             await load(started)
+            // The receiver reports the position itself, and this device's changes are not its.
+            guard cast == nil else { return }
             await catchUp(since: facts)
             guard !stopped else { return }
             reporter?.cancel()
@@ -185,7 +205,7 @@ public final class PlayerModel {
     /// A station asks for playback again; anything else sends the group that
     /// changed. A failed send never stops playback; the next tick retries it.
     public func capabilitiesChanged(_ group: CapabilityGroup) async {
-        guard stream != nil else { return }
+        guard stream != nil, cast == nil else { return }
         if let station {
             // Starting a stream raises screen and route notifications that change nothing it was asked with.
             if let askedWith, askedWith.facts == capabilities.facts(), askedWith.quality == quality { return }
@@ -197,7 +217,7 @@ public final class PlayerModel {
     /// The picture moved onto or off an AirPlay receiver: the display goes
     /// with its target, a station's too, and the subtitles follow it there.
     public func externalChanged() async {
-        guard stream != nil else { return }
+        guard stream != nil, cast == nil else { return }
         await send(.display)
         showRendition()
     }
@@ -285,7 +305,7 @@ public final class PlayerModel {
 
     /// The ten-second report: throughput telemetry, which carries the position.
     public func tick() async {
-        guard let session = stream?.sessionId else { return }
+        guard let session = stream?.sessionId, cast == nil else { return }
         var telemetry = await output.telemetry()
         telemetry.positionMs = output.positionMs
         rungInUse = telemetry.rungHeight.flatMap { height in
@@ -305,6 +325,29 @@ public final class PlayerModel {
             path: .init(sessionId: session),
             body: .json(.init(positionMs: output.positionMs, paused: output.isPaused))
         ).noContent
+    }
+
+    /// Plays on from here on `next`, as when casting starts or stops: the
+    /// session in play ends and a new one starts for `next` at `positionMs`,
+    /// else where this one was.
+    public func move(to next: any VideoOutput, at positionMs: Int64? = nil) async {
+        guard next !== output, !stopped else { return }
+        let position = positionMs ?? output.positionMs
+        await endSession()
+        output = next
+        wire()
+        if let station {
+            await tune(station)
+        } else {
+            await start(audioTrackId: audioTrackId, editionId: editionId, positionMs: position)
+        }
+        attachTogether()
+    }
+
+    /// The receiver moved to a stream itself; a station's program changed with it.
+    func adopt(_ stream: PlaybackStream) {
+        self.stream = stream
+        if let station { Task { await station.follow() } }
     }
 
     /// Another device took the session: the server ended it, so nothing is left to end or report.
@@ -347,7 +390,9 @@ public final class PlayerModel {
             let update = try await send(client)
             // An answer that lands after close must not bring the player back.
             guard !stopped else { return true }
-            if update.action == .restart || endpoint.streamMoved {
+            // A receiver shows only the sidecars it was loaded with.
+            let sidecars = cast != nil && update.stream.sidecars != stream?.sidecars
+            if update.action == .restart || endpoint.streamMoved || sidecars {
                 await load(update.stream)
             } else {
                 stream = update.stream

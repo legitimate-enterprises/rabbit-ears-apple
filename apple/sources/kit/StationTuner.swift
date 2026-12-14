@@ -95,7 +95,7 @@ public final class StationTuner {
 
     /// Reads what is on now, and waits for its end or the next start. A
     /// station that cannot be read is read again in a minute.
-    private func follow() async {
+    func follow() async {
         let fresh = await read()
         if let fresh { station = fresh }
         wake(at: fresh.map { $0.onAir.now?.endsAt ?? $0.onAir.next?.startsAt } ?? Date(timeIntervalSinceNow: 60))
@@ -135,15 +135,18 @@ extension PlayerModel {
         defer { tuning = false }
         station = tuner
         tuner.onWake = { [weak self, weak tuner] in
-            guard let tuner else { return }
-            await self?.retune(tuner)
+            // A Cast receiver retunes its station itself.
+            guard let self, let tuner, self.cast == nil || self.stream == nil else { return }
+            await self.retune(tuner)
         }
         repeat {
             tuneAgain = false
             await endSession()
-            await begin { [audioTrackId, subtitleChoice] snapshot in
+            cast?.station = true
+            await begin { [audioTrackId, subtitleChoice, platform] snapshot in
                 var request = Components.Schemas.StationPlaybackRequest(
                     audioTrackId: audioTrackId, snapshot: snapshot, live: true)
+                request.platform = platform
                 if case .track(let id) = subtitleChoice { request.subtitleTrackId = id }
                 return try await tuner.ask(request)
             }

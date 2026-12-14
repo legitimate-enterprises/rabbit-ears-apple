@@ -6,6 +6,8 @@ import RabbitEarsAPI
 public protocol VideoOutput: AnyObject {
     /// bufferGoal is the seconds past the playhead to hold; zero leaves the output its own buffer.
     func load(_ url: URL, startingAt seconds: Double, bufferGoal: TimeInterval)
+    /// Loads a stream, which `url` reaches from this device, at its position.
+    func load(_ stream: PlaybackStream, from url: URL)
     func play()
     func pause()
     func stop()
@@ -17,6 +19,8 @@ public protocol VideoOutput: AnyObject {
     /// Waiting for media to play, as while a seek fills the buffer.
     var isBuffering: Bool { get }
     var readiness: VideoReadiness { get }
+    /// Nil until the output knows it.
+    var durationMs: Int64? { get }
     /// The picture plays on an AirPlay receiver rather than this device's screen.
     var isExternal: Bool { get }
     func telemetry() async -> Components.Schemas.ThroughputTelemetry
@@ -34,6 +38,7 @@ public protocol VideoOutput: AnyObject {
 extension VideoOutput {
     public func selectAudio(at index: Int, of count: Int) {}
     public var isExternal: Bool { false }
+    public var durationMs: Int64? { nil }
     public func selectSubtitleRendition(_ rendition: SubtitleRendition?) {}
 }
 

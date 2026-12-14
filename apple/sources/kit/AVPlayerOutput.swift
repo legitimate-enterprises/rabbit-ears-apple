@@ -3,7 +3,7 @@ import RabbitEarsAPI
 
 extension VideoOutput {
     /// Loads a stream at its position, to hold the forward buffer the server names for it.
-    func load(_ stream: PlaybackStream, from url: URL) {
+    public func load(_ stream: PlaybackStream, from url: URL) {
         load(
             url, startingAt: Double(stream.positionMs) / 1000,
             bufferGoal: TimeInterval(stream.bufferGoalSeconds ?? 0))
