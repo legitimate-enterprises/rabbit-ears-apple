@@ -1,3 +1,4 @@
+import AVKit
 import RabbitEarsAPI
 import RabbitEarsKit
 import SwiftUI
@@ -108,6 +109,7 @@ struct NowPlayingView: View {
                     Label("Stop", systemImage: "stop.fill").labelStyle(.iconOnly)
                 }
                 .buttonStyle(ToggleStyle(on: false))
+                AirPlayButton()
                 Text("Click left or right to change track").font(.system(size: 28)).foregroundStyle(Theme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.leading, 8)
@@ -275,6 +277,18 @@ private struct FileDetails: View {
 struct NowPlayingGround: View {
     var body: some View {
         LinearGradient(colors: [Color(hex: 0x2D2326), Theme.ground], startPoint: .topLeading, endPoint: .bottom)
+    }
+}
+
+/// Sends the music to AirPlay speakers; Apple TV cannot send video out.
+struct AirPlayButton: View {
+    var body: some View {
+        RoutePicker().frame(width: 96, height: 64).accessibilityLabel("AirPlay")
+    }
+
+    private struct RoutePicker: UIViewRepresentable {
+        func makeUIView(context: Context) -> AVRoutePickerView { AVRoutePickerView() }
+        func updateUIView(_ view: AVRoutePickerView, context: Context) {}
     }
 }
 

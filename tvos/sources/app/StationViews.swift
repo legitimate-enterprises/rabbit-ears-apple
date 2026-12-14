@@ -214,6 +214,7 @@ struct StationNowPlaying: View {
                     Label("Stop", systemImage: "stop.fill").labelStyle(.iconOnly)
                 }
                 .buttonStyle(PlayerButtonStyle())
+                AirPlayButton()
                 Text("Play joins the station where it is.").font(.system(size: 28)).foregroundStyle(Theme.secondary)
             }
             .padding(.top, 24)
