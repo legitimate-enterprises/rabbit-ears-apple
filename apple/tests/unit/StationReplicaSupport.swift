@@ -130,16 +130,18 @@ extension XCTestCase {
         }
     }
 
-    /// A tuner for Avery over `replica` whose clock reads 15:55, between The Lantern Keeper and Salt and Ember.
+    /// A tuner for Avery over `replica` whose clock reads 15:55, between The Lantern Keeper and Salt and Ember,
+    /// and whose pause between retunes passes at once.
     @MainActor
     func stationTuner(
         client: Client, replica: Replica, station: Station,
-        sleep: @escaping @MainActor (Date) async throws -> Void = { _ in try await Task.sleep(for: .seconds(3600)) }
+        sleep: @escaping @MainActor (Date) async throws -> Void = { _ in try await Task.sleep(for: .seconds(3600)) },
+        pause: @escaping @MainActor (Duration) async -> Void = { _ in }
     ) -> StationTuner {
         let now = ISO8601DateFormatter().date(from: "2026-11-15T15:55:00Z")!
         return StationTuner(
             client: client, replica: replica, profileId: 1, station: station, now: { now }, calendar: utcCalendar,
-            sleep: sleep)
+            sleep: sleep, pause: pause)
     }
 }
 

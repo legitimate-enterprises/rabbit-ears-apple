@@ -31,6 +31,8 @@ final class StationTunerTests: XCTestCase {
     var tuner: StationTuner!
     var replica: Replica!
     var slept: [Date] = []
+    /// The pauses between retunes the tuner asked for, which pass at once.
+    var paused: [Duration] = []
     /// The first wait passes at once; later ones, or every one when false, hold until the test ends.
     var wakesAtOnce = true
     /// Answers to the station's playback asks, first to last; the last repeats.
@@ -55,11 +57,13 @@ final class StationTunerTests: XCTestCase {
         capabilities = FakeCapabilities()
         let client = server.client(token: "t", transport: transport)
         replica = try tunerReplica()
-        tuner = stationTuner(client: client, replica: replica, station: Fixtures.decode(Fixtures.bigScreen)) {
-            [unowned self] date in
-            self.slept.append(date)
-            if !self.wakesAtOnce || self.slept.count > 1 { try await Task.sleep(for: .seconds(3600)) }
-        }
+        tuner = stationTuner(
+            client: client, replica: replica, station: Fixtures.decode(Fixtures.bigScreen),
+            sleep: { [unowned self] date in
+                self.slept.append(date)
+                if !self.wakesAtOnce || self.slept.count > 1 { try await Task.sleep(for: .seconds(3600)) }
+            },
+            pause: { [unowned self] in self.paused.append($0) })
         player = PlayerModel(
             client: client, endpoint: server, profileId: 1, item: nil, output: output, capabilities: capabilities)
     }
@@ -208,7 +212,8 @@ final class StationTunerTests: XCTestCase {
         await player.programEnded(tuner)
         let times = asked.all
         XCTAssertEqual(times.count, 2)
-        if times.count == 2 { XCTAssertGreaterThanOrEqual(times[1] - times[0], .seconds(1)) }
+        XCTAssertEqual(paused.count, 1)
+        if times.count == 2 { XCTAssertGreaterThanOrEqual(times[1] - times[0] + paused.reduce(.zero, +), .seconds(1)) }
     }
 
     func testAStreamEndingAtItsProgramsEndAsksAgain() async {
@@ -315,6 +320,7 @@ final class MusicStationTests: XCTestCase {
     var center: FakeNowPlaying!
     var player: MusicPlayer!
     var tuner: StationTuner!
+    var paused: [Duration] = []
 
     override func setUp() async throws {
         transport = RoutingTransport()
@@ -344,7 +350,8 @@ final class MusicStationTests: XCTestCase {
         player.attach(center)
         tuner = stationTuner(
             client: client, replica: try tunerReplica(),
-            station: Fixtures.decode(Fixtures.station(6, "Kitchen Radio", kind: "music")))
+            station: Fixtures.decode(Fixtures.station(6, "Kitchen Radio", kind: "music")),
+            pause: { [unowned self] in self.paused.append($0) })
         await player.play(Fixtures.songs(3), source: "In Rainbows")
     }
 
@@ -373,7 +380,8 @@ final class MusicStationTests: XCTestCase {
         await player.songEnded()
         let times = asked.all
         XCTAssertEqual(times.count, 2)
-        if times.count == 2 { XCTAssertGreaterThanOrEqual(times[1] - times[0], .seconds(1)) }
+        XCTAssertEqual(paused.count, 1)
+        if times.count == 2 { XCTAssertGreaterThanOrEqual(times[1] - times[0] + paused.reduce(.zero, +), .seconds(1)) }
     }
 
     func testOnlyStopActsOnAStation() async {
