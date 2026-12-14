@@ -26,7 +26,7 @@ SWIFT
 xcrun swiftc "$tmp/image.swift" -o "$tmp/image"
 names=(01-home 02-movie-details 03-player 04-now-playing 05-whos-watching 06-stations 07-watch-together)
 mkdir "$tmp/attachments"
-"$tmp/image" 2880 1800 "$tmp/attachments/mac.png"
+"$tmp/image" 1440 900 "$tmp/attachments/mac.png"
 "$tmp/image" 100 100 "$tmp/attachments/small.png"
 # manifest NAME[:FILE[:failed]]...
 manifest() {
@@ -72,7 +72,7 @@ manifest "${all[@]}"
 written=("$tmp/output"/*)
 [ "${written[*]##*/}" = "$(printf '%s.png ' "${names[@]}" | sed 's/ $//')" ]
 grep -q 'hasAlpha: no' <<<"$(sips -g hasAlpha "$tmp/output/01-home.png")"
-grep -q 'pixelWidth: 2880' <<<"$(sips -g pixelWidth "$tmp/output/01-home.png")"
+grep -q 'pixelWidth: 1440' <<<"$(sips -g pixelWidth "$tmp/output/01-home.png")"
 # A partial run replaces only its own images.
 printf 'kept' > "$tmp/output/02-movie-details.png"
 manifest store-01-home

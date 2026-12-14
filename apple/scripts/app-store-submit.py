@@ -55,7 +55,7 @@ SCREENSHOTS = Path(os.environ.get("APP_STORE_SCREENSHOTS", Path(__file__).resolv
 SCREENSHOT_FOLDERS = {"IOS": ("iphone", "ipad"), "MAC_OS": ("macos",), "TV_OS": ("tv",)}
 # The App Store Connect display type that takes a PNG of this size.
 DISPLAY_TYPES = {(1206, 2622): "APP_IPHONE_61", (2064, 2752): "APP_IPAD_PRO_3GEN_129",
-                 (3840, 2160): "APP_APPLE_TV", (2880, 1800): "APP_DESKTOP"}
+                 (3840, 2160): "APP_APPLE_TV", (1440, 900): "APP_DESKTOP"}
 LOCALE = "en-US"
 SHOT_POLLS = 150
 

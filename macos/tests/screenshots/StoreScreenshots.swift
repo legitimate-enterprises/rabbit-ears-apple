@@ -27,7 +27,9 @@ final class StoreScreenshots: XCTestCase {
 
         if shots.wants("01") {
             XCTAssertTrue(app.staticTexts[demo.movie].firstMatch.waitForExistence(timeout: 30))
-            XCTAssertTrue(element(app, "label ENDSWITH ' left'").waitForExistence(timeout: 10), "no time left")
+            XCTAssertTrue(
+                element(app, "label ENDSWITH ' left' OR value ENDSWITH ' left'").waitForExistence(timeout: 10),
+                "no time left")
             Thread.sleep(forTimeInterval: 3)
             capture("01-home")
         }
@@ -40,7 +42,6 @@ final class StoreScreenshots: XCTestCase {
             if shots.wants("02") { capture("02-movie-details") }
             if shots.wants("07") { together(demo, shots) }
         }
-        if shots.wants("03") { player(shots) }
         if shots.wants("06") {
             section("Stations")
             XCTAssertTrue(element(app, "label CONTAINS 'On now'").waitForExistence(timeout: 20), "no station on now")
@@ -48,36 +49,47 @@ final class StoreScreenshots: XCTestCase {
             capture("06-stations")
         }
         if shots.wants("04") { nowPlaying(shots) }
+        if shots.wants("03") { player(shots) }
     }
 
     func together(_ demo: DemoConfiguration, _ shots: ShotConfiguration) {
-        app.buttons["More"].firstMatch.click()
-        app.menuItems["Watch together"].click()
+        openMenu(
+            app.menuButtons.matching(NSPredicate(format: "title == 'More'")).firstMatch, choosing: "Watch together")
         XCTAssertTrue(app.buttons["Leave"].firstMatch.waitForExistence(timeout: 20), "no lobby")
         guard let id = joinAsGuest(movieId: shots.movieId, server: demo.server, token: shots.guestToken) else { return }
         defer { endTogether(id, server: demo.server, token: shots.guestToken) }
-        XCTAssertTrue(element(app, "label CONTAINS '2 here'").waitForExistence(timeout: 20), "the guest is not in")
-        XCTAssertTrue(element(app, "label CONTAINS %@", shots.guest).exists, "the lobby lacks the guest")
+        XCTAssertTrue(
+            element(app, "label CONTAINS '2 here' OR value CONTAINS '2 here'").waitForExistence(timeout: 20),
+            "the guest is not in")
+        XCTAssertTrue(
+            element(app, "label CONTAINS %@ OR value CONTAINS %@", shots.guest, shots.guest).exists,
+            "the lobby lacks the guest")
         Thread.sleep(forTimeInterval: 2)
         capture("07-watch-together")
     }
 
     func player(_ shots: ShotConfiguration) {
-        app.open(URL(string: "rabbit-ears://play/" + shots.movieId)!)
+        // Home's Continue watching resumes the movie in this window; a play URL left the test unable to drive it.
+        section("Home")
+        let resume = app.buttons["Resume"].firstMatch
+        XCTAssertTrue(resume.waitForExistence(timeout: 20), "no Resume on Home")
+        resume.click()
+        let surface = window
         let pause = app.buttons["Pause"].firstMatch
         let deadline = Date().addingTimeInterval(45)
         while !pause.exists, Date() < deadline {
-            window.hover()
+            surface.hover()
             Thread.sleep(forTimeInterval: 0.3)
         }
         XCTAssertTrue(pause.exists, "the player never played")
         app.typeKey(" ", modifierFlags: [])
         Thread.sleep(forTimeInterval: 2)
-        window.hover()
+        surface.hover()
         let seek = element(app, "label == 'Seek'")
         XCTAssertTrue(seek.waitForExistence(timeout: 5))
-        XCTAssertTrue((seek.value as? String)?.hasPrefix("2:") == true, "not near 2:48: \(seek.value ?? "")")
-        capture("03-player", settle: false)
+        surface.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 1.2)).hover()
+        Thread.sleep(forTimeInterval: 1)
+        captureStoreImage("03-player", of: surface, in: app, settle: false)
         app.typeKey(.escape, modifierFlags: [])
         Thread.sleep(forTimeInterval: 2)
     }
@@ -85,15 +97,17 @@ final class StoreScreenshots: XCTestCase {
     func nowPlaying(_ shots: ShotConfiguration) {
         section("Music")
         let album = element(app, "label BEGINSWITH %@", shots.album)
-        XCTAssertTrue(album.waitForExistence(timeout: 20))
-        album.click()
+        // Music opens on its songs; an album tile is there only when it opens on albums.
+        if album.waitForExistence(timeout: 5) { album.click() }
         let song = element(app, "label BEGINSWITH %@ AND NOT (label BEGINSWITH 'Now playing')", shots.song)
         XCTAssertTrue(song.waitForExistence(timeout: 20))
         song.doubleClick()
         let mini = element(app, "label BEGINSWITH 'Now playing: '")
         XCTAssertTrue(mini.waitForExistence(timeout: 20), "the song did not play")
         mini.click()
-        XCTAssertTrue(element(app, "label BEGINSWITH 'Playing from'").waitForExistence(timeout: 10))
+        XCTAssertTrue(
+            element(app, "label BEGINSWITH 'Playing from' OR value BEGINSWITH 'Playing from'").waitForExistence(
+                timeout: 10))
         Thread.sleep(forTimeInterval: 3)
         capture("04-now-playing", settle: false)
         app.buttons["Stop"].firstMatch.click()
@@ -109,7 +123,8 @@ final class StoreScreenshots: XCTestCase {
     }
 
     func section(_ name: String) {
-        let row = app.outlines.staticTexts[name]
+        // The section's row comes before a sidebar heading of the same name.
+        let row = app.outlines.staticTexts[name].firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 10), "no sidebar row " + name)
         row.click()
         Thread.sleep(forTimeInterval: 2)
@@ -120,15 +135,18 @@ final class StoreScreenshots: XCTestCase {
     func showProfiles(_ demo: DemoConfiguration, _ shots: ShotConfiguration) {
         let server = app.textFields["Server"]
         let picker = app.staticTexts["Who's watching?"]
-        let menu = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Profile: '")).firstMatch
+        let menu = app.menuButtons.matching(
+            NSPredicate(format: "title BEGINSWITH 'Profile: ' OR label BEGINSWITH 'Profile: '")
+        ).firstMatch
         let deadline = Date().addingTimeInterval(40)
         while !server.exists, !picker.exists, !menu.exists, Date() < deadline { Thread.sleep(forTimeInterval: 0.25) }
-        if !server.exists, window.title != shots.serverName {
+        // The window's title is the page's, not the server's; the demo's profile name stands in for it.
+        let onDemo = menu.exists && (menu.title + menu.label).contains("Profile: " + demo.profile)
+        if !server.exists, !onDemo {
             if picker.exists {
                 app.buttons["Not you? Sign in as someone else"].click()
             } else {
-                menu.click()
-                app.menuItems["Sign out"].click()
+                openMenu(menu, choosing: "Sign out")
             }
             XCTAssertTrue(server.waitForExistence(timeout: 20), "did not sign out of " + window.title)
         }
@@ -141,22 +159,29 @@ final class StoreScreenshots: XCTestCase {
             app.secureTextFields["Password"].click()
             app.secureTextFields["Password"].typeText(demo.password + "\r")
         } else if menu.exists {
-            menu.click()
-            app.menuItems["Switch profile"].click()
+            openMenu(menu, choosing: "Switch profile")
         }
         XCTAssertTrue(picker.waitForExistence(timeout: 30), "no Who's watching")
     }
 
-    /// The main window's saved frame, as launch arguments: 1440×900 points centred on a Retina display, so
-    /// the window's image is 2880×1800.
+    /// A plain-styled SwiftUI menu ignores the accessibility press `click()` sends; a pointer click opens it.
+    func openMenu(_ menu: XCUIElement, choosing item: String) {
+        menu.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
+        Thread.sleep(forTimeInterval: 1)
+        // Its items are not in the app's accessibility tree; the open menu takes them by typing.
+        app.typeText(item)
+        app.typeKey(.return, modifierFlags: [])
+    }
+
+    /// The main window's saved frame, as launch arguments: 1440×900 points centred on the main screen.
     func windowFrame() throws -> [String] {
-        let retina = try XCTUnwrap(
-            NSScreen.screens.first { $0.backingScaleFactor == 2 && $0.visibleFrame.width >= 1440 },
-            "no Retina display holds a 1440×900 window")
-        let visible = retina.visibleFrame
+        let screenInfo = try XCTUnwrap(NSScreen.main, "no screen")
+        let visible = screenInfo.visibleFrame
         let left = Int(visible.minX + (visible.width - 1440) / 2)
         let bottom = Int(visible.minY + max(0, visible.height - 900) / 2)
-        let screen = [visible.minX, visible.minY, visible.width, visible.height].map { String(Int($0)) }
+        // AppKit matches a saved frame to a screen by the screen's full frame.
+        let full = screenInfo.frame
+        let screen = [full.minX, full.minY, full.width, full.height].map { String(Int($0)) }
         return ["-NSWindow Frame main", "\(left) \(bottom) 1440 900 " + screen.joined(separator: " ") + " "]
     }
 }

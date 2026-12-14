@@ -78,7 +78,7 @@ SHOTS = {
     "iphone": (1206, 2622, "APP_IPHONE_61", ["01-a.png", "02-b.png"]),
     "ipad": (2064, 2752, "APP_IPAD_PRO_3GEN_129", ["01-a.png"]),
     "tv": (3840, 2160, "APP_APPLE_TV", ["01-a.png", "02-b.png"]),
-    "macos": (2880, 1800, "APP_DESKTOP", ["01-a.png"]),
+    "macos": (1440, 900, "APP_DESKTOP", ["01-a.png"]),
 }
 
 

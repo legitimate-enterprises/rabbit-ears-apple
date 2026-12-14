@@ -26,7 +26,7 @@ struct ScreenshotExport {
     ]
 
     static let sizes = [
-        "iphone": (1206, 2622), "ipad": (2064, 2752), "tv": (3840, 2160), "macos": (2880, 1800),
+        "iphone": (1206, 2622), "ipad": (2064, 2752), "tv": (3840, 2160), "macos": (1440, 900),
     ]
 
     static func run(_ arguments: [String]) throws {
