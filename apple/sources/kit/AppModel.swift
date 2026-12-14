@@ -251,7 +251,7 @@ public final class AppModel {
             let client = try signedInClient()
             // What is unsent belongs to the household the device is leaving.
             if let sync, !sync.replica.isEmpty, await sync.queue.flush() != .done {
-                throw AppError.server("Changes made here haven't reached the server yet. Try again once it's back.")
+                throw AppError.server("Changes made here haven’t reached the server yet. Try again once it’s back.")
             }
             do {
                 _ = try await client.moveDevice(body: .json(.init(householdId: choice.id))).noContent
@@ -330,7 +330,7 @@ public final class AppModel {
         store.token = result.token
         guard store.token == result.token else {
             _ = try? await endpoint.client(token: result.token, transport: transport).signOut().noContent
-            throw AppError.server("This device couldn't keep the sign-in. Try again.")
+            throw AppError.server("This device couldn’t keep the sign-in. Try again.")
         }
         keepKey(of: endpoint, result.me.serverKey)
         await enter(

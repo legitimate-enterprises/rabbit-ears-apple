@@ -63,7 +63,7 @@ final class CatalogModelTests: XCTestCase {
         XCTAssertTrue(avery.loaded)
         XCTAssertEqual(titles.filter { avery.catalog.item($0) != nil }, titles)
         XCTAssertTrue(avery.catalog.isInProgress(2))
-        XCTAssertFalse(avery.catalog.isWatched(20), "Kit's mark is Kit's")
+        XCTAssertFalse(avery.catalog.isWatched(20), "Kit’s mark is Kit’s")
 
         let robin = await loaded(replica, 2)
         XCTAssertEqual(robin.catalog.grid(.movie).map(\.id).sorted(), [2, 20])
@@ -169,7 +169,7 @@ final class CatalogModelTests: XCTestCase {
         await model.heard(.watched)
         XCTAssertFalse(model.catalog.isWatched(20))
         XCTAssertTrue(model.catalog.isWatched(1))
-        XCTAssertTrue(model.catalog.isInProgress(2), "Robin's mark is Robin's")
+        XCTAssertTrue(model.catalog.isInProgress(2), "Robin’s mark is Robin’s")
 
         try await replica.write { try $0.item(40, "movie", "Flow", rating: "PG") }
         await model.heard(.playlists)
@@ -252,7 +252,7 @@ final class CatalogModelTests: XCTestCase {
         let one = try XCTUnwrap(limited)
         XCTAssertEqual(one.channels.map(\.id), [51])
         XCTAssertEqual(one.videos.map(\.id), [53])
-        XCTAssertTrue(transport.sent.isEmpty, "the server's search is not asked")
+        XCTAssertTrue(transport.sent.isEmpty, "the server’s search is not asked")
 
         let kit = model(replica, 3, transport: transport)
         let kidsSearched = await kit.search("dune", limit: 1)
@@ -274,9 +274,9 @@ final class CatalogModelTests: XCTestCase {
         XCTAssertEqual(model.catalog.item(20)?.audience?.value1, .kids)
         XCTAssertEqual(model.catalog.item(20)?.shownAudience?.value1, .kids)
         let pill = model.catalog.grid(.movie, audience: .kids).map(\.id)
-        XCTAssertEqual(pill.sorted(), [1, 20], "Robin's Kids pill holds it now")
+        XCTAssertEqual(pill.sorted(), [1, 20], "Robin’s Kids pill holds it now")
         await model.setAudience(.everyone, for: item)
-        XCTAssertEqual(model.catalog.item(20)?.kidsContent, false, "for everyone is not kids' content")
+        XCTAssertEqual(model.catalog.item(20)?.kidsContent, false, "for everyone is not kids’ content")
         XCTAssertEqual(model.catalog.item(20)?.audience?.value1, .everyone)
         XCTAssertEqual(model.catalog.item(20)?.shownAudience?.value1, .everyone)
         await model.setAudience(nil, for: item)
@@ -322,7 +322,7 @@ final class CatalogModelTests: XCTestCase {
 
         let kit = model(replica, 3)
         let kidCredits = await kit.credits(20)
-        XCTAssertNil(kidCredits, "Dune is past Kit's ceiling")
+        XCTAssertNil(kidCredits, "Dune is past Kit’s ceiling")
         let kidFound = await kit.person(5)
         XCTAssertEqual(kidFound?.1.map(\.id), [21])
         let unseen = await kit.person(6)

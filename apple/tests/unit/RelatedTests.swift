@@ -54,7 +54,7 @@ final class RelatedTests: XCTestCase {
     func testAKidSeesOnlyWhatTheyMayAndTheNeighborsSkipTheRest() async throws {
         let replica = try library()
         let hidden = await model(replica, 3).related(31)
-        XCTAssertNil(hidden, "PG-13 is past Kit's ceiling")
+        XCTAssertNil(hidden, "PG-13 is past Kit’s ceiling")
         let loaded = await model(replica, 3).related(33)
         let related = try XCTUnwrap(loaded)
         XCTAssertEqual(related.collections.map(\.collection.name), ["The Lord of the Rings"])

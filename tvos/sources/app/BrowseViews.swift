@@ -301,7 +301,7 @@ struct ShellView: View {
     private var content: some View {
         if catalog.loaded, let error = catalog.error, catalog.catalog.items.isEmpty {
             VStack(spacing: 30) {
-                Text("Can't load the library").font(.system(size: 48, weight: .bold))
+                Text("Can’t load the library").font(.system(size: 48, weight: .bold))
                 Text(error).font(.system(size: 30)).foregroundStyle(Theme.secondary)
                 Button("Try Again") { Task { await catalog.load() } }.buttonStyle(TVButtonStyle())
             }

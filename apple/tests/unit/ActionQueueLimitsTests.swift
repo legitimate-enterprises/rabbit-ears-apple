@@ -25,7 +25,7 @@ final class ActionQueueLimitsTests: ActionQueueCase {
         let applied = try await replica.read {
             try UID.fetchAll($0, sql: "SELECT item_id FROM watch_state ORDER BY item_id")
         }
-        XCTAssertEqual(applied, [40, .n(ActionQueue.touchedLimit)], "the server's rows come back by sync")
+        XCTAssertEqual(applied, [40, .n(ActionQueue.touchedLimit)], "the server’s rows come back by sync")
         XCTAssertEqual(kicks.all.count, 2, "a catch-up after each")
     }
 

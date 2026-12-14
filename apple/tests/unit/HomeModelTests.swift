@@ -351,7 +351,7 @@ final class HomeModelTests: XCTestCase {
         XCTAssertEqual(titles(kid), [["Arrival"]])
         let avery = HomeModel()
         await avery.load(catalog(replica), server: server)
-        XCTAssertEqual(titles(avery), [["Heat"]], "kept as the adult's own")
+        XCTAssertEqual(titles(avery), [["Heat"]], "kept as the adult’s own")
     }
 }
 

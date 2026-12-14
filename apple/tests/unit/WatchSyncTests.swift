@@ -132,7 +132,7 @@ final class WatchSyncTests: XCTestCase {
             }
         }
         XCTAssertEqual(queued, ["putWatchState false", "recordPlay false"])
-        XCTAssertTrue(calls.isEmpty, "the session's queue takes them")
+        XCTAssertTrue(calls.isEmpty, "the session’s queue takes them")
     }
 
     func testOnlineALocalPlayGoesThroughTheQueueToo() async throws {

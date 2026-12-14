@@ -146,7 +146,7 @@ final class ErrorReportsTests: ActionQueueCase {
         await settle()
         let early = try await entries(replica).count
         XCTAssertEqual(early, ErrorReporter.hourlyLimit)
-        XCTAssertLessThan(ErrorReporter.hourlyLimit, 100, "well under the server's 100 an hour a device")
+        XCTAssertLessThan(ErrorReporter.hourlyLimit, 100, "well under the server’s 100 an hour a device")
 
         clock.advance(2)
         reporter.report("an hour on", context: "home")
@@ -262,7 +262,7 @@ final class ErrorReportsTests: ActionQueueCase {
 
         let value = try await queued(replica)
         XCTAssertEqual(value, [])
-        XCTAssertEqual(notices.all, ["putWatchState forbidden"], "only the person's own change is told")
+        XCTAssertEqual(notices.all, ["putWatchState forbidden"], "only the person’s own change is told")
     }
 
     func testAReportRefusedAloneAsABadBatchIsDroppedWithNoNotice() async throws {
@@ -333,7 +333,7 @@ extension ErrorReportsTests {
         XCTAssertEqual(reported.count, 1, "a fallback that plays is no error")
         XCTAssertEqual(reported.first?["context"] as? String, "player.fallback")
         XCTAssertEqual(reported.first?["message"] as? String, "Session \(UID.n(7)): no entry played after: Second")
-        XCTAssertEqual(reported.first?["detail"] as? String, "This title can't play on this Mac.")
+        XCTAssertEqual(reported.first?["detail"] as? String, "This title can’t play on this Mac.")
     }
 
     /// A player whose first failure falls back and whose second finds no entry left.

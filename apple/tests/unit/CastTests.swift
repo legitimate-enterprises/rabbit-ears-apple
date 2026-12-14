@@ -127,7 +127,7 @@ final class CastMessageTests: XCTestCase {
             CastLoad.server(publicURL: URL(string: "https://tv.example.com/"), own: own), "https://tv.example.com")
         XCTAssertEqual(
             CastLoad.server(publicURL: URL(string: "http://tv.example.com"), own: own), "http://192.168.1.9:8080",
-            "a plain http public address is no better than this device's own")
+            "a plain http public address is no better than this device’s own")
         XCTAssertEqual(CastLoad.server(publicURL: nil, own: own), "http://192.168.1.9:8080")
     }
 
@@ -233,7 +233,7 @@ extension PlayerModelTests {
         XCTAssertEqual((snapshot["decoder"] as? [String: Any])?["subtitleFormats"] as? [String], ["webvtt"])
         XCTAssertEqual(
             (snapshot["network"] as? [String: Any])?["discoveredLocally"] as? Bool, true,
-            "this device's network group, not the receiver's placeholder")
+            "this device’s network group, not the receiver’s placeholder")
         try await until { !channel.loads.isEmpty }
         let load = try XCTUnwrap(channel.loads.first)
         XCTAssertEqual(load.customData.sessionId, "\(UID.n(8))")
@@ -254,7 +254,7 @@ extension PlayerModelTests {
         try await until { channel.loads.count == 1 }
 
         channel.onMessage?(#"{"type":"stream","stream":\#(Fixtures.stream(session: 9))}"#)
-        XCTAssertEqual(model.stream?.sessionId, 9, "the receiver's fallback is the session now")
+        XCTAssertEqual(model.stream?.sessionId, 9, "the receiver’s fallback is the session now")
         XCTAssertEqual(channel.loads.count, 1, "the receiver loaded it itself")
 
         transport.respond = nil
@@ -374,7 +374,7 @@ extension OfflineBrowseTests {
         var request = Components.Schemas.PlaybackRequest(profileId: 1, itemId: 20, snapshot: snapshot)
         request.platform = .chromecast
         let stream = try await harness.client.startPlayback(body: .json(request)).created.body.json
-        XCTAssertFalse(stream.isOnDevice, "a Cast receiver cannot read this device's file")
+        XCTAssertFalse(stream.isOnDevice, "a Cast receiver cannot read this device’s file")
         XCTAssertTrue(harness.transport.paths(.post).contains("/playback/sessions"))
     }
 }

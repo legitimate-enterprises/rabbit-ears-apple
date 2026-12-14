@@ -90,7 +90,7 @@ final class CollectionsModelTests: XCTestCase {
         XCTAssertEqual(found[8]?.unwatchedCount, 1, "Puddles watched, Comet II not")
         XCTAssertEqual(found[8]?.inProgress, false)
         XCTAssertEqual(dot(8), .partial)
-        XCTAssertEqual(found[9]?.unwatchedCount, 2, "another profile's watch is not this one's")
+        XCTAssertEqual(found[9]?.unwatchedCount, 2, "another profile’s watch is not this one’s")
         XCTAssertEqual(dot(9), .unwatched)
 
         let kid = synced.collections(2)

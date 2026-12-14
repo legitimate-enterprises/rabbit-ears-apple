@@ -187,7 +187,7 @@ final class WatchTogetherModelTests: XCTestCase {
         )
         await model.pause()
         XCTAssertTrue(output.isPaused)
-        XCTAssertNil(model.pausedNotice, "no notice for one's own pause")
+        XCTAssertNil(model.pausedNotice, "no notice for one’s own pause")
         transport.routes["GET /watch-together/\(UID.n(5))"] = (
             .ok, Fixtures.together(status: "joined", joined: true, playing: true, version: 5)
         )
@@ -257,11 +257,11 @@ final class WatchTogetherModelTests: XCTestCase {
 
     func testAForbiddenOpenShowsTheMessage() async {
         transport.routes["POST /watch-together"] = (
-            .forbidden, Fixtures.error("forbidden", "Kids can't watch together.")
+            .forbidden, Fixtures.error("forbidden", "Kids can’t watch together.")
         )
         await model.open()
         XCTAssertNil(model.current)
-        XCTAssertEqual(model.error, "Kids can't watch together.")
+        XCTAssertEqual(model.error, "Kids can’t watch together.")
     }
 
     func testAPlayAheadStartsThePlayerAtItsInstant() async {

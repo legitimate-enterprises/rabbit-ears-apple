@@ -62,7 +62,7 @@ final class ActionQueueCrashTests: ActionQueueCase {
             )
         }
         XCTAssertEqual(profile, "BLOB")
-        XCTAssertEqual(touches, 1, "the old action's touched keys went with it")
+        XCTAssertEqual(touches, 1, "the old action’s touched keys went with it")
     }
 
     func testAReplicaOfIntegerIdsIsDroppedForASnapshot() async throws {

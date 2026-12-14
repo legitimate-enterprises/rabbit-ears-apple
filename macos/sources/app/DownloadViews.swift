@@ -69,7 +69,7 @@ struct DownloadsSection: View {
     @ViewBuilder private var list: some View {
         let requests = store.requests(for: profile.id)
         if requests.isEmpty {
-            Text("Nothing downloaded. Download is beside a title's Play or in its More menu.")
+            Text("Nothing downloaded. Download is beside a title’s Play or in its More menu.")
                 .font(.system(size: 12)).foregroundStyle(Theme.secondary)
         } else {
             VStack(spacing: 0) {

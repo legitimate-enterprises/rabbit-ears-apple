@@ -87,7 +87,7 @@ public final class LinkTVModel {
         do {
             if link {
                 _ = try await client.approveDeviceLink(path: .init(code: code)).ok
-                state = .done(title: "TV linked", detail: "\(preview.deviceName) will sign in to \(adult)'s household.")
+                state = .done(title: "TV linked", detail: "\(preview.deviceName) will sign in to \(adult)’s household.")
             } else {
                 _ = try await client.denyDeviceLink(path: .init(code: code)).noContent
                 state = .done(title: "Not linked", detail: "\(preview.deviceName) was not signed in.")

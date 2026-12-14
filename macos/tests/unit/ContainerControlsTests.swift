@@ -15,7 +15,7 @@ final class ContainerControlsTests: XCTestCase {
     }
 
     func testTheMarkerSitsOnTheEntryHoldingThePlacesRow() {
-        XCTAssertEqual(order(at: 2, .resuming).currentEntry, 11, "the show's second row is its entry's")
+        XCTAssertEqual(order(at: 2, .resuming).currentEntry, 11, "the show’s second row is its entry’s")
         XCTAssertEqual(order(at: 3, .next).currentEntry, 12)
     }
 

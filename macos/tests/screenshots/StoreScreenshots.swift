@@ -18,9 +18,9 @@ final class StoreScreenshots: XCTestCase {
         XCTAssertEqual(window.frame.size, CGSize(width: 1440, height: 900), "the window is not 1440×900")
 
         for name in [demo.profile, shots.guest, "Ivy", "Leo"] {
-            XCTAssertTrue(app.buttons[name].waitForExistence(timeout: 20), "Who's watching lacks " + name)
+            XCTAssertTrue(app.buttons[name].waitForExistence(timeout: 20), "Who’s watching lacks " + name)
         }
-        XCTAssertTrue(app.staticTexts["This Mac is in The Riveras's household."].exists)
+        XCTAssertTrue(app.staticTexts["This Mac is in The Riveras’s household."].exists)
         if shots.wants("05") { capture("05-whos-watching") }
         app.buttons[demo.profile].click()
         XCTAssertTrue(app.outlines.staticTexts["Home"].waitForExistence(timeout: 40), "the profile did not open")
@@ -134,7 +134,7 @@ final class StoreScreenshots: XCTestCase {
     /// server, and switching profile when it opens browsing.
     func showProfiles(_ demo: DemoConfiguration, _ shots: ShotConfiguration) {
         let server = app.textFields["Server"]
-        let picker = app.staticTexts["Who's watching?"]
+        let picker = app.staticTexts["Who’s watching?"]
         let menu = app.menuButtons.matching(
             NSPredicate(format: "title BEGINSWITH 'Profile: ' OR label BEGINSWITH 'Profile: '")
         ).firstMatch
@@ -161,7 +161,7 @@ final class StoreScreenshots: XCTestCase {
         } else if menu.exists {
             openMenu(menu, choosing: "Switch profile")
         }
-        XCTAssertTrue(picker.waitForExistence(timeout: 30), "no Who's watching")
+        XCTAssertTrue(picker.waitForExistence(timeout: 30), "no Who’s watching")
     }
 
     /// A plain-styled SwiftUI menu ignores the accessibility press `click()` sends; a pointer click opens it.

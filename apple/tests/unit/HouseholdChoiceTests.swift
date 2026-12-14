@@ -38,7 +38,7 @@ final class HouseholdChoiceTests: XCTestCase {
         XCTAssertEqual(app.households.map(\.name), ["Avery", "Mark"])
         XCTAssertFalse(transport.paths(.post).contains("/me/lock"), "moving needs the device unlocked")
         try await app.chooseHousehold(app.households[0])
-        XCTAssertTrue(transport.paths(.put).isEmpty, "the device starts in the adult's own")
+        XCTAssertTrue(transport.paths(.put).isEmpty, "the device starts in the adult’s own")
         XCTAssertEqual(app.phase, .choosingProfile)
         XCTAssertTrue(app.households.isEmpty, "asked once")
         XCTAssertEqual(transport.paths(.post).last, "/me/lock")

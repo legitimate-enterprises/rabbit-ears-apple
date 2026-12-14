@@ -112,7 +112,7 @@ final class OccasionsModelTests: OccasionCase {
 
     func testAnOccasionWithNothingTheProfileBrowsesIsNotInSeason() async throws {
         let shelves = try await shelves(try seasons(), 3, at("2026-10-20T12:00:00Z"), utc)
-        XCTAssertTrue(shelves.isEmpty, "Spooky is past Kit's ceiling")
+        XCTAssertTrue(shelves.isEmpty, "Spooky is past Kit’s ceiling")
     }
 
     func testAWindowCanCrossTheYearAndLeapDayNeedsALeapYear() {
@@ -132,7 +132,7 @@ final class OccasionsModelTests: OccasionCase {
         XCTAssertNil(
             OccasionsModel.window(on: day("2026-12-28"), before: 10, after: 2) {
                 OccasionsModel.anchor(in: $0, holiday: [], month: 0, day: 0)
-            }, "a holiday without this year's date")
+            }, "a holiday without this year’s date")
     }
 }
 

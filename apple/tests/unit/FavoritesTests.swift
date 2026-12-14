@@ -58,9 +58,9 @@ final class FavoritesTests: XCTestCase {
         XCTAssertEqual(favorites.ids, [20, 30, 10, 11, 12, 40, 50, 1, 2, 70, 60], "a channel stars as any other item")
         XCTAssertTrue(favorites.contains(30))
         await favorites.load(profile: 3, replica: replica)
-        XCTAssertEqual(favorites.ids, [30, 1], "Dune is over Kit's ceiling and Weird Fishes explicit")
+        XCTAssertEqual(favorites.ids, [30, 1], "Dune is over Kit’s ceiling and Weird Fishes explicit")
         await favorites.load(profile: 2, replica: replica)
-        XCTAssertTrue(favorites.contains(30), "a hidden kids' title still shows its star")
+        XCTAssertTrue(favorites.contains(30), "a hidden kids’ title still shows its star")
     }
 
     func testAChannelIsAKindOfFavorite() {

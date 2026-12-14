@@ -27,7 +27,7 @@ extension PlayerModelTests {
                     + #""url":"/api/v2/streams/k1/0/subtitles/5.vtt"}"#)
         )
         await model.start()
-        XCTAssertEqual(model.subtitleChoice, .track(5), "the menu shows the server's pick by the profile's languages")
+        XCTAssertEqual(model.subtitleChoice, .track(5), "the menu shows the server’s pick by the profile’s languages")
         XCTAssertEqual(model.cue(at: 2), "5.vtt")
     }
 

@@ -50,11 +50,11 @@ final class ReplicaTests: XCTestCase {
         let read = try await titles(replica)
         XCTAssertEqual(read, ["Antenna", "Bunny"])
         let shown = try await replica.read { try Int.fetchOne($0, sql: "SELECT count(*) FROM item_shown") }
-        XCTAssertEqual(shown, 2, "the snapshot's views come with it")
+        XCTAssertEqual(shown, 2, "the snapshot’s views come with it")
         let synced = try await replica.read {
             try Int64.fetchOne($0, sql: "SELECT version FROM sync_state WHERE cursor IS NULL")
         }
-        XCTAssertEqual(synced, 5, "sync state starts at the snapshot's version")
+        XCTAssertEqual(synced, 5, "sync state starts at the snapshot’s version")
         let keys = try await replica.read { try Int.fetchOne($0, sql: "PRAGMA foreign_keys") }
         XCTAssertEqual(keys, 0)
 

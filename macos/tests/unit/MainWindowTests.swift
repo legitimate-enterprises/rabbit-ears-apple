@@ -36,7 +36,7 @@ final class MainWindowTests: XCTestCase {
         let player = try XCTUnwrap(first)
         close(window)
         try await settle()
-        XCTAssertTrue(app.music === player, "the closed window's music outlives it")
+        XCTAssertTrue(app.music === player, "the closed window’s music outlives it")
 
         var second: MusicPlayer?
         close(try await show { second = $0 })

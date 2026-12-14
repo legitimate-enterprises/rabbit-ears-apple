@@ -364,7 +364,7 @@ public final class PlayerModel {
 
     private func fail(_ error: any Error) {
         if APIError.from(error)?.status == 409 {
-            self.error = "This title can't play on this \(device)."
+            self.error = "This title can’t play on this \(device)."
         } else {
             self.error = AppError.from(error, unauthorized: .signedOut).localizedDescription
         }

@@ -167,10 +167,10 @@ final class ProfileViewsTests: XCTestCase {
         for expected in ["Robin", "Playback", "Autoplay", "Skip forward", "Skip back"] {
             XCTAssertTrue(text.contains(expected), "\(expected) in \(text)")
         }
-        for gone in ["Browsing", "Downloads", "This Mac", "Account", "Home", "Hide kids' content", "Troubleshooting"] {
+        for gone in ["Browsing", "Downloads", "This Mac", "Account", "Home", "Hide kids’ content", "Troubleshooting"] {
             XCTAssertFalse(text.contains(gone), "\(gone) in \(text)")
         }
-        XCTAssertFalse(text.contains { $0.hasPrefix("What") }, "no What's new: \(text)")
+        XCTAssertFalse(text.contains { $0.hasPrefix("What") }, "no What’s new: \(text)")
         XCTAssertFalse(
             text.contains { $0.contains("Friend") || $0.contains("request") || $0.contains("Household") }, "\(text)")
     }
@@ -225,7 +225,7 @@ final class ProfileViewsTests: XCTestCase {
     }
 
     func testPreferencesAreForAnyProfileBrowsing() async throws {
-        XCTAssertFalse(model.offersPreferences, "at Who's watching")
+        XCTAssertFalse(model.offersPreferences, "at Who’s watching")
         try await model.choose(model.profiles[0])
         XCTAssertTrue(model.offersPreferences)
         await model.switchProfile()

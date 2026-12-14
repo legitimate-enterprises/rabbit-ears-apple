@@ -73,7 +73,7 @@ struct RootView: View {
         case .unreachable:
             AccountPage(name: model.serverName, encrypted: model.serverEncrypted) {
                 VStack(alignment: .leading, spacing: 24) {
-                    Text("Can't reach your server").font(.system(size: 64, weight: .bold))
+                    Text("Can’t reach your server").font(.system(size: 64, weight: .bold))
                     HStack(spacing: 16) {
                         Text(model.lastServer).font(.system(size: 30)).foregroundStyle(Theme.secondary)
                         if !model.serverEncrypted { NotEncryptedTag() }

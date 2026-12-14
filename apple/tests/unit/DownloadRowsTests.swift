@@ -67,7 +67,7 @@ final class DownloadRowsTests: XCTestCase {
         let artist = try await ids(.album(50), replica)
         XCTAssertEqual(artist, [3, 1, 2], "newest album first, each by track")
         let performer = try await ids(.album(55), replica)
-        XCTAssertEqual(performer, [1], "an artist's songs on another's album")
+        XCTAssertEqual(performer, [1], "an artist’s songs on another’s album")
         let channel = try await ids(.init(scope: .item, id: 60, name: "Shop", standing: true), replica)
         XCTAssertEqual(channel, [61, 62], "oldest first")
         let collection = try await ids(.init(scope: .collection, id: 40, name: "Picks", standing: true), replica)
@@ -89,7 +89,7 @@ final class DownloadRowsTests: XCTestCase {
         let replica = try library()
         let collection = try await ids(
             .init(scope: .collection, id: 40, name: "Picks", standing: true), profile: 3, replica)
-        XCTAssertEqual(collection, [21], "Heat is over Kit's ceiling")
+        XCTAssertEqual(collection, [21], "Heat is over Kit’s ceiling")
         let heat = try await ids(.title(20), profile: 3, replica)
         XCTAssertNil(heat)
         let playlist = try await ids(.playlist(70), profile: 3, replica)

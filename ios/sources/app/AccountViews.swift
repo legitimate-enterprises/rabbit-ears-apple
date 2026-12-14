@@ -61,7 +61,7 @@ struct ServerField: View {
         }
         // Only its buttons close it, each by changing what the check holds.
         .alert(
-            "This connection isn't encrypted", isPresented: .constant(address.asking != nil),
+            "This connection isn’t encrypted", isPresented: .constant(address.asking != nil),
             presenting: address.asking
         ) { _ in
             Button("Cancel", role: .cancel) { address.decline() }
@@ -263,7 +263,7 @@ struct WhosWatchingView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 32) {
-                Text("Who's watching?").font(.system(size: 26, weight: .bold))
+                Text("Who’s watching?").font(.system(size: 26, weight: .bold))
                 LazyVGrid(columns: [GridItem(.fixed(130), spacing: 36), GridItem(.fixed(130))], spacing: 28) {
                     ForEach(model.profiles) { profile in
                         Button {
@@ -287,7 +287,7 @@ struct WhosWatchingView: View {
                 }
                 if let error { Text(error).font(.system(size: 13)).foregroundStyle(Theme.red) }
                 VStack(spacing: 10) {
-                    Text("This \(UIDevice.current.model) is in \(model.householdName ?? "your")'s household.")
+                    Text("This \(UIDevice.current.model) is in \(model.householdName ?? "your")’s household.")
                         .foregroundStyle(Theme.secondary)
                     Button("Not you? Sign in as someone else") { Task { await model.signOut() } }
                         .buttonStyle(LinkButtonStyle())

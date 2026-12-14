@@ -9,7 +9,7 @@ final class ShellUITests: XCTestCase {
     func testHomesHeroArtStaysInItsBandAndScrollsAway() throws {
         let app = try home()
         defer { app.terminate() }
-        try assertGround(30, 850, of: app, "below the hero's 760-point band")
+        try assertGround(30, 850, of: app, "below the hero’s 760-point band")
         // At the last shelf, focus stops moving down.
         var at = focused(in: app).frame
         for _ in 0..<12 {

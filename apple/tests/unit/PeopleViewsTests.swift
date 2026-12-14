@@ -97,7 +97,7 @@ final class PeopleViewsTests: XCTestCase {
         try await expect("SELECT playlist_id, account_id FROM playlist_share ORDER BY playlist_id", ["50 1"])
 
         replica.viewer = nil
-        try await expect("SELECT id FROM account ORDER BY id", ["1", "2"], "Who's watching sees the household")
+        try await expect("SELECT id FROM account ORDER BY id", ["1", "2"], "Who’s watching sees the household")
         try await expect("SELECT id FROM account_card ORDER BY id", ["1", "2"])
         try await expect("SELECT account_id FROM account_visible", [])
     }

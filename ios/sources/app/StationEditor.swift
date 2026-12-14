@@ -95,7 +95,7 @@ struct StationEditor: View {
                 Text(StationText.kind(form.kind)).frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        Note(text: "A station holds one kind, chosen once. Add to it from any title's More menu.")
+        Note(text: "A station holds one kind, chosen once. Add to it from any title’s More menu.")
         HStack(alignment: .top, spacing: 12) {
             LabeledField(label: "Order") {
                 Picker("Order", selection: $form.order) {

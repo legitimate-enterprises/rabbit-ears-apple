@@ -44,7 +44,7 @@ final class NarrowWindowTests: XCTestCase {
                 try db.item(30, "show", "Fargo", year: 2014, genres: genres, library: 2)
                 try db.item(31, "season", "Season 1", parent: 30, season: 1, library: 2)
                 try db.item(
-                    32, "episode", "The Crocodile's Dilemma", parent: 31, season: 1, episode: 1, runtime: 68,
+                    32, "episode", "The Crocodile’s Dilemma", parent: 31, season: 1, episode: 1, runtime: 68,
                     library: 2)
                 try db.artist(40, "Radiohead")
                 try db.album(50, "In Rainbows", artist: 40, year: 2007)

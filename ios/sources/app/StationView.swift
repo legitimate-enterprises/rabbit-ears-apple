@@ -24,7 +24,7 @@ struct StationView: View {
                         schedule
                         if owns(station) { heading("Contents") }
                         if owns(station), entries?.isEmpty == true {
-                            EmptyNote(text: "Nothing here yet. Add from any title's More menu.")
+                            EmptyNote(text: "Nothing here yet. Add from any title’s More menu.")
                         }
                     }
                     .listRowBackground(Color.clear).listRowSeparator(.hidden)

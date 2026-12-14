@@ -36,6 +36,6 @@ final class PlatformTests: XCTestCase {
             output: FakeOutput(), capabilities: FakeCapabilities(), device: "iPhone", fetchText: { _ in "" })
         await model.start()
         await model.playerFailed("Cannot decode")
-        XCTAssertEqual(model.error, "This title can't play on this iPhone.")
+        XCTAssertEqual(model.error, "This title can’t play on this iPhone.")
     }
 }

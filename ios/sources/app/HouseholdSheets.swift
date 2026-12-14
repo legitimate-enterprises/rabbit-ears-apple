@@ -55,7 +55,7 @@ struct PinPage: View {
                 LabeledField(label: "PIN") {
                     SecureField("", text: $pin).keyboardType(.numberPad).accessibilityLabel("PIN")
                 }
-                LabeledField(label: "Confirm PIN", error: mismatch ? "PINs don't match." : nil) {
+                LabeledField(label: "Confirm PIN", error: mismatch ? "PINs don’t match." : nil) {
                     SecureField("", text: $confirmation).keyboardType(.numberPad).accessibilityLabel("Confirm PIN")
                 }
                 if let error { Text(error).font(.system(size: 13)).foregroundStyle(Theme.red) }
@@ -64,7 +64,7 @@ struct PinPage: View {
             .padding(16)
         }
         .background(Theme.ground)
-        .navigationTitle(member.hasPin ? "Change \(member.name)'s PIN" : "Set a PIN for \(member.name)")
+        .navigationTitle(member.hasPin ? "Change \(member.name)’s PIN" : "Set a PIN for \(member.name)")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) { Button("Save") { save(pin) }.disabled(!valid) }

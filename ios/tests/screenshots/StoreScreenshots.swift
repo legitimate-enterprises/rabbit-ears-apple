@@ -22,7 +22,7 @@ final class StoreScreenshots: XCTestCase {
                 tap(button("Switch profile"), "Switch profile")
             }
             for name in [demo.profile, shots.guest, "Ivy", "Leo"] {
-                XCTAssertTrue(app.buttons[name].waitForExistence(timeout: 20), "Who's watching lacks " + name)
+                XCTAssertTrue(app.buttons[name].waitForExistence(timeout: 20), "Who’s watching lacks " + name)
             }
             let noun = element(app, "label BEGINSWITH 'This ' AND label CONTAINS 'household'")
             XCTAssertTrue(noun.exists && noun.label.hasPrefix("This \(UIDevice.current.model) "), noun.label)
@@ -143,7 +143,7 @@ final class StoreScreenshots: XCTestCase {
         let decline = XCUIApplication(bundleIdentifier: "com.apple.SafariViewService")
             .descendants(matching: .any)["Not Now"].firstMatch
         if decline.exists, decline.isHittable { decline.tap() }
-        for label in ["Allow", "Don’t Allow", "Don't Allow", "OK"] {
+        for label in ["Allow", "Don’t Allow", "Don’t Allow", "OK"] {
             let alert = springboard.alerts.buttons[label]
             if alert.exists, alert.isHittable {
                 alert.tap()

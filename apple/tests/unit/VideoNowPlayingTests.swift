@@ -29,7 +29,7 @@ final class VideoNowPlayingTests: XCTestCase {
         XCTAssertFalse(video(output).playing)
         output.isPaused = false
         output.isBuffering = true
-        XCTAssertFalse(video(output).playing, "the lock screen's clock would run ahead of the picture")
+        XCTAssertFalse(video(output).playing, "the lock screen’s clock would run ahead of the picture")
     }
 
     func testAVideoOffersSkipAndScrubInsteadOfAQueue() {

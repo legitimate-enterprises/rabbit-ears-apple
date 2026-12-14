@@ -72,7 +72,7 @@ final class AppModelSyncTests: XCTestCase {
         _ = try await app.synced()
         XCTAssertEqual(app.routes.queries(.get, "/sync/snapshot"), ["schema=1"])
         try await until { app.model.librarySections == [.tv] }
-        XCTAssertEqual(app.model.librarySections, [.tv], "the sections are the replica's libraries")
+        XCTAssertEqual(app.model.librarySections, [.tv], "the sections are the replica’s libraries")
         XCTAssertGreaterThan(app.model.live.library, 0)
     }
 
@@ -115,7 +115,7 @@ final class AppModelSyncTests: XCTestCase {
         XCTAssertEqual(try app.fixture.queuedActions(), ["a"])
 
         try await app.signIn()
-        XCTAssertEqual(try app.fixture.queuedActions(), [], "another server or household's actions are not sent")
+        XCTAssertEqual(try app.fixture.queuedActions(), [], "another server or household’s actions are not sent")
     }
 
     func testTryingAgainWhileTheServerIsDownKeepsTheReplicaAndTheQueue() async throws {
@@ -167,7 +167,7 @@ final class AppModelSyncTests: XCTestCase {
             .filter { ["POST /sync/actions", "PUT /me/household", "GET /me"].contains($0) }
         XCTAssertEqual(order, ["POST /sync/actions", "PUT /me/household", "GET /me"])
         try await until { app.routes.queries(.get, "/sync/snapshot").count == 2 }
-        XCTAssertEqual(app.routes.queries(.get, "/sync/snapshot").count, 2, "the new household's replica")
+        XCTAssertEqual(app.routes.queries(.get, "/sync/snapshot").count, 2, "the new household’s replica")
     }
 
     func testAMoveIsRefusedWhileWhatIsQueuedCannotBeSent() async throws {
@@ -222,7 +222,7 @@ final class AppModelSyncTests: XCTestCase {
         XCTAssertEqual(
             reports, ["sync.replay putWatchState was rejected as not_replayable"], "forbidden is no client bug")
         XCTAssertEqual(
-            app.model.live.notice.map { $0.hasPrefix("Couldn't save") }, true, "the person is told as before")
+            app.model.live.notice.map { $0.hasPrefix("Couldn’t save") }, true, "the person is told as before")
     }
 
     func testARefusedActionIsNamedInPlainWords() async throws {
@@ -233,12 +233,12 @@ final class AppModelSyncTests: XCTestCase {
         try await sync.replica.write { try $0.execute(sql: ReplicaFixture.enqueue("a")) }
         _ = await sync.queue.flush()
         try await until { app.model.live.notice != nil }
-        XCTAssertEqual(app.model.live.notice, "Couldn't save watch progress.")
-        XCTAssertEqual(SyncSession.rejected("createPlaylistShare"), "Couldn't save a playlist share.")
-        XCTAssertEqual(SyncSession.rejected("disallowItem"), "Couldn't save an allow list.")
-        XCTAssertEqual(SyncSession.rejected("putFavorite"), "Couldn't save a favorite.")
-        XCTAssertEqual(SyncSession.rejected("deleteFavorite"), "Couldn't save a favorite.")
-        XCTAssertEqual(SyncSession.rejected("lockDevice"), "Couldn't save a change.")
+        XCTAssertEqual(app.model.live.notice, "Couldn’t save watch progress.")
+        XCTAssertEqual(SyncSession.rejected("createPlaylistShare"), "Couldn’t save a playlist share.")
+        XCTAssertEqual(SyncSession.rejected("disallowItem"), "Couldn’t save an allow list.")
+        XCTAssertEqual(SyncSession.rejected("putFavorite"), "Couldn’t save a favorite.")
+        XCTAssertEqual(SyncSession.rejected("deleteFavorite"), "Couldn’t save a favorite.")
+        XCTAssertEqual(SyncSession.rejected("lockDevice"), "Couldn’t save a change.")
     }
 
     func testAServerThatNoLongerSyncsWithThisBuildIsToldOnce() async throws {

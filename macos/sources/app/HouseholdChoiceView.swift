@@ -15,7 +15,7 @@ struct HouseholdChoiceView: View {
             Text("Which household is this Mac in?").font(.system(size: 22, weight: .bold))
             Picker("Household", selection: $chosen) {
                 ForEach(Array(model.households.enumerated()), id: \.element.id) { index, household in
-                    Text("\(household.name)'s household · \(index == 0 ? "Yours" : "Visiting")")
+                    Text("\(household.name)’s household · \(index == 0 ? "Yours" : "Visiting")")
                         .tag(Optional(household.id))
                 }
             }

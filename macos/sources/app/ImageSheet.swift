@@ -34,7 +34,7 @@ struct ImageSheet: View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Set image").font(.system(size: 17, weight: .bold))
             Button("Choose a file…") { importing = true }.buttonStyle(SecondaryButtonStyle())
-            Text("Pick a title's artwork").font(.system(size: 13, weight: .semibold))
+            Text("Pick a title’s artwork").font(.system(size: 13, weight: .semibold))
             picks
             HStack {
                 TextField("Paste an image link", text: $link).textFieldStyle(.roundedBorder).onSubmit(useLink)

@@ -18,7 +18,7 @@ public enum SmartTarget: Sendable {
 public final class SmartRulesEditor {
     public static let groupLimit = 20
     public static let conditionLimit = 50
-    public static let personalNote = "Watched, plays and favorites are yours, the owner's."
+    public static let personalNote = "Watched, plays and favorites are yours, the owner’s."
     /// Under a new list's Smart toggle.
     public static let smartNote = "Fills itself from rules you set."
 

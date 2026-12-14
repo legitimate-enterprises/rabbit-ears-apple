@@ -10,7 +10,7 @@ extension AccountDeletion {
     /// What the confirmation says deleting the account takes with it.
     public var summary: String {
         if outcome == .refused {
-            return "You are the server's only admin, so your account stays until you make another account an admin"
+            return "You are the server’s only admin, so your account stays until you make another account an admin"
                 + " in the admin console."
         }
         let what =
@@ -22,7 +22,7 @@ extension AccountDeletion {
                 "\(what) The household stays, with its kids, and \(newOwnerName ?? "another adult") becomes its owner."
         case .household:
             let kids = kidNames.isEmpty ? "" : ", with \(Self.joined(kidNames)) and everything of theirs"
-            return "\(what) You are the household's only adult, so the household goes too\(kids)."
+            return "\(what) You are the household’s only adult, so the household goes too\(kids)."
         default:
             return "\(what) The household stays as it is."
         }

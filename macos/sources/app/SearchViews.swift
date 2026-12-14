@@ -24,7 +24,7 @@ struct SearchView: View {
                         }
                     }
                 } else if failed {
-                    Text("Search isn't available right now.").foregroundStyle(Theme.secondary).padding(40)
+                    Text("Search isn’t available right now.").foregroundStyle(Theme.secondary).padding(40)
                 } else {
                     ProgressView().frame(maxWidth: .infinity).padding(40)
                 }

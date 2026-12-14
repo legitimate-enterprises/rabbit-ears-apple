@@ -28,7 +28,7 @@ final class CarPlayOfflineTests: XCTestCase {
         try await harness.download(.title(5))
         _ = try await harness.client.getMe()
         XCTAssertTrue(harness.store.hasMusic(for: 1))
-        XCTAssertFalse(harness.store.hasMusic(for: 2), "another profile's downloads are not this one's")
+        XCTAssertFalse(harness.store.hasMusic(for: 2), "another profile’s downloads are not this one’s")
 
         let fixture = ReplicaFixture()
         defer { fixture.remove() }

@@ -133,7 +133,7 @@ final class MusicModelTests: XCTestCase {
         XCTAssertTrue(transport.sent.isEmpty, "read from the replica, offline too")
         XCTAssertEqual(detail.albums.map(\.id), [50, 51, 54])
         let guest = try await model(library()).artist(42)
-        XCTAssertEqual([guest.artist.albumCount, guest.artist.songCount], [0, 1], "a performer on another's album")
+        XCTAssertEqual([guest.artist.albumCount, guest.artist.songCount], [0, 1], "a performer on another’s album")
         let beatles = try await model(library()).artist(41)
         XCTAssertEqual(beatles.artist.sortName, "Beatles")
         XCTAssertEqual(beatles.artist.genres.map(\.name), ["Alternative"])
@@ -153,7 +153,7 @@ final class MusicModelTests: XCTestCase {
     func testAReachableServerRanksPopularByItsPlaysAcrossEveryProfile() async throws {
         transport.routes["GET /music/songs"] = (.ok, Fixtures.page([Fixtures.song(7, "Undated Song")]))
         let detail = try await model(played()).artist(40)
-        XCTAssertEqual(detail.popular.map(\.id), [7], "the server's ranking over the plays held here")
+        XCTAssertEqual(detail.popular.map(\.id), [7], "the server’s ranking over the plays held here")
         XCTAssertEqual(transport.queries(.get, "/music/songs"), ["artistId=\(UID.n(40))&sort=popular&limit=5"])
         XCTAssertEqual(detail.albums.map(\.id), [50, 51, 54])
     }
@@ -217,7 +217,7 @@ final class MusicModelTests: XCTestCase {
         let added = try await music.songs(sort: .added, limit: 1)
         XCTAssertEqual(added.total, 7)
         let rock = try await music.songs(genreId: 6)
-        XCTAssertEqual(rock.items.map(\.id), [1, 3, 2], "by their album's genre")
+        XCTAssertEqual(rock.items.map(\.id), [1, 3, 2], "by their album’s genre")
         let radiohead = try await music.songs(byArtist: 40)
         XCTAssertEqual(radiohead.map(\.id), [1, 3, 2, 4, 7])
         let guest = try await music.songs(byArtist: 42)
@@ -260,7 +260,7 @@ final class MusicModelTests: XCTestCase {
         let artists = try await music.artists(favorites: true)
         XCTAssertEqual(artists.items.map(\.id), [41], "not Radiohead for its starred album")
         let songs = try await music.songs(favorites: true)
-        XCTAssertEqual(songs.items.map(\.id), [5], "not In Rainbows' songs")
+        XCTAssertEqual(songs.items.map(\.id), [5], "not In Rainbows’ songs")
         let rock = try await music.albums(genreId: 6, favorites: true)
         XCTAssertEqual(rock.items.map(\.id), [50])
         let albumTotal = try await music.total(.albums)
@@ -284,7 +284,7 @@ final class MusicModelTests: XCTestCase {
             try db.playlist(60, "Drive", kind: "music", played: Database.ms("2026-05-03T00:00:00Z"))
             try db.playlist(61, "Films", played: Database.ms("2026-05-06T00:00:00Z"))
             try db.playlist(62, "Radio", kind: "music", played: Database.ms("2026-05-06T00:00:00Z"), station: true)
-            try db.playlist(63, "Kit's", owner: 3, kind: "music", played: Database.ms("2026-05-06T00:00:00Z"))
+            try db.playlist(63, "Kit’s", owner: 3, kind: "music", played: Database.ms("2026-05-06T00:00:00Z"))
         }
         let home = try await model(replica).home(limit: 2)
         XCTAssertEqual(home.recentlyPlayed.map(\.kind), [.album, .playlist])
@@ -295,7 +295,7 @@ final class MusicModelTests: XCTestCase {
         let albums = try await model(replica).recentlyPlayed(kind: .album, limit: 12)
         XCTAssertEqual(albums.map(\.album?.id), [50, 52])
         let artists = try await model(replica).recentlyPlayed(kind: .artist, limit: 12)
-        XCTAssertEqual(artists.map(\.artist?.id), [40, 41, 42], "an album's artist and a song's performer")
+        XCTAssertEqual(artists.map(\.artist?.id), [40, 41, 42], "an album’s artist and a song’s performer")
 
         let kid = try await model(replica, 3).recentlyPlayed()
         XCTAssertEqual(kid.map(\.album?.id), [52], "albums only, and only what Kit may hear")

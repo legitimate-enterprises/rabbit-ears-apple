@@ -101,7 +101,7 @@ final class ContainerProgressTests: XCTestCase {
 
     func testOfflineAnAnchorThatMovedFollowsItsItemAndOneGoneKeepsItsIndex() async throws {
         let moved = try await stored(anchor(seq: 0, item: 22))
-        XCTAssertEqual(moved?.index, 1, "its item's first row")
+        XCTAssertEqual(moved?.index, 1, "its item’s first row")
         let gone = try await stored(anchor(seq: 2, item: nil))
         XCTAssertEqual(gone?.itemId, 24, "the rows from its index")
         let past = try await stored(anchor(seq: 3, item: nil))

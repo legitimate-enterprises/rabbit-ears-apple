@@ -124,7 +124,7 @@ final class PlayerExitTests: XCTestCase {
         XCTAssertNil(next)
         XCTAssertEqual(closed, 1, "closes without asking")
         let scopes = try await left()
-        XCTAssertEqual(scopes, ["scope=self"], "each member's player reaches the end by itself")
+        XCTAssertEqual(scopes, ["scope=self"], "each member’s player reaches the end by itself")
     }
 
     func testUpNextPlaysInTheSameCover() {

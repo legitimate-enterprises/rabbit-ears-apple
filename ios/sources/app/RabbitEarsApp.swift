@@ -63,7 +63,7 @@ struct RootView: View {
         case .starting: Theme.ground.ignoresSafeArea()
         case .unreachable:
             ContentUnavailableView {
-                Label("Can't reach the server", systemImage: "wifi.exclamationmark")
+                Label("Can’t reach the server", systemImage: "wifi.exclamationmark")
             } description: {
                 HStack(spacing: 8) {
                     Text(model.lastServer)

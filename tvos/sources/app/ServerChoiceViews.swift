@@ -105,7 +105,7 @@ struct ChooseServerView: View {
     private var subtitle: String {
         if !discovery.servers.isEmpty { return "Rabbit Ears servers found on this network." }
         if discovery.available == false {
-            return "This Apple TV can't search the network. Enter your server's address."
+            return "This Apple TV can’t search the network. Enter your server’s address."
         }
         return "Searching this network for Rabbit Ears servers."
     }
@@ -169,7 +169,7 @@ struct UnencryptedView: View {
     var body: some View {
         AccountPage(name: model.serverName(at: server), encrypted: server.encrypted) {
             VStack(alignment: .leading, spacing: 0) {
-                Text("This connection isn't encrypted").font(.system(size: 80, weight: .bold))
+                Text("This connection isn’t encrypted").font(.system(size: 80, weight: .bold))
                 Text(
                     "\(model.serverName(at: server)) at \(server.display) answers only over plain HTTP. "
                         + "Anyone on this network could read your password and see what you watch."

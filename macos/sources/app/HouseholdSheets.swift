@@ -40,12 +40,12 @@ struct PinSheet: View {
 
     var body: some View {
         SheetCard {
-            Text(member.hasPin ? "Change \(member.name)'s PIN" : "Set a PIN for \(member.name)")
+            Text(member.hasPin ? "Change \(member.name)’s PIN" : "Set a PIN for \(member.name)")
                 .font(.system(size: 20, weight: .bold))
             Text("Four digits, asked for when switching to \(member.name) on any device.")
                 .font(.system(size: 13)).foregroundStyle(Theme.secondary)
             LabeledField(label: "PIN") { SecureField("", text: $pin).accessibilityLabel("PIN") }
-            LabeledField(label: "Confirm PIN", error: mismatch ? "PINs don't match." : nil) {
+            LabeledField(label: "Confirm PIN", error: mismatch ? "PINs don’t match." : nil) {
                 SecureField("", text: $confirmation).accessibilityLabel("Confirm PIN").onSubmit { save(pin) }
             }
             if let error { Text(error).font(.system(size: 13)).foregroundStyle(Theme.red) }

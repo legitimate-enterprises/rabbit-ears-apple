@@ -116,7 +116,7 @@ final class ArtworkTests: XCTestCase {
         let none = await Self.store(transport, replica).data(1, .backdrop)
         let unseen = await Self.store(transport, replica, profile: 2).data(40, .poster)
         XCTAssertNil(none)
-        XCTAssertNil(unseen, "the kid may hear none of the artist's albums")
+        XCTAssertNil(unseen, "the kid may hear none of the artist’s albums")
         XCTAssertEqual(transport.paths, [])
         let adults = try await replica.read { try ArtKey(id: 40, kind: .poster).address(for: 1, $0) }
         XCTAssertEqual(adults, Self.address("e"))
@@ -168,7 +168,7 @@ final class ArtworkTests: XCTestCase {
         XCTAssertNotNil(store.resident(40, .poster, maxPixel: 128))
         profile = 2
         store.profileChanged()
-        XCTAssertNil(store.resident(40, .poster, maxPixel: 128), "the adult's art is not shown to the kid")
+        XCTAssertNil(store.resident(40, .poster, maxPixel: 128), "the adult’s art is not shown to the kid")
         let kids = await store.image(40, .poster, maxPixel: 128)
         XCTAssertNil(kids)
         XCTAssertEqual(transport.paths, ["/artwork/w500/e.jpg"])
@@ -292,7 +292,7 @@ final class ArtworkTests: XCTestCase {
     func testTilesDecodeInStepsOf64PixelsAndKeepAColorPerId() {
         XCTAssertEqual(ArtImage.pixels(100, 2), 256)
         XCTAssertEqual(ArtImage.pixels(96, 2), 192)
-        XCTAssertEqual(ArtPalette.color(3), ArtPalette.color(.n(3 + ArtPalette.colors.count)), "by the id's last byte")
+        XCTAssertEqual(ArtPalette.color(3), ArtPalette.color(.n(3 + ArtPalette.colors.count)), "by the id’s last byte")
         XCTAssertNotEqual(ArtPalette.color(3), ArtPalette.color(4))
         let id = UID.new()
         XCTAssertEqual(ArtPalette.color(id), ArtPalette.color(UID(id.description)!))

@@ -247,22 +247,22 @@ final class AppModelServerTests: XCTestCase {
             let device = "device"
         #endif
         let sentences: [(AppError, String)] = [
-            (.notFound("medja.example.com"), "Can't find medja.example.com. Check the spelling."),
+            (.notFound("medja.example.com"), "Can’t find medja.example.com. Check the spelling."),
             (
                 .notAnswering("media.example.com"),
-                "media.example.com isn't answering. Check that the server is running and that this \(device) is online."
+                "media.example.com isn’t answering. Check that the server is running and that this \(device) is online."
             ),
             (
                 .badCertificate("media.example.com"),
-                "The security certificate for media.example.com isn't valid, so this connection can't be trusted. "
+                "The security certificate for media.example.com isn’t valid, so this connection can’t be trusted. "
                     + "Nothing was sent."
             ),
             (
                 .notRabbitEars("media.example.com"),
-                "Something answered at media.example.com, but it isn't a Rabbit Ears server."
+                "Something answered at media.example.com, but it isn’t a Rabbit Ears server."
             ),
             (.badServer, "Enter a server address, such as media.example.com."),
-            (.insecureServer, "This connection isn't encrypted."),
+            (.insecureServer, "This connection isn’t encrypted."),
         ]
         for (error, sentence) in sentences { XCTAssertEqual(error.localizedDescription, sentence) }
     }

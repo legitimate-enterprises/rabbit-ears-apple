@@ -139,7 +139,7 @@ final class PlaybackUITests: XCTestCase {
         row("1 · Northern Lights").tap()
         XCTAssertTrue(row("1 · Northern Lights").waitForNonExistence(timeout: 5), "a choice closes the list")
         wait(line, reads: "1 · Northern Lights")
-        XCTAssertFalse(previous.isEnabled, "nothing before the first chapter's first 3 s")
+        XCTAssertFalse(previous.isEnabled, "nothing before the first chapter’s first 3 s")
         next.tap()
         wait(line, reads: "Chapter 2")
         next.tap()

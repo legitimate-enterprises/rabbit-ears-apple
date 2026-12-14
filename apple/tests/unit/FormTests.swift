@@ -26,7 +26,7 @@ final class NewPasswordTests: XCTestCase {
         XCTAssertFalse(NewPassword("", confirmation: "").isValid)
         let short = NewPassword("short", confirmation: "shorter")
         XCTAssertEqual(short.passwordError, "Use at least 12 characters.")
-        XCTAssertEqual(short.confirmationError, "Passwords don't match.")
+        XCTAssertEqual(short.confirmationError, "Passwords don’t match.")
         XCTAssertFalse(short.isValid)
         XCTAssertFalse(NewPassword("twelve chars", confirmation: "").isValid)
         let good = NewPassword("twelve chars", confirmation: "twelve chars")

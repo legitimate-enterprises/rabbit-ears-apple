@@ -53,7 +53,7 @@ final class ActionQueueTests: ActionQueueCase {
                     try db.execute(sql: "INSERT INTO watch_state VALUES (\(sqlID(1)), \(sqlID(40)), 0)")
                     throw Refused()
                 })
-            XCTFail("the failure is the caller's")
+            XCTFail("the failure is the caller’s")
         } catch is Refused {}
 
         let counts = try await replica.read { db in
@@ -128,7 +128,7 @@ final class ActionQueueTests: ActionQueueCase {
         let left = try await queued(replica)
         XCTAssertEqual(left, Array(ids.dropFirst()))
         let touches = try await replica.read { try Int.fetchOne($0, sql: "SELECT count(*) FROM queue.action_touch") }
-        XCTAssertEqual(touches, 2, "the answered action's touched keys go with it")
+        XCTAssertEqual(touches, 2, "the answered action’s touched keys go with it")
 
         transport.respond = { Self.answer($0) }
         let second = await queue.flush()

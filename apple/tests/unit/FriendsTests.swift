@@ -106,9 +106,9 @@ final class FriendsTests: XCTestCase {
         let model = try await loaded()
         XCTAssertEqual(
             model.received.map(\.id), [41, 40],
-            "not another member's, expired, declined, from a friend, a revoked card, one missing or one unseen")
+            "not another member’s, expired, declined, from a friend, a revoked card, one missing or one unseen")
         XCTAssertEqual(model.received.map(\.name), ["Fay", "Dana"])
-        XCTAssertEqual(model.received.first?.rgb, ProfilePalette.placeholder(16), "no color is the server's by id")
+        XCTAssertEqual(model.received.first?.rgb, ProfilePalette.placeholder(16), "no color is the server’s by id")
     }
 
     func testSentAreTheActiveAdultsOwnUnexpiredRequestsNewestFirstWithNoStatus() async throws {
@@ -179,10 +179,10 @@ final class FriendsTests: XCTestCase {
                     + #""expiresAt":"2026-07-01T00:00:00Z"}"#
             )
             try await model.send(" \(email)")
-            XCTAssertEqual(model.notice, "If they're on this server, they'll get your friend request.")
+            XCTAssertEqual(model.notice, "If they’re on this server, they’ll get your friend request.")
             XCTAssertEqual(app.routes.json(.post, "/friend-requests")?["email"] as? String, email)
         }
-        XCTAssertEqual(model.sent.count, 2, "the server's own row comes by sync")
+        XCTAssertEqual(model.sent.count, 2, "the server’s own row comes by sync")
     }
 
     func testAMalformedEmailIsRefusedHereAndByTheServerWithTheSameLine() async throws {
@@ -215,7 +215,7 @@ final class FriendsTests: XCTestCase {
             try await model.send("new@example.test")
             XCTFail("sent")
         } catch {
-            XCTAssertEqual(error.localizedDescription, "You've sent a lot of requests today. Try again later.")
+            XCTAssertEqual(error.localizedDescription, "You’ve sent a lot of requests today. Try again later.")
         }
         XCTAssertNil(model.notice)
     }
@@ -270,7 +270,7 @@ final class FriendsTests: XCTestCase {
             [
                 "friend_request_decline \(UID.n(1))/\(UID.n(40))", "friend_request \(UID.n(50))",
                 "friendship \(UID.n(1))/\(UID.n(11))",
-            ], "the friendship's ids as stored")
+            ], "the friendship’s ids as stored")
     }
 
     func testAcceptIsMadeOnTheServerAndNeverQueued() async throws {
@@ -307,6 +307,6 @@ final class FriendsTests: XCTestCase {
         XCTAssertEqual(FriendsText.removeTitle("Bea"), "Remove Bea?")
         XCTAssertEqual(
             FriendsText.removeMessage,
-            "They won't be told. Playlists you've shared stay shared until you stop sharing them.")
+            "They won’t be told. Playlists you’ve shared stay shared until you stop sharing them.")
     }
 }

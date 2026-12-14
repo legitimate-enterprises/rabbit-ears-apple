@@ -160,13 +160,13 @@ extension View {
                 presenting: prompt.asking
             ) { plan in
                 Button("Download") { store?.keep(plan) }
-                Button("Download, don't ask again") { store?.keep(plan, dontAskAgain: true) }
+                Button("Download, don’t ask again") { store?.keep(plan, dontAskAgain: true) }
                 Button("Cancel", role: .cancel) {}
             } message: { plan in
                 Text(DownloadPrompt.message(plan))
             }
             .alert(
-                "Can't download",
+                "Can’t download",
                 isPresented: Binding(get: { prompt.error != nil }, set: { if !$0 { prompt.error = nil } })
             ) {
                 Button("OK", role: .cancel) {}

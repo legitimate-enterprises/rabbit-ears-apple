@@ -82,7 +82,7 @@ final class PictureInPictureHostTests: XCTestCase {
         pip.started()
         stage.identity = 1
         try await settle()
-        XCTAssertEqual(seen.count, 2, "Autoplay's next title")
+        XCTAssertEqual(seen.count, 2, "Autoplay’s next title")
         XCTAssertTrue(seen.last === pip)
         XCTAssertTrue(stage.aside)
 

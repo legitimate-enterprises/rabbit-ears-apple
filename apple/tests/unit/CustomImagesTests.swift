@@ -25,7 +25,7 @@ final class CustomImagesTests: XCTestCase {
     func testReadsTheRoutesAnImageUrlNames() {
         let playlist = "/api/v2/profiles/\(UID.n(3))/playlists/\(UID.n(7))/image?v=\(UID.n(12))"
         XCTAssertEqual(CustomImage.route(playlist)?.target, .playlist(profileId: 3, playlistId: 7))
-        XCTAssertEqual(CustomImage.route(playlist)?.version, UID.n(12).description, "the cover's id")
+        XCTAssertEqual(CustomImage.route(playlist)?.version, UID.n(12).description, "the cover’s id")
         XCTAssertEqual(CustomImage.route("/api/v2/stations/\(UID.n(5))/image?v=\(UID.n(2))")?.target, .station(5))
         for other in [
             "https://example.com/a.jpg", "/api/v2/items/\(UID.n(1))/artwork/poster",
@@ -66,7 +66,7 @@ final class CustomImagesTests: XCTestCase {
             try db.playlist(3, "Mine")
             try db.entry(1, in: 3, item: 4, rank: "a0")
             try db.entry(2, in: 3, item: 6, rank: "a1")
-            try db.playlist(5, "Robin's", owner: 2)
+            try db.playlist(5, "Robin’s", owner: 2)
             try db.entry(3, in: 5, item: 4, rank: "a0")
         }
         defer { synced.remove() }
@@ -74,7 +74,7 @@ final class CustomImagesTests: XCTestCase {
         let mine = await playlists.artChoices(of: 3)
         XCTAssertEqual(mine.map(\.id), ["\(UID.n(4))/poster", "\(UID.n(4))/backdrop", "\(UID.n(6))/poster"])
         let robins = await playlists.artChoices(of: 5)
-        XCTAssertEqual(robins, [], "not the profile's to read")
+        XCTAssertEqual(robins, [], "not the profile’s to read")
         XCTAssertTrue(synced.transport.sent.isEmpty)
     }
 

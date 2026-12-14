@@ -69,7 +69,7 @@ final class ListControlsTests: XCTestCase {
     func testASortTheListDoesNotOfferReadsInItsDefaultDirection() {
         let controls = ListControls(defaults: defaults)
         controls.choose(.title, .songs, profile: 1)
-        XCTAssertTrue(controls.reversed(.songs, profile: 1), "Title is Songs' default, so the tap flips it")
+        XCTAssertTrue(controls.reversed(.songs, profile: 1), "Title is Songs’ default, so the tap flips it")
         defaults.set("gone", forKey: ListControls.key(.songs, 1))
         let relaunched = ListControls(defaults: defaults)
         XCTAssertEqual(relaunched.sort(.songs, profile: 1), .title)

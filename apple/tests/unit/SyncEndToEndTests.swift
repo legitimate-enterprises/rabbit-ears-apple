@@ -52,7 +52,7 @@ final class SyncEndToEndTests: XCTestCase {
             try ReplicaPeople.install(db)
             return try Self.schema(db)
         }
-        XCTAssertEqual(served.keys.sorted(), fixture.keys.sorted(), "the projection's tables, views and indexes")
+        XCTAssertEqual(served.keys.sorted(), fixture.keys.sorted(), "the projection’s tables, views and indexes")
         for (name, sql) in fixture where served[name] != sql {
             XCTFail("\(name) is served as\n\(served[name] ?? "nothing")\nbut ReplicaSchema.v1 has\n\(sql)")
         }
@@ -258,7 +258,7 @@ final class SyncEndToEndTests: XCTestCase {
         }
         XCTAssertFalse(device.sent.paths().contains("/sync/snapshot"), "a share widens the scope by a diff")
         let theirs = try await kid.rest.listPlaylists(path: .init(profileId: kid.id)).ok.body.json.items
-        Parity.list(sam.playlists, theirs, "Sam's playlists after the share")
+        Parity.list(sam.playlists, theirs, "Sam’s playlists after the share")
     }
 
     // MARK: Creates

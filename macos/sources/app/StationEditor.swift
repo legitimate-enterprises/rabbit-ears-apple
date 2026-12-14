@@ -79,7 +79,7 @@ struct StationEditor: View {
                 Text(StationText.kind(form.kind)).frame(maxWidth: .infinity, minHeight: 22, alignment: .leading)
             }
         }
-        Note(text: "Chosen once. Add to it from any title's menu.")
+        Note(text: "Chosen once. Add to it from any title’s menu.")
         HStack(alignment: .top, spacing: 12) {
             Field(label: "Order") {
                 Picker("Order", selection: $form.order) {

@@ -122,24 +122,24 @@ final class PlaylistSharesTests: XCTestCase {
                 "GET /profiles/\(UID.n(1))/share-households": (
                     .ok,
                     Fixtures.page([
-                        Self.household(7, "Mark's household", profiles: 4),
-                        Self.household(8, "Helga's household", profiles: 1),
+                        Self.household(7, "Mark’s household", profiles: 4),
+                        Self.household(8, "Helga’s household", profiles: 1),
                     ])
                 ),
                 "GET /profiles/\(UID.n(1))/share-candidates": (
                     .ok,
                     Fixtures.page([
                         Self.candidate(
-                            2, "Helga", household: 8, householdName: "Helga's household", color: "#6B3A2E",
+                            2, "Helga", household: 8, householdName: "Helga’s household", color: "#6B3A2E",
                             avatarUrl: "/api/v2/profiles/x/avatar"),
-                        Self.candidate(4, "Jason", kind: "kid", household: 8, householdName: "Helga's household"),
-                        Self.candidate(5, "Pat", household: 9, householdName: "Helga's household"),
+                        Self.candidate(4, "Jason", kind: "kid", household: 8, householdName: "Helga’s household"),
+                        Self.candidate(5, "Pat", household: 9, householdName: "Helga’s household"),
                     ])
                 ),
             ],
             { db in
-                try db.household(7, "Mark's household")
-                try db.household(8, "Helga's household")
+                try db.household(7, "Mark’s household")
+                try db.household(8, "Helga’s household")
                 try db.householdShare(3, with: 7, "read")
                 try db.shareCard(2, "Helga", household: 8, color: "#6B3A2E")
                 try db.shareCard(9, "Gone", kind: "kid", household: 8)
@@ -152,20 +152,20 @@ final class PlaylistSharesTests: XCTestCase {
         XCTAssertEqual(
             transport.paths(.get),
             ["/profiles/\(UID.n(1))/share-households", "/profiles/\(UID.n(1))/share-candidates"],
-            "the shares are the replica's")
-        XCTAssertEqual(model.households.map(\.name), ["Mark's household", "Helga's household"])
+            "the shares are the replica’s")
+        XCTAssertEqual(model.households.map(\.name), ["Mark’s household", "Helga’s household"])
         XCTAssertEqual(model.households.map(\.profilesLabel), ["4 profiles", "1 profile"])
         XCTAssertEqual(model.households.map { model.access($0) }, [.read, nil])
-        XCTAssertEqual(model.householdShares.map(\.name), ["Mark's household"])
+        XCTAssertEqual(model.householdShares.map(\.name), ["Mark’s household"])
         XCTAssertEqual(
             model.profiles.map(\.name), ["Helga", "Jason", "Pat", "Gone"], "a share outside the candidates stays")
         XCTAssertEqual(
             model.profiles.map(\.subtitle),
-            ["Helga's household", "Helga's household · Kid", nil, "Helga's household · Kid"],
-            "only a household of the owner's is named, by id")
+            ["Helga’s household", "Helga’s household · Kid", nil, "Helga’s household · Kid"],
+            "only a household of the owner’s is named, by id")
         XCTAssertEqual(
             model.profiles.map(\.rgb), [0x6B3A2E, 0x2E6B5B, 0x2E6B5B, ProfilePalette.placeholder(UID.n(9))],
-            "a share with no color of its own wears its id's, as the server's")
+            "a share with no color of its own wears its id’s, as the server’s")
         XCTAssertEqual(model.profiles.first?.face.avatarUrl, "/api/v2/profiles/x/avatar")
         XCTAssertEqual(model.profiles.map { model.access($0) }, [.write, nil, nil, .read])
         XCTAssertEqual(model.profiles.map(\.choices), [[.read, .write], [.read], [.read, .write], [.read]])
