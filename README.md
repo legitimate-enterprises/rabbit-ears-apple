@@ -48,7 +48,6 @@ the App Store is done by hand in App Store Connect.
 - `ios/` iOS app.
 - `tvos/` Apple TV app.
 - `scripts/` release, CI and demo server tooling.
-- `assets/` App Store listing.
 - `screenshots/` App Store screenshots, which `make screenshots` writes.
 - [docs/manual-checks.md](docs/manual-checks.md) what a person checks on
   them and on a device.
