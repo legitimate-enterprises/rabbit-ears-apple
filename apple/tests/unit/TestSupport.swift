@@ -303,3 +303,13 @@ final class Gate: @unchecked Sendable {
         for _ in 0..<1000 where !lock.withLock({ opened }) { try await Task.sleep(for: .milliseconds(5)) }
     }
 }
+
+/// A navigation model that only holds what plays.
+@MainActor
+final class FakeVideoBrowser: VideoBrowser {
+    var playing: PlayRequest?
+    /// What the viewer plays instead while a request is in flight.
+    var instead: PlayRequest?
+
+    func moveOn() { playing = instead }
+}

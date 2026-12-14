@@ -218,11 +218,6 @@ extension PlayerModelTests {
         return (output, channel)
     }
 
-    private func until(_ condition: () -> Bool) async throws {
-        for _ in 0..<250 where !condition() { try await Task.sleep(for: .milliseconds(20)) }
-        XCTAssertTrue(condition(), "timed out")
-    }
-
     func testCastingEndsTheLocalSessionAndStartsOneForTheReceiverThere() async throws {
         await model.start()
         output.positionMs = 600_000

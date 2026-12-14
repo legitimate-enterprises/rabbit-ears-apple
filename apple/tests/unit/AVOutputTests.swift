@@ -196,12 +196,6 @@ final class AVPlayerOutputTests: XCTestCase {
 }
 
 @MainActor
-private func until(_ condition: () -> Bool, file: StaticString = #filePath, line: UInt = #line) async throws {
-    for _ in 0..<250 where !condition() { try await Task.sleep(for: .milliseconds(20)) }
-    XCTAssertTrue(condition(), "timed out", file: file, line: line)
-}
-
-@MainActor
 final class AVAudioOutputReleaseTests: XCTestCase {
     func testAReleasedOutputDeinitializes() {
         weak var released: AVAudioOutput?
