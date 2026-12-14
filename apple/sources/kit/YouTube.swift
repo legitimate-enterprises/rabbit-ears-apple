@@ -98,7 +98,7 @@ public final class YouTubeModel {
     ) async throws -> VideoPage {
         let filter = YouTubeRows.VideoFilter(
             channelId: channelId, unwatched: unwatched, inProgress: inProgress, favorites: favorites,
-            onDevice: onDevice, query: query.map { String($0.prefix(200)) }, sort: sort.rawValue, reversed: reversed,
+            onDevice: onDevice, query: query.map { String($0.prefix(200)) }, sort: sort, reversed: reversed,
             limit: limit,
             offset: offset ?? 0)
         return try await read { db, me in
@@ -113,13 +113,13 @@ public final class YouTubeModel {
     }
 
     public func channels(sort: YouTubeChannelSort = .title, reversed: Bool = false) async throws -> [YouTubeChannel] {
-        try await read { db, me in try YouTubeRows.channels(db, me, sort: sort.rawValue, reversed: reversed) }
+        try await read { db, me in try YouTubeRows.channels(db, me, sort: sort, reversed: reversed) }
     }
 
     public func channel(_ id: UID, sort: YouTubeVideoSort = .newest) async throws -> ChannelDetail {
         try await read { db, me in
             let channel = try found(YouTubeRows.channels(db, me, id: id, audience: .open))
-            let videos = try YouTubeRows.videos(db, me, .init(channelId: id, sort: sort.rawValue, limit: .max - 1)).0
+            let videos = try YouTubeRows.videos(db, me, .init(channelId: id, sort: sort, limit: .max - 1)).0
             return ChannelDetail(channel: channel, videos: videos)
         }
     }

@@ -6,7 +6,7 @@ import RabbitEarsAPI
 /// Albums, Songs, Letters) over the replica's music views, for one profile:
 /// what profile_item lets it hear, counted clean while it is a kid.
 enum MusicRows {
-    /// item.MusicFilter: nil is no constraint, and `sort` nil is the listing's default.
+    /// item.MusicFilter: nil is no constraint, and a sort nil is the listing's default.
     struct Filter {
         var artistId: UID?
         var albumId: UID?
@@ -14,7 +14,8 @@ enum MusicRows {
         var id: UID?
         var letter: String?
         var query: String?
-        var sort: String?
+        var albumSort: MusicAlbumSort?
+        var songSort: MusicSongSort?
         var reversed = false
         var limit = 100
         var offset = 0
@@ -69,11 +70,12 @@ enum MusicRows {
     /// Without `lastPlayedAt`: the profile's plays are not in the replica.
     static func albums(_ db: Database, _ profile: UID, _ filter: Filter) throws -> ([MusicAlbum], Int?) {
         let by =
-            [
-                "artist": "\(sortKey("ar")), al.parsed_year, \(sortKey("al")), al.id",
-                "year": "al.parsed_year IS NULL, al.parsed_year DESC, \(sortKey("al")), al.id",
-                "added": "al.added_at DESC, al.id DESC",
-            ][filter.sort ?? ""] ?? "\(sortKey("al")), al.id"
+            switch filter.albumSort ?? .title {
+            case .artist: "\(sortKey("ar")), al.parsed_year, \(sortKey("al")), al.id"
+            case .year: "al.parsed_year IS NULL, al.parsed_year DESC, \(sortKey("al")), al.id"
+            case .added: "al.added_at DESC, al.id DESC"
+            case .title, .unknown: "\(sortKey("al")), al.id"
+            }
         let rows = try page(
             db, profile, filter,
             """
@@ -107,15 +109,18 @@ enum MusicRows {
     static func songs(_ db: Database, _ profile: UID, _ filter: Filter) throws -> ([MusicSong], Int?) {
         let track = "COALESCE(s.disc_number, 1), s.track_number IS NULL, s.track_number, \(sortKey("s")), s.id"
         let by =
-            [
-                "title": "\(sortKey("s")), s.id",
-                "artist": "COALESCE(pa.sort_title, pa.parsed_title, ar.sort_title, ar.parsed_title) COLLATE NOCASE, "
-                    + "\(sortKey("al")), al.id, \(track)",
-                "album": "\(sortKey("al")), al.id, \(track)",
-                "added": "s.added_at DESC, s.id DESC",
-                "popular": "(SELECT COALESCE(SUM(w.play_count), 0) FROM watch_state w WHERE w.item_id = s.id) DESC, "
-                    + "\(sortKey("s")), s.id",
-            ][filter.sort ?? ""] ?? (filter.albumId != nil ? track : "\(sortKey("s")), s.id")
+            switch filter.songSort {
+            case .title?: "\(sortKey("s")), s.id"
+            case .artist?:
+                "COALESCE(pa.sort_title, pa.parsed_title, ar.sort_title, ar.parsed_title) COLLATE NOCASE, "
+                    + "\(sortKey("al")), al.id, \(track)"
+            case .album?: "\(sortKey("al")), al.id, \(track)"
+            case .added?: "s.added_at DESC, s.id DESC"
+            case .popular?:
+                "(SELECT COALESCE(SUM(w.play_count), 0) FROM watch_state w WHERE w.item_id = s.id) DESC, "
+                    + "\(sortKey("s")), s.id"
+            case nil, .unknown?: filter.albumId != nil ? track : "\(sortKey("s")), s.id"
+            }
         let rows = try page(
             db, profile, filter,
             "SELECT \(songColumns(":me")) \(songsFrom(filter)) ORDER BY \(order(filter, "s", by))")
@@ -283,7 +288,7 @@ enum MusicRows {
     /// A query's prefix matches first unless a sort was asked for.
     private static func order(_ filter: Filter, _ alias: String, _ by: String) -> String {
         let by = filter.reversed ? ReplicaRows.reversed(by) : by
-        return filter.query != nil && filter.sort == nil
+        return filter.query != nil && filter.albumSort == nil && filter.songSort == nil
             ? "instr(lower(\(alias).parsed_title), lower(:q)) != 1, \(by)" : by
     }
 

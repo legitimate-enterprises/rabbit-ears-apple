@@ -102,7 +102,7 @@ public final class MusicModel {
         onDevice: Set<UID>? = nil, offset: Int? = nil, limit: Int = 100
     ) async throws -> Components.Schemas.MusicAlbumPage {
         let filter = MusicRows.Filter(
-            genreId: genreId, letter: letter, sort: sort.rawValue, reversed: reversed, limit: limit,
+            genreId: genreId, letter: letter, albumSort: sort, reversed: reversed, limit: limit,
             offset: offset ?? 0,
             favorites: favorites, onDevice: onDevice)
         return try await read { db, me in
@@ -130,7 +130,7 @@ public final class MusicModel {
         offset: Int? = nil, limit: Int = 100
     ) async throws -> Components.Schemas.MusicSongPage {
         let filter = MusicRows.Filter(
-            genreId: genreId, sort: sort.rawValue, reversed: reversed, limit: limit, offset: offset ?? 0,
+            genreId: genreId, songSort: sort, reversed: reversed, limit: limit, offset: offset ?? 0,
             favorites: favorites,
             onDevice: onDevice)
         return try await read { db, me in
@@ -159,8 +159,8 @@ public final class MusicModel {
         let held = try await read { db, me in
             ArtistDetail(
                 artist: try found(MusicRows.artists(db, me, .init(id: id)).0),
-                popular: try MusicRows.songs(db, me, .init(artistId: id, sort: "popular", limit: Self.popular)).0,
-                albums: try MusicRows.albums(db, me, .init(artistId: id, sort: "year", limit: MusicRows.Filter.all)).0)
+                popular: try MusicRows.songs(db, me, .init(artistId: id, songSort: .popular, limit: Self.popular)).0,
+                albums: try MusicRows.albums(db, me, .init(artistId: id, albumSort: .year, limit: MusicRows.Filter.all)).0)
         }
         guard let served = await served(popularOf: id) else { return held }
         return ArtistDetail(artist: held.artist, popular: served, albums: held.albums)
@@ -189,7 +189,7 @@ public final class MusicModel {
         try await read { db, me in
             let album = try found(MusicRows.albums(db, me, .init(id: id)).0)
             let songs = try MusicRows.songs(db, me, .init(albumId: id, limit: MusicRows.Filter.all)).0
-            let more = try MusicRows.albums(db, me, .init(artistId: album.artistId, sort: "year", limit: 21)).0
+            let more = try MusicRows.albums(db, me, .init(artistId: album.artistId, albumSort: .year, limit: 21)).0
             return AlbumDetail(album: album, songs: songs, moreByArtist: more.filter { $0.id != id })
         }
     }
@@ -197,7 +197,7 @@ public final class MusicModel {
     /// Every song an artist plays, album by album, for Play and Shuffle on Artist.
     public func songs(byArtist id: UID) async throws -> [MusicSong] {
         try await read { db, me in
-            try MusicRows.songs(db, me, .init(artistId: id, sort: "album", limit: MusicRows.Filter.all)).0
+            try MusicRows.songs(db, me, .init(artistId: id, songSort: .album, limit: MusicRows.Filter.all)).0
         }
     }
 

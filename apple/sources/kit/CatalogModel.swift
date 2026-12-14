@@ -296,8 +296,8 @@ public final class CatalogModel {
         result.artists = try MusicRows.artists(db, profile, music).0
         result.albums = try MusicRows.albums(db, profile, music).0
         result.songs = try MusicRows.songs(db, profile, music).0
-        result.channels = Array(try YouTubeRows.channels(db, profile, sort: "best", query: query).prefix(limit))
-        result.videos = try YouTubeRows.videos(db, profile, .init(query: query, sort: "best", limit: limit)).0
+        result.channels = Array(try YouTubeRows.channels(db, profile, query: query).prefix(limit))
+        result.videos = try YouTubeRows.videos(db, profile, .init(query: query, limit: limit)).0
         return result
     }
 

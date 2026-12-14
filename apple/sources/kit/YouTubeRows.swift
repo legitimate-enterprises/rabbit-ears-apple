@@ -11,18 +11,19 @@ enum YouTubeRows {
         case open = "profile_item_open"
     }
 
-    /// Channels with videos, by title, `latest` (newest video first) or `best` (a title starting with the query
-    /// first), any of them `reversed`; with an id, that one, with videos or none.
+    /// Channels with videos, by title or `latest` (newest video first), either `reversed`; with a `query` and no
+    /// sort, a title starting with the query first. With an id, that one, with videos or none.
     static func channels(
-        _ db: Database, _ profile: UID, sort: String? = nil, reversed: Bool = false, id: UID? = nil,
+        _ db: Database, _ profile: UID, sort: YouTubeChannelSort? = nil, reversed: Bool = false, id: UID? = nil,
         query: String? = nil, audience: Audience = .browse
     ) throws -> [YouTubeChannel] {
         let title = "c.parsed_title COLLATE NOCASE, c.id"
         let by =
-            [
-                "latest": "last IS NULL, last DESC, \(title)",
-                "best": "instr(lower(c.parsed_title), lower(:q)) != 1, \(title)",
-            ][sort ?? ""] ?? title
+            switch sort {
+            case .latest?: "last IS NULL, last DESC, \(title)"
+            case nil where query != nil: "instr(lower(c.parsed_title), lower(:q)) != 1, \(title)"
+            case nil, .title?, .unknown?: title
+            }
         return try Row.fetchAll(
             db,
             sql: """
@@ -56,7 +57,8 @@ enum YouTubeRows {
         }
     }
 
-    /// youtube.VideoFilter; nil is no constraint and `sort` nil is newest.
+    /// youtube.VideoFilter; nil is no constraint, and `sort` nil is newest, or with a `query` a title starting
+    /// with it first.
     struct VideoFilter {
         var channelId: UID?
         var id: UID?
@@ -67,7 +69,7 @@ enum YouTubeRows {
         /// Only these, as the Downloaded filter keeps; nil is no constraint.
         var onDevice: Set<UID>?
         var query: String?
-        var sort: String?
+        var sort: YouTubeVideoSort?
         var reversed = false
         var limit = 100
         var offset = 0
@@ -80,14 +82,16 @@ enum YouTubeRows {
     static func videos(_ db: Database, _ profile: UID, _ filter: VideoFilter) throws -> ([YouTubeVideo], Int?) {
         let newest = "m.published_at IS NULL, m.published_at DESC, v.added_at DESC, v.id DESC"
         let by =
-            [
-                "oldest": oldest,
-                "title": "v.parsed_title COLLATE NOCASE, v.id",
-                "channel": "c.parsed_title COLLATE NOCASE, c.id, \(newest)",
-                "length": "dur IS NULL, dur DESC, v.id",
-                "played": "w.last_played_at IS NULL, w.last_played_at DESC, v.id",
-                "best": "instr(lower(v.parsed_title), lower(:q)) != 1, v.parsed_title COLLATE NOCASE, v.id",
-            ][filter.sort ?? ""] ?? newest
+            switch filter.sort {
+            case .oldest?: oldest
+            case .title?: "v.parsed_title COLLATE NOCASE, v.id"
+            case .channel?: "c.parsed_title COLLATE NOCASE, c.id, \(newest)"
+            case .length?: "dur IS NULL, dur DESC, v.id"
+            case .played?: "w.last_played_at IS NULL, w.last_played_at DESC, v.id"
+            case nil where filter.query != nil:
+                "instr(lower(v.parsed_title), lower(:q)) != 1, v.parsed_title COLLATE NOCASE, v.id"
+            case nil, .newest?, .unknown?: newest
+            }
         let rows = try Row.fetchAll(
             db,
             sql: """
