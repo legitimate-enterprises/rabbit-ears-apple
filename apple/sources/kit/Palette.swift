@@ -10,4 +10,10 @@ public enum Palette {
     public static let light: UInt32 = 0xF2F2F7
     public static let secondary: UInt32 = 0x98989D
     public static let synopsis: UInt32 = 0xC7C7CC
+    /// The line under Home's hero title.
+    public static let heroLine: UInt32 = 0xD5D8E6
+    /// A chapter's mark on a scrub bar.
+    public static let chapterMark: UInt32 = 0x0B0F14
+    /// A scrub preview's placeholder, top to bottom; tvOS draws the first two.
+    public static let preview: [UInt32] = [0x2E6B8A, 0x17304A, 0x0E1C2C]
 }

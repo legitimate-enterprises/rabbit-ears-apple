@@ -27,7 +27,7 @@ final class CaptionStyleTests: XCTestCase {
         XCTAssertEqual(style.edge, .raised)
         let font = style.font(size: 20)
         XCTAssertEqual(CTFontCopyFamilyName(font) as String, "Courier")
-        XCTAssertEqual(CTFontGetSize(font), 30, "the platform's size times the relative character size")
+        XCTAssertEqual(CTFontGetSize(font), 30, "the platform’s size times the relative character size")
     }
 
     func testOpacityReplacesTheColorsOwnAlpha() {

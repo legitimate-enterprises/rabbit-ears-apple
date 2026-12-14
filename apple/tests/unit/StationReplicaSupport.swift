@@ -1,6 +1,7 @@
 import Foundation
 import GRDB
 import RabbitEarsAPI
+import Synchronization
 import XCTest
 
 @testable import RabbitEarsKit
@@ -130,16 +131,18 @@ extension XCTestCase {
         }
     }
 
-    /// A tuner for Avery over `replica` whose clock reads 15:55, between The Lantern Keeper and Salt and Ember.
+    /// A tuner for Avery over `replica` whose clock reads 15:55, between The Lantern Keeper and Salt and Ember,
+    /// and whose pause between retunes passes at once.
     @MainActor
     func stationTuner(
         client: Client, replica: Replica, station: Station,
-        sleep: @escaping @MainActor (Date) async throws -> Void = { _ in try await Task.sleep(for: .seconds(3600)) }
+        sleep: @escaping @MainActor (Date) async throws -> Void = { _ in try await Task.sleep(for: .seconds(3600)) },
+        pause: @escaping @MainActor (Duration) async -> Void = { _ in }
     ) -> StationTuner {
         let now = ISO8601DateFormatter().date(from: "2026-11-15T15:55:00Z")!
         return StationTuner(
             client: client, replica: replica, profileId: 1, station: station, now: { now }, calendar: utcCalendar,
-            sleep: sleep)
+            sleep: sleep, pause: pause)
     }
 }
 
@@ -197,4 +200,20 @@ extension XCTestCase {
             try rows(db)
         }
     }
+}
+
+/// When each station ask reached the transport, for the gap between asks.
+final class AskTimes: Sendable {
+    private let times = Mutex<[ContinuousClock.Instant]>([])
+
+    /// Not on the main actor, which requests reach the transport off.
+    init(_ transport: RoutingTransport, path: String) {
+        let answer = transport.respond
+        transport.respond = { [self] sent in
+            if sent.method == .post, sent.path == path { times.withLock { $0.append(.now) } }
+            return answer?(sent)
+        }
+    }
+
+    var all: [ContinuousClock.Instant] { times.withLock { $0 } }
 }

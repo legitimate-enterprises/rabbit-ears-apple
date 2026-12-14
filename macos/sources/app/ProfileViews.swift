@@ -172,7 +172,7 @@ struct PreferencesView: View {
         @Bindable var model = model
         switch pane {
         case .playback:
-            SettingRow(title: "Autoplay", detail: "Play what's up next 10 seconds after a title ends.") {
+            SettingRow(title: "Autoplay", detail: "Play what’s up next 10 seconds after a title ends.") {
                 Toggle(
                     "Autoplay", isOn: Binding(get: { profile.autoplay ?? true }, set: { save(profile, autoplay: $0) })
                 )
@@ -190,10 +190,10 @@ struct PreferencesView: View {
             if let store = model.downloads { DownloadsSection(store: store, profile: profile) }
         case .thisMac:
             SettingRow(
-                title: "Remember profile", detail: "Open as the last profile used on this Mac, without Who's watching."
+                title: "Remember profile", detail: "Open as the last profile used on this Mac, without Who’s watching."
             ) { Toggle("Remember profile", isOn: $model.profileMemory.remember).toggleStyle(.switch) }
             if model.profileMemory.remember {
-                SettingRow(title: "Skip PIN", detail: "Don't ask for that profile's PIN when Rabbit Ears opens.") {
+                SettingRow(title: "Skip PIN", detail: "Don’t ask for that profile’s PIN when Rabbit Ears opens.") {
                     Toggle("Skip PIN", isOn: $model.profileMemory.skipPin).toggleStyle(.switch)
                 }
                 .padding(.leading, 20)
@@ -216,10 +216,10 @@ struct PreferencesView: View {
         VStack(alignment: .leading, spacing: 14) {
             title
             SettingRow(
-                title: "Hide kids' content", detail: "Leave movies, shows and channels for kids out of your browsing."
+                title: "Hide kids’ content", detail: "Leave movies, shows and channels for kids out of your browsing."
             ) {
                 Toggle(
-                    "Hide kids' content",
+                    "Hide kids’ content",
                     isOn: Binding(get: { profile.hideKidsContent == true }, set: { save(profile, hideKidsContent: $0) })
                 )
                 .toggleStyle(.switch)

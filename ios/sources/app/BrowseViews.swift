@@ -257,7 +257,7 @@ struct MainView: View {
                 Group {
                     if let error = catalog.error, catalog.catalog.items.isEmpty {
                         ContentUnavailableView {
-                            Label("Can't load the library", systemImage: "wifi.exclamationmark")
+                            Label("Can’t load the library", systemImage: "wifi.exclamationmark")
                         } description: {
                             Text(error)
                         } actions: {

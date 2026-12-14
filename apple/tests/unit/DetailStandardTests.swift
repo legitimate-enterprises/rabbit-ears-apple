@@ -48,7 +48,7 @@ final class DetailStandardTests: XCTestCase {
         XCTAssertEqual(heading.rating, "TV-MA")
         XCTAssertEqual(heading.facts, "28m · 2 episodes")
         XCTAssertEqual(
-            catalog.heading(catalog.item(12)!).title, "Season 2", "no year of its own or its first episode's")
+            catalog.heading(catalog.item(12)!).title, "Season 2", "no year of its own or its first episode’s")
     }
 
     func testEpisodeNamesShowAndSeasonAboveWithNoYear() {
@@ -92,9 +92,9 @@ final class DetailStandardTests: XCTestCase {
         let watch = [Fixtures.watch(101, watched: true, played: "2026-02-01T00:00:00Z")]
         let catalog = show(watch)
         XCTAssertEqual(catalog.playAction(for: 10)?.label, "Play S1E2")
-        XCTAssertEqual(catalog.playAction(for: 12)?.label, "Play S2E1", "a season's own scope")
+        XCTAssertEqual(catalog.playAction(for: 12)?.label, "Play S2E1", "a season’s own scope")
         let both = show(watch + [Fixtures.watch(102, watched: true, played: "2026-02-02T00:00:00Z")])
-        XCTAssertEqual(both.playAction(for: 10)?.label, "Play S2E1", "the next season's first")
+        XCTAssertEqual(both.playAction(for: 10)?.label, "Play S2E1", "the next season’s first")
     }
 
     func testPlayTargetStartsOverWhenEveryEpisodeInScopeIsWatched() {

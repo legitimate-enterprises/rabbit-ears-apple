@@ -18,10 +18,10 @@ public final class ArtworkStore {
     public typealias Addresser = @MainActor (ArtKey) async -> String?
 
     let client: Client
-    private let images = NSCache<NSString, NSData>()
+    private let images: NSCache<NSString, NSData>
     /// Decoded bitmaps by address and size, costed in bytes; views drop theirs
     /// when they scroll away, so this bounds what a long grid holds.
-    let bitmaps = NSCache<NSString, CGImage>()
+    let bitmaps: NSCache<NSString, CGImage>
     private var loading: [String: Task<Fetched, Never>] = [:]
     private var missing: Set<String> = []
     private let kept: URLCache?
@@ -35,9 +35,20 @@ public final class ArtworkStore {
         case missing, failed
     }
 
-    public init(client: Client, kept: URLCache? = nil, address: @escaping Addresser = { _ in nil }) {
+    /// `images` and `bitmaps` hold what is in memory; NSCache may drop an entry at any time, so tests
+    /// that count fetches pass caches that drop only past their cost limit.
+    public convenience init(client: Client, kept: URLCache? = nil, address: @escaping Addresser = { _ in nil }) {
+        self.init(client: client, kept: kept, images: NSCache(), bitmaps: NSCache(), address: address)
+    }
+
+    init(
+        client: Client, kept: URLCache?, images: NSCache<NSString, NSData>, bitmaps: NSCache<NSString, CGImage>,
+        address: @escaping Addresser
+    ) {
         self.client = client
         self.kept = kept
+        self.images = images
+        self.bitmaps = bitmaps
         self.address = address
         images.totalCostLimit = 64 << 20
         bitmaps.totalCostLimit = 96 << 20

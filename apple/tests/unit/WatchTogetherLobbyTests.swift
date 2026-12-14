@@ -39,7 +39,7 @@ final class WatchTogetherLobbyTests: XCTestCase {
         XCTAssertTrue(model.inLobby)
         XCTAssertTrue(model.inSync)
         XCTAssertEqual(model.lobbyHeading, "Watch Together · 1 here")
-        XCTAssertEqual(model.lobbyNames, ["You"])
+        XCTAssertEqual(model.lobbyMembers.map(\.name), ["You"])
         XCTAssertEqual(model.syncLabel, "Watch Together")
         XCTAssertEqual(model.others, [])
         XCTAssertNil(model.stillWatching, "alone, closing asks nothing")
@@ -56,7 +56,7 @@ final class WatchTogetherLobbyTests: XCTestCase {
         XCTAssertEqual(transport.paths(.post), ["/watch-together/\(UID.n(5))/join"])
         XCTAssertTrue(model.inLobby)
         XCTAssertEqual(model.lobbyHeading, "Watch Together · 3 here")
-        XCTAssertEqual(model.lobbyNames, ["Helga", "You", "Jason"])
+        XCTAssertEqual(model.lobbyMembers.map(\.name), ["Helga", "You", "Jason"])
         XCTAssertEqual(model.lobbyMembers.map(\.face.id), [UID.n(3), UID.n(1), UID.n(4)])
         XCTAssertEqual(model.others, ["Helga", "Jason"])
         XCTAssertEqual(model.syncLabel, "In sync with Helga and Jason")
@@ -190,6 +190,41 @@ final class WatchTogetherLobbyTests: XCTestCase {
         XCTAssertNotNil(model.current)
         rebuilt.cancel()
         await rebuilt.value
+    }
+
+    func testPlayIsPlayTogetherOnlyOnceJoined() async {
+        let none: WatchTogetherModel? = nil
+        XCTAssertNil(none.synced)
+        XCTAssertEqual(none.playLabel("Resume"), "Resume")
+        let outside: WatchTogetherModel? = model
+        XCTAssertEqual(outside.playLabel("Play"), "Play")
+        await joined()
+        XCTAssertTrue(outside.synced === model)
+        XCTAssertEqual(outside.playLabel("Resume"), "Play Together")
+    }
+
+    /// Each close waits its own grace: one that ran out while a later screen was between closing and
+    /// opening again would leave.
+    func testAPlayerRebuiltTwiceStaysIn() async throws {
+        await joined()
+        transport.routes["GET /watch-together/\(UID.n(5))"] = (
+            .ok, Fixtures.together(status: "joined", joined: true, version: 2)
+        )
+        let first = Task { await model.run() }
+        try await Task.sleep(for: .milliseconds(50))
+        first.cancel()
+        await first.value
+        let second = Task { await model.run() }
+        try await Task.sleep(for: .milliseconds(350))
+        second.cancel()
+        await second.value
+        try await Task.sleep(for: .milliseconds(200))
+        let third = Task { await model.run() }
+        try await Task.sleep(for: WatchTogetherModel.leaveGrace + .milliseconds(200))
+        XCTAssertEqual(transport.queries(.delete, "/watch-together/\(UID.n(5))"), [])
+        XCTAssertNotNil(model.current)
+        third.cancel()
+        await third.value
     }
 
     func testClosingDetailsOutsideOneLeavesNothing() async throws {

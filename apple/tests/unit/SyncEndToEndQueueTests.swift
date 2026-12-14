@@ -46,7 +46,7 @@ extension SyncEndToEndTests {
         let served = try await rest.listPlaylistEntries(path: .init(profileId: adult.id, playlistId: playlist))
             .ok.body.json.items
         Parity.list(await playlists.entries(of: playlist) ?? [], served, "the queued playlist")
-        XCTAssertEqual(served.map(\.itemId), order, "the server's order is the queue's")
+        XCTAssertEqual(served.map(\.itemId), order, "the server’s order is the queue’s")
         try await assertWatchStates(device, watched: [watched] + episodes)
         let playsAfter = try await Served.watchState(rest, adult.id, played)?.playCount
         XCTAssertEqual(playsAfter, playsBefore + 1, "one play")
@@ -164,7 +164,7 @@ extension SyncEndToEndTests {
         let servedEntries = try await rest.listPlaylistEntries(
             path: .init(profileId: adult.id, playlistId: playlist.id)
         ).ok.body.json.items
-        XCTAssertEqual(servedEntries.map(\.id), entries.map(\.id), "the entries' ids")
+        XCTAssertEqual(servedEntries.map(\.id), entries.map(\.id), "the entries’ ids")
         Parity.list(await playlists.entries(of: playlist.id) ?? [], servedEntries, "the entries")
         try await assertStationServed(station, times: times, in: stations)
         let left = try await device.queued()
@@ -175,8 +175,8 @@ extension SyncEndToEndTests {
     private func assertStationServed(_ station: Station, times: [UID], in stations: StationsModel) async throws {
         var servedStation = try await server.adult.rest.getStation(path: .init(stationId: station.id)).ok.body.json
         XCTAssertEqual(servedStation.name, "Offline late evenings")
-        XCTAssertEqual(servedStation.playlistId, station.playlistId, "the own playlist's id")
-        XCTAssertEqual(servedStation.times.compactMap(\.id), times, "the ranges' ids")
+        XCTAssertEqual(servedStation.playlistId, station.playlistId, "the own playlist’s id")
+        XCTAssertEqual(servedStation.times.compactMap(\.id), times, "the ranges’ ids")
         let listed = await stations.list()
         var readStation = try XCTUnwrap(listed?.first { $0.id == station.id })
         // The live position is each answer's own instant's.
@@ -232,7 +232,7 @@ extension SyncEndToEndTests {
         try await device.engine.catchUp()
 
         let after = try await device.replica.read(row)
-        XCTAssertEqual(after, before, "the server's row again")
+        XCTAssertEqual(after, before, "the server’s row again")
         XCTAssertEqual(device.notices.all, ["setAudience forbidden"])
         let served = try await server.adult.rest.getItem(path: .init(itemId: movie)).ok.body.json
         XCTAssertNil(served.audience)

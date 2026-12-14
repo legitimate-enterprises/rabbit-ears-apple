@@ -65,7 +65,7 @@ final class MiniPlayerTests: XCTestCase {
         let page = bitmap.colorAt(x: column, y: bitmap.pixelsHigh / 2)
         let bottom = bitmap.colorAt(x: column, y: bitmap.pixelsHigh - 10 * scale)
         XCTAssertNotNil(page)
-        XCTAssertNotEqual(page, bottom, "the mini player's raised bar, not the page, at the window's bottom")
+        XCTAssertNotEqual(page, bottom, "the mini player’s raised bar, not the page, at the window’s bottom")
     }
 
     private func settle() async throws { try await Task.sleep(for: .seconds(1)) }

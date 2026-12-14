@@ -91,7 +91,7 @@ final class ProfileOffersTests: XCTestCase {
         let model = try await loaded()
         XCTAssertEqual(
             model.offers.map(\.id), [61, 60],
-            "not another member's, expired, declined, nor of a profile revoked, pending or missing")
+            "not another member’s, expired, declined, nor of a profile revoked, pending or missing")
         XCTAssertEqual(
             model.offers.map(\.text),
             ["Fay offers to share Quinn with your household", "Dana offers to share Pip with your household"])
@@ -158,7 +158,7 @@ final class ProfileOffersTests: XCTestCase {
         let robin = try XCTUnwrap(model.shareable.first { $0.id == 2 })
         app.routes.routes["POST /household/offers"] = (.accepted, Self.outgoing(80, "new@example.test"))
         try await model.offer(robin, to: " new@example.test ")
-        XCTAssertEqual(model.notice, "If they're on this server, they'll get your offer.")
+        XCTAssertEqual(model.notice, "If they’re on this server, they’ll get your offer.")
         let body = try XCTUnwrap(app.routes.json(.post, "/household/offers"))
         XCTAssertEqual(body["email"] as? String, "new@example.test")
         XCTAssertEqual(body["profileId"] as? String, UID.n(2).description)
@@ -182,7 +182,7 @@ final class ProfileOffersTests: XCTestCase {
         let robin = try XCTUnwrap(model.shareable.first { $0.id == 2 })
         for (status, code, line) in [
             (HTTPResponse.Status.badRequest, "bad_request", "Enter a valid email address."),
-            (.tooManyRequests, "too_many_requests", "You've sent a lot of offers today. Try again later."),
+            (.tooManyRequests, "too_many_requests", "You’ve sent a lot of offers today. Try again later."),
         ] {
             app.routes.routes["POST /household/offers"] = (status, Fixtures.error(code))
             do {

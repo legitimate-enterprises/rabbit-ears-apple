@@ -75,7 +75,7 @@ struct VideoScreen: View {
                 DetailHeader(
                     title: video.title,
                     facts: Format.video(video, inChannel: true),
-                    left: inProgress ? Format.remaining(ms: max(0, (video.durationMs ?? 0) - video.positionMs)) : nil,
+                    left: inProgress ? video.timeLeft : nil,
                     format: media?.formatLine ?? [], channel: (video.channelTitle, video.channelId))
                 if let verdict { PlayabilityLine(verdict: verdict) }
                 TogetherLobby(together: together)
@@ -114,8 +114,7 @@ struct VideoScreen: View {
     }
 
     private func playTitle(_ video: YouTubeVideo, _ inProgress: Bool) -> String {
-        if together?.inSync == true { return "Play Together" }
-        return inProgress ? "Resume" : "Play"
+        together.playLabel(inProgress ? "Resume" : "Play")
     }
 
     private func details(_ video: YouTubeVideo) -> some View {

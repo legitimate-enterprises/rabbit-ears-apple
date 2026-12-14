@@ -40,7 +40,7 @@ extension DownloadStoreTests {
         harness.resolves["item/\(UID.n(20))"] = [Fixtures.downloadTitle(20, "movie", library: 7)]
         try await harness.download(.title(20))
         let written = String(bytes: try Data(contentsOf: store.ledgerFile), encoding: .utf8) ?? ""
-        XCTAssertTrue(written.contains(#""\#(UID.n(20))":{"#), "titles are keyed by the id's string")
+        XCTAssertTrue(written.contains(#""\#(UID.n(20))":{"#), "titles are keyed by the id’s string")
 
         let reopened = DownloadStore(
             directory: harness.directory, downloader: FakeDownloader(), facts: { fatalError() })
@@ -93,7 +93,7 @@ extension DownloadStoreTests {
         try await harness.download(.show(10))
         let reopened = DownloadStore(
             directory: harness.directory, downloader: FakeDownloader(), facts: { fatalError() })
-        XCTAssertTrue(reopened.settings(1).keeps(library: 2, kind: .episode), "a new install's stays new")
+        XCTAssertTrue(reopened.settings(1).keeps(library: 2, kind: .episode), "a new install’s stays new")
     }
 
     func testANumericLedgerLoadsEmptyAndWhatItKeptIsSwept() throws {
@@ -119,7 +119,7 @@ extension DownloadStoreTests {
         try Data(v1.utf8).write(to: directory.appending(path: "ledger.json"))
 
         let store = DownloadStore(directory: directory, downloader: FakeDownloader(), facts: { fatalError() })
-        XCTAssertFalse(store.hasDownloads)
+        XCTAssertTrue(store.requests.isEmpty)
         XCTAssertTrue(store.titles.isEmpty)
         XCTAssertEqual(store.settings(1).keep, [:])
         for file in files {
@@ -136,7 +136,7 @@ extension DownloadStoreTests {
             body: .json(.init(profileId: 1, itemId: 20, snapshot: snapshot))
         ).created.body.json
         XCTAssertNotNil(store.sessions[stream.sessionId], "played from the device")
-        XCTAssertEqual(stream.mediaFileId, 1, "the kept download's file")
+        XCTAssertEqual(stream.mediaFileId, 1, "the kept download’s file")
         _ = try await harness.client.reportPlaybackPosition(
             path: .init(sessionId: stream.sessionId), body: .json(.init(positionMs: 1000, paused: false))
         ).noContent

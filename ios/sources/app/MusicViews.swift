@@ -40,10 +40,14 @@ struct MusicView: View {
     @Environment(AppModel.self) private var app
     @Environment(Services.self) private var services
     @Environment(Browser.self) private var browser
-    @State private var tab = MusicTab.albums
+    @AppStorage(SavedTab.music) private var stored = MusicTab.albums
     @State private var board: MusicBoard?
     @State private var selection = Selection()
     @State private var reloader = Reloader()
+
+    /// The stored pick is per device, so a tab this profile lacks reads as Albums.
+    private var tab: MusicTab { tabs.contains(stored) ? stored : .albums }
+    private var tabs: [MusicTab] { MusicTab.tabs(playlists: services.playlists.offersView(.music)) }
 
     var body: some View {
         let list = tab.list
@@ -51,8 +55,7 @@ struct MusicView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 ControlledTabs(
-                    options: MusicTab.allCases.filter { $0 != .playlists || services.playlists.offersView(.music) },
-                    title: \.title, selection: $tab,
+                    options: tabs, title: \.title, selection: Binding(get: { tab }, set: { stored = $0 }),
                     spec: list.map {
                         ListSpec(list: $0, choices: (board?.genres ?? []).map(ListChoice.init), shown: shown ?? 0)
                     })

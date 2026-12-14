@@ -80,7 +80,7 @@ struct LinkTVSheet: View {
                 .keyboardShortcut(.defaultAction)
         }
         .disabled(link.deciding)
-        Text("The TV will show \(model.activeProfile?.name ?? "")'s household. PINs still apply.")
+        Text("The TV will show \(model.activeProfile?.name ?? "")’s household. PINs still apply.")
             .font(.system(size: 12)).foregroundStyle(Theme.secondary)
     }
 

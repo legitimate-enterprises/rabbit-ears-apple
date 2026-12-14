@@ -25,11 +25,6 @@ extension AppModel {
 @MainActor
 @Observable
 public final class WatchTogetherModel {
-    /// A playing player this far from the shared position seeks to it.
-    public static let driftMs: Int64 = 500
-    /// The same for a transcode, whose seek flushes its buffer and may restart the server's encoder, which
-    /// drifts it further.
-    public static let transcodeDriftMs: Int64 = 3000
     /// Quick answers sampled for the clock before polls are held.
     static let samples = 3
     /// A held poll answered unchanged after at least this long ran out its hold.
@@ -76,6 +71,8 @@ public final class WatchTogetherModel {
     /// The screens in `run()`: details, the player, or both.
     @ObservationIgnored private var viewers = 0
     @ObservationIgnored private var polling: Task<Void, Never>?
+    /// The leave the last screen to close set off; a screen that shows it again calls it off.
+    @ObservationIgnored private var leaving: Task<Void, Never>?
     /// Left by this viewer; the server may list one until it notices.
     @ObservationIgnored private var left: Set<UID> = []
     @ObservationIgnored private var bestRoundTrip = Int64.max
@@ -113,13 +110,14 @@ public final class WatchTogetherModel {
     /// this device leaves as `leave()` does.
     public func run() async {
         viewers += 1
+        leaving?.cancel()
         if polling == nil { polling = Task { await keepPolling() } }
         while !Task.isCancelled { try? await Task.sleep(for: .seconds(3600)) }
         viewers -= 1
         guard viewers == 0 else { return }
-        Task {
+        leaving = Task {
             try? await Task.sleep(for: Self.leaveGrace)
-            guard viewers == 0 else { return }
+            guard !Task.isCancelled, viewers == 0 else { return }
             polling?.cancel()
             polling = nil
             await leave()

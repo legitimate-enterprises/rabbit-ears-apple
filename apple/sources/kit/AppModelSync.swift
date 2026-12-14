@@ -156,11 +156,11 @@ public final class SyncSession {
     static func rejected(_ operation: String) -> String {
         let named: [(String, String)] = [
             ("Share", "a playlist share"), ("Playlist", "a playlist"), ("Collection", "a collection"),
-            ("Station", "a station"), ("WatchState", "watch progress"), ("Kids", "a kids' content setting"),
+            ("Station", "a station"), ("WatchState", "watch progress"), ("Kids", "a kids’ content setting"),
             ("recordPlay", "a play"), ("Preferences", "profile settings"), ("llowItem", "an allow list"),
             ("Favorite", "a favorite"),
         ]
-        return "Couldn't save \(named.first { operation.contains($0.0) }?.1 ?? "a change")."
+        return "Couldn’t save \(named.first { operation.contains($0.0) }?.1 ?? "a change")."
     }
 }
 

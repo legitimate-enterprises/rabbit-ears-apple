@@ -94,7 +94,7 @@ struct PlayerSurface: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing).padding(28)
             }
         }
-        .foregroundStyle(Color(hex: 0xF2F2F7))
+        .foregroundStyle(Theme.light)
         .ignoresSafeArea()
         .onContinuousHover { _ in poke() }
         // Set aside, the player leaves the keys to the window it was over.
@@ -106,10 +106,11 @@ struct PlayerSurface: View {
             focused = true
             output.onEnd = ended
         }
+        .onDisappear { request.together?.detach() }
         .onChange(of: browser.pictureInPicture) { focused = !browser.pictureInPicture }
         // The replaced player's disappearance ends its session, so there is nothing for `finish` to do.
-        .modifier(PlayerLive(request: request, model: model, browser: browser, leave: { endPlayback() }, finish: {}))
-        .leavingAlert($stillWatching, leave: { endPlayback() }, endForAll: { endPlayback(endingForAll: true) })
+        .modifier(PlayerLive(request: request, model: model, browser: browser, leave: { exits.leave() }, finish: {}))
+        .leavingAlert($stillWatching, leave: { exits.leave() }, endForAll: { exits.endForAll() })
         .task {
             await nowPlaying.showVideo(
                 nowPlayingInfo, output: output, toggle: togglePlay, seek: { seek(toMs: $0) }, skip: skip)
@@ -245,9 +246,7 @@ struct PlayerSurface: View {
 
     /// While in sync, play, pause and seek go through Watch together so
     /// every member applies them; otherwise straight to the player.
-    private var together: WatchTogetherModel? {
-        request.together?.inSync == true ? request.together : nil
-    }
+    private var together: WatchTogetherModel? { request.together.synced }
 
     private func togglePlay() {
         let paused = output.player.timeControlStatus == .paused
@@ -278,65 +277,32 @@ struct PlayerSurface: View {
         poke()
     }
 
-    private func seek(toMs ms: Int64) {
-        if let together {
-            Task { await together.seek(toMs: ms) }
-        } else {
-            output.seek(toMs: ms)
-        }
-    }
+    private func seek(toMs ms: Int64) { output.seek(toMs: ms, together: together) }
 
-    /// Closing takes this device out of its Watch Together, or ends it for
-    /// all, or the details page behind would open the player again at the
-    /// next poll. The leave has a task of its own, so the player stops
-    /// without waiting on the server's answer to it.
-    private func endPlayback(endingForAll: Bool = false) {
-        if let together = request.together {
-            Task { endingForAll ? await together.endForAll() : await together.leave() }
-        }
-        finishPlayback()
-        close()
-    }
-
-    private func finishPlayback() {
-        let id = request.item.id
-        let together = request.together
-        Task {
-            together?.detach()
-            await model.stop()
-            await catalog.refreshWatchState(id)
-            browser.revision += 1
-        }
+    /// The details page behind reads the watch state again once the session has ended.
+    private var exits: PlayerExit {
+        PlayerExit(
+            request: request, model: model, catalog: catalog, browser: browser, close: close,
+            finished: { [browser] in browser.revision += 1 })
     }
 
     /// Asks first while other members watch on.
     private func leave() {
-        if let text = request.together?.stillWatching { stillWatching = text } else { endPlayback() }
+        if let text = exits.stillWatching { stillWatching = text } else { exits.leave() }
     }
 
+    /// The player closes, then the browser opens one for the next title.
     private func playNext(_ next: Item) {
-        endPlayback()
+        exits.leave()
         DispatchQueue.main.async { NotificationCenter.default.post(name: .playNext, object: next.id) }
     }
 
     /// What Up next plays, in this player's place, so picture in picture carries on into it.
-    private func playNext(_ next: PlayRequest) {
-        finishPlayback()
-        browser.playing = next
-    }
+    private func playNext(_ next: PlayRequest) { exits.playNext(next) }
 
-    /// A Watch Together is left at the title's end without asking, as `PlayerExit.ended` has it.
     private func ended() {
         guard upNext == nil else { return }
-        if request.together?.inSync == true { return endPlayback() }
-        guard let replica = app.sync?.replica, let profile = app.activeProfile else { return leave() }
-        Task {
-            if let next = await UpNextModel.load(after: request, replica: replica, profile: profile) {
-                upNext = next
-            } else {
-                leave()
-            }
-        }
+        Task { upNext = await exits.ended(client: app.client, profile: app.activeProfile) }
     }
 
     private func key(_ press: KeyPress) -> KeyPress.Result {
@@ -378,10 +344,6 @@ struct PlayerSurface: View {
             leave()
         }
     }
-}
-
-extension Notification.Name {
-    static let playNext = Notification.Name("enterprises.legitimate.rabbit-ears.play-next")
 }
 
 struct PlayerButton: View {

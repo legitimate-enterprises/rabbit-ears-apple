@@ -95,7 +95,7 @@ struct StationEditor: View {
                 Text(StationText.kind(form.kind)).frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        Note(text: "A station holds one kind, chosen once. Add to it from any title's More menu.")
+        Note(text: "A station holds one kind, chosen once. Add to it from any title’s More menu.")
         HStack(alignment: .top, spacing: 12) {
             LabeledField(label: "Order") {
                 Picker("Order", selection: $form.order) {
@@ -252,30 +252,6 @@ struct StationEditor: View {
             for tab in browser.paths.keys { browser.paths[tab]?.removeAll { $0 == .station(station.id) } }
             browser.revision += 1
             dismiss()
-        }
-    }
-}
-
-extension View {
-    /// Reschedule now? once the owner has saved a station or changed what
-    /// it plays; either answer ends with `done`.
-    func rescheduleQuestion(
-        _ station: Binding<Station?>, _ stations: StationsModel, done: @escaping () -> Void
-    ) -> some View {
-        alert(
-            StationText.rescheduleQuestion,
-            isPresented: Binding(get: { station.wrappedValue != nil }, set: { if !$0 { station.wrappedValue = nil } }),
-            presenting: station.wrappedValue
-        ) { chosen in
-            Button("Now") {
-                Task {
-                    _ = await stations.reschedule(chosen.id)
-                    done()
-                }
-            }
-            Button("Later", role: .cancel, action: done)
-        } message: { _ in
-            Text(StationText.rescheduleAnswers)
         }
     }
 }

@@ -15,12 +15,12 @@ final class ChangelogTests: XCTestCase {
             Data(
                 """
                 [
-                  {"date": "2026-12-05", "changes": ["Splash.", "What's new."]},
+                  {"date": "2026-12-05", "changes": ["Splash.", "What’s new."]},
                   {"date": "2026-11-28", "changes": ["Offers."]}
                 ]
                 """.utf8))
         XCTAssertEqual(entries.map { $0.dateText(locale: usEnglish) }, ["December 5, 2026", "November 28, 2026"])
-        XCTAssertEqual(entries.map(\.changes), [["Splash.", "What's new."], ["Offers."]])
+        XCTAssertEqual(entries.map(\.changes), [["Splash.", "What’s new."], ["Offers."]])
     }
 
     func testAMalformedFileIsAnError() {

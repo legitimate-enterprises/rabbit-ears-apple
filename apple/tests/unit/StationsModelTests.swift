@@ -52,7 +52,7 @@ final class StationsModelTests: XCTestCase {
         let kids = await stationsModel(replica, profile: 3).list(.movies)
         XCTAssertEqual(kids?.map(\.id), [14], "a kid sees it by its play order")
         let nextDoor = await model.station(15)
-        XCTAssertNil(nextDoor, "another household's own")
+        XCTAssertNil(nextDoor, "another household’s own")
     }
 
     func testAStationReadsAsTheServerAnswersIt() async throws {
@@ -91,7 +91,7 @@ final class StationsModelTests: XCTestCase {
         let episode = onAir.upNext[1]
         XCTAssertEqual(episode.kind, .episode)
         XCTAssertEqual(episode.item?.parsedTitle, "Hatchlings")
-        XCTAssertEqual(episode.show?.id, 90, "an episode's show is its season's parent")
+        XCTAssertEqual(episode.show?.id, 90, "an episode’s show is its season’s parent")
         XCTAssertEqual(StationText.title(episode), "Pocket Dragons · S2 E5")
         XCTAssertNil(episode.song)
     }
@@ -142,7 +142,7 @@ final class StationsModelTests: XCTestCase {
             StationRows.open(
                 days: days, times: times.map { (from: $0.0, to: $0.1) }, at: self.at(at), calendar: utcCalendar)
         }
-        XCTAssertTrue(open(saturdayLate, lateNight, "2026-11-15T01:00:00Z"), "Saturday's range runs into Sunday")
+        XCTAssertTrue(open(saturdayLate, lateNight, "2026-11-15T01:00:00Z"), "Saturday’s range runs into Sunday")
         XCTAssertFalse(open(saturdayLate, lateNight, "2026-11-15T02:00:00Z"))
         XCTAssertFalse(open(saturdayLate, lateNight, "2026-11-15T23:30:00Z"), "not on Sunday")
         XCTAssertTrue(open(saturdayLate, lateNight, "2026-11-14T22:00:00Z"))
@@ -197,14 +197,14 @@ final class StationsModelTests: XCTestCase {
                 "/api/v2/stations/\(UID.n(12))/image?v=\(UID.n(80))",
             ])
         let hiding = try await unwrapped(await stationsModel(replica, profile: 4).station(12))
-        XCTAssertNil(hiding.imageUrl, "Moon Pie is kids' content, which Jo hides")
+        XCTAssertNil(hiding.imageUrl, "Moon Pie is kids’ content, which Jo hides")
     }
 
     func testAProgramNamesItsEditionOnlyBesideAnother() async throws {
         let replica = try stationHousehold { db in
             try db.edition(200, item: 20, runtime: 7_200_000)
             try db.edition(201, item: 20, fileMs: 8_970_000)
-            try db.edition(210, item: 21, tag: "Director's Cut")
+            try db.edition(210, item: 21, tag: "Director’s Cut")
             try db.edition(211, item: 21)
             try db.edition(220, item: 22)
             for (program, edition): (UID, UID) in [(20, 201), (21, 211), (23, 210), (22, 220)] {
@@ -217,7 +217,7 @@ final class StationsModelTests: XCTestCase {
         let onAir = try await unwrapped(await stationsModel(replica).station(5)).onAir
         XCTAssertEqual(onAir.now?.editionId, 201)
         XCTAssertEqual(onAir.now?.editionName, "150-minute cut", "two untagged cuts are named by length")
-        XCTAssertEqual(onAir.upNext.map(\.editionName), ["Standard", "Director's Cut", nil])
+        XCTAssertEqual(onAir.upNext.map(\.editionName), ["Standard", "Director’s Cut", nil])
     }
 
     func testTheScheduleIsTheProgramsOverlappingThisDevicesDay() async throws {
@@ -235,7 +235,7 @@ final class StationsModelTests: XCTestCase {
             [
                 "2026-11-15T12:00:00Z", "2026-11-15T14:00:00Z", "2026-11-15T16:00:00Z", "2026-11-15T18:30:00Z",
                 "2026-11-15T19:00:00Z", "2026-11-16T00:30:00Z",
-            ].map(at), "the device's day, 08:00 to 08:00 UTC")
+            ].map(at), "the device’s day, 08:00 to 08:00 UTC")
         let kid = stationsModel(replica, profile: 3)
         let unseen = await kid.schedule(of: 5)
         XCTAssertNil(unseen)

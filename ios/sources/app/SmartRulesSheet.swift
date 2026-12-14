@@ -265,7 +265,7 @@ struct StationRulesButton: View {
         .confirmationDialog("Use rules for this station?", isPresented: $asking, titleVisibility: .visible) {
             Button("Use rules…") { browser.smartRules = SmartRulesRequest(target: .station(station)) }
         } message: {
-            Text("Replaces this station's titles with those the rules match.")
+            Text("Replaces this station’s titles with those the rules match.")
         }
     }
 }

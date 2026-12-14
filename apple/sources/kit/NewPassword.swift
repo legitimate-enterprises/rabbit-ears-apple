@@ -17,7 +17,7 @@ public struct NewPassword {
     }
 
     public var confirmationError: String? {
-        !confirmation.isEmpty && confirmation != password ? "Passwords don't match." : nil
+        !confirmation.isEmpty && confirmation != password ? "Passwords don’t match." : nil
     }
 
     public var isValid: Bool { password.count >= Self.minimumLength && confirmation == password }

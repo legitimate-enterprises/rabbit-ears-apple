@@ -235,7 +235,7 @@ struct InProgressVideoRow: View {
         browser.play(home, playlists: playlists, collections: collections) { browser.play(video) }
     }
 
-    private var left: String { Format.remaining(ms: max(0, (video.durationMs ?? 0) - video.positionMs)) }
+    private var left: String { video.timeLeft }
 }
 
 struct ChannelTile: View {

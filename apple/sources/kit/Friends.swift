@@ -6,24 +6,24 @@ import RabbitEarsAPI
 /// What Friends says. None of it tells whether an email belongs to anyone.
 public enum FriendsText {
     /// Every send that the server took says this, whoever holds the email.
-    public static let sent = "If they're on this server, they'll get your friend request."
+    public static let sent = "If they’re on this server, they’ll get your friend request."
     public static let invalidEmail = "Enter a valid email address."
-    public static let tooMany = "You've sent a lot of requests today. Try again later."
+    public static let tooMany = "You’ve sent a lot of requests today. Try again later."
     public static let noLongerAdded = "This person can no longer be added."
     public static let wants = "Wants to be friends"
     public static let none = "No friends yet. Add someone by their email to share playlists and watch together."
-    public static let help = "Friends can share playlists and watch together with you. They don't join your household."
+    public static let help = "Friends can share playlists and watch together with you. They don’t join your household."
     public static let removeMessage =
-        "They won't be told. Playlists you've shared stay shared until you stop sharing them."
+        "They won’t be told. Playlists you’ve shared stay shared until you stop sharing them."
 
-    public static let offerSent = "If they're on this server, they'll get your offer."
-    public static let tooManyOffers = "You've sent a lot of offers today. Try again later."
+    public static let offerSent = "If they’re on this server, they’ll get your offer."
+    public static let tooManyOffers = "You’ve sent a lot of offers today. Try again later."
 
     public static func removeTitle(_ name: String) -> String { "Remove \(name)?" }
     public static func offerHelp(_ name: String) -> String {
         "Offer \(name) to an adult in another household by their email. Once they accept, \(name) appears in "
-            + "Who's watching there with the same watch history, playlists and limits, and the adults there can "
-            + "change \(name)'s settings as you can."
+            + "Who’s watching there with the same watch history, playlists and limits, and the adults there can "
+            + "change \(name)’s settings as you can."
     }
     public static func profileNoLongerAdded(_ name: String) -> String { "\(name) can no longer be added." }
 

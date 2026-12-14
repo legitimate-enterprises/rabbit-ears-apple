@@ -29,7 +29,7 @@ final class VideoNowPlayingTests: XCTestCase {
         XCTAssertFalse(video(output).playing)
         output.isPaused = false
         output.isBuffering = true
-        XCTAssertFalse(video(output).playing, "the lock screen's clock would run ahead of the picture")
+        XCTAssertFalse(video(output).playing, "the lock screen’s clock would run ahead of the picture")
     }
 
     func testAVideoOffersSkipAndScrubInsteadOfAQueue() {
@@ -122,10 +122,4 @@ final class VideoNowPlayingTests: XCTestCase {
     private func video(_ output: FakeOutput) -> NowPlayingInfo {
         skips.nowPlaying(title: "Sprite Fright", subtitle: nil, itemId: 7, durationMs: 629_000, output: output)
     }
-}
-
-@MainActor
-private func until(_ condition: () -> Bool, file: StaticString = #filePath, line: UInt = #line) async throws {
-    for _ in 0..<250 where !condition() { try await Task.sleep(for: .milliseconds(20)) }
-    XCTAssertTrue(condition(), "timed out", file: file, line: line)
 }

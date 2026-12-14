@@ -47,7 +47,7 @@ struct ServerField: View {
         }
         // Only its buttons close it, each by changing what the check holds.
         .alert(
-            "This connection isn't encrypted", isPresented: .constant(address.asking != nil),
+            "This connection isn’t encrypted", isPresented: .constant(address.asking != nil),
             presenting: address.asking
         ) { _ in
             Button("Cancel", role: .cancel) { address.decline() }.keyboardShortcut(.defaultAction)
@@ -254,7 +254,7 @@ struct WhosWatchingView: View {
 
     private var picker: some View {
         VStack(spacing: 40) {
-            Text("Who's watching?").font(.system(size: 32, weight: .bold))
+            Text("Who’s watching?").font(.system(size: 32, weight: .bold))
             Flow(spacing: 40) {
                 ForEach(model.profiles) { profile in
                     Button {
@@ -281,7 +281,7 @@ struct WhosWatchingView: View {
             }
             if let error { Text(error).font(.system(size: 13)).foregroundStyle(Theme.red) }
             HStack(spacing: 6) {
-                Text("This Mac is in \(model.householdName ?? "your")'s household.").foregroundStyle(Theme.secondary)
+                Text("This Mac is in \(model.householdName ?? "your")’s household.").foregroundStyle(Theme.secondary)
                 Button("Not you? Sign in as someone else") { Task { await model.signOut() } }
                     .buttonStyle(LinkButtonStyle())
             }

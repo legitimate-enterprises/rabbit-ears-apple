@@ -9,16 +9,20 @@ public struct PlayerExit {
     let catalog: CatalogModel
     let browser: any VideoBrowser
     let close: () -> Void
+    let finished: () -> Void
 
+    /// `finished` runs once the session has ended and the watch state it left is read, as for a
+    /// details page that reads it again.
     public init(
         request: PlayRequest, model: PlayerModel, catalog: CatalogModel, browser: any VideoBrowser,
-        close: @escaping () -> Void
+        close: @escaping () -> Void, finished: @escaping () -> Void = {}
     ) {
         self.request = request
         self.model = model
         self.catalog = catalog
         self.browser = browser
         self.close = close
+        self.finished = finished
     }
 
     /// Closing takes this device out of its Watch Together; the other
@@ -71,10 +75,11 @@ public struct PlayerExit {
 
     /// Ends the server's session, then takes the watch state it left.
     public func finish() {
-        let id = request.item.id
+        let (id, finished) = (request.item.id, finished)
         Task {
             await model.stop()
             await catalog.refreshWatchState(id)
+            finished()
         }
     }
 }

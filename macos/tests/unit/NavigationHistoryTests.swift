@@ -40,7 +40,7 @@ final class NavigationHistoryTests: XCTestCase {
         history.back()
         history.path.replaceTop(with: "Two Towers")
         XCTAssertEqual(history.path, ["Movies", "Two Towers"])
-        XCTAssertFalse(history.canGoForward, "the replaced page's way forward is gone")
+        XCTAssertFalse(history.canGoForward, "the replaced page’s way forward is gone")
         history.back()
         XCTAssertEqual(history.path, ["Movies"])
     }

@@ -26,16 +26,16 @@ public enum AppError: Error, Equatable, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .badServer: "Enter a server address, such as media.example.com."
-        case .unreachable: "Can't reach that server."
-        case .insecureServer: "This connection isn't encrypted."
-        case .notFound(let host): "Can't find \(host). Check the spelling."
+        case .unreachable: "Can’t reach that server."
+        case .insecureServer: "This connection isn’t encrypted."
+        case .notFound(let host): "Can’t find \(host). Check the spelling."
         case .notAnswering(let host):
-            "\(host) isn't answering. Check that the server is running and that this \(Self.device) is online."
+            "\(host) isn’t answering. Check that the server is running and that this \(Self.device) is online."
         case .badCertificate(let host):
-            "The security certificate for \(host) isn't valid, so this connection can't be trusted. Nothing was sent."
-        case .notRabbitEars(let host): "Something answered at \(host), but it isn't a Rabbit Ears server."
+            "The security certificate for \(host) isn’t valid, so this connection can’t be trusted. Nothing was sent."
+        case .notRabbitEars(let host): "Something answered at \(host), but it isn’t a Rabbit Ears server."
         case .keyChanged(let host):
-            "\(host) couldn't prove it's the server this device first reached, so the sign-in wasn't kept."
+            "\(host) couldn’t prove it’s the server this device first reached, so the sign-in wasn’t kept."
         case .wrongCredentials: "Email or password is wrong."
         case .inviteInvalid: "This invite is no longer valid. Ask for a new one."
         case .wrongPin: "Wrong PIN."
@@ -80,7 +80,7 @@ public enum AppError: Error, Equatable, LocalizedError {
     /// What any error not written for people says; its own text, such as SQL, goes only to the log.
     static let unexpected = AppError.server("Something went wrong.")
 
-    private static let log = Logger(subsystem: "enterprises.legitimate.rabbit-ears", category: "errors")
+    private static let log = Logger(subsystem: AppIdentifier.base, category: "errors")
 
     /// Maps a thrown error; `unauthorized` names what a 401 means where it
     /// was made. An answer that did not decode, and an error not written for

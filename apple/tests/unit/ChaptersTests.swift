@@ -20,6 +20,18 @@ final class ChaptersTests: XCTestCase {
         ])
     }
 
+    func testAStepGoesByChapterOrWithoutChaptersByThirtySeconds() {
+        let chapters = Chapters([chapter(0, 0), chapter(1, 30), chapter(2, 60)])
+        XCTAssertEqual(Chapters([]).step(from: 100, forward: true), 130)
+        XCTAssertEqual(Chapters([]).step(from: 100, forward: false), 70)
+        XCTAssertEqual(Chapters([]).step(from: 10, forward: false), 0)
+        XCTAssertEqual(chapters.step(from: 40, forward: true), 60)
+        XCTAssertEqual(chapters.step(from: 40, forward: false), 30, "back to this chapter’s start")
+        XCTAssertEqual(chapters.step(from: 32, forward: false), 0, "early in a chapter, the one before")
+        XCTAssertNil(chapters.step(from: 70, forward: true), "nothing after the last chapter")
+        XCTAssertNil(chapters.step(from: 2, forward: false), "nothing before the first chapter’s first 3 s")
+    }
+
     func testATitleWithFewerThanTwoChaptersHasNone() {
         XCTAssertTrue(Chapters([]).isEmpty)
         XCTAssertTrue(Chapters([chapter(0, 0, "Only")]).isEmpty)

@@ -64,7 +64,7 @@ final class StationsModelWriteTests: XCTestCase {
             [
                 "playlist \(made.playlistId)", "station \(made.id)", "station_day \(made.id) 1",
                 "station_day \(made.id) 5", "station_time \(late)", "station_time \(early)",
-            ], "ranges in the form's order")
+            ], "ranges in the form’s order")
         XCTAssertTrue(transport.sent.isEmpty, "nothing is sent until the queue flushes")
     }
 
@@ -137,7 +137,7 @@ final class StationsModelWriteTests: XCTestCase {
         XCTAssertEqual(
             queued, ["rescheduleStation POST /stations/\(UID.n(5))/reschedule \(UID.n(1)) station \(UID.n(5)) -"])
         let station = await model.station(5)
-        XCTAssertEqual(station?.onAir.now?.itemId, 20, "what is on stays until the server's schedule arrives")
+        XCTAssertEqual(station?.onAir.now?.itemId, 20, "what is on stays until the server’s schedule arrives")
     }
 
     /// Deleting is queued: the station is gone at once, offline too, and
@@ -277,7 +277,7 @@ final class StationsModelWriteTests: XCTestCase {
         _ = await model.station(6)
         try await until { !asked.isEmpty }
         let start = ISO8601DateFormatter().date(from: "2026-11-15T16:00:00Z")
-        XCTAssertEqual(asked, [start], "one wake, at Salt and Ember's start")
+        XCTAssertEqual(asked, [start], "one wake, at Salt and Ember’s start")
 
         let before = app.model.live.stations
         release.yield()

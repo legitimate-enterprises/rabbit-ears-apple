@@ -226,7 +226,7 @@ struct StationScreen: View {
         Heading(text: "In this station")
         if let entries {
             if entries.isEmpty {
-                Text("Nothing here yet. Add to it from any title's menu.").foregroundStyle(Theme.secondary)
+                Text("Nothing here yet. Add to it from any title’s menu.").foregroundStyle(Theme.secondary)
             } else {
                 PlaylistEntryList(
                     playlistId: station.playlistId,

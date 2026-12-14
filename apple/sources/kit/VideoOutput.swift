@@ -49,3 +49,10 @@ public enum VideoReadiness: Sendable {
     case buffering
     case ready
 }
+
+extension VideoOutput {
+    /// Through `together` when given, so every member seeks; otherwise this player alone.
+    public func seek(toMs ms: Int64, together: WatchTogetherModel?) {
+        if let together { Task { await together.seek(toMs: max(0, ms)) } } else { seek(toMs: max(0, ms)) }
+    }
+}

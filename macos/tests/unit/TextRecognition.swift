@@ -25,4 +25,10 @@ enum TextRecognition {
         }
         try XCTSkipUnless(works == true, "Vision cannot recognize text on this machine")
     }
+
+    /// Read text as the app wrote it: recognition reads an ellipsis as three periods and an apostrophe
+    /// as a straight one.
+    static func shown(_ read: String) -> String {
+        read.replacingOccurrences(of: "...", with: "…").replacingOccurrences(of: "'", with: "’")
+    }
 }

@@ -10,7 +10,7 @@ struct WhoView: View {
     var body: some View {
         AccountPage(name: model.serverName, encrypted: model.serverEncrypted) {
             VStack(spacing: 0) {
-                Text("Who's watching?").font(.system(size: 72, weight: .bold)).padding(.top, 140)
+                Text("Who’s watching?").font(.system(size: 72, weight: .bold)).padding(.top, 140)
                 HStack(alignment: .top, spacing: 88) {
                     ForEach(model.profiles) { profile in
                         Button {
@@ -26,7 +26,7 @@ struct WhoView: View {
                 .focusSection()
                 if let error { Text(error).font(.system(size: 28)).foregroundStyle(Theme.amber).padding(.top, 30) }
                 HStack(spacing: 28) {
-                    Text("This Apple TV is in \(model.householdName ?? "your")'s household.")
+                    Text("This Apple TV is in \(model.householdName ?? "your")’s household.")
                         .font(.system(size: 30)).foregroundStyle(Theme.secondary)
                     Button("Sign in as someone else") { Task { await model.signOut() } }
                         .buttonStyle(TVButtonStyle())
@@ -93,7 +93,7 @@ struct PinPad: View {
             Color.black.opacity(0.75).ignoresSafeArea()
             VStack(spacing: 0) {
                 Avatar(account: profile, size: 120)
-                Text("Enter \(profile.name)'s PIN").font(.system(size: 48, weight: .bold)).padding(.top, 40)
+                Text("Enter \(profile.name)’s PIN").font(.system(size: 48, weight: .bold)).padding(.top, 40)
                 HStack(spacing: 28) {
                     ForEach(0..<PinEntry.length, id: \.self) { index in
                         Circle().fill(index < entry.digits.count ? Theme.amber : .white.opacity(0.25))

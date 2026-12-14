@@ -13,6 +13,8 @@ enum Theme {
     static let primary = Color(hex: Palette.light)
     static let secondary = Color(hex: Palette.secondary)
     static let synopsis = Color(hex: Palette.synopsis)
+    /// The player's controls and times over the picture.
+    static let overlay = Color(hex: 0xE5E5EA)
     /// A tab that is not the current one.
     static let unselected = Color(hex: 0x8E8E93)
     static let hairline = Color.white.opacity(0.08)

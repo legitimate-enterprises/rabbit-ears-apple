@@ -45,7 +45,7 @@ extension PlayerSurface {
     }
 
     /// While in sync, play, pause and seek go to the other member too, and the model applies them here.
-    var together: WatchTogetherModel? { request.together?.inSync == true ? request.together : nil }
+    var together: WatchTogetherModel? { request.together.synced }
 
     func play() {
         if let together { Task { await together.play() } } else { output.play() }

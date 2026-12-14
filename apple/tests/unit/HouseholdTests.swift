@@ -69,7 +69,7 @@ final class OwnProfileTests: XCTestCase {
         transport.routes["DELETE /profiles/\(UID.n(1))"] = (.noContent, "")
         try await app.leaveHousehold()
         XCTAssertEqual(transport.paths(.delete), ["/profiles/\(UID.n(1))"])
-        XCTAssertEqual(app.phase, .signedOut, "the server signs the visitor's own devices there out")
+        XCTAssertEqual(app.phase, .signedOut, "the server signs the visitor’s own devices there out")
     }
 
     func testLeavingOnAnotherAdultsDeviceGoesBackToWhoIsWatching() async throws {
@@ -98,7 +98,7 @@ final class OwnProfileTests: XCTestCase {
             ["#3C4170", "#2E6B5B", "#6B3A2E", "#5B4A8A", "#8A5A2B", "#2E5B8A", "#6B2E5A", "#4A6B2E"])
         XCTAssertEqual(ProfilePalette.placeholder(9), 0x2E6B5B)
         let random = try XCTUnwrap(UID("0190a5b2-3c4d-7e5f-8a6b-7c8d9e0f1a03"))
-        XCTAssertEqual(ProfilePalette.placeholder(random), 0x5B4A8A, "the id's last byte picks, as on the server")
+        XCTAssertEqual(ProfilePalette.placeholder(random), 0x5B4A8A, "the id’s last byte picks, as on the server")
         XCTAssertNil(ProfilePalette.rgb("blue"))
     }
 }

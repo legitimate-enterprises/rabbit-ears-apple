@@ -123,7 +123,7 @@ final class CatalogTests: XCTestCase {
         XCTAssertEqual(catalog.resumeProgress(entry("movie", 20, edition: 7)) ?? 0, 0.5, accuracy: 0.001)
         XCTAssertNil(catalog.resumeProgress(entry("movie", 20, edition: 8)))
         XCTAssertEqual(catalog.resumeProgress(entry("episode", 102)) ?? 0, 0.5, accuracy: 0.001)
-        XCTAssertNil(catalog.resumeProgress(entry("show", 10)), "a show's row plays from its first row")
+        XCTAssertNil(catalog.resumeProgress(entry("show", 10)), "a show’s row plays from its first row")
     }
 
     func testAPlaylistRowMarksTitlesAndLeavesTheRestUnmarked() {
@@ -335,7 +335,7 @@ final class FormatTests: XCTestCase {
         ].map { Fixtures.decode($0, as: Item.self) }
         let catalog = Catalog(items: items, watch: [])
         XCTAssertNil(Format.episodeTitle(catalog.item(105)!))
-        XCTAssertEqual(Format.episodeTitle(catalog.item(106)!), "S01E05", "another episode's code is a real title")
+        XCTAssertEqual(Format.episodeTitle(catalog.item(106)!), "S01E05", "another episode’s code is a real title")
         XCTAssertEqual(Format.episodeTitle(catalog.item(107)!), "Half Loop")
         XCTAssertEqual(Catalog.playerSubtitle(catalog.item(105)!), "S1 E5")
         XCTAssertEqual(Catalog.playerSubtitle(catalog.item(107)!), "S1 E7 · Half Loop")

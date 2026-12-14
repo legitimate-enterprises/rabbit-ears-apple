@@ -229,7 +229,7 @@ struct PlayerSurface: View {
                 Text("-" + Format.clock(seconds: total - (scrubbing ?? now))).monospacedDigit()
             }
             .font(.system(size: 13))
-            .foregroundStyle(Color(hex: 0xE5E5EA))
+            .foregroundStyle(Theme.overlay)
             ZStack {
                 HStack(spacing: 4) {
                     Spacer()
@@ -241,7 +241,7 @@ struct PlayerSurface: View {
                                     .offset(y: -52).fixedSize()
                             }
                         }
-                    if request.together?.inSync == true {
+                    if shared != nil {
                         EmptyView()
                     } else if let next {
                         PlayerButton(icon: "forward.end.fill", label: "Next episode") { playNext(next) }
@@ -312,7 +312,7 @@ struct PlayerSurface: View {
     }
 
     /// While in sync, play, pause and seek go through Watch together so both players follow.
-    private var shared: WatchTogetherModel? { request.together?.inSync == true ? request.together : nil }
+    private var shared: WatchTogetherModel? { request.together.synced }
 
     private func togglePlay() {
         let paused = model.output.isPaused
@@ -336,19 +336,13 @@ struct PlayerSurface: View {
     private func moveChapter(forward: Bool) {
         let chapters = model.chapters
         let from = Double(model.output.positionMs) / 1000
-        if let target = forward ? chapters.next(after: from) : chapters.previous(before: from) {
+        if let target = chapters.step(from: from, forward: forward) {
             seek(toMs: Int64((target * 1000).rounded()))
         }
         poke()
     }
 
-    private func seek(toMs ms: Int64) {
-        if let shared {
-            Task { await shared.seek(toMs: max(0, ms)) }
-        } else {
-            model.output.seek(toMs: max(0, ms))
-        }
-    }
+    private func seek(toMs ms: Int64) { model.output.seek(toMs: ms, together: shared) }
 
     private var exits: PlayerExit {
         PlayerExit(request: request, model: model, catalog: catalog, browser: browser, close: close)
@@ -375,10 +369,6 @@ struct PlayerSurface: View {
     }
 
     private func finish() { exits.finish() }
-}
-
-extension Notification.Name {
-    static let playNext = Notification.Name("enterprises.legitimate.rabbit-ears.play-next")
 }
 
 struct PlayerButton: View {

@@ -83,7 +83,7 @@ struct TogetherBannerView: View {
     private func join() async {
         guard let client = model.client else { return }
         guard let joined = await model.togetherBanner.join(client) else {
-            return model.live.say(model.togetherBanner.error ?? "Couldn't join Watch Together")
+            return model.live.say(model.togetherBanner.error ?? "Couldn’t join Watch Together")
         }
         browser.open(joined.kind == .video ? .video(joined.itemId) : .item(joined.itemId))
     }

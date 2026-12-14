@@ -10,10 +10,8 @@ extension Browser {
             tuning = station
             return
         }
-        guard let client = app.client, let replica = app.sync?.replica, let profile = app.activeProfile else { return }
-        Task {
-            await music.tune(StationTuner(client: client, replica: replica, profileId: profile.id, station: station))
-        }
+        guard let tuner = app.tuner(for: station) else { return }
+        Task { await music.tune(tuner) }
         showingNowPlaying = true
     }
 }
@@ -206,7 +204,7 @@ struct StationSurface: View {
                 Text("-" + Format.clock(seconds: progress?.remaining ?? 0)).monospacedDigit()
             }
             .font(.system(size: 13))
-            .foregroundStyle(Color(hex: 0xE5E5EA))
+            .foregroundStyle(Theme.overlay)
             ZStack {
                 HStack(spacing: 4) {
                     Spacer()

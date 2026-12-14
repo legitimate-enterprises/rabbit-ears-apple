@@ -74,7 +74,7 @@ extension PlaylistsModelTests {
         XCTAssertEqual(movie.artId, 9)
 
         let series = entry("show", #""item":\#(Fixtures.item(9, "show", "Severance"))"#, count: 12)
-        XCTAssertEqual(PlaylistText.detail(series), "", "a show's seasons are the catalog's to count")
+        XCTAssertEqual(PlaylistText.detail(series), "", "a show’s seasons are the catalog’s to count")
         let seasons = Catalog(
             items: [
                 Fixtures.item(9, "show", "Severance", runtime: 50),
@@ -100,11 +100,11 @@ extension PlaylistsModelTests {
         let song = entry("song", #""song":\#(Fixtures.song(9, "Nude", album: 50))"#)
         XCTAssertEqual(PlaylistText.title(song), "Nude")
         XCTAssertEqual(PlaylistText.detail(song), "Radiohead · In Rainbows")
-        XCTAssertEqual(song.artId, 50, "a song's art is its album's")
+        XCTAssertEqual(song.artId, 50, "a song’s art is its album’s")
 
         let collection: PlaylistEntry = Fixtures.decode(Fixtures.entry(1, position: 0, collection: 6, count: 3))
         XCTAssertEqual(PlaylistText.title(collection), "Comet saga")
         XCTAssertEqual(PlaylistText.detail(collection), "3 movies")
-        XCTAssertEqual(collection.artId, 6, "a collection's art is its own")
+        XCTAssertEqual(collection.artId, 6, "a collection’s art is its own")
     }
 }

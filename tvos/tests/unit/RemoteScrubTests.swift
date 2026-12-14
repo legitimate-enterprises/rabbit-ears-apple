@@ -43,7 +43,7 @@ final class RemoteScrubTests: XCTestCase {
         XCTAssertNil(remote.move(.forward, at: 0.2))
         XCTAssertNil(remote.move(.forward, at: 0.4))
         remote.pressEnded(at: 0.45)
-        XCTAssertNil(remote.move(.forward, at: 0.5), "the press's last move, heard after release")
+        XCTAssertNil(remote.move(.forward, at: 0.5), "the press’s last move, heard after release")
         remote.pressBegan(.forward, at: 0.55)
         XCTAssertEqual(remote.move(.forward, at: 0.56), 20)
     }

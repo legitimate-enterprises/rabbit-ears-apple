@@ -27,10 +27,15 @@ public final class StationTuner {
     private let now: @Sendable () -> Date
     private let calendar: Calendar
     private let sleep: @MainActor (Date) async throws -> Void
+    private let pause: @MainActor (Duration) async -> Void
     @ObservationIgnored private var waker: Task<Void, Never>?
+    /// When the last ask was answered.
+    @ObservationIgnored private var answered: ContinuousClock.Instant?
+    static let retuneGap = Duration.seconds(1)
 
     /// What is on is read from `replica` as `profileId` sees it at `now`.
     /// Tests pass a `sleep` that returns at once; it throws when cancelled.
+    /// `pause` holds an ask back for the gap between retunes.
     /// The wait is a second at least: to a device whose clock runs ahead of
     /// the server's, the program on now has already ended.
     public init(
@@ -38,7 +43,8 @@ public final class StationTuner {
         now: @escaping @Sendable () -> Date = Date.init, calendar: Calendar = .station,
         sleep: @escaping @MainActor (Date) async throws -> Void = { date in
             try await Task.sleep(for: .seconds(max(1, date.timeIntervalSinceNow)))
-        }
+        },
+        pause: @escaping @MainActor (Duration) async -> Void = { try? await Task.sleep(for: $0) }
     ) {
         self.client = client
         self.replica = replica
@@ -47,6 +53,7 @@ public final class StationTuner {
         self.calendar = calendar
         self.station = station
         self.sleep = sleep
+        self.pause = pause
     }
 
     /// Tunes in: the stream of what is on at its live position, or nil when
@@ -54,6 +61,13 @@ public final class StationTuner {
     /// server that failed or could not be reached wakes the player to ask
     /// again in a few seconds.
     public func ask(_ request: Components.Schemas.StationPlaybackRequest) async throws -> PlaybackStream? {
+        // Every client asks again a second after its last ask at the soonest, so a stream that ends at once,
+        // or a program end the device's clock has already passed, cannot retune in a tight loop.
+        if let answered {
+            let wait = answered + Self.retuneGap - .now
+            if wait > .zero { await pause(wait) }
+        }
+        defer { answered = .now }
         do {
             let tuned = try await client.startStationPlayback(path: .init(stationId: station.id), body: .json(request))
                 .created.body.json
@@ -175,5 +189,13 @@ extension PlayerModel {
             return
         }
         await tune(tuner)
+    }
+}
+
+extension AppModel {
+    /// A tuner for `station` on the active profile; nil while signed out.
+    public func tuner(for station: Station) -> StationTuner? {
+        guard let client, let replica = sync?.replica, let profile = activeProfile else { return nil }
+        return StationTuner(client: client, replica: replica, profileId: profile.id, station: station)
     }
 }

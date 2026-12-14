@@ -261,21 +261,7 @@ struct AddToList: View {
                 }
             }
         }
-        .alert(
-            StationText.rescheduleQuestion,
-            isPresented: Binding(get: { rescheduling != nil }, set: { if !$0 { rescheduling = nil } }),
-            presenting: rescheduling
-        ) { station in
-            Button("Now") {
-                Task {
-                    _ = await stations.reschedule(station.id)
-                    dismiss()
-                }
-            }
-            Button("Later", role: .cancel) { dismiss() }
-        } message: { _ in
-            Text(StationText.rescheduleAnswers)
-        }
+        .rescheduleQuestion($rescheduling, stations) { dismiss() }
         .confirmationDialog(
             "Which edition?",
             isPresented: Binding(

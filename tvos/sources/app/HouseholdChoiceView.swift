@@ -21,7 +21,7 @@ struct HouseholdChoiceView: View {
                             HStack(spacing: 34) {
                                 Image(systemName: "house").font(.system(size: 36)).frame(width: 46)
                                 VStack(alignment: .leading, spacing: 4) {
-                                    Text("\(household.name)'s household").font(.system(size: 36, weight: .bold))
+                                    Text("\(household.name)’s household").font(.system(size: 36, weight: .bold))
                                     Text(index == 0 ? "Yours" : "Visiting").font(.system(size: 28))
                                         .foregroundStyle(.secondary)
                                 }

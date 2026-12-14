@@ -28,7 +28,7 @@ final class DownloadArtTests: XCTestCase {
             try db.video(70, "Dovetails", channel: 60)
             try db.playlist(3, "Mine")
             try db.entry(1, in: 3, item: 20, rank: "a0")
-            try db.playlist(4, "Robin's", owner: 2)
+            try db.playlist(4, "Robin’s", owner: 2)
             try db.entry(2, in: 4, item: 101, rank: "a0")
         }
         try await harness.replica.write { db in
@@ -53,7 +53,7 @@ final class DownloadArtTests: XCTestCase {
         XCTAssertEqual(
             store.ledger.titles[101]?.art,
             ["w500-p101.jpg", "w1280-b101.jpg", "w500-p11.jpg", "w1280-b11.jpg", "w500-p10.jpg", "w1280-b10.jpg"])
-        XCTAssertEqual(store.ledger.titles[5]?.art, ["w500-p50.jpg"], "the album's cover, which is its artist's too")
+        XCTAssertEqual(store.ledger.titles[5]?.art, ["w500-p50.jpg"], "the album’s cover, which is its artist’s too")
         XCTAssertEqual(store.ledger.titles[70]?.art, ["w500-p70.jpg", "w500-p60.jpg"])
         XCTAssertEqual(described(), [], "the replica names them")
     }
@@ -61,7 +61,7 @@ final class DownloadArtTests: XCTestCase {
     func testAPlaylistKeepsItsArtTitleAsItReachesTheProfile() async throws {
         do {
             try await harness.download(.playlist(4))
-            XCTFail("Avery may not see Robin's playlist")
+            XCTFail("Avery may not see Robin’s playlist")
         } catch {
             XCTAssertEqual(
                 error.localizedDescription, AppError.server("This is no longer available.").localizedDescription)

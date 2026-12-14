@@ -82,7 +82,7 @@ final class SublineTests: XCTestCase {
             "45m · 2 episodes · 2014")
         XCTAssertEqual(
             season(Fixtures.item(11, "season", "S1", parent: 10, season: 1), with: [first]),
-            "30m · 1 episode · 2015", "the show's runtime and the first episode's year")
+            "30m · 1 episode · 2015", "the show’s runtime and the first episode’s year")
         XCTAssertEqual(
             season(Fixtures.item(11, "season", "S1", parent: 10, season: 1), with: [second], parent: nil), "1 episode")
         XCTAssertEqual(season(Fixtures.item(11, "season", "S1", parent: 10, season: 1), with: []), "30m")
@@ -108,7 +108,7 @@ final class SublineTests: XCTestCase {
         named.metadata?.runtimeMinutes = 28
         XCTAssertEqual(
             Format.episode(named, self.catalog([named]), inContext: false), "28m · Silicon Valley",
-            "a show the catalog lacks is named by the API's showTitle")
+            "a show the catalog lacks is named by the API’s showTitle")
         XCTAssertEqual(Format.episode(named, self.catalog([named]), inContext: true), "28m", "no air date known")
     }
 

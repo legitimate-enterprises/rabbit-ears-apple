@@ -133,7 +133,7 @@ struct TogetherBanner: View {
     private func join(_ banner: WatchTogetherBanner) async {
         guard let client = app.client else { return }
         guard let joined = await banner.join(client) else {
-            return app.live.say(banner.error ?? "Couldn't join Watch Together")
+            return app.live.say(banner.error ?? "Couldn’t join Watch Together")
         }
         switch joined.kind {
         case .movie, .episode: browser.open(.item(joined.itemId))

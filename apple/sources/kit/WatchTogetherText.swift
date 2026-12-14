@@ -37,10 +37,7 @@ extension WatchTogetherModel {
         current.map { "Watch Together · \($0.members.count) here" }
     }
 
-    /// Each member, earliest first, this device's as "You".
-    public var lobbyNames: [String] { lobbyMembers.map(\.name) }
-
-    /// The lobby's members as `lobbyNames` names them, each with their picture.
+    /// Each member, earliest first, this device's as "You", with their picture.
     public var lobbyMembers: [LobbyMember] {
         (current?.members ?? []).enumerated().map { index, member in
             LobbyMember(id: index, name: isThisDevice(member) ? "You" : name(member), face: member.face)
@@ -108,4 +105,13 @@ extension WatchTogetherMember {
             id: accountId, name: name, rgb: color.flatMap(ProfilePalette.rgb) ?? ProfilePalette.placeholder(accountId),
             asksServer: avatarUrl != nil, avatarUrl: avatarUrl)
     }
+}
+
+@MainActor
+extension WatchTogetherModel? {
+    /// The model while this device is in sync, when play, pause and seek go through it; nil otherwise.
+    public var synced: WatchTogetherModel? { self?.inSync == true ? self : nil }
+
+    /// A play button's label: Play Together while in sync, otherwise `label`.
+    public func playLabel(_ label: String) -> String { synced != nil ? "Play Together" : label }
 }

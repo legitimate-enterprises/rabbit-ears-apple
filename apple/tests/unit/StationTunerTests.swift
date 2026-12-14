@@ -14,6 +14,8 @@ final class StationTunerTests: XCTestCase {
     var tuner: StationTuner!
     var replica: Replica!
     var slept: [Date] = []
+    /// The pauses between retunes the tuner asked for, which pass at once.
+    var paused: [Duration] = []
     /// The first wait passes at once; later ones, or every one when false, hold until the test ends.
     var wakesAtOnce = true
     /// Answers to the station's playback asks, first to last; the last repeats.
@@ -38,11 +40,13 @@ final class StationTunerTests: XCTestCase {
         capabilities = FakeCapabilities()
         let client = server.client(token: "t", transport: transport)
         replica = try tunerReplica()
-        tuner = stationTuner(client: client, replica: replica, station: Fixtures.decode(Fixtures.bigScreen)) {
-            [unowned self] date in
-            self.slept.append(date)
-            if !self.wakesAtOnce || self.slept.count > 1 { try await Task.sleep(for: .seconds(3600)) }
-        }
+        tuner = stationTuner(
+            client: client, replica: replica, station: Fixtures.decode(Fixtures.bigScreen),
+            sleep: { [unowned self] date in
+                self.slept.append(date)
+                if !self.wakesAtOnce || self.slept.count > 1 { try await Task.sleep(for: .seconds(3600)) }
+            },
+            pause: { [unowned self] in self.paused.append($0) })
         player = PlayerModel(
             client: client, endpoint: server, profileId: 1, item: nil, output: output, capabilities: capabilities)
     }
@@ -181,6 +185,20 @@ final class StationTunerTests: XCTestCase {
         XCTAssertTrue(transport.paths(.delete).isEmpty)
     }
 
+    /// A stream that ends at once, as a broken file's can, asks again a
+    /// second after the last ask at the soonest, as on every client.
+    func testAStreamEndingAtOnceAsksAgainNoSoonerThanASecondLater() async {
+        wakesAtOnce = false
+        answers = [tuned(), tuned(session: 8)]
+        let asked = AskTimes(transport, path: Self.ask)
+        await player.tune(tuner)
+        await player.programEnded(tuner)
+        let times = asked.all
+        XCTAssertEqual(times.count, 2)
+        XCTAssertEqual(paused.count, 1)
+        if times.count == 2 { XCTAssertGreaterThanOrEqual(times[1] - times[0] + paused.reduce(.zero, +), .seconds(1)) }
+    }
+
     func testAStreamEndingAtItsProgramsEndAsksAgain() async {
         wakesAtOnce = false
         answers = [tuned(), (.conflict, Self.offAir)]
@@ -230,7 +248,7 @@ final class StationTunerTests: XCTestCase {
         await player.tune(tuner)
         let ended = Task { await player.programEnded(tuner) }
         try await until { slept.count == 2 }
-        XCTAssertEqual(asks, 1, "a player runs ahead of the schedule: the ask waits for the program's end")
+        XCTAssertEqual(asks, 1, "a player runs ahead of the schedule: the ask waits for the program’s end")
         ended.cancel()
         await ended.value
         XCTAssertEqual(asks, 2)
@@ -285,6 +303,7 @@ final class MusicStationTests: XCTestCase {
     var center: FakeNowPlaying!
     var player: MusicPlayer!
     var tuner: StationTuner!
+    var paused: [Duration] = []
 
     override func setUp() async throws {
         transport = RoutingTransport()
@@ -314,7 +333,8 @@ final class MusicStationTests: XCTestCase {
         player.attach(center)
         tuner = stationTuner(
             client: client, replica: try tunerReplica(),
-            station: Fixtures.decode(Fixtures.station(6, "Kitchen Radio", kind: "music")))
+            station: Fixtures.decode(Fixtures.station(6, "Kitchen Radio", kind: "music")),
+            pause: { [unowned self] in self.paused.append($0) })
         await player.play(Fixtures.songs(3), source: "In Rainbows")
     }
 
@@ -331,9 +351,20 @@ final class MusicStationTests: XCTestCase {
         XCTAssertEqual(player.queue.current?.song.id, 1)
         XCTAssertEqual(output.seeks.last, 86000)
         XCTAssertTrue(player.playing)
-        XCTAssertEqual(transport.paths(.delete), ["/playback/sessions/\(UID.n(1))"], "the queue's session ends")
+        XCTAssertEqual(transport.paths(.delete), ["/playback/sessions/\(UID.n(1))"], "the queue’s session ends")
         XCTAssertEqual(center.shown.last??.title, "Paper Lanterns")
         XCTAssertEqual(center.shown.last??.stopOnly, true)
+    }
+
+    /// A song that ends at once asks the station again a second after the last ask at the soonest.
+    func testASongEndingAtOnceAsksAgainNoSoonerThanASecondLater() async {
+        let asked = AskTimes(transport, path: "/stations/\(UID.n(6))/playback")
+        await player.tune(tuner)
+        await player.songEnded()
+        let times = asked.all
+        XCTAssertEqual(times.count, 2)
+        XCTAssertEqual(paused.count, 1)
+        if times.count == 2 { XCTAssertGreaterThanOrEqual(times[1] - times[0] + paused.reduce(.zero, +), .seconds(1)) }
     }
 
     func testOnlyStopActsOnAStation() async {
@@ -347,7 +378,7 @@ final class MusicStationTests: XCTestCase {
         XCTAssertFalse(player.playing)
         XCTAssertNil(player.stream)
         XCTAssertEqual(transport.paths(.delete).last, "/playback/sessions/\(UID.n(30))")
-        XCTAssertEqual(player.current?.id, 1, "the viewer's own queue is back")
+        XCTAssertEqual(player.current?.id, 1, "the viewer’s own queue is back")
     }
 
     func testASongsEndAsksTheStationAgain() async {

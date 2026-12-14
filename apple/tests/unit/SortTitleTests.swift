@@ -63,7 +63,7 @@ final class SortTitleTests: XCTestCase {
         XCTAssertNil(model.catalog.item(6)?.sortTitle)
         XCTAssertEqual(model.catalog.grid(.movie, sort: .title).map(\.id), byTitle)
         let person = await model.person(9)
-        XCTAssertEqual(person?.1.map(\.id), byTitle, "a person's titles")
+        XCTAssertEqual(person?.1.map(\.id), byTitle, "a person’s titles")
 
         let collections = CollectionsModel(replica: replica, profileId: 1)
         let movies = await collections.movies(of: 8)

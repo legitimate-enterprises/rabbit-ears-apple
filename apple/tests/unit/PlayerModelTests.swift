@@ -91,7 +91,7 @@ final class PlayerModelTests: XCTestCase {
     func testAnEditionWithNoFileSaysItCannotPlay() async {
         transport.routes["POST /playback/sessions"] = (.conflict, Fixtures.error("conflict"))
         await model.start(editionId: 6)
-        XCTAssertEqual(model.error, "This title can't play on this Mac.")
+        XCTAssertEqual(model.error, "This title can’t play on this Mac.")
         XCTAssertTrue(output.loaded.isEmpty)
     }
 
@@ -194,7 +194,7 @@ final class PlayerModelTests: XCTestCase {
         transport.routes["POST \(session(7))/events"] = (.conflict, Fixtures.error("conflict", "no entry left"))
         await model.start()
         await model.playerFailed("Cannot decode")
-        XCTAssertEqual(model.error, "This title can't play on this Mac.")
+        XCTAssertEqual(model.error, "This title can’t play on this Mac.")
     }
 
     func testTicksReportPositionAndThroughput() async {

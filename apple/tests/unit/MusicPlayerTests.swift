@@ -289,7 +289,7 @@ final class MusicPlayerTests: XCTestCase {
 
     func testAStopWhileTheNextSongStartsLeavesNothingPlaying() async {
         await player.play(Fixtures.songs(2), source: "")
-        let arrived = expectation(description: "the old session's end is in flight")
+        let arrived = expectation(description: "the old session’s end is in flight")
         let release = DispatchSemaphore(value: 0)
         let old = transport.respond
         transport.respond = { sent in
@@ -312,7 +312,7 @@ final class MusicPlayerTests: XCTestCase {
 
     /// Skips to the next song and makes `edit` while its session is being opened.
     private func whileTheNextSongStarts(_ edit: () -> Void) async {
-        let arrived = expectation(description: "the next song's start is in flight")
+        let arrived = expectation(description: "the next song’s start is in flight")
         let release = DispatchSemaphore(value: 0)
         let old = transport.respond
         transport.respond = { sent in

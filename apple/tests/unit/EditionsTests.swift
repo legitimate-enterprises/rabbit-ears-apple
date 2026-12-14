@@ -67,7 +67,7 @@ final class EditionsTests: XCTestCase {
         XCTAssertNil(catalog.resumeEdition(21), "nothing to resume")
         XCTAssertNil(catalog.resumeEdition(22))
 
-        XCTAssertEqual(Editions.started(.none, item: 20, in: catalog, together: false), 6, "from Home: the position's")
+        XCTAssertEqual(Editions.started(.none, item: 20, in: catalog, together: false), 6, "from Home: the position’s")
         XCTAssertNil(Editions.started(.none, item: 20, in: catalog, together: true), "Watch together: the default")
         XCTAssertNil(Editions.started(.some(nil), item: 20, in: catalog, together: false), "details chose the default")
         XCTAssertEqual(Editions.started(.some(5), item: 20, in: catalog, together: false), 5, "details chose one")
@@ -104,7 +104,7 @@ final class EditionsTests: XCTestCase {
         XCTAssertEqual(editions.map(\.id), [5, 7, 6], "Workprint has no file")
         XCTAssertEqual(editions.map(\.name), ["138-minute cut", "117-minute cut", "Extended"])
         XCTAssertEqual(editions.map(\.isDefault), [true, false, false])
-        XCTAssertEqual(editions.map(\.runtimeMs), [8_280_000, 7_000_000, 13_680_000], "else its largest file's")
+        XCTAssertEqual(editions.map(\.runtimeMs), [8_280_000, 7_000_000, 13_680_000], "else its largest file’s")
         let extended = editions[2].copies
         XCTAssertEqual(extended.map(\.mediaFileId), [60, 61])
         XCTAssertEqual(extended.map(\.quality), ["4K", "720p"])
@@ -142,7 +142,7 @@ final class EditionsTests: XCTestCase {
             replica: replica, profileId: 1)
         await model.load()
         let choice = EditionChoice()
-        XCTAssertEqual(choice.sent(together: false), .none, "unread: the start resumes the position's edition")
+        XCTAssertEqual(choice.sent(together: false), .none, "unread: the start resumes the position’s edition")
         await choice.load(20, from: model)
         XCTAssertTrue(choice.offered)
         XCTAssertEqual(choice.editionId, 6)
@@ -180,14 +180,14 @@ final class EditionsTests: XCTestCase {
         let choice = EditionChoice()
         await choice.load(20, from: model)
         XCTAssertEqual(choice.audioChoices.map(\.id), [61, 62])
-        XCTAssertEqual(choice.audio?.id, 62, "unpicked: the file's default")
+        XCTAssertEqual(choice.audio?.id, 62, "unpicked: the file’s default")
         XCTAssertNil(choice.sentAudio(together: false), "unpicked: the server picks the copy and its default")
         choice.audioTrackId = 61
         XCTAssertEqual(choice.audio?.id, 61)
         XCTAssertEqual(choice.sentAudio(together: false), 61)
         XCTAssertNil(choice.sentAudio(together: true), "Watch together plays the default edition, another file")
         choice.editionId = 5
-        XCTAssertNil(choice.audioTrackId, "a pick names a track of the last edition's file")
+        XCTAssertNil(choice.audioTrackId, "a pick names a track of the last edition’s file")
         XCTAssertEqual(choice.audioChoices.map(\.id), [], "one track is no choice")
         XCTAssertEqual(choice.audio?.id, 51)
         choice.audioTrackId = 51

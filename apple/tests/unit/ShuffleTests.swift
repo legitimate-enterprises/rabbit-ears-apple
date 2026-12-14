@@ -4,11 +4,6 @@ import XCTest
 
 @testable import RabbitEarsKit
 
-@MainActor
-private final class Screen: VideoBrowser {
-    var playing: PlayRequest?
-}
-
 /// Two seasons and specials, one episode watched, one in progress and one whose file is gone.
 private func show(gone: Set<UID> = [202]) -> Catalog {
     let items = [
@@ -58,7 +53,7 @@ final class ShuffleTests: XCTestCase {
     func testNothingWithAFileMakesNoShuffle() {
         XCTAssertNil(VideoQueue(shuffling: []))
         XCTAssertNil(VideoQueue(shuffling: show(gone: [101, 102]).episodes(under: 11)))
-        let screen = Screen()
+        let screen = FakeVideoBrowser()
         screen.shuffle([], downloads: nil, profile: 1)
         XCTAssertNil(screen.playing)
     }
@@ -71,7 +66,7 @@ final class ShuffleTests: XCTestCase {
     }
 
     func testShufflePlaysItsFirstRowFromTheStartNotWhereItWasLeft() throws {
-        let screen = Screen()
+        let screen = FakeVideoBrowser()
         let catalog = show()
         screen.shuffle(catalog.episodes(under: 12), downloads: nil, profile: 1, order: { $0.reversed() })
         let playing = try XCTUnwrap(screen.playing)
@@ -83,7 +78,7 @@ final class ShuffleTests: XCTestCase {
     }
 
     func testNextInAShufflePlaysItsNextRowFromTheStartAndEndsAfterTheLast() throws {
-        let screen = Screen()
+        let screen = FakeVideoBrowser()
         let catalog = show(gone: [])
         screen.shuffle(catalog.episodes(under: 12), downloads: nil, profile: 1, order: { $0.reversed() })
         let first = try XCTUnwrap(screen.playing)
@@ -110,7 +105,7 @@ extension OfflineBrowseTests {
         let episodes = [101, 102, 103].map {
             Fixtures.decode(Fixtures.item(.n($0), "episode", "E\($0)", parent: 11), as: Item.self)
         }
-        let screen = Screen()
+        let screen = FakeVideoBrowser()
         screen.shuffle(episodes, downloads: store, profile: 1, order: { $0 })
         XCTAssertEqual(screen.playing?.queue?.items.map(\.id), [101, 102, 103], "online, the whole scope")
 

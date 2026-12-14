@@ -5,19 +5,10 @@ import XCTest
 @testable import RabbitEarsKit
 
 @MainActor
-private final class Cover: VideoBrowser {
-    var playing: PlayRequest?
-    /// What the viewer plays instead while a request is in flight.
-    var instead: PlayRequest?
-
-    func moveOn() { playing = instead }
-}
-
-@MainActor
 final class PlayerExitTests: XCTestCase {
     var transport: RoutingTransport!
     var client: Client!
-    private var cover: Cover!
+    private var cover: FakeVideoBrowser!
     var closed = 0
     var fixture: ReplicaFixture!
     /// Alpha's pilot (21), and its second episode (22) once `answerSecond` adds it.
@@ -29,7 +20,7 @@ final class PlayerExitTests: XCTestCase {
         transport = RoutingTransport()
         let server = ServerEndpoint(userInput: "192.168.1.9")!
         client = server.client(token: "t", transport: transport)
-        cover = Cover()
+        cover = FakeVideoBrowser()
         cover.playing = pilot
         closed = 0
         fixture = ReplicaFixture()
@@ -133,7 +124,7 @@ final class PlayerExitTests: XCTestCase {
         XCTAssertNil(next)
         XCTAssertEqual(closed, 1, "closes without asking")
         let scopes = try await left()
-        XCTAssertEqual(scopes, ["scope=self"], "each member's player reaches the end by itself")
+        XCTAssertEqual(scopes, ["scope=self"], "each member’s player reaches the end by itself")
     }
 
     func testUpNextPlaysInTheSameCover() {

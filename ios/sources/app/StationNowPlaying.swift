@@ -127,14 +127,13 @@ struct StationNowPlaying: View {
 
     private func progress(_ song: MusicSong) -> some View {
         TimelineView(.periodic(from: .now, by: 0.5)) { _ in
-            let duration = Double(song.durationMs ?? 0) / 1000
-            let position = Double(player.positionMs) / 1000
+            let time = player.time(song)
             VStack(spacing: 6) {
-                ProgressBar(value: duration > 0 ? min(1, position / duration) : 0, height: 4)
+                ProgressBar(value: time.fraction, height: 4)
                 HStack {
-                    Text(Format.clock(seconds: position))
+                    Text(Format.clock(seconds: time.position))
                     Spacer()
-                    Text("-" + Format.clock(seconds: max(0, duration - position)))
+                    Text(time.left)
                 }
                 .font(.system(size: 12)).monospacedDigit().foregroundStyle(Theme.secondary)
             }

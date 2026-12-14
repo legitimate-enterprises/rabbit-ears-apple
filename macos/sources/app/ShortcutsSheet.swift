@@ -18,7 +18,7 @@ struct ShortcutsSheet: View {
                 ("F", "Full screen"), ("M", "Mute"), ("C", "Next subtitles"), ("Esc", "Close the player"),
             ]
         ),
-        ("Library", [("⌃⌥⌘1, 2, …", "Sort by, in the View menu's order")]),
+        ("Library", [("⌃⌥⌘1, 2, …", "Sort by, in the View menu’s order")]),
     ]
 
     var body: some View {

@@ -81,7 +81,7 @@ final class LinkTVModelTests: XCTestCase {
         await link.look()
         await link.decide(link: true, as: "Avery")
         XCTAssertEqual(
-            link.state, .done(title: "TV linked", detail: "Living Room TV will sign in to Avery's household."))
+            link.state, .done(title: "TV linked", detail: "Living Room TV will sign in to Avery’s household."))
         XCTAssertEqual(transport.paths(.post), ["/link/7KQ4-MNP2/approve"])
     }
 

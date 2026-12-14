@@ -28,7 +28,7 @@ final class AppContext {
         let store = KeychainCredentialStore()
         // A relaunch for background downloads asks for the server's key as soon as their session exists.
         AppModel.trustStoredKey(store)
-        downloader = URLSessionDownloader(background: "enterprises.legitimate.rabbit-ears.downloads")
+        downloader = URLSessionDownloader(background: "\(AppIdentifier.base).downloads")
         // No audio session here: opening the app must not interrupt other audio. Music and video start theirs at play.
         let capabilities = SystemCapabilities()
         self.capabilities = capabilities

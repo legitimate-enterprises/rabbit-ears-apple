@@ -51,7 +51,7 @@ final class SmartRulesViewsTests: XCTestCase {
         try await settle()
         let personal = try await shown()
         XCTAssertTrue(personal.contains { $0.hasPrefix("Yes") }, "\(personal)")
-        XCTAssertTrue(personal.contains { $0.contains("the owner's") }, "\(personal)")
+        XCTAssertTrue(personal.contains { $0.contains("the owner’s") }, "\(personal)")
 
         editor.addGroup()
         try await settle()
@@ -94,7 +94,7 @@ final class SmartRulesViewsTests: XCTestCase {
         let request = PlaylistNameRequest(kind: .tv)
         XCTAssertNil(request.smartRules(named: "Late ones", smart: false), "off makes the playlist at once")
         let playlist = try XCTUnwrap(request.smartRules(named: "Late ones", smart: true))
-        guard case .newPlaylist(let name, let kind) = playlist.target else { return XCTFail("a new playlist's rules") }
+        guard case .newPlaylist(let name, let kind) = playlist.target else { return XCTFail("a new playlist’s rules") }
         XCTAssertEqual(name, "Late ones")
         XCTAssertEqual(kind, .tv)
         XCTAssertNil(PlaylistNameRequest(kind: .tv, itemId: UID.n(9)).smartRules(named: "x", smart: true))
@@ -189,10 +189,7 @@ final class SmartRulesViewsTests: XCTestCase {
         request.recognitionLevel = .accurate
         request.usesLanguageCorrection = false
         let observations = try await request.perform(on: try XCTUnwrap(bitmap.cgImage))
-        // Recognition reads an ellipsis as three periods.
-        return observations.compactMap {
-            $0.topCandidates(1).first?.string.replacingOccurrences(of: "...", with: "…")
-        }
+        return observations.compactMap { $0.topCandidates(1).first.map { TextRecognition.shown($0.string) } }
     }
 
     private func settle() async throws { try await Task.sleep(for: .seconds(1)) }

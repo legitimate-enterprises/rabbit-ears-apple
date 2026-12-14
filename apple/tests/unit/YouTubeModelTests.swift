@@ -90,7 +90,7 @@ final class YouTubeModelTests: XCTestCase {
                 positionMs: 60_000, lastPlayedAt: at("2026-11-20T00:00:00Z"), externalId: "vid70",
                 sourceUrl: "https://www.youtube.com/watch?v=vid70", addedAt: at("2026-11-14T06:12:00Z")))
         let other = try await model(library(), 2).video(70).video
-        XCTAssertEqual([other.positionMs], [0], "Robin's own state")
+        XCTAssertEqual([other.positionMs], [0], "Robin’s own state")
     }
 
     func testVideosSortFilterAndPageAsTheServerDoes() async throws {
@@ -169,7 +169,7 @@ final class YouTubeModelTests: XCTestCase {
         XCTAssertEqual(latest.map(\.id), [60, 61, 63])
         let watched = model(try library { db in try db.watch(74, for: 1, watched: true) })
         let all = try await watched.channels()
-        XCTAssertEqual(all.matching(.init(on: [.unwatched])).map(\.id), [61, 60], "Mixtapes' only video watched")
+        XCTAssertEqual(all.matching(.init(on: [.unwatched])).map(\.id), [61, 60], "Mixtapes’ only video watched")
         XCTAssertEqual(all.matching(.init()).count, 3)
     }
 
@@ -210,7 +210,7 @@ final class YouTubeModelTests: XCTestCase {
         let avery = try await model(replica).video(73)
         XCTAssertEqual(avery.next?.id, 76)
         let robin = try await model(replica, 2).video(73)
-        XCTAssertNil(robin.next, "Robin hides kids' channels, so opens 73 directly but browses neither")
+        XCTAssertNil(robin.next, "Robin hides kids’ channels, so opens 73 directly but browses neither")
     }
 
     func testAKidSeesOnlyChannelsForKidsAndHidingKidsBrowsesWithoutThem() async throws {
@@ -324,7 +324,7 @@ final class YouTubeModelTests: XCTestCase {
         let kidChannels = try await self.model(replica, 3).channels()
         XCTAssertEqual(kidChannels.map(\.id), [61, 60], "a kid sees a channel for everyone")
         let robinChannels = try await self.model(replica, 2).channels()
-        XCTAssertEqual(robinChannels.map(\.id), [63, 60], "hiding kids' content still browses it")
+        XCTAssertEqual(robinChannels.map(\.id), [63, 60], "hiding kids’ content still browses it")
     }
 
     func testAVideoPlaysAsAnItemWithItsTitleAndLength() {
@@ -376,7 +376,7 @@ extension YouTubeModelTests {
             XCTAssertEqual(paged, backward, "\(sort) reversed")
         }
         let oldest = try await youTube.videos(sort: .oldest)
-        XCTAssertEqual(oldest.items.map(\.id), [74, 71, 73, 75, 70, 72], "Newest reversed is the listing's Oldest")
+        XCTAssertEqual(oldest.items.map(\.id), [74, 71, 73, 75, 70, 72], "Newest reversed is the listing’s Oldest")
     }
 
     /// A second Mixtapes (64) shares 63's latest video day.

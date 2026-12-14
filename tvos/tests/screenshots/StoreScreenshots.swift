@@ -11,7 +11,7 @@ final class StoreScreenshots: XCTestCase {
         app.launch()
         showProfiles(app, demo)
         for name in [demo.profile, shots.guest, "Ivy", "Leo"] {
-            XCTAssertTrue(app.buttons[name].waitForExistence(timeout: 10), "Who's watching lacks " + name)
+            XCTAssertTrue(app.buttons[name].waitForExistence(timeout: 10), "Who’s watching lacks " + name)
         }
         if shots.wants("05") { capture("05-whos-watching") }
         select(app.buttons[demo.profile], in: app)

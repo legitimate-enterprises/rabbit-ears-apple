@@ -317,7 +317,7 @@ final class CarPlayLibraryTests: XCTestCase {
         library = try carPlay(transport, roadTrip)
         do {
             _ = try await library.playlist(5, roomy)
-            XCTFail("Robin's playlist is not Avery's")
+            XCTFail("Robin’s playlist is not Avery’s")
         } catch {
             XCTAssertEqual(error as? AppError, .server("not found"))
         }

@@ -81,7 +81,7 @@ final class TroubleshootingTests: XCTestCase {
         _ = try await browsing()
         let details = await app.model.troubleshooting(facts: .decoder)
         let rows = Dictionary(details.rows.map { ($0.label, $0.value) }, uniquingKeysWith: { $1 })
-        XCTAssertEqual(rows["Server version"], "1.0.0", "Health's version is kept")
+        XCTAssertEqual(rows["Server version"], "1.0.0", "Health’s version is kept")
         XCTAssertEqual(rows["Built for API"], ActionQueue.apiVersion)
         XCTAssertEqual(rows["Household"], "Avery")
         XCTAssertEqual(rows["Profile"], "Avery")
@@ -180,7 +180,7 @@ final class DownloadClearTests: XCTestCase {
         harness.store.wifiOnly = false
 
         harness.store.removeDownloads()
-        XCTAssertFalse(harness.store.hasDownloads)
+        XCTAssertTrue(harness.store.requests.isEmpty)
         XCTAssertTrue(harness.store.titles.isEmpty)
         XCTAssertFalse(harness.exists(20))
         XCTAssertEqual(harness.store.settings(1).keep[2], false, "download preferences stay")

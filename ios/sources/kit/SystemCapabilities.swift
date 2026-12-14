@@ -1,5 +1,4 @@
 import AVFoundation
-import Network
 import UIKit
 
 /// Reports screen, audio route and network path changes. Metered is the
@@ -10,22 +9,16 @@ public final class SystemCapabilities: CapabilitySource {
     /// One slot, the player's; a screen observes `path` instead.
     public var onChange: ((CapabilityGroup) -> Void)?
 
-    private let pathMonitor = NWPathMonitor()
+    @ObservationIgnored private var pathObserver: PathObserver?
     public private(set) var path = PathFacts()
     private var observers: [any NSObjectProtocol] = []
 
     public init() {
-        pathMonitor.pathUpdateHandler = { [weak self] newPath in
-            let facts = PathFacts(
-                expensive: newPath.isExpensive, constrained: newPath.isConstrained,
-                vpn: newPath.usesInterfaceType(.other))
-            Task { @MainActor in
-                guard let self, self.path != facts else { return }
-                self.path = facts
-                self.onChange?(.network)
-            }
+        pathObserver = PathObserver { [weak self] facts in
+            guard let self, self.path != facts else { return }
+            self.path = facts
+            self.onChange?(.network)
         }
-        pathMonitor.start(queue: .main)
         let groups: [(Notification.Name, CapabilityGroup)] = [
             (UIScreen.modeDidChangeNotification, .display), (AVAudioSession.routeChangeNotification, .audioRoute),
         ]
@@ -38,7 +31,6 @@ public final class SystemCapabilities: CapabilitySource {
     }
 
     isolated deinit {
-        pathMonitor.cancel()
         observers.forEach(NotificationCenter.default.removeObserver)
     }
 

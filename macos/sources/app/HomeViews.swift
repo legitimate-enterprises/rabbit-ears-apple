@@ -119,7 +119,7 @@ struct HeroTile: View {
                 .foregroundStyle(Theme.amber)
             Text(entry.title(catalog)).font(.system(size: 26, weight: .bold))
             Text(entry.line(catalog)).font(.system(size: 13, weight: .medium))
-                .foregroundStyle(Color(hex: 0xD5D8E6))
+                .foregroundStyle(Color(hex: Palette.heroLine))
             if let line = home?.containerLine {
                 Text(line).font(.system(size: 13, weight: .medium)).foregroundStyle(Theme.primary).lineLimit(1)
             }

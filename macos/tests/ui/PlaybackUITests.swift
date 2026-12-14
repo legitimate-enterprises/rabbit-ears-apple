@@ -25,7 +25,7 @@ final class PlaybackUITests: XCTestCase {
         app.secureTextFields["Password"].typeText(password + "\r")
 
         let adult = app.buttons.element(boundBy: 0)
-        XCTAssertTrue(app.staticTexts["Who's watching?"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["Who’s watching?"].waitForExistence(timeout: 15))
         adult.click()
 
         let movies = app.outlines.staticTexts["Movies"]

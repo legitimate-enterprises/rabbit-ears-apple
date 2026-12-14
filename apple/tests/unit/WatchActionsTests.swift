@@ -224,7 +224,7 @@ final class WatchActionsTests: ActionQueueCase {
         let queue = queue(replica)
         do {
             try await queue.putWatchStates(true, items: [12, 18], as: 3, in: replica)
-            XCTFail("Night is past Kit's ceiling")
+            XCTFail("Night is past Kit’s ceiling")
         } catch ActionQueue.WatchRefusal.notFound {}
         do {
             try await queue.putWatchStates(true, items: [60], as: 1, in: replica)

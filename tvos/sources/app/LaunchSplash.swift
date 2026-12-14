@@ -60,7 +60,7 @@ struct LaunchSplash: View {
 
     private var held: some View {
         VStack(spacing: 40) {
-            Text("Your library needs an update, and the server can't be reached.")
+            Text("Your library needs an update, and the server can’t be reached.")
                 .font(.system(size: 30)).foregroundStyle(Theme.secondary).multilineTextAlignment(.center)
             HStack(spacing: 28) {
                 Button("Try Again") { Task { await model.retryLibraryUpdate() } }

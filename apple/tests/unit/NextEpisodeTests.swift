@@ -5,16 +5,11 @@ import XCTest
 @testable import RabbitEarsKit
 
 @MainActor
-private final class Shelf: VideoBrowser {
-    var playing: PlayRequest?
-}
-
-@MainActor
 final class NextEpisodeTests: XCTestCase {
     let second = Fixtures.decode(Fixtures.item(22, "episode", "Second"), as: Item.self)
 
     func testTheNextEpisodePlaysFromTheStartInTheOpenCover() {
-        let shelf = Shelf()
+        let shelf = FakeVideoBrowser()
         let pilot = PlayRequest(
             item: Fixtures.decode(Fixtures.item(21, "episode", "Pilot"), as: Item.self), positionMs: 600_000)
         shelf.playing = pilot
@@ -25,7 +20,7 @@ final class NextEpisodeTests: XCTestCase {
     }
 
     func testWithNothingOpenItOpensAPlayer() {
-        let shelf = Shelf()
+        let shelf = FakeVideoBrowser()
         shelf.playNext(second)
         XCTAssertEqual(shelf.playing?.item.id, 22)
     }

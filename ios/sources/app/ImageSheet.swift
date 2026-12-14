@@ -52,7 +52,7 @@ struct ImageSheet: View {
                     PhotosPicker("Choose a photo", selection: $photo, matching: .images)
                     Button("Choose a file") { importing = true }
                 }
-                Section("Pick a title's artwork") { picks }
+                Section("Pick a title’s artwork") { picks }
                 Section("Paste an image link") {
                     TextField("https://", text: $link).keyboardType(.URL).textInputAutocapitalization(.never)
                         .autocorrectionDisabled().onSubmit(useLink)

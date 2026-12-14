@@ -71,7 +71,7 @@ final class SmartRulesTests: XCTestCase {
         row.op = .contains
         row.value = "Heat"
         row.field = .genre
-        XCTAssertEqual(row.op, ._is, "the type's first operator")
+        XCTAssertEqual(row.op, ._is, "the type’s first operator")
         XCTAssertEqual(row.value, "Heat", "text stays text")
         row.field = .year
         XCTAssertEqual(row.op, ._is)
@@ -111,7 +111,7 @@ final class SmartRulesTests: XCTestCase {
         XCTAssertFalse(rules.usesPersonal)
         rules.groups[0].conditions[0].field = .watched
         XCTAssertTrue(rules.usesPersonal)
-        XCTAssertEqual(SmartRulesEditor.personalNote, "Watched, plays and favorites are yours, the owner's.")
+        XCTAssertEqual(SmartRulesEditor.personalNote, "Watched, plays and favorites are yours, the owner’s.")
     }
 
     func testRefusesABlankNameABlankTextAndANumberThatIsNotWhole() async {
@@ -164,7 +164,7 @@ final class SmartRulesTests: XCTestCase {
     func testOneGroupReadsAsMatchOfItsConditions() {
         let rules = editor(.newPlaylist(name: "Late ones", kind: .movies))
         rules.topMatch = .any
-        XCTAssertEqual(rules.groups[0].match, .any, "with one group the top line is the group's")
+        XCTAssertEqual(rules.groups[0].match, .any, "with one group the top line is the group’s")
         rules.addGroup()
         rules.topMatch = .all
         XCTAssertEqual(rules.match, .all)
@@ -202,7 +202,7 @@ final class SmartRulesTests: XCTestCase {
         let rules = editor(.playlist(playlist))
         await rules.load()
         XCTAssertFalse(rules.ready)
-        XCTAssertEqual(rules.error, "Can't reach that server.")
+        XCTAssertEqual(rules.error, "Can’t reach that server.")
     }
 
     func testANewSmartPlaylistIsMadeThenGivenItsRules() async throws {
@@ -268,7 +268,7 @@ final class SmartRulesTests: XCTestCase {
         rules.groups[0].conditions[0].value = "Loud"
         let saved = await rules.save()
         XCTAssertFalse(saved)
-        XCTAssertEqual(rules.error, "Can't reach that server.")
+        XCTAssertEqual(rules.error, "Can’t reach that server.")
         let names: [String] = try await synced.read("SELECT name FROM playlist ORDER BY name")
         XCTAssertEqual(names, ["Movie night"])
     }

@@ -24,7 +24,7 @@ struct SearchView: View {
                         }
                     }
                 } else if failed {
-                    Text("Search isn't available right now.").foregroundStyle(Theme.secondary).padding(40)
+                    Text("Search isn’t available right now.").foregroundStyle(Theme.secondary).padding(40)
                 } else {
                     ProgressView().frame(maxWidth: .infinity).padding(40)
                 }
@@ -33,7 +33,7 @@ struct SearchView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .task(id: search) {
-            try? await Task.sleep(for: .milliseconds(300))
+            try? await Task.sleep(for: searchDebounce)
             guard !Task.isCancelled else { return }
             let found = await model.search(search)
             guard !Task.isCancelled else { return }

@@ -36,7 +36,7 @@ final class ReplicaRowsTests: XCTestCase {
         let shown = try db.read {
             try Int.fetchOne($0, sql: "SELECT count(*) FROM profile_item WHERE account_id = \(sqlID(103))")
         }
-        XCTAssertGreaterThan(shown ?? 0, 0, "the sample's views find rows")
+        XCTAssertGreaterThan(shown ?? 0, 0, "the sample’s views find rows")
         XCTAssertEqual(try db.read { try String.fetchOne($0, sql: "SELECT sqlite_version()") }, "3.54.1")
     }
 
@@ -169,7 +169,7 @@ final class ReplicaRowsTests: XCTestCase {
                 #""id":\#(jsonID(2)),"kind":"movie","parsedTitle":"PG Movie","sortTitle":"PG Movie","#
                     + #""kidsContent":false,"shownAudience":"everyone","#
                     + #""metadata":{"provider":"tmdb","status":"unmatched","contentRating":"PG"}"#),
-            "the rating is the local row's, the provider and status the remote row's")
+            "the rating is the local row’s, the provider and status the remote row’s")
         XCTAssertEqual(
             found[3],
             item(
@@ -197,8 +197,8 @@ final class ReplicaRowsTests: XCTestCase {
             item(
                 #""id":\#(jsonID(11)),"parentId":\#(jsonID(10)),"showId":\#(jsonID(10)),"showTitle":"Tots","#
                     + #""kind":"season","parsedTitle":"Tots""#, library: 2),
-            "only movies and shows say whether they are kids' content; a season names its show")
-        XCTAssertEqual(found[12]?.showId, UID.n(10), "an episode's show is its season's parent")
+            "only movies and shows say whether they are kids’ content; a season names its show")
+        XCTAssertEqual(found[12]?.showId, UID.n(10), "an episode’s show is its season’s parent")
         XCTAssertEqual(found[12]?.showTitle, "Tots")
         XCTAssertNil(found[10]?.showId, "a show has none")
         XCTAssertNil(found[1]?.showTitle, "nor a movie")
@@ -250,7 +250,7 @@ final class ReplicaRowsTests: XCTestCase {
             found[32]?.metadata, .init(provider: .tmdb, providerId: 5, status: .matched),
             "empty text and a date that is not a day are left out")
         XCTAssertEqual(found[32]?.genres, [], "the remote row hides the local genres")
-        XCTAssertEqual(found[32]?.kidsContent, false, "unrated is not kids' content")
+        XCTAssertEqual(found[32]?.kidsContent, false, "unrated is not kids’ content")
         XCTAssertNil(found[33]?.metadata?.releaseDate, "no such day")
         XCTAssertEqual(found[33]?.kidsContent, false, "rated G, marked for adults")
         XCTAssertEqual(found[33]?.audience?.value1, .adults)

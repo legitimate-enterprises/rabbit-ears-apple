@@ -157,12 +157,12 @@ final class OfflineBrowseTests: XCTestCase {
         XCTAssertEqual(app.phase, .browsing)
         do {
             try await app.choose(try XCTUnwrap(app.profiles.first { $0.id == 2 }), pin: "1234")
-            XCTFail("a PIN can't be checked offline")
+            XCTFail("a PIN can’t be checked offline")
         } catch {}
         try await harness.replica.write { try $0.execute(sql: "UPDATE account SET has_pin = 1 WHERE id = \(sqlID(1))") }
         do {
             try await app.unlock(try XCTUnwrap(app.profiles.first { $0.id == 1 }))
-            XCTFail("a PIN set since the Me was kept is the server's to check")
+            XCTFail("a PIN set since the Me was kept is the server’s to check")
         } catch {
             XCTAssertEqual(error as? AppError, .unreachable)
         }
@@ -199,8 +199,8 @@ final class OfflineBrowseTests: XCTestCase {
         harness.goOffline()
         let model = CatalogModel(client: harness.client, replica: harness.replica, profileId: 2)
         await model.load()
-        XCTAssertEqual(Set(model.catalog.items.keys), [41], "Dune is above the kid's ceiling, downloaded or not")
-        XCTAssertNil(model.catalog.watch[41], "Avery's progress is Avery's")
+        XCTAssertEqual(Set(model.catalog.items.keys), [41], "Dune is above the kid’s ceiling, downloaded or not")
+        XCTAssertNil(model.catalog.watch[41], "Avery’s progress is Avery’s")
     }
 
     func testWithNothingDownloadedTheServerIsUnreachableAsBefore() async {

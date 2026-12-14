@@ -37,7 +37,7 @@ final class TransportTests: XCTestCase {
         window.setContentSize(.init(width: 1200, height: 760))
         defer { window.close() }
         try await settle()
-        XCTAssertNotNil(center.onCommand, "the music answers the system's transport while nothing else is open")
+        XCTAssertNotNil(center.onCommand, "the music answers the system’s transport while nothing else is open")
 
         browser.playing = PlayRequest(item: Fixtures.decode(Fixtures.item(20, "movie", "Dune"), as: Item.self))
         try await settle()

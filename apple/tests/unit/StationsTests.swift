@@ -228,7 +228,7 @@ final class StationFormTests: XCTestCase {
         let input = try XCTUnwrap(form.input)
         XCTAssertEqual(input.days, [])
         XCTAssertEqual(input.times, [])
-        XCTAssertNil(input.visibility, "only an admin changes a server station's visibility")
+        XCTAssertNil(input.visibility, "only an admin changes a server station’s visibility")
         XCTAssertTrue(form.serverWide)
     }
 
