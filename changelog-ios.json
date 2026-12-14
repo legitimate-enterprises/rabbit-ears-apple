@@ -1,5 +1,14 @@
 [
   {
+    "date": "2026-12-14",
+    "changes": [
+      "AirPlay sends video to an Apple TV, with subtitles shown on the TV.",
+      "Video and video stations appear on the Lock Screen and in Control Center.",
+      "Cast videos, stations and music to a Chromecast; nothing contacts Google until you press Cast.",
+      "Paused music stays paused when it moves to or from a Chromecast."
+    ]
+  },
+  {
     "date": "2026-12-13",
     "changes": [
       "On an iPad, the app says iPad instead of iPhone.",

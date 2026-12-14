@@ -1,5 +1,13 @@
 [
   {
+    "date": "2026-12-14",
+    "changes": [
+      "AirPlay sends video to an Apple TV, with subtitles shown on the TV.",
+      "Video and video stations appear in Now Playing.",
+      "Now Playing has an AirPlay button for music."
+    ]
+  },
+  {
     "date": "2026-12-13",
     "changes": [
       "Shuffle, Repeat and Stop on Now Playing are icons without text.",

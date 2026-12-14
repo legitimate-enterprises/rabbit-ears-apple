@@ -1,5 +1,11 @@
 [
   {
+    "date": "2026-12-14",
+    "changes": [
+      "Music and music stations play on AirPlay speakers."
+    ]
+  },
+  {
     "date": "2026-12-13",
     "changes": [
       "Shuffle, Repeat and Stop are icons without text, and the track-change hint wraps.",
