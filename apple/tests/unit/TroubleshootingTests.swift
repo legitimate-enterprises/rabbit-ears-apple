@@ -180,7 +180,7 @@ final class DownloadClearTests: XCTestCase {
         harness.store.wifiOnly = false
 
         harness.store.removeDownloads()
-        XCTAssertFalse(harness.store.hasDownloads)
+        XCTAssertTrue(harness.store.requests.isEmpty)
         XCTAssertTrue(harness.store.titles.isEmpty)
         XCTAssertFalse(harness.exists(20))
         XCTAssertEqual(harness.store.settings(1).keep[2], false, "download preferences stay")

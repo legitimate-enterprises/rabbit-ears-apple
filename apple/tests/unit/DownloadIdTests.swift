@@ -119,7 +119,7 @@ extension DownloadStoreTests {
         try Data(v1.utf8).write(to: directory.appending(path: "ledger.json"))
 
         let store = DownloadStore(directory: directory, downloader: FakeDownloader(), facts: { fatalError() })
-        XCTAssertFalse(store.hasDownloads)
+        XCTAssertTrue(store.requests.isEmpty)
         XCTAssertTrue(store.titles.isEmpty)
         XCTAssertEqual(store.settings(1).keep, [:])
         for file in files {

@@ -37,10 +37,7 @@ extension WatchTogetherModel {
         current.map { "Watch Together · \($0.members.count) here" }
     }
 
-    /// Each member, earliest first, this device's as "You".
-    public var lobbyNames: [String] { lobbyMembers.map(\.name) }
-
-    /// The lobby's members as `lobbyNames` names them, each with their picture.
+    /// Each member, earliest first, this device's as "You", with their picture.
     public var lobbyMembers: [LobbyMember] {
         (current?.members ?? []).enumerated().map { index, member in
             LobbyMember(id: index, name: isThisDevice(member) ? "You" : name(member), face: member.face)

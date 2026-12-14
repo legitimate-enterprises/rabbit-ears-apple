@@ -143,8 +143,6 @@ public final class DownloadStore {
 
     public var requests: [DownloadRequest] { ledger.requests }
     public var titles: [UID: StoredTitle] { ledger.titles }
-    /// Whether this server has anything kept here, so the app may open without it.
-    public var hasDownloads: Bool { !ledger.requests.isEmpty }
 
     public func requests(for profile: UID) -> [DownloadRequest] {
         ledger.requests.filter { $0.profileId == profile }
