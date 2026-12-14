@@ -1,0 +1,245 @@
+{
+  "schema": 1,
+  "paths": {
+    ".github/": {
+      "write": [
+        "haiku",
+        "sonnet",
+        "opus"
+      ],
+      "why": "CI workflows that build, test and upload the apps; mistakes break releases"
+    },
+    "Makefile": {
+      "write": [
+        "haiku",
+        "sonnet",
+        "opus"
+      ],
+      "why": "top-level build orchestration"
+    },
+    "apple/": {
+      "write": [
+        "haiku",
+        "sonnet",
+        "opus"
+      ],
+      "why": "shared Apple code: API client, kit, release scripts, tests"
+    },
+    "apple/api/": {
+      "write": [
+        "haiku",
+        "sonnet",
+        "opus"
+      ],
+      "why": "Swift package for the server API client; token and TLS handling are sensitive"
+    },
+    "apple/scripts/": {
+      "write": [
+        "haiku",
+        "sonnet",
+        "opus"
+      ],
+      "why": "App Store submission and release scripts; subtle, hard to test"
+    },
+    "apple/sources/": {
+      "write": [
+        "haiku",
+        "sonnet",
+        "opus"
+      ],
+      "why": "shared kit: app model, replica database, music rows; moderate to hard"
+    },
+    "apple/tests/": {
+      "write": [
+        "haiku",
+        "sonnet",
+        "opus"
+      ],
+      "why": "shared unit, UI and screenshot tests; mostly mechanical"
+    },
+    "apple/tools/": {
+      "write": [
+        "haiku",
+        "sonnet",
+        "opus"
+      ],
+      "why": "small Swift tooling package"
+    },
+    "apple/version.yaml": {
+      "write": [
+        "haiku",
+        "sonnet",
+        "opus"
+      ],
+      "why": "shared app version; included by each project.yaml, read by cut-release.sh"
+    },
+    "changelog-ios.json": {
+      "write": [
+        "haiku",
+        "sonnet",
+        "opus"
+      ],
+      "why": "release changelog data"
+    },
+    "changelog-macos.json": {
+      "write": [
+        "haiku",
+        "sonnet",
+        "opus"
+      ],
+      "why": "release changelog data"
+    },
+    "changelog-tvos.json": {
+      "write": [
+        "haiku",
+        "sonnet",
+        "opus"
+      ],
+      "why": "release changelog data"
+    },
+    "docs/": {
+      "write": [
+        "haiku",
+        "sonnet",
+        "opus"
+      ],
+      "why": "manual check docs"
+    },
+    "ios/": {
+      "write": [
+        "haiku",
+        "sonnet",
+        "opus"
+      ],
+      "why": "iOS and iPad app, including CarPlay"
+    },
+    "ios/resources/": {
+      "write": [
+        "haiku",
+        "sonnet",
+        "opus"
+      ],
+      "why": "iOS app resources"
+    },
+    "ios/sources/": {
+      "write": [
+        "haiku",
+        "sonnet",
+        "opus"
+      ],
+      "why": "iOS SwiftUI views and kit including CarPlay; feature work"
+    },
+    "ios/tests/": {
+      "write": [
+        "haiku",
+        "sonnet",
+        "opus"
+      ],
+      "why": "iOS unit, UI and screenshot tests"
+    },
+    "macos/": {
+      "write": [
+        "haiku",
+        "sonnet",
+        "opus"
+      ],
+      "why": "macOS app"
+    },
+    "macos/resources/": {
+      "write": [
+        "haiku",
+        "sonnet",
+        "opus"
+      ],
+      "why": "macOS app resources"
+    },
+    "macos/scripts/": {
+      "write": [
+        "haiku",
+        "sonnet",
+        "opus"
+      ],
+      "why": "xctest runner script"
+    },
+    "macos/sources/": {
+      "write": [
+        "haiku",
+        "sonnet",
+        "opus"
+      ],
+      "why": "macOS SwiftUI views and kit, navigation history; feature work"
+    },
+    "macos/tests/": {
+      "write": [
+        "haiku",
+        "sonnet",
+        "opus"
+      ],
+      "why": "macOS unit, UI and screenshot tests"
+    },
+    "openapi.yaml": {
+      "write": [
+        "haiku",
+        "sonnet",
+        "opus"
+      ],
+      "why": "server API contract; source of generated client; changes ripple widely"
+    },
+    "screenshots/": {
+      "write": [
+        "haiku",
+        "sonnet",
+        "opus"
+      ],
+      "why": "App Store screenshot images, generated binaries"
+    },
+    "scripts/": {
+      "write": [
+        "haiku",
+        "sonnet",
+        "opus"
+      ],
+      "why": "release cutting, screenshot and demo server scripts; careful edits"
+    },
+    "scripts/tests/": {
+      "write": [
+        "haiku",
+        "sonnet",
+        "opus"
+      ],
+      "why": "tests for demo server scripts"
+    },
+    "tvos/": {
+      "write": [
+        "haiku",
+        "sonnet",
+        "opus"
+      ],
+      "why": "tvOS app"
+    },
+    "tvos/resources/": {
+      "write": [
+        "haiku",
+        "sonnet",
+        "opus"
+      ],
+      "why": "tvOS assets such as artwork and images"
+    },
+    "tvos/sources/": {
+      "write": [
+        "haiku",
+        "sonnet",
+        "opus"
+      ],
+      "why": "tvOS focus-driven views, remote scrubbing, Top Shelf; feature work"
+    },
+    "tvos/tests/": {
+      "write": [
+        "haiku",
+        "sonnet",
+        "opus"
+      ],
+      "why": "tvOS unit, UI focus and screenshot tests"
+    }
+  }
+}
