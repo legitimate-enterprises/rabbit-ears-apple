@@ -221,7 +221,7 @@ extension Editions {
             let (width, height): (Int?, Int?) = (row["width"], row["height"])
             return .init(
                 mediaFileId: row["id"], quality: quality(width: width ?? 0, height: height ?? 0), width: width,
-                height: height, hdrFormat: (row["hdr_format"] as String?).flatMap(Components.Schemas.HdrFormat.init),
+                height: height, hdrFormat: (row["hdr_format"] as String?).map(Components.Schemas.HdrFormat.init(serverValue:)),
                 unavailable: row["missing"] ? true : nil)
         }
     }

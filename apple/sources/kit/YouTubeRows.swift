@@ -43,8 +43,8 @@ enum YouTubeRows {
                 """, arguments: ["me": profile, "id": id, "q": query]
         ).map { row in
             let external = text(row["external_id"])
-            let audience = (row["audience"] as String?).flatMap(Components.Schemas.Audience.init)
-            let shown = (row["shown_audience"] as String?).flatMap(Components.Schemas.Audience.init)
+            let audience = (row["audience"] as String?).map(Components.Schemas.Audience.init(serverValue:))
+            let shown = (row["shown_audience"] as String?).map(Components.Schemas.Audience.init(serverValue:))
             return YouTubeChannel(
                 id: row["id"], libraryId: row["library_id"], title: row["parsed_title"],
                 overview: text(row["overview"]), videoCount: row["video_count"],

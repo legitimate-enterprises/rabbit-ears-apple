@@ -75,9 +75,9 @@ enum ReplicaRows {
             unavailable: row["unavailable"] ? true : nil)
         (item.posterUrl, item.backdropUrl) = (row["poster_url"], row["backdrop_url"])
         if kind == .movie || kind == .show {
-            let audience = (row["audience"] as String?).flatMap(Audience.init)
+            let audience = (row["audience"] as String?).map(Audience.init(serverValue:))
             item.audience = audience.map { .init(value1: $0) }
-            item.shownAudience = (row["shown_audience"] as String?).flatMap(Audience.init).map { .init(value1: $0) }
+            item.shownAudience = (row["shown_audience"] as String?).map(Audience.init(serverValue:)).map { .init(value1: $0) }
             item.kidsContent = audience.map { $0 == .kids } ?? kidsRatings[kind, default: []].contains(rating ?? "")
             item.sortTitle = row["sort_title"]
         }
@@ -102,9 +102,9 @@ enum ReplicaRows {
 
     private static func metadata(_ row: Row) -> Components.Schemas.ItemMetadata {
         .init(
-            provider: text(row["provider"]).flatMap(Components.Schemas.ItemMetadata.ProviderPayload.init),
+            provider: text(row["provider"]).map(Components.Schemas.ItemMetadata.ProviderPayload.init(serverValue:)),
             providerId: row["provider_id"],
-            status: .init(rawValue: row["status"]) ?? .unmatched, title: text(row["title"]),
+            status: .init(serverValue: row["status"]), title: text(row["title"]),
             overview: text(row["overview"]), releaseDate: day(row["release_date"]),
             runtimeMinutes: row["runtime_minutes"], contentRating: text(row["content_rating"]),
             posterPath: shown(text(row["poster_path"])), backdropPath: shown(text(row["backdrop_path"])),

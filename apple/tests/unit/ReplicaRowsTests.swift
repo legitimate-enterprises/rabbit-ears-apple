@@ -256,6 +256,24 @@ final class ReplicaRowsTests: XCTestCase {
         XCTAssertEqual(found[33]?.audience?.value1, .adults)
     }
 
+    /// A value a newer server wrote reads as unknown, never as a value this client knows or as none.
+    func testAnItemsUnknownValuesReadAsUnknown() async throws {
+        let replica = try fixture.v1 { db in
+            try db.execute(
+                sql: """
+                    INSERT INTO item(id, library_id, kind, parsed_title, added_at, audience) VALUES
+                        (\(sqlID(34)), \(sqlID(4)), 'movie', 'Leap', 0, 'teens');
+                    INSERT INTO item_metadata(item_id, source, provider, provider_id, status, content_rating) VALUES
+                        (\(sqlID(34)), 'remote', 'imdb', 7, 'pending', 'G');
+                    """)
+        }
+        let found = try await items(replica, [34])
+        XCTAssertEqual(found[34]?.audience?.value1, .unknown("teens"))
+        XCTAssertEqual(found[34]?.kidsContent, false, "an unknown mark is not kids’ content, whatever the rating")
+        XCTAssertEqual(found[34]?.metadata?.status, .unknown("pending"))
+        XCTAssertEqual(found[34]?.metadata?.provider, .unknown("imdb"))
+    }
+
     func testAWatchStateReadsAsTheServerAnswersIt() async throws {
         let replica = try fixture.v1(sample: true) { db in
             try db.execute(

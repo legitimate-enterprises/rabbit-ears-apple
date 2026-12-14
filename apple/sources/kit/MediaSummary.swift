@@ -117,7 +117,7 @@ extension MediaSummary {
                 width: row["width"], height: row["height"], frameRate: row["frame_rate"], bitDepth: row["bit_depth"],
                 pixelFormat: row["pixel_format"], colorPrimaries: row["color_primaries"],
                 colorTransfer: row["color_transfer"],
-                hdrFormat: (row["hdr_format"] as String?).flatMap(Components.Schemas.HdrFormat.init),
+                hdrFormat: (row["hdr_format"] as String?).map(Components.Schemas.HdrFormat.init(serverValue:)),
                 channels: row["channels"], channelLayout: row["channel_layout"], sampleRate: row["sample_rate"],
                 subtitleIsText: row["subtitle_is_text"])
         }
