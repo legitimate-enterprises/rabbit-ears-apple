@@ -5,6 +5,7 @@ App Review approves it.
 
   app-store-submit.py submit <M.m.N> [--dry-run]
   app-store-submit.py release [--dry-run]
+  app-store-submit.py sync-screenshots [--dry-run]
 
 Reads APPLE_API_KEY (the .p8 text), APPLE_API_KEY_ID and APPLE_API_ISSUER_ID.
 `submit` reads and checks everything before its first write, so a refusal
@@ -17,12 +18,18 @@ changelog days newer than the newest day at the tag of the version on sale,
 newest first, whole days up to Apple's limit; a version on sale without a
 tag is read at the commit its build number counts. --dry-run prints each write
 instead.
+`submit` first replaces each platform's en-US screenshots with the sets under
+screenshots/ (see sync_screenshots), and a failure there stops it before any
+submission; `sync-screenshots` does that alone for each platform's editable
+version.
 """
 import argparse
 import base64
+import hashlib
 import json
 import os
 import re
+import struct
 import subprocess
 import sys
 import tempfile
@@ -30,6 +37,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from pathlib import Path
 
 BUNDLE_ID = "enterprises.legitimate.rabbit-ears"
 PLATFORMS = {"IOS": "ios", "MAC_OS": "macos", "TV_OS": "tvos"}
@@ -42,6 +50,14 @@ EDITABLE = {"PREPARE_FOR_SUBMISSION", "READY_FOR_REVIEW", "DEVELOPER_REJECTED", 
 # On sale, or replaced; every other state is in App Review's or the release's hands.
 SETTLED = {"READY_FOR_DISTRIBUTION", "REPLACED_WITH_NEW_VERSION"}
 WHATS_NEW_LIMIT = 4000
+SCREENSHOTS = Path(os.environ.get("APP_STORE_SCREENSHOTS", Path(__file__).resolve().parents[2] / "screenshots"))
+# The folders of screenshots/ each platform's version shows.
+SCREENSHOT_FOLDERS = {"IOS": ("iphone", "ipad"), "MAC_OS": ("macos",), "TV_OS": ("tv",)}
+# The App Store Connect display type that takes a PNG of this size.
+DISPLAY_TYPES = {(1206, 2622): "APP_IPHONE_61", (2064, 2752): "APP_IPAD_PRO_3GEN_129",
+                 (3840, 2160): "APP_APPLE_TV", (2880, 1800): "APP_DESKTOP"}
+LOCALE = "en-US"
+SHOT_POLLS = 150
 
 key_file = None
 dry_run = False
@@ -130,6 +146,133 @@ def versions_of(app):
     return found
 
 
+def png_size(path):
+    header = path.read_bytes()[:24]
+    if header[:8] != b"\x89PNG\r\n\x1a\n":
+        fail(f"{path} is not a PNG")
+    return struct.unpack(">II", header[16:24])
+
+
+def local_screenshots(platform):
+    """{display type: [(path, md5)]} for the platform's folders, each in file order."""
+    found = {}
+    for folder in SCREENSHOT_FOLDERS[platform]:
+        files = sorted((SCREENSHOTS / folder).glob("*.png"))
+        if not files:
+            fail(f"{platform}: {SCREENSHOTS / folder} holds no PNG")
+        types = set()
+        for path in files:
+            size = png_size(path)
+            if size not in DISPLAY_TYPES:
+                fail(f"{platform}: {path} is {size[0]}x{size[1]}, which no display type in DISPLAY_TYPES takes")
+            types.add(DISPLAY_TYPES[size])
+        if len(types) != 1:
+            fail(f"{platform}: {SCREENSHOTS / folder} mixes display types {sorted(types)}")
+        display = types.pop()
+        if display in found:
+            fail(f"{platform}: two folders hold {display}")
+        found[display] = [(p, hashlib.md5(p.read_bytes()).hexdigest()) for p in files]
+    return found
+
+
+def plan_screenshots(existing, ours):
+    """[(action, display type)]: delete a set of a type not supplied, skip one
+    whose checksums are already ours in order, replace every other."""
+    return ([("delete", t) for t in existing if t not in ours]
+            + [("skip" if existing.get(t) == [m for _, m in files] else "replace", t) for t, files in ours.items()])
+
+
+def remove(path):
+    if dry_run:
+        print(f"would DELETE {path}")
+    else:
+        call("DELETE", BASE + path)
+
+
+def upload_screenshot(platform, set_id, path, checksum):
+    data = path.read_bytes()
+    shot = write_full("POST", "/appStoreScreenshots", {
+        "type": "appStoreScreenshots", "attributes": {"fileName": path.name, "fileSize": len(data)},
+        "relationships": {"appStoreScreenshotSet": ref("appStoreScreenshotSets", set_id)}})
+    if shot is None:
+        return
+    for op in shot["attributes"]["uploadOperations"]:
+        request = urllib.request.Request(op["url"], method=op["method"], data=data[op["offset"]:op["offset"] + op["length"]],
+                                         headers={h["name"]: h["value"] for h in op["requestHeaders"]})
+        try:
+            urllib.request.urlopen(request, timeout=120).read()
+        except urllib.error.HTTPError as error:
+            fail(f"{platform}: uploading {path.name} returned {error.code}")
+    write_full("PATCH", f"/appStoreScreenshots/{shot['id']}", {"type": "appStoreScreenshots", "id": shot["id"],
+               "attributes": {"uploaded": True, "sourceFileChecksum": checksum}})
+    for poll in range(SHOT_POLLS):
+        if poll:
+            time.sleep(min(POLL_SECONDS, 2))
+        state = call("GET", f"{BASE}/appStoreScreenshots/{shot['id']}")["data"]["attributes"]["assetDeliveryState"] or {}
+        if state.get("state") == "COMPLETE":
+            return
+        if state.get("state") == "FAILED":
+            reasons = "; ".join(f"{e.get('code')} {e.get('description')}" for e in state.get("errors") or [])
+            fail(f"{platform}: {path.name} failed processing: {reasons}")
+    fail(f"{platform}: {path.name} is still {state.get('state')} after {SHOT_POLLS} checks")
+
+
+def write_full(method, path, data):
+    """write(), returning the created resource whole; None on a dry run."""
+    if dry_run:
+        write(method, path, data)
+        return None
+    return call(method, BASE + path, {"data": data})["data"]
+
+
+def sync_screenshots(platform, version, ours):
+    """Makes en-US's screenshot sets of the platform's version `ours`, from
+    local_screenshots. A set is replaced whole; an unchanged one is left alone."""
+    existing, sets, localization = {}, {}, None
+    if not version.startswith("<"):
+        found = get(f"/appStoreVersions/{version}/appStoreVersionLocalizations", {"filter[locale]": LOCALE, "limit": 200})
+        if not found:
+            fail(f"{platform}: version {version} has no {LOCALE} localization")
+        localization = found[0]["id"]
+        for s in get(f"/appStoreVersionLocalizations/{localization}/appStoreScreenshotSets", {"limit": 200}):
+            shots = get(f"/appStoreScreenshotSets/{s['id']}/appStoreScreenshots", {"limit": 200})
+            sets[s["attributes"]["screenshotDisplayType"]] = (s["id"], [x["id"] for x in shots])
+            # A screenshot Apple has not finished with matches nothing of ours.
+            existing[s["attributes"]["screenshotDisplayType"]] = [
+                x["attributes"]["sourceFileChecksum"] if (x["attributes"].get("assetDeliveryState") or {}).get("state") == "COMPLETE"
+                else None for x in shots]
+    prefix = "would " if dry_run else ""
+    for action, display in plan_screenshots(existing, ours):
+        if action == "skip":
+            print(f"{platform}: {display}: {prefix}skip {len(ours[display])} unchanged screenshots")
+            continue
+        if action == "delete":
+            remove(f"/appStoreScreenshotSets/{sets[display][0]}")
+            print(f"{platform}: {display}: {prefix}delete the set, which is not supplied")
+            continue
+        set_id, old = sets.get(display, (None, []))
+        for shot in old:
+            remove(f"/appStoreScreenshots/{shot}")
+        if set_id is None:
+            created = write_full("POST", "/appStoreScreenshotSets", {
+                "type": "appStoreScreenshotSets", "attributes": {"screenshotDisplayType": display},
+                "relationships": {"appStoreVersionLocalization": ref("appStoreVersionLocalizations", localization or "<new>")}})
+            set_id = created["id"] if created else "<new>"
+        for path, checksum in ours[display]:
+            upload_screenshot(platform, set_id, path, checksum)
+        print(f"{platform}: {display}: {prefix}replace with {len(ours[display])} screenshots (had {len(old)})")
+
+
+def sync_all():
+    ours = {p: local_screenshots(p) for p in SCREENSHOT_FOLDERS}
+    for platform, versions in versions_of(find_app()).items():
+        editable = next((v["id"] for v in versions if v["appVersionState"] in EDITABLE), None)
+        if editable:
+            sync_screenshots(platform, editable, ours[platform])
+        else:
+            print(f"{platform}: no editable version; screenshots left alone")
+
+
 def git(*args):
     return subprocess.run(["git", *args], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=60)
 
@@ -200,6 +343,7 @@ def wait_for_builds(app, version, number, platforms):
 
 def submit(version):
     number = version.rsplit(".", 1)[1]
+    shots = {p: local_screenshots(p) for p in SCREENSHOT_FOLDERS}
     app = find_app()
     found = versions_of(app)
     plans, report = {}, {}
@@ -250,6 +394,8 @@ def submit(version):
             write("PATCH", f"/appStoreVersionLocalizations/{localization['id']}", {"type": "appStoreVersionLocalizations",
                   "id": localization["id"], "attributes": {"whatsNew": plan["notes"]}})
     for platform, plan in plans.items():
+        sync_screenshots(platform, plan["version"], shots[platform])
+    for platform, plan in plans.items():
         if not plan["submission"]:
             plan["submission"] = write("POST", "/reviewSubmissions", {"type": "reviewSubmissions",
                                        "attributes": {"platform": platform}, "relationships": {"app": ref("apps", app)}})
@@ -286,6 +432,7 @@ def main():
     submit_parser.add_argument("version")
     submit_parser.add_argument("--dry-run", action="store_true")
     commands.add_parser("release").add_argument("--dry-run", action="store_true")
+    commands.add_parser("sync-screenshots").add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
     dry_run = args.dry_run
     if args.command == "submit" and not re.fullmatch(r"\d+\.\d+\.\d+", args.version):
@@ -296,6 +443,8 @@ def main():
             f.write(os.environ["APPLE_API_KEY"])
         if args.command == "submit":
             submit(args.version)
+        elif args.command == "sync-screenshots":
+            sync_all()
         else:
             release()
 

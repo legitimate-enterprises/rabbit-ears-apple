@@ -1,10 +1,12 @@
 """Exercise app-store-submit.py, run as CI runs it, against a fake App Store
 Connect and a throwaway git repository holding the changelogs and tags."""
 import base64
+import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
+import struct
 import subprocess
 import sys
 import tempfile
@@ -40,14 +42,48 @@ class Fake:
         self.writes = []
         self.reads = []
         self.tokens = []
+        # Screenshots: {localization: [set id]}, {set id: type}, {set id: [shot id]}, {shot id: attributes}.
+        self.sets = {}
+        self.set_types = {}
+        self.set_shots = {}
+        self.shots = {}
+        self.shot_writes = []
+        self.uploads = {}
+        self.fail_processing = None
 
     def version(self, id, platform, string, state, created="2026-01-01T00:00:00Z"):
         self.versions.append({"type": "appStoreVersions", "id": id, "attributes": {
             "platform": platform, "versionString": string, "appVersionState": state, "createdDate": created}})
 
+    def add_set(self, localization, id, display, shots):
+        """An existing set; shots are (file name, checksum, state)."""
+        self.sets.setdefault(localization, []).append(id)
+        self.set_types[id] = display
+        self.set_shots[id] = [f"{id}-{n}" for n, _ in enumerate(shots)]
+        for shot_id, (name, checksum, state) in zip(self.set_shots[id], shots):
+            self.shots[shot_id] = {"fileName": name, "sourceFileChecksum": checksum, "assetDeliveryState": {"state": state}}
+
     def build(self, platform, version, number, *states):
         self.builds.append({"id": f"b-{platform}-{number}", "platform": platform, "version": version,
                             "number": number, "states": list(states)})
+
+
+def png(width, height, tag):
+    """Only the header, which is all the script reads of an image."""
+    return b"\x89PNG\r\n\x1a\n" + struct.pack(">I", 13) + b"IHDR" + struct.pack(">II", width, height) + tag.encode() * 7
+
+
+# folder: (width, height, display type, files)
+SHOTS = {
+    "iphone": (1206, 2622, "APP_IPHONE_61", ["01-a.png", "02-b.png"]),
+    "ipad": (2064, 2752, "APP_IPAD_PRO_3GEN_129", ["01-a.png"]),
+    "tv": (3840, 2160, "APP_APPLE_TV", ["01-a.png", "02-b.png"]),
+    "macos": (2880, 1800, "APP_DESKTOP", ["01-a.png"]),
+}
+
+
+def checksums(folder):
+    return [hashlib.md5(png(*SHOTS[folder][:2], f"{folder}{name}")).hexdigest() for name in SHOTS[folder][3]]
 
 
 def handler(fake, base):
@@ -101,14 +137,33 @@ def handler(fake, base):
                     "appStoreVersion": {"data": {"type": "appStoreVersions", "id": v}}}} for v in submission["items"]]
                 return self.reply(200, {"data": data})
             if parts[0] == "appStoreVersions" and parts[2:] == ["appStoreVersionLocalizations"]:
-                data = [{"type": "appStoreVersionLocalizations", "id": f"{parts[1]}-{l}", "attributes": {"locale": l}} for l in LOCALES]
+                data = [{"type": "appStoreVersionLocalizations", "id": f"{parts[1]}-{l}", "attributes": {"locale": l}} for l in LOCALES
+                        if query.get("filter[locale]", l) == l]
                 return self.reply(200, {"data": data})
+            if parts[0] == "appStoreVersionLocalizations" and parts[2:] == ["appStoreScreenshotSets"]:
+                data = [{"type": "appStoreScreenshotSets", "id": i, "attributes": {"screenshotDisplayType": fake.set_types[i]}}
+                        for i in fake.sets.get(parts[1], [])]
+                return self.reply(200, {"data": data})
+            if parts[0] == "appStoreScreenshotSets" and parts[2:] == ["appStoreScreenshots"]:
+                return self.reply(200, {"data": [{"type": "appStoreScreenshots", "id": i, "attributes": fake.shots[i]}
+                                                 for i in fake.set_shots[parts[1]]]})
+            if parts[0] == "appStoreScreenshots" and len(parts) == 2:
+                shot = fake.shots[parts[1]]
+                if shot["assetDeliveryState"]["state"] == "UPLOAD_COMPLETE":
+                    shot["assetDeliveryState"] = (
+                        {"state": "FAILED", "errors": [{"code": "IMAGE_INCORRECT_DIMENSIONS", "description": "Wrong size."}]}
+                        if shot["fileName"] == fake.fail_processing else {"state": "COMPLETE"})
+                    return self.reply(200, {"data": {"type": "appStoreScreenshots", "id": parts[1],
+                                                     "attributes": dict(shot, assetDeliveryState={"state": "UPLOAD_COMPLETE"})}})
+                return self.reply(200, {"data": {"type": "appStoreScreenshots", "id": parts[1], "attributes": shot}})
             self.reply(404, {"errors": [{"status": "404", "code": "NOT_FOUND", "title": "Not found", "detail": path}]})
 
         def write(self):
             fake.tokens.append(self.headers["Authorization"])
             path = urlsplit(self.path).path.removeprefix("/v1")
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            if body["data"]["type"].startswith("appStoreScreenshot"):
+                return self.screenshot_write(self.command, path, body["data"])
             fake.writes.append((self.command, path, body))
             if fake.failure and fake.failure[:2] == (self.command, path):
                 status, detail, *meta = fake.failure[2:]
@@ -122,6 +177,52 @@ def handler(fake, base):
                 "reviewSubmissions": lambda: "s-" + data["attributes"]["platform"],
             }.get(kind, lambda: f"w-{len(fake.writes)}")()
             self.reply(201 if self.command == "POST" else 200, {"data": {"type": kind, "id": id}})
+
+        def screenshot_write(self, method, path, data):
+            fake.shot_writes.append((method, path, data))
+            kind, id = data["type"], data.get("id") or f"new-{len(fake.shot_writes)}"
+            if kind == "appStoreScreenshotSets":
+                loc = data["relationships"]["appStoreVersionLocalization"]["data"]["id"]
+                fake.sets.setdefault(loc, []).append(id)
+                fake.set_types[id] = data["attributes"]["screenshotDisplayType"]
+                fake.set_shots[id] = []
+                return self.reply(201, {"data": {"type": kind, "id": id}})
+            if method == "POST":
+                fake.set_shots[data["relationships"]["appStoreScreenshotSet"]["data"]["id"]].append(id)
+                fake.shots[id] = {"fileName": data["attributes"]["fileName"], "sourceFileChecksum": None,
+                                  "assetDeliveryState": {"state": "AWAITING_UPLOAD"}}
+                half = data["attributes"]["fileSize"] // 2
+                ops = [{"method": "PUT", "url": f"{base}/upload/{id}/{n}", "offset": o, "length": l,
+                        "requestHeaders": [{"name": "X-Part", "value": str(n)}]}
+                       for n, (o, l) in enumerate([(0, half), (half, data["attributes"]["fileSize"] - half)])]
+                return self.reply(201, {"data": {"type": kind, "id": id, "attributes": {"uploadOperations": ops}}})
+            shot = fake.shots[id]
+            shot["sourceFileChecksum"] = data["attributes"]["sourceFileChecksum"]
+            shot["assetDeliveryState"] = {"state": "UPLOAD_COMPLETE"}
+            self.reply(200, {"data": {"type": kind, "id": id}})
+
+        def do_PUT(self):
+            self.headers["Authorization"] and fake.tokens.append("PUT carried a token")
+            path = urlsplit(self.path).path.removeprefix("/v1")
+            fake.uploads.setdefault(path.split("/")[2], {})[int(path.split("/")[3])] = self.rfile.read(int(self.headers["Content-Length"]))
+            self.reply(200, {})
+
+        def do_DELETE(self):
+            fake.tokens.append(self.headers["Authorization"])
+            path = urlsplit(self.path).path.removeprefix("/v1")
+            fake.shot_writes.append(("DELETE", path, None))
+            kind, id = path.strip("/").split("/")
+            if kind == "appStoreScreenshots":
+                for ids in fake.set_shots.values():
+                    if id in ids:
+                        ids.remove(id)
+            else:
+                for ids in fake.sets.values():
+                    if id in ids:
+                        ids.remove(id)
+            self.send_response(204)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
 
         do_POST = write
         do_PATCH = write
@@ -209,6 +310,11 @@ class AppStoreSubmitTests(unittest.TestCase):
             self.fake.build(p, "1.0.19", "19", "VALID")
             self.fake.build(p, VERSION, "20", "VALID")
         self.fake.version("vision", "VISION_OS", "1.0.15", "WAITING_FOR_REVIEW")
+        self.shots_dir = self.folder / "screenshots"
+        for folder, (width, height, _, names) in SHOTS.items():
+            (self.shots_dir / folder).mkdir(parents=True)
+            for name in names:
+                (self.shots_dir / folder / name).write_bytes(png(width, height, f"{folder}{name}"))
         self.repo = self.folder / "repo"
         self.history([
             ("v1.0.5", {"ios": [FIRST], "macos": [FIRST], "tvos": [FIRST]}),
@@ -229,7 +335,8 @@ class AppStoreSubmitTests(unittest.TestCase):
 
     def run_script(self, *args):
         env = dict(os.environ, APPLE_API_KEY=self.key, APPLE_API_KEY_ID="KEY123", APPLE_API_ISSUER_ID="issuer-1",
-                   APP_STORE_CONNECT_URL=self.base, APP_STORE_POLL_SECONDS="0")
+                   APP_STORE_CONNECT_URL=self.base, APP_STORE_POLL_SECONDS="0",
+                   APP_STORE_SCREENSHOTS=str(self.shots_dir))
         result = subprocess.run([sys.executable, str(SCRIPT), *args], cwd=self.repo, env=env,
                                 capture_output=True, text=True, timeout=60)
         self.output = result.stdout + result.stderr
@@ -424,6 +531,89 @@ class AppStoreSubmitTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, self.output)
         self.assertEqual(self.fake.writes, [])
         self.assertIn("IOS: 1.0.10 READY_FOR_DISTRIBUTION", result.stdout)
+    def sync(self, *args):
+        self.fake.version("prep-IOS", "IOS", VERSION, "PREPARE_FOR_SUBMISSION")
+        self.fake.version("prep-TV_OS", "TV_OS", VERSION, "PREPARE_FOR_SUBMISSION")
+        return self.run_script("sync-screenshots", *args)
+
+    def test_sync_skips_replaces_and_deletes_by_what_each_set_holds(self):
+        old = [(n, c, "COMPLETE") for n, c in zip(SHOTS["iphone"][3], checksums("iphone"))]
+        self.fake.add_set("prep-IOS-en-US", "iphone-set", "APP_IPHONE_61", old)
+        self.fake.add_set("prep-IOS-en-US", "ipad-set", "APP_IPAD_PRO_3GEN_129", [("old.png", "stale", "COMPLETE")] * 2)
+        self.fake.add_set("prep-IOS-en-US", "old-iphone-set", "APP_IPHONE_65", [("x.png", "x", "COMPLETE")])
+        # tvOS holds ours, in the wrong order.
+        self.fake.add_set("prep-TV_OS-en-US", "tv-set", "APP_APPLE_TV",
+                          [(n, c, "COMPLETE") for n, c in zip(SHOTS["tv"][3], reversed(checksums("tv")))])
+        result = self.sync()
+        self.assertEqual(result.returncode, 0, self.output)
+        deletes = [(m, p) for m, p, _ in self.fake.shot_writes if m == "DELETE"]
+        self.assertEqual(deletes, [("DELETE", "/appStoreScreenshotSets/old-iphone-set"),
+                                   ("DELETE", "/appStoreScreenshots/ipad-set-0"), ("DELETE", "/appStoreScreenshots/ipad-set-1"),
+                                   ("DELETE", "/appStoreScreenshots/tv-set-0"), ("DELETE", "/appStoreScreenshots/tv-set-1")])
+        self.assertEqual(self.fake.writes, [])
+        self.assertEqual([self.fake.shots[i]["sourceFileChecksum"] for i in self.fake.set_shots["ipad-set"]], checksums("ipad"))
+        self.assertEqual([self.fake.shots[i]["sourceFileChecksum"] for i in self.fake.set_shots["tv-set"]], checksums("tv"))
+        self.assertEqual(self.fake.sets["prep-IOS-en-US"], ["iphone-set", "ipad-set"])
+        self.assertFalse([w for w in self.fake.shot_writes if w[0] != "DELETE" and "iphone-set" in w[1] + json.dumps(w[2])])
+        for line in ("IOS: APP_IPHONE_65: delete the set", "IOS: APP_IPHONE_61: skip 2 unchanged",
+                     "IOS: APP_IPAD_PRO_3GEN_129: replace with 1 screenshots (had 2)",
+                     "TV_OS: APP_APPLE_TV: replace with 2 screenshots (had 2)", "MAC_OS: no editable version"):
+            self.assertIn(line, result.stdout)
+
+    def test_sync_uploads_each_file_in_order_by_its_operations_and_names_the_checksum(self):
+        result = self.sync()
+        self.assertEqual(result.returncode, 0, self.output)
+        created = [w for w in self.fake.shot_writes if w[0] == "POST" and w[2]["type"] == "appStoreScreenshotSets"]
+        self.assertEqual([w[2]["attributes"]["screenshotDisplayType"] for w in created], ["APP_IPHONE_61", "APP_IPAD_PRO_3GEN_129", "APP_APPLE_TV"])
+        reserved = [w[2]["attributes"]["fileName"] for w in self.fake.shot_writes if w[0] == "POST" and w[2]["type"] == "appStoreScreenshots"]
+        self.assertEqual(reserved, ["01-a.png", "02-b.png", "01-a.png", "01-a.png", "02-b.png"])
+        patched = [w[2]["attributes"]["sourceFileChecksum"] for w in self.fake.shot_writes if w[0] == "PATCH"]
+        self.assertEqual(patched, checksums("iphone") + checksums("ipad") + checksums("tv"))
+        first = next(i for i in self.fake.uploads)
+        self.assertEqual(b"".join(self.fake.uploads[first][n] for n in sorted(self.fake.uploads[first])),
+                         (self.shots_dir / "iphone" / "01-a.png").read_bytes())
+        self.assertNotIn("PUT carried a token", self.fake.tokens)
+
+    def test_sync_leaves_an_unfinished_screenshot_of_ours_to_be_replaced(self):
+        self.fake.add_set("prep-TV_OS-en-US", "tv-set", "APP_APPLE_TV",
+                          [(n, c, "COMPLETE" if i else "FAILED") for i, (n, c) in enumerate(zip(SHOTS["tv"][3], checksums("tv")))])
+        result = self.sync()
+        self.assertEqual(result.returncode, 0, self.output)
+        self.assertIn("TV_OS: APP_APPLE_TV: replace with 2 screenshots (had 2)", result.stdout)
+
+    def test_sync_fails_by_name_when_apple_cannot_process_a_screenshot(self):
+        self.fake.fail_processing = "02-b.png"
+        result = self.sync()
+        self.assertNotEqual(result.returncode, 0, self.output)
+        self.assertIn("IOS: 02-b.png failed processing: IMAGE_INCORRECT_DIMENSIONS Wrong size.", result.stderr)
+
+    def test_sync_refuses_a_screenshot_no_display_type_takes_before_any_write(self):
+        (self.shots_dir / "tv" / "02-b.png").write_bytes(png(1000, 1000, "x"))
+        result = self.sync()
+        self.assertNotEqual(result.returncode, 0, self.output)
+        self.assertIn("1000x1000", result.stderr)
+        self.assertEqual(self.fake.shot_writes, [])
+
+    def test_sync_dry_run_changes_nothing(self):
+        self.fake.add_set("prep-IOS-en-US", "old-iphone-set", "APP_IPHONE_65", [("x.png", "x", "COMPLETE")])
+        result = self.sync("--dry-run")
+        self.assertEqual(result.returncode, 0, self.output)
+        self.assertEqual(self.fake.shot_writes, [])
+        self.assertIn("IOS: APP_IPHONE_65: would delete the set", result.stdout)
+        self.assertIn("would POST /appStoreScreenshots", result.stdout)
+
+    def test_submit_syncs_every_platform_before_any_submission_and_stops_when_one_fails(self):
+        self.fake.fail_processing = "01-a.png"
+        result = self.run_script("submit", VERSION)
+        self.assertNotEqual(result.returncode, 0, self.output)
+        self.assertIn("failed processing", result.stderr)
+        self.assertFalse([w for w in self.fake.writes if w[1].startswith("/reviewSubmissions/")])
+
+    def test_submit_replaces_the_screenshots_of_each_platform(self):
+        result = self.run_script("submit", VERSION)
+        self.assertEqual(result.returncode, 0, self.output)
+        self.assertEqual(sorted(self.fake.set_types.values()),
+                         sorted(["APP_IPHONE_61", "APP_IPAD_PRO_3GEN_129", "APP_APPLE_TV", "APP_DESKTOP"]))
 
     def test_token_is_es256_signed_by_the_key(self):
         self.run_script("release")

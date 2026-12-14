@@ -68,7 +68,8 @@ jobs:
       tests: '["test-unit", "test-ui"]'
 
   # The only job that sees the signing secrets; besides it, only the
-  # app-store workflow sees the App Store Connect key.
+  # screenshots job and the app-store and release workflows see the App Store
+  # Connect key.
   testflight:
     name: testflight ${{ matrix.app }}
     needs: [apple, apple-integration, macos, ios, tvos]
@@ -123,3 +124,20 @@ jobs:
       - run: make -C "$COMPONENT" release
       - if: always()
         run: make -C "$COMPONENT" release-clean
+
+  # Puts the committed screenshots/ on each platform's editable App Store
+  # version, so they are there before any submission.
+  screenshots:
+    needs: [apple, apple-integration, macos, ios, tvos, testflight]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+      APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+      APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: App Store Connect secrets must be set
+        run: apple/scripts/require-env.sh APPLE_API_KEY APPLE_API_KEY_ID APPLE_API_ISSUER_ID
+      - run: apple/scripts/app-store-submit.py sync-screenshots
