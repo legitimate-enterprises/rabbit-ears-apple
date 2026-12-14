@@ -40,6 +40,16 @@ final class PeopleViewsTests: XCTestCase {
             }
             try db.share(mix, with: avery, "read")
             try db.share(own, with: charlie, "read")
+            try db.execute(sql: "INSERT INTO household_member VALUES (?, ?)", arguments: [away, charlie])
+            try db.householdShare(own, with: away, "read")
+            for (table, column, container) in [
+                ("playlist_progress", "playlist_id", mix), ("favorite_playlist", "playlist_id", mix),
+                ("collection_progress", "collection_id", UID.n(60)),
+                ("favorite_collection", "collection_id", UID.n(60)),
+            ] {
+                try db.execute(
+                    sql: "INSERT INTO \(table) (account_id, \(column)) VALUES (?, ?)", arguments: [charlie, container])
+            }
         }
     }
 

@@ -51,6 +51,10 @@ enum ReplicaPeople {
         "playlist_share": Filter(rows: ["account_id"]),
         "watch_state": Filter(rows: ["account_id"]),
         "favorite": Filter(rows: ["account_id"]),
+        "favorite_playlist": Filter(rows: ["account_id"]),
+        "favorite_collection": Filter(rows: ["account_id"]),
+        "playlist_progress": Filter(rows: ["account_id"]),
+        "collection_progress": Filter(rows: ["account_id"]),
         "home_row": Filter(rows: ["account_id"]),
         "account_allow": Filter(rows: ["account_id"]),
         "download": Filter(blank: ["account_id", "created_by", "modified_by"]),
@@ -58,6 +62,22 @@ enum ReplicaPeople {
         "playlist_entry": Filter(blank: ["created_by", "modified_by"]),
         "station": Filter(blank: ["owner_id", "created_by", "modified_by"], zero: ["account_id"]),
         "occasion": Filter(blank: ["created_by", "modified_by"]),
+    ]
+
+    /// Shipped views that name a person, each with the filtered views it
+    /// reads its people from, which the server's views name in place of
+    /// their tables; so each shows only whom those show.
+    static let derived: [String: String] = [
+        "membership": "reads account and household_member",
+        "playlist_reach": "reads playlist_share and membership",
+        "profile_audience": "reads account",
+        "profile_home_row": "reads account and home_row",
+        "profile_art": "reads profile_audience",
+        "profile_collection_art": "reads profile_audience",
+        "profile_item": "reads profile_audience and account_allow",
+        "profile_item_open": "reads profile_audience and account_allow",
+        "profile_playlist": "reads profile_audience, playlist and playlist_reach",
+        "profile_station": "reads profile_audience and station",
     ]
 
     /// The name sync writes `table` under.
