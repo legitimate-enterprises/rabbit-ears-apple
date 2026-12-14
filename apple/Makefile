@@ -5,9 +5,6 @@
 .DEFAULT_GOAL := help
 .PHONY: help deps server-deps generate build test test-unit test-integration style lint drift format clean
 
-help: ## Print this target list
-	@grep -hE '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-16s %s\n", $$1, $$2}'
-
 # Hand-written Swift outside sources/ and tests/.
 EXTRA_SWIFT = $(shell find api tools -name '*.swift' -not -path '*/Generated/*' -not -path '*/.build/*')
 SPEC        := ../openapi.yaml
@@ -49,18 +46,14 @@ test-unit: ## Release, simulator runner and screenshot script tests
 test-integration: server-deps ## The demo server the UI tests use, against a real server at openapi.yaml's version
 	python3 ../scripts/tests/demo-server-test.py
 
-SWIFT_FORMAT := $(if $(shell command -v xcrun),xcrun swift-format,swift-format)
-
-style: ## swift-format in checking mode
-	$(SWIFT_FORMAT) lint --strict --recursive sources tests scripts/export-screenshots.swift $(EXTRA_SWIFT)
-
-format: ## swift-format in place
-	$(SWIFT_FORMAT) format --in-place --recursive sources tests scripts/export-screenshots.swift $(EXTRA_SWIFT)
+SWIFT_PATHS = sources tests scripts/export-screenshots.swift $(EXTRA_SWIFT)
 
 lint: drift ## SwiftLint and ShellCheck in checking mode, API package drift, and stale API filter entries
 	scripts/check-api-filter.sh
-	swiftlint lint --strict --config .swiftlint.yaml
+	$(SWIFTLINT)
 	shellcheck scripts/*.sh ../scripts/*.sh
 
 clean: ## Remove build products
 	rm -rf api/.build tools/.build
+
+include ../scripts/stack.mk

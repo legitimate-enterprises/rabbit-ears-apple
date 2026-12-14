@@ -1,9 +1,6 @@
 # trailing_comma, closure_parameter_position, and opening_brace (for
 # multiline conditions) contradict swift-format's output; the formatter
 # is authoritative.
-included:
-  - sources
-  - tests
 line_length:
   warning: 120
   error: 160
