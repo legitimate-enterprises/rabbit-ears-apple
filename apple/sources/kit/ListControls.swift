@@ -84,6 +84,7 @@ public enum LibrarySort: String, CaseIterable, Sendable {
         case .latestVideo: "Latest video"
         }
     }
+}
 
     /// Whether its default direction runs A to Z, as the names do; every other sort runs most first.
     public var ascending: Bool {
@@ -102,20 +103,6 @@ public enum LibrarySort: String, CaseIterable, Sendable {
         default: rawValue
         }
     }
-}
-
-/// A filter that is on or off. Downloaded is the one every list shares, which `DownloadStore` holds.
-public enum ListFilter: String, CaseIterable, Sendable {
-    case unwatched = "Unwatched"
-    case inProgress = "In progress"
-    case favorites = "Favorites"
-    case downloaded = "Downloaded"
-}
-
-/// A filter that takes one value: a genre, or a video's channel.
-public enum ListPick: String, Sendable {
-    case genre = "Genre"
-    case channel = "Channel"
 
     /// The menu's entry for no value.
     public var any: String { "Any \(rawValue.lowercased())" }
@@ -311,20 +298,4 @@ extension AppModel {
         kept.on.remove(.downloaded)
         lists.setFilters(kept, list, profile: profile)
     }
-}
-
-extension MusicAlbumSort {
-    public init(_ sort: LibrarySort) { self = Self(rawValue: sort.key) ?? .added }
-}
-
-extension MusicSongSort {
-    public init(_ sort: LibrarySort) { self = Self(rawValue: sort.key) ?? .title }
-}
-
-extension YouTubeVideoSort {
-    public init(_ sort: LibrarySort) { self = Self(rawValue: sort.key) ?? .newest }
-}
-
-extension YouTubeChannelSort {
-    public init(_ sort: LibrarySort) { self = Self(rawValue: sort.key) ?? .title }
 }
