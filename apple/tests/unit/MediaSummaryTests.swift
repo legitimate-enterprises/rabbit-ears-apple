@@ -89,6 +89,22 @@ final class MediaSummaryTests: XCTestCase {
         XCTAssertEqual(summary.subtitleLine, "English (forced), English SDH")
     }
 
+    func testLabelsAnAudioTrackWithNoLanguageByItsSoundAlone() {
+        let tracks = [#""language":"und","channels":2"#, #""channels":6"#, #""language":"""#]
+        let json = tracks.enumerated().map { index, extra in
+            #"{"id":"\#(UID.n(index))","streamIndex":\#(index),"kind":"audio","codec":"aac","#
+                + #""isDefault":false,"isForced":false,"# + extra + "}"
+        }
+        let file = Fixtures.decode(
+            #"{"id":"\#(UID.n(1))","itemId":"\#(UID.n(1))","path":"/m.mkv","sizeBytes":1,"#
+                + #""fileModifiedAt":"2026-01-01T00:00:00Z","createdAt":"2026-01-01T00:00:00Z","#
+                + #""modifiedAt":"2026-01-01T00:00:00Z","container":"mkv","chapters":[],"tracks":["#
+                + json.joined(separator: ",") + "]}",
+            as: Components.Schemas.MediaFile.self)
+        let summary = MediaSummary(file)
+        XCTAssertEqual(summary.audio.map(summary.label), ["Stereo", "5.1", "AAC"])
+    }
+
     /// A file of only subtitle tracks, each `language[/title][/forced]`.
     func line(_ tracks: [String]) -> String {
         let json = tracks.enumerated().map { index, spec in

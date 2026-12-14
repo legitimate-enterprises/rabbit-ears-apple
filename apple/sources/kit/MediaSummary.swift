@@ -68,12 +68,12 @@ public struct MediaSummary: Sendable {
         return name.map { "\($0) · \(size)" } ?? size
     }
 
-    /// `English · 5.1` for audio; `English SDH` or `English (forced)` for subtitles.
+    /// `English · 5.1` for audio, or `5.1` with no language; `English SDH` or `English (forced)` for subtitles.
     public func label(_ track: Track) -> String {
         let language = Format.language(track.language)
         if track.kind == .audio {
             let channels = track.channels.map { Self.channelNames[$0] ?? "\($0) ch" } ?? track.codec.uppercased()
-            return "\(language) · \(channels)"
+            return Format.hasLanguage(track.language) ? "\(language) · \(channels)" : channels
         }
         var label = language
         if let title = track.title {

@@ -107,9 +107,11 @@ public enum Format {
     }
 
     public static func language(_ code: String?) -> String {
-        guard let code, !code.isEmpty, code != "und" else { return "Unknown" }
+        guard let code, hasLanguage(code) else { return "Unknown" }
         return Locale(identifier: "en").localizedString(forLanguageCode: code) ?? code.uppercased()
     }
+
+    static func hasLanguage(_ code: String?) -> Bool { code.map { !$0.isEmpty && $0 != "und" } ?? false }
 }
 
 extension String {
