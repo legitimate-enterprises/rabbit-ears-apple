@@ -58,6 +58,7 @@ func open(_ name: String, _ cases: [(name: String, raw: String)]) -> [String] {
         "        case .unknown(let value): value",
         "        }",
         "    }",
+        "    public var isKnown: Bool { if case .unknown = self { false } else { true } }",
         "    public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }",
         "    public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }",
         "}",

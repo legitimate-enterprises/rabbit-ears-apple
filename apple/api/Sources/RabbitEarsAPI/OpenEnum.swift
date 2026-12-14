@@ -7,6 +7,9 @@ import Foundation
 public protocol OpenEnum: RawRepresentable, Codable, Hashable, Sendable, CaseIterable
 where RawValue == String, AllCases == [Self] {
     static func unknown(_ value: String) -> Self
+    /// Whether this client knows the value, so it may show it, act on it or send it: false for every
+    /// `unknown`, even one carrying a listed value, as `==` compares raw values alone.
+    var isKnown: Bool { get }
 }
 
 extension CodingUserInfoKey {
@@ -20,9 +23,6 @@ extension OpenEnum {
     public init(serverValue value: String) {
         self = Self(rawValue: value) ?? .unknown(value)
     }
-
-    /// Whether this client knows the value, so it may show it, act on it or send it.
-    public var isKnown: Bool { Self(rawValue: rawValue) != nil }
 
     init(openFrom decoder: any Decoder) throws {
         self.init(serverValue: try decoder.singleValueContainer().decode(String.self))

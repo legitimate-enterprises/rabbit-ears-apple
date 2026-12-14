@@ -65,6 +65,16 @@ final class OpenEnumsTests: XCTestCase {
         XCTAssertTrue(transport.requests.isEmpty)
     }
 
+    /// Only text read through `init(serverValue:)` becomes a listed case; an `unknown` that happens to
+    /// carry a listed value stays unknown, so it is never sent as that value.
+    func testAnUnknownCarryingAListedValueIsStillUnknown() {
+        let built = PlaylistKind.unknown("music")
+        XCTAssertFalse(built.isKnown)
+        XCTAssertThrowsError(try JSONEncoder().encode([built]))
+        XCTAssertEqual(PlaylistKind(serverValue: "music"), .music)
+        XCTAssertTrue(PlaylistKind.music.isKnown)
+    }
+
     /// What this device keeps for itself holds the server's text, which no request may carry.
     func testWhatThisDeviceKeepsHoldsAnUnknownValue() async throws {
         let (client, _) = client(Fixtures.me.replacing(#""platform":"macos""#, with: #""platform":"visionos""#))
