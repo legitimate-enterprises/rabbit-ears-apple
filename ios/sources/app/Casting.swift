@@ -4,8 +4,8 @@ import RabbitEarsKit
 import SwiftUI
 
 /// Chromecast through the Google Cast SDK: the session the Cast button
-/// starts, as a `CastReceiver` the players move onto. Off, with no Cast
-/// button, while the app ID is unset or the SDK refuses it.
+/// starts, as a `CastReceiver` the players move onto. The SDK is untouched
+/// until the Cast button's first press; with the app ID unset there is no button.
 @MainActor
 @Observable
 final class Casting: NSObject {
@@ -13,32 +13,9 @@ final class Casting: NSObject {
 
     /// The Google Cast app ID the receiver is registered under: the CAST_APP_ID build setting.
     nonisolated static let appID = Bundle.main.object(forInfoDictionaryKey: "CastAppID") as? String ?? ""
-    /// A Cast device is on the network.
-    private(set) var available = false
+    let launcher = CastLauncher(appID: appID, sdk: GoogleCastSDK())
     /// The connected receiver, once it has said what it plays.
     private(set) var receiver: CastReceiver?
-    private var started = false
-
-    /// Starts the SDK once; does nothing without a registered app ID.
-    func start() {
-        guard !started, !Self.appID.isEmpty, Self.appID != "REPLACE_ME" else { return }
-        started = true
-        let options = GCKCastOptions(discoveryCriteria: GCKDiscoveryCriteria(applicationID: Self.appID))
-        options.physicalVolumeButtonsWillControlDeviceVolume = true
-        // An app ID the SDK refuses leaves casting off.
-        guard (try? GCKCastContext.setSharedInstanceWith(options)) != nil else { return }
-        let context = GCKCastContext.sharedInstance()
-        context.sessionManager.add(self)
-        context.discoveryManager.startDiscovery()
-        NotificationCenter.default.addObserver(
-            forName: .gckCastStateDidChange, object: context, queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated {
-                self?.available = GCKCastContext.sharedInstance().castState != .noDevicesAvailable
-            }
-        }
-        available = context.castState != .noDevicesAvailable
-    }
 
     private func connect(_ session: GCKCastSession) async {
         let app = AppContext.shared.model
@@ -75,6 +52,24 @@ extension Casting: @preconcurrency GCKSessionManagerListener {
     ) {
         receiver = nil
     }
+}
+
+/// The SDK started on the Cast button's first press. Its session manager
+/// resumes a session still playing on a receiver from an earlier run then.
+private final class GoogleCastSDK: CastSDK {
+    func start(appID: String) -> Bool {
+        let options = GCKCastOptions(discoveryCriteria: GCKDiscoveryCriteria(applicationID: appID))
+        options.physicalVolumeButtonsWillControlDeviceVolume = true
+        // No diagnostic data to Google.
+        options.disableAnalyticsLogging = true
+        // Discovery, and the Local Network prompt, start now, at the press, not at a later tap on the SDK's button.
+        options.startDiscoveryAfterFirstTapOnCastButton = false
+        guard (try? GCKCastContext.setSharedInstanceWith(options)) != nil else { return false }
+        GCKCastContext.sharedInstance().sessionManager.add(Casting.shared)
+        return true
+    }
+
+    func showPicker() { GCKCastContext.sharedInstance().presentCastDialog() }
 }
 
 /// One Cast session's media client and the receiver's message namespace.
@@ -158,11 +153,18 @@ private final class MessageChannel: GCKCastChannel, @unchecked Sendable {
     }
 }
 
-/// The Cast button, beside AirPlay's, while a Cast device is on the network.
+/// The Cast button, beside AirPlay's, while casting has an app ID: until
+/// its first press a plain button, which starts the SDK, then the SDK's own.
 struct CastButton: View {
     var body: some View {
-        if Casting.shared.available {
+        let launcher = Casting.shared.launcher
+        if launcher.started {
             Picker().frame(width: 44, height: 44).accessibilityLabel("Cast")
+        } else if launcher.configured {
+            Button(action: launcher.press) {
+                Image(systemName: "tv.badge.wifi").font(.title3).foregroundStyle(.white).frame(width: 44, height: 44)
+            }
+            .accessibilityLabel("Cast")
         }
     }
 

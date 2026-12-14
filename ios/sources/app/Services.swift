@@ -38,7 +38,6 @@ final class AppContext {
             replicaDirectory: Replica.defaultDirectory)
         self.model = model
         center = SystemNowPlayingCenter(artwork: { await model.artwork?.data($0, .poster) })
-        Casting.shared.start()
     }
 
     /// Resumes the stored session once per launch, for whichever scene connects first.

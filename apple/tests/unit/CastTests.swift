@@ -132,6 +132,51 @@ final class CastMessageTests: XCTestCase {
     }
 }
 
+@MainActor
+final class FakeCastSDK: CastSDK {
+    var calls: [String] = []
+    var accepts = true
+    func start(appID: String) -> Bool {
+        calls.append("start \(appID)")
+        return accepts
+    }
+    func showPicker() { calls.append("picker") }
+}
+
+@MainActor
+final class CastLauncherTests: XCTestCase {
+    func testWithoutARegisteredAppIDNothingReachesTheSDKAndNoButtonShows() {
+        for id in ["", "REPLACE_ME"] {
+            let sdk = FakeCastSDK()
+            let launcher = CastLauncher(appID: id, sdk: sdk)
+            XCTAssertFalse(launcher.configured)
+            launcher.press()
+            XCTAssertEqual(sdk.calls, [], id)
+        }
+    }
+
+    func testTheSDKStartsOnlyOnTheFirstPressAndEachPressOpensThePicker() {
+        let sdk = FakeCastSDK()
+        let launcher = CastLauncher(appID: "ABCD1234", sdk: sdk)
+        XCTAssertTrue(launcher.configured, "the button shows before any device is known")
+        XCTAssertEqual(sdk.calls, [], "launching touches nothing")
+        launcher.press()
+        XCTAssertEqual(sdk.calls, ["start ABCD1234", "picker"])
+        XCTAssertTrue(launcher.started)
+        launcher.press()
+        XCTAssertEqual(sdk.calls, ["start ABCD1234", "picker", "picker"])
+    }
+
+    func testAnAppIDTheSDKRefusesOpensNoPicker() {
+        let sdk = FakeCastSDK()
+        sdk.accepts = false
+        let launcher = CastLauncher(appID: "ABCD1234", sdk: sdk)
+        launcher.press()
+        XCTAssertEqual(sdk.calls, ["start ABCD1234"])
+        XCTAssertFalse(launcher.started)
+    }
+}
+
 extension PlayerModelTests {
     private func castOutput() async throws -> (CastOutput, FakeCastChannel) {
         let channel = FakeCastChannel()
