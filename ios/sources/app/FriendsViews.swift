@@ -139,7 +139,7 @@ struct AddFriendView: View {
                 try await model.send(email)
                 dismiss()
             } catch {
-                self.error = error.localizedDescription
+                self.error = AppError.from(error).localizedDescription
             }
         }
     }
@@ -186,7 +186,7 @@ struct ShareProfileView: View {
                 try await model.offer(chosen, to: email)
                 dismiss()
             } catch {
-                self.error = error.localizedDescription
+                self.error = AppError.from(error).localizedDescription
             }
         }
     }

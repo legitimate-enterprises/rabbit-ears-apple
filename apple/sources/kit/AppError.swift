@@ -87,7 +87,7 @@ public enum AppError: Error, Equatable, LocalizedError {
     /// Maps a thrown error; `unauthorized` names what a 401 means where it
     /// was made. An answer that did not decode, and an error not written for
     /// people, go to the server's Logs as well, under the calling file.
-    static func from(
+    public static func from(
         _ error: any Error, unauthorized: AppError = .wrongCredentials, file: String = #fileID, line: Int = #line
     ) -> AppError {
         if let error = error as? AppError { return error }

@@ -52,7 +52,7 @@ struct HouseholdChoiceView: View {
             do {
                 try await model.chooseHousehold(choice)
             } catch {
-                self.error = error.localizedDescription
+                self.error = AppError.from(error).localizedDescription
             }
         }
     }

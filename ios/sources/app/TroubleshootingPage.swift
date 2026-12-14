@@ -90,7 +90,7 @@ struct TroubleshootingPage: View {
                 try await model.sendTroubleshooting(details)
                 status = "Sent to your server"
             } catch {
-                status = error.localizedDescription
+                status = AppError.from(error).localizedDescription
             }
             sending = false
         }

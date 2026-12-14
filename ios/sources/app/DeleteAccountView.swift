@@ -49,7 +49,7 @@ struct DeleteAccountView: View {
             do {
                 deletion = try await model.accountDeletion()
             } catch {
-                self.error = error.localizedDescription
+                self.error = AppError.from(error).localizedDescription
             }
         }
     }
@@ -62,7 +62,7 @@ struct DeleteAccountView: View {
             do {
                 try await model.deleteAccount(password: password)
             } catch {
-                self.error = error.localizedDescription
+                self.error = AppError.from(error).localizedDescription
             }
         }
     }

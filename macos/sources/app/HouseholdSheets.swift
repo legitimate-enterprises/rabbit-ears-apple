@@ -66,7 +66,7 @@ struct PinSheet: View {
                 try await app.setOwnPin(pin)
                 dismiss()
             } catch {
-                self.error = error.localizedDescription
+                self.error = AppError.from(error).localizedDescription
             }
         }
     }

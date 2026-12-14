@@ -74,7 +74,7 @@ struct PlaybackPreferences: View {
                     skipBack: skipBack, audioLanguage: audioLanguage, subtitleLanguage: subtitleLanguage)
                 error = nil
             } catch {
-                self.error = error.localizedDescription
+                self.error = AppError.from(error).localizedDescription
             }
         }
     }

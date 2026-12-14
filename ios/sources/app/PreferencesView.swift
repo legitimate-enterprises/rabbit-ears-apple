@@ -135,7 +135,7 @@ struct PreferencesView: View {
                 try await model.savePreferences(for: profile, color: color, hideKidsContent: nil)
                 error = nil
             } catch {
-                self.error = error.localizedDescription
+                self.error = AppError.from(error).localizedDescription
             }
         }
     }
@@ -221,7 +221,7 @@ struct BrowsingPreferences: View {
                 try await save()
                 error = nil
             } catch {
-                self.error = error.localizedDescription
+                self.error = AppError.from(error).localizedDescription
             }
         }
     }
@@ -330,7 +330,7 @@ struct AccountPreferences: View {
             do {
                 try await model.leaveHousehold()
             } catch {
-                self.error = error.localizedDescription
+                self.error = AppError.from(error).localizedDescription
             }
         }
     }

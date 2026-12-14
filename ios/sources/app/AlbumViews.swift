@@ -34,7 +34,7 @@ struct AlbumView: View {
             detail = try await services.music.album(id)
             failure = nil
         } catch {
-            failure = error.localizedDescription
+            failure = AppError.from(error).localizedDescription
         }
     }
 
@@ -147,7 +147,7 @@ struct ArtistView: View {
             detail = try await services.music.artist(id)
             failure = nil
         } catch {
-            failure = error.localizedDescription
+            failure = AppError.from(error).localizedDescription
         }
     }
 

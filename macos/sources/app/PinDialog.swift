@@ -54,7 +54,7 @@ struct PinDialog: View {
                 try await model.choose(profile, pin: pin)
                 dismiss()
             } catch {
-                self.error = error as? AppError ?? .server(error.localizedDescription)
+                self.error = AppError.from(error)
                 entry.clear()
             }
         }

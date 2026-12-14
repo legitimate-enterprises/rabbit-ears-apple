@@ -309,7 +309,7 @@ struct PreferencesView: View {
             do {
                 try await model.leaveHousehold()
             } catch {
-                self.error = error.localizedDescription
+                self.error = AppError.from(error).localizedDescription
             }
         }
     }
@@ -320,7 +320,7 @@ struct PreferencesView: View {
                 try await model.saveHomeRows(of: profile, change)
                 error = nil
             } catch {
-                self.error = error.localizedDescription
+                self.error = AppError.from(error).localizedDescription
             }
         }
     }
@@ -338,7 +338,7 @@ struct PreferencesView: View {
                     subtitleLanguage: subtitleLanguage)
                 error = nil
             } catch {
-                self.error = error.localizedDescription
+                self.error = AppError.from(error).localizedDescription
             }
         }
     }

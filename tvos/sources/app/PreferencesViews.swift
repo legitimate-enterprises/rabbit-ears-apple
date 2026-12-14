@@ -151,7 +151,7 @@ struct PreferencesSectionView: View {
                     subtitleLanguage: subtitleLanguage)
                 error = nil
             } catch {
-                self.error = error.localizedDescription
+                self.error = AppError.from(error).localizedDescription
             }
         }
     }
@@ -203,7 +203,7 @@ struct PreferencesSectionView: View {
                 try await model.saveHomeRows(of: profile, change)
                 error = nil
             } catch {
-                self.error = error.localizedDescription
+                self.error = AppError.from(error).localizedDescription
             }
         }
     }

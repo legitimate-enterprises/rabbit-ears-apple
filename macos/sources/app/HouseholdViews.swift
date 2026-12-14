@@ -117,7 +117,7 @@ struct HouseholdPane: View {
                 try await model.renameHousehold(name)
                 error = nil
             } catch {
-                self.error = error.localizedDescription
+                self.error = AppError.from(error).localizedDescription
             }
         }
     }

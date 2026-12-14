@@ -32,7 +32,7 @@ public final class DeviceLinkModel {
         do {
             link = try await app.requestLink(server: server)
         } catch {
-            state = .failed(error.localizedDescription)
+            state = .failed(AppError.from(error).localizedDescription)
             return
         }
         self.link = link

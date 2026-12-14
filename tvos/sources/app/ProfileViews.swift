@@ -50,7 +50,7 @@ struct WhoView: View {
             } catch AppError.pinRequired {
                 pinFor = profile
             } catch {
-                self.error = error.localizedDescription
+                self.error = AppError.from(error).localizedDescription
             }
         }
     }
@@ -139,7 +139,7 @@ struct PinPad: View {
                 try await model.choose(profile, pin: pin)
                 close()
             } catch {
-                self.error = error as? AppError ?? .server(error.localizedDescription)
+                self.error = AppError.from(error)
                 entry.clear()
             }
         }

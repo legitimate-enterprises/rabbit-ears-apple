@@ -198,7 +198,7 @@ struct PasswordView: View {
             do {
                 try await model.signIn(server: server.display, email: email, password: password)
             } catch {
-                self.error = error.localizedDescription
+                self.error = AppError.from(error).localizedDescription
             }
         }
     }

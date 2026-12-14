@@ -40,7 +40,7 @@ struct ChannelView: View {
             detail = try await services.youtube.channel(id)
             failure = nil
         } catch {
-            failure = error.localizedDescription
+            failure = AppError.from(error).localizedDescription
         }
     }
 
@@ -156,7 +156,7 @@ struct VideoView: View {
             detail = try await services.youtube.video(id)
             failure = nil
         } catch {
-            failure = error.localizedDescription
+            failure = AppError.from(error).localizedDescription
         }
     }
 

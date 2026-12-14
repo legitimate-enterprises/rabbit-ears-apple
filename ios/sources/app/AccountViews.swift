@@ -139,7 +139,7 @@ struct SignInView: View {
             do {
                 try await model.signIn(server: server.display, email: email, password: password)
             } catch {
-                self.error = error as? AppError ?? .server(error.localizedDescription)
+                self.error = AppError.from(error)
             }
         }
     }
@@ -236,7 +236,7 @@ struct AcceptView: View {
                 error = nil
                 preview = found
             } catch {
-                self.error = error as? AppError ?? .server(error.localizedDescription)
+                self.error = AppError.from(error)
             }
         }
     }
@@ -249,7 +249,7 @@ struct AcceptView: View {
             do {
                 try await model.acceptJoin(server: address.text, code: code, name: name, password: password)
             } catch {
-                self.error = error as? AppError ?? .server(error.localizedDescription)
+                self.error = AppError.from(error)
             }
         }
     }
@@ -316,7 +316,7 @@ struct WhosWatchingView: View {
             } catch AppError.pinRequired {
                 pinFor = profile
             } catch {
-                self.error = error.localizedDescription
+                self.error = AppError.from(error).localizedDescription
             }
         }
     }
@@ -374,7 +374,7 @@ struct ChangePasswordView: View {
                 try await model.changePassword(current: current, new: new)
                 dismiss()
             } catch {
-                self.error = error as? AppError ?? .server(error.localizedDescription)
+                self.error = AppError.from(error)
             }
         }
     }
