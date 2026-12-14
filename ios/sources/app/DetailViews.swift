@@ -161,7 +161,7 @@ struct PlayableDetail: View {
         return ControlRow(leading: true) {
             // The lobby card has Play Together.
             if together?.inLobby != true {
-                PlayButton(label: shared != nil ? "Play together" : inProgress ? "Resume" : "Play", id: item.id) {
+                PlayButton(label: shared != nil ? "Play Together" : inProgress ? "Resume" : "Play", id: item.id) {
                     // Plays for every member; each player opens as the shared state turns to playing.
                     if let shared {
                         Task { await shared.playTogether() }
@@ -283,7 +283,7 @@ struct GroupDetail: View {
         let status = catalog.watchStatus(item.id)
         return ControlRow(span: play?.span, leading: true) {
             if let play, let target, together?.inLobby != true {
-                PlayButton(label: shared != nil ? "Play together" : play.label, id: target.id) {
+                PlayButton(label: shared != nil ? "Play Together" : play.label, id: target.id) {
                     if let shared {
                         Task { await shared.playTogether() }
                     } else {

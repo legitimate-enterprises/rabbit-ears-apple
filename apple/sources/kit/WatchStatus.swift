@@ -42,7 +42,7 @@ extension WatchStatus {
     /// The detail screen's toggle shows the same dot, and a ring once watched.
     public var buttonSymbol: String { dotSymbol ?? "circle" }
 
-    public var buttonLabel: String { self == .watched ? "Mark as unwatched" : "Mark as watched" }
+    public var buttonLabel: String { self == .watched ? "Mark as Unwatched" : "Mark as Watched" }
 
     /// What the toggle sets: watched from either unfinished state, unwatched from watched.
     public var toggled: Bool { self != .watched }

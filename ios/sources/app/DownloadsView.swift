@@ -115,7 +115,7 @@ struct DownloadsPreferences: View {
             }
             Spacer(minLength: 0)
             if store.failed(request) {
-                Button("Retry", systemImage: "arrow.clockwise") { store.retry(request) }.labelStyle(.iconOnly)
+                Button("Try Again", systemImage: "arrow.clockwise") { store.retry(request) }.labelStyle(.iconOnly)
                     .frame(width: 44, height: 44)
             }
             Button("Remove \(request.target.name)", systemImage: "trash", role: .destructive) {

@@ -79,7 +79,7 @@ struct RootView: View {
                         if !model.serverEncrypted { NotEncryptedTag() }
                     }
                     HStack(spacing: 28) {
-                        Button("Try again") { Task { await model.restore() } }.buttonStyle(TVButtonStyle(primary: true))
+                        Button("Try Again") { Task { await model.restore() } }.buttonStyle(TVButtonStyle(primary: true))
                         Button("Sign out") { Task { await model.signOut() } }.buttonStyle(TVButtonStyle())
                     }
                     .padding(.top, 20)

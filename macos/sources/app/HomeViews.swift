@@ -54,8 +54,8 @@ struct HomeView: View {
                     title: occasion.rowTitle, items: row.items, wide: false,
                     seeAll: (occasion.name, { browser.open(.occasion(occasion)) }))
             }
-        case .recentlyAdded: Strip(title: "Recently added", items: row.items, wide: false)
-        case .newVideos: VideoStrip(title: "New from your channels", videos: row.videos)
+        case .recentlyAdded: Strip(title: HomeRowSetting.KindPayload.recentlyAdded.label, items: row.items, wide: false)
+        case .newVideos: VideoStrip(title: HomeRowSetting.KindPayload.newVideos.label, videos: row.videos)
         }
     }
 }
@@ -115,7 +115,7 @@ struct HeroTile: View {
         let catalog = model.catalog
         VStack(alignment: .leading, spacing: 6) {
             Spacer()
-            Text("Continue watching").font(.system(size: 11, weight: .semibold))
+            Text("Continue Watching").font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(Theme.amber)
             Text(entry.title(catalog)).font(.system(size: 26, weight: .bold))
             Text(entry.line(catalog)).font(.system(size: 13, weight: .medium))
@@ -213,7 +213,7 @@ struct NextUpStrip: View {
     var body: some View {
         if !entries.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
-                Text("Next up").font(.system(size: 15, weight: .bold))
+                Text(HomeRowSetting.KindPayload.nextUp.label).font(.system(size: 15, weight: .bold))
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(alignment: .top, spacing: 14) {
                         ForEach(entries, id: \.self) { entry in

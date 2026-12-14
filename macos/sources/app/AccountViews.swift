@@ -37,7 +37,7 @@ struct ServerField: View {
                 Text("Checking \(address.text)…").font(.system(size: 12)).foregroundStyle(Theme.secondary)
             }
             if case .failed(.notAnswering) = address.state {
-                Button("Try again") { Task { await address.retry(with: model) } }.buttonStyle(LinkButtonStyle())
+                Button("Try Again") { Task { await address.retry(with: model) } }.buttonStyle(LinkButtonStyle())
             }
         }
         .onChange(of: focused) { _, focused in if !focused { check() } }

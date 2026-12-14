@@ -63,7 +63,7 @@ struct LaunchSplash: View {
             Text("Your library needs an update, and the server can't be reached.")
                 .font(.system(size: 30)).foregroundStyle(Theme.secondary).multilineTextAlignment(.center)
             HStack(spacing: 28) {
-                Button("Try again") { Task { await model.retryLibraryUpdate() } }
+                Button("Try Again") { Task { await model.retryLibraryUpdate() } }
                     .buttonStyle(TVButtonStyle(primary: true))
                 Button("Sign out") { Task { await model.signOut() } }.buttonStyle(TVButtonStyle())
             }

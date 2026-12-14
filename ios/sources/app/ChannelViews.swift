@@ -82,7 +82,7 @@ struct ChannelView: View {
         let shared = together?.inSync == true ? together : nil
         return ControlRow {
             if let newest = detail.videos.first, together?.inLobby != true {
-                PlayButton(label: shared != nil ? "Play together" : "Play", id: newest.id) {
+                PlayButton(label: shared != nil ? "Play Together" : "Play", id: newest.id) {
                     if let shared {
                         Task { await shared.playTogether() }
                     } else {
@@ -242,7 +242,7 @@ struct VideoView: View {
         return ControlRow {
             // The lobby card has Play Together.
             if together?.inLobby != true {
-                PlayButton(label: shared != nil ? "Play together" : resuming(video) ? "Resume" : "Play", id: video.id) {
+                PlayButton(label: shared != nil ? "Play Together" : resuming(video) ? "Resume" : "Play", id: video.id) {
                     if let shared {
                         Task { await shared.playTogether() }
                     } else {

@@ -90,7 +90,7 @@ struct DownloadsSection: View {
             }
             Spacer(minLength: 0)
             if store.failed(request) {
-                Button("Retry") { store.retry(request) }.buttonStyle(SecondaryButtonStyle())
+                Button("Try Again") { store.retry(request) }.buttonStyle(SecondaryButtonStyle())
             }
             Button("Remove") { store.remove(request.target, profile: profile.id) }.buttonStyle(SecondaryButtonStyle())
                 .accessibilityLabel("Remove \(request.target.name)")

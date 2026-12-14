@@ -159,13 +159,13 @@ public enum MenuEntry: Hashable, Sendable {
     public var title: String {
         switch self {
         case .play(let resume): resume ? "Resume" : "Play"
-        case .markWatched(let watched): watched ? "Mark as unwatched" : "Mark as watched"
+        case .markWatched(let watched): watched ? "Mark as Unwatched" : "Mark as Watched"
         case .favorite(let on): on ? "Unfavorite" : "Favorite"
         case .startOverProgress, .startOver: "Start over"
         case .skipToNext: "Skip to next"
         case .clearProgress: "Clear progress"
         case .dismiss: "Dismiss"
-        case .watchTogether: "Watch together"
+        case .watchTogether: "Watch Together"
         case .download: "Download"
         case .goToShow: "Go to show"
         case .goToSeason: "Go to season"

@@ -245,7 +245,7 @@ struct PlaylistView: View {
         let status = WatchStatus(unwatched: playlist.unwatchedCount ?? 0, of: playlist.itemCount)
         return ControlRow(span: video ? play.span : nil, leading: true) {
             if together?.inLobby != true {
-                PlayButton(label: shared != nil ? "Play together" : play.label, id: rows[play.index].itemId) {
+                PlayButton(label: shared != nil ? "Play Together" : play.label, id: rows[play.index].itemId) {
                     if let shared {
                         Task { await shared.playTogether() }
                     } else {

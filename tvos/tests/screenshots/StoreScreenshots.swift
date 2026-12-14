@@ -43,7 +43,7 @@ final class StoreScreenshots: XCTestCase {
         if shots.wants("07") {
             select(app.buttons["More"], in: app)
             Thread.sleep(forTimeInterval: 1.5)
-            pick("Watch together")
+            pick("Watch Together")
             XCTAssertTrue(element(app, "label BEGINSWITH 'Watch Together'").waitForExistence(timeout: 15))
             if let id = joinAsGuest(movieId: shots.movieId, server: demo.server, token: shots.guestToken) {
                 XCTAssertTrue(app.staticTexts["Watch Together · 2 here"].waitForExistence(timeout: 20))

@@ -83,7 +83,7 @@ final class PlaybackUITests: XCTestCase {
     private func leaveServerField(in app: XCUIApplication) {
         app.textFields["Email"].tap()
         let checking = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Checking'")).firstMatch
-        let again = app.buttons["Try again"]
+        let again = app.buttons["Try Again"]
         for _ in 0..<4 {
             _ = checking.waitForNonExistence(timeout: 30)
             guard again.exists else { return }

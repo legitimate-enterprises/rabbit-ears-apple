@@ -303,7 +303,7 @@ struct ShellView: View {
             VStack(spacing: 30) {
                 Text("Can't load the library").font(.system(size: 48, weight: .bold))
                 Text(error).font(.system(size: 30)).foregroundStyle(Theme.secondary)
-                Button("Try again") { Task { await catalog.load() } }.buttonStyle(TVButtonStyle())
+                Button("Try Again") { Task { await catalog.load() } }.buttonStyle(TVButtonStyle())
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if !catalog.loaded {

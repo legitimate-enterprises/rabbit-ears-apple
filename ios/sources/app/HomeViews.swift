@@ -43,7 +43,9 @@ struct HomeView: View {
                 ProgressStrip(entries: hero.alsoInProgress)
             }
         case .nextUp:
-            Strip(title: "Next up", items: row.items, width: 170, wide: true, plays: true, entries: row.entries)
+            Strip(
+                title: HomeRowSetting.KindPayload.nextUp.label, items: row.items, width: 170, wide: true, plays: true,
+                entries: row.entries)
         case .onNow: OnNowStrip(list: row.stations)
         case .occasion:
             if let occasion = row.occasion {
@@ -51,7 +53,8 @@ struct HomeView: View {
                     title: occasion.rowTitle, items: row.items, width: 110, wide: false,
                     seeAll: (occasion.name, { browser.open(.occasion(occasion)) }))
             }
-        case .recentlyAdded: Strip(title: "Recently added", items: row.items, width: 110, wide: false)
+        case .recentlyAdded:
+            Strip(title: HomeRowSetting.KindPayload.recentlyAdded.label, items: row.items, width: 110, wide: false)
         case .newVideos: NewFromChannels(videos: row.videos)
         }
     }
@@ -99,7 +102,7 @@ struct HeroTile: View {
         let catalog = model.catalog
         VStack(alignment: .leading, spacing: 4) {
             Spacer(minLength: 0)
-            Text("Continue watching").font(.system(size: 12, weight: .semibold))
+            Text("Continue Watching").font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(Theme.amber)
             Text(entry.title(catalog)).font(.system(size: 26, weight: .bold)).lineLimit(2)
             Text(entry.line(catalog)).font(.system(size: 13, weight: .medium))

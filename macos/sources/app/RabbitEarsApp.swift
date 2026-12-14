@@ -90,7 +90,7 @@ struct RootView: View {
                     if !model.serverEncrypted { NotEncryptedTag() }
                 }
             } actions: {
-                Button("Try again") { Task { await model.restore() } }.buttonStyle(SecondaryButtonStyle())
+                Button("Try Again") { Task { await model.restore() } }.buttonStyle(SecondaryButtonStyle())
                 Button("Sign out") { Task { await model.signOut() } }.buttonStyle(.plain)
                     .foregroundStyle(Theme.secondary)
             }

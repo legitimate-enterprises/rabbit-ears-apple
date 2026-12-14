@@ -160,7 +160,7 @@ struct PlayableDetail: View {
                     edition: cuts.sent(together: sharing), together: together)
             }
         } label: {
-            Label(synced ? "Play together" : inProgress ? "Resume" : "Play", systemImage: "play.fill")
+            Label(synced ? "Play Together" : inProgress ? "Resume" : "Play", systemImage: "play.fill")
         }
         .buttonStyle(TVButtonStyle(primary: true))
         ItemWatchedButton(item: item)

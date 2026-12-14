@@ -131,8 +131,8 @@ private struct SelectionBar: View {
                 }
                 Group {
                     if kind.watches {
-                        Button("Mark watched", systemImage: "circle") { run { await watched(true, ids) } }
-                        Button("Mark unwatched", systemImage: "circle.fill") { run { await watched(false, ids) } }
+                        Button("Mark as Watched", systemImage: "circle") { run { await watched(true, ids) } }
+                        Button("Mark as Unwatched", systemImage: "circle.fill") { run { await watched(false, ids) } }
                     }
                     if app.isAdult, kind.takesAudience {
                         Menu("For") {

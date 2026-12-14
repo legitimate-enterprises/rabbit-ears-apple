@@ -40,7 +40,7 @@ public struct HandoffGate<Player: View>: View {
         }
         .alert(there.map(Handoff.title) ?? "", isPresented: $asking, presenting: there) { there in
             Button("Move here") { hand { try await Handoff.move(there, request, client: client) } }
-            Button("Watch together") {
+            Button("Watch Together") {
                 hand { try await Handoff.together(there, request, client: client, profileId: profileId) }
             }
             Button("Cancel", role: .cancel, action: close)

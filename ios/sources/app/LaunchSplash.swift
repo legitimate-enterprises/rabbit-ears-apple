@@ -57,7 +57,7 @@ struct LaunchSplash: View {
         VStack(spacing: 16) {
             Text("Your library needs an update, and the server can't be reached.")
                 .font(.subheadline).foregroundStyle(Theme.secondary).multilineTextAlignment(.center)
-            Button("Try again") { Task { await model.retryLibraryUpdate() } }.buttonStyle(SecondaryButtonStyle())
+            Button("Try Again") { Task { await model.retryLibraryUpdate() } }.buttonStyle(SecondaryButtonStyle())
             Button("Sign out") { Task { await model.signOut() } }.buttonStyle(.plain)
                 .foregroundStyle(Theme.secondary)
         }

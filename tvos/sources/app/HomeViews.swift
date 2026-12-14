@@ -66,7 +66,8 @@ struct HomeView: View {
                 HeroTile(entry: hero.hero, container: row.container(of: hero.hero.itemId))
                 VideoShelf(title: "Also in progress", entries: hero.alsoInProgress)
             }
-        case .nextUp: VideoShelf(title: "Next up", entries: row.resumables, plays: true, row: row)
+        case .nextUp:
+            VideoShelf(title: HomeRowSetting.KindPayload.nextUp.label, entries: row.resumables, plays: true, row: row)
         case .onNow: OnNowShelf(list: row.stations)
         case .occasion:
             if let occasion = row.occasion {
@@ -74,8 +75,9 @@ struct HomeView: View {
                     title: occasion.rowTitle, items: row.items, wide: false,
                     seeAll: (occasion.name, { browser.open(.occasion(occasion)) }))
             }
-        case .recentlyAdded: Shelf(title: "Recently added", items: row.items, wide: false)
-        case .newVideos: VideoShelf(title: "New from your channels", entries: row.videos.map(Resumable.video))
+        case .recentlyAdded: Shelf(title: HomeRowSetting.KindPayload.recentlyAdded.label, items: row.items, wide: false)
+        case .newVideos:
+            VideoShelf(title: HomeRowSetting.KindPayload.newVideos.label, entries: row.videos.map(Resumable.video))
         }
     }
 }
@@ -93,7 +95,7 @@ struct HeroTile: View {
     var body: some View {
         let catalog = model.catalog
         VStack(alignment: .leading, spacing: 0) {
-            Text("Continue watching").font(.system(size: 28, weight: .semibold))
+            Text("Continue Watching").font(.system(size: 28, weight: .semibold))
                 .foregroundStyle(Theme.amber)
             Text(entry.title(catalog)).font(.system(size: 88, weight: .bold)).lineLimit(1).padding(.top, 8)
             Text(entry.line(catalog)).font(.system(size: 34)).foregroundStyle(Theme.synopsis)

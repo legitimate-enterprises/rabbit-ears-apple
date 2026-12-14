@@ -40,7 +40,7 @@ public enum TopShelf {
         }
         let sections = [
             TopShelfSnapshot.Section(title: "Continue Watching", entries: entries(resuming ?? [])),
-            TopShelfSnapshot.Section(title: "Up Next", entries: entries(row(.nextUp)?.items ?? [])),
+            TopShelfSnapshot.Section(title: "Next Up", entries: entries(row(.nextUp)?.items ?? [])),
         ]
         return TopShelfSnapshot(profileId: profile.id.description, sections: sections.filter { !$0.entries.isEmpty })
     }

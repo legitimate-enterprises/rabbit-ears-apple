@@ -100,7 +100,7 @@ struct ContainerPlayButtons: View {
         Button {
             if let shared { Task { await shared.playTogether() } } else { play() }
         } label: {
-            Label(shared != nil ? "Play together" : label, systemImage: "play.fill")
+            Label(shared != nil ? "Play Together" : label, systemImage: "play.fill")
         }
         .buttonStyle(PrimaryButtonStyle()).fixedSize().needsServer(.play, playId)
         if let span {

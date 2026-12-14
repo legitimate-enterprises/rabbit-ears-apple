@@ -278,7 +278,7 @@ extension HomeRowSetting.KindPayload {
     /// The row's name in Preferences, as Home titles it.
     public var label: String {
         switch self {
-        case .nextUp: "Next up"
+        case .nextUp: "Next Up"
         case .onNow: "On now"
         case .occasion: "Occasions"
         case .recentlyAdded: "Recently added"

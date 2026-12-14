@@ -199,7 +199,7 @@ struct BrowsingPreferences: View {
                 } header: {
                     Text("Home rows")
                 } footer: {
-                    Text("Drag to reorder. Continue watching is always first.")
+                    Text("Drag to reorder. Continue Watching is always first.")
                 }
                 .preferencesRows()
                 if let error { Text(error).font(.system(size: 13)).foregroundStyle(Theme.red).preferencesRows() }

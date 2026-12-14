@@ -125,8 +125,8 @@ final class MoreMenuTests: XCTestCase {
     }
 
     func testLabels() {
-        XCTAssertEqual(MenuEntry.markWatched(true).title, "Mark as unwatched")
-        XCTAssertEqual(MenuEntry.markWatched(false).title, "Mark as watched")
+        XCTAssertEqual(MenuEntry.markWatched(true).title, "Mark as Unwatched")
+        XCTAssertEqual(MenuEntry.markWatched(false).title, "Mark as Watched")
         XCTAssertEqual(MenuEntry.favorite(true).title, "Unfavorite")
         XCTAssertEqual(MenuEntry.play(resume: true).title, "Resume")
         XCTAssertEqual(MenuEntry.goToChannel.title, "Go to channel")

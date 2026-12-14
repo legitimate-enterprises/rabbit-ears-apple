@@ -193,7 +193,7 @@ struct PreferencesSectionView: View {
                     .accessibilityLabel("Move \(row.kind.label) down")
                 }
             }
-            Text("Continue watching is always first.").font(.system(size: 26)).foregroundStyle(Theme.secondary)
+            Text("Continue Watching is always first.").font(.system(size: 26)).foregroundStyle(Theme.secondary)
         }
     }
 

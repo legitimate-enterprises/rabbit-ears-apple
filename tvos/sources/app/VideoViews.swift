@@ -116,7 +116,7 @@ struct VideoDetailView: View {
                     browser.play(video, together: together)
                 }
             } label: {
-                Label(synced ? "Play together" : started ? "Resume" : "Play", systemImage: "play.fill")
+                Label(synced ? "Play Together" : started ? "Resume" : "Play", systemImage: "play.fill")
             }
             .buttonStyle(TVButtonStyle(primary: true))
             WatchedButton(status: video.watchStatus) {

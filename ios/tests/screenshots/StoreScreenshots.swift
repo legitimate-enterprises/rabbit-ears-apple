@@ -92,7 +92,7 @@ final class StoreScreenshots: XCTestCase {
     func together(_ demo: DemoConfiguration, _ shots: ShotConfiguration) {
         fromHome("Details")
         tap(button("More"), "details More")
-        tap(button("Watch together"), "Watch together")
+        tap(button("Watch Together"), "Watch Together")
         XCTAssertTrue(element(app, "label BEGINSWITH 'Watch Together · '").waitForExistence(timeout: 20))
         guard let id = joinAsGuest(movieId: shots.movieId, server: demo.server, token: shots.guestToken) else { return }
         defer { endTogether(id, server: demo.server, token: shots.guestToken) }

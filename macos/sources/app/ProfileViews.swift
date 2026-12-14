@@ -242,7 +242,7 @@ struct PreferencesView: View {
                 .onMove { from, to in saveHomeRows(profile) { $0.move(fromOffsets: from, toOffset: to) } }
             }
             .accessibilityLabel("Home rows")
-            Text("Drag a row to move it. Continue watching is always first.")
+            Text("Drag a row to move it. Continue Watching is always first.")
                 .font(.system(size: 12)).foregroundStyle(Theme.secondary)
         }
     }

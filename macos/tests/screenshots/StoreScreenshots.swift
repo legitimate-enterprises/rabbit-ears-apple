@@ -54,7 +54,7 @@ final class StoreScreenshots: XCTestCase {
 
     func together(_ demo: DemoConfiguration, _ shots: ShotConfiguration) {
         openMenu(
-            app.menuButtons.matching(NSPredicate(format: "title == 'More'")).firstMatch, choosing: "Watch together")
+            app.menuButtons.matching(NSPredicate(format: "title == 'More'")).firstMatch, choosing: "Watch Together")
         XCTAssertTrue(app.buttons["Leave"].firstMatch.waitForExistence(timeout: 20), "no lobby")
         guard let id = joinAsGuest(movieId: shots.movieId, server: demo.server, token: shots.guestToken) else { return }
         defer { endTogether(id, server: demo.server, token: shots.guestToken) }

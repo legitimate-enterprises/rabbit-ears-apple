@@ -71,7 +71,7 @@ struct ChooseServerView: View {
                 HStack(spacing: 28) {
                     if case .failed = address.state {
                         if address.retryable {
-                            Button("Try again") { check(found: found) }.focused($focus, equals: .retry)
+                            Button("Try Again") { check(found: found) }.focused($focus, equals: .retry)
                         }
                         Button("Change the address", action: enterAddress).focused($focus, equals: .change)
                     } else if !typing {

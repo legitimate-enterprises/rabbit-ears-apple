@@ -350,8 +350,8 @@ struct ErrorNote: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            Text(text).font(.system(size: 13)).foregroundStyle(Theme.error).multilineTextAlignment(.center)
-            Button("Try again", action: retry).buttonStyle(SecondaryButtonStyle())
+            Text(text).font(.system(size: 13)).foregroundStyle(Theme.red).multilineTextAlignment(.center)
+            Button("Try Again", action: retry).buttonStyle(SecondaryButtonStyle())
         }
         .padding(20)
         // Alone in a page's scroll view, the note sets its width and so the width of the page's background.

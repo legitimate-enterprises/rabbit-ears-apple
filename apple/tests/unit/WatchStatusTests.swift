@@ -64,7 +64,7 @@ final class WatchStatusTests: XCTestCase {
             ["circle.fill", "circle.lefthalf.filled", "circle"])
         XCTAssertEqual(
             [WatchStatus.unwatched, .partial, .watched].map(\.buttonLabel),
-            ["Mark as watched", "Mark as watched", "Mark as unwatched"])
+            ["Mark as Watched", "Mark as Watched", "Mark as Unwatched"])
         XCTAssertEqual([WatchStatus.unwatched, .partial, .watched].map(\.toggled), [true, true, false])
         XCTAssertEqual(
             [WatchStatus.unwatched, .partial, .watched].map(\.dotLabel), ["Unwatched", "Partly watched", nil])

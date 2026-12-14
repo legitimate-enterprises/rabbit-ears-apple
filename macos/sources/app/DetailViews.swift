@@ -95,7 +95,7 @@ struct PlayableDetail: View {
                         }
                     } label: {
                         Label(
-                            together?.inSync == true ? "Play together" : inProgress ? "Resume" : "Play",
+                            together?.inSync == true ? "Play Together" : inProgress ? "Resume" : "Play",
                             systemImage: "play.fill")
                     }
                     .buttonStyle(PrimaryButtonStyle()).needsServer(.play, item.id)
