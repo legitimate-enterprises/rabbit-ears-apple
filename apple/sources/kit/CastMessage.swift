@@ -88,9 +88,10 @@ public struct CastLoad: Equatable, Sendable {
         !key.isEmpty && key.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber) }
     }
 
-    /// customData as the Cast SDK takes it: JSON objects.
+    /// customData as the Cast SDK takes it: JSON objects. The stream goes on as the server sent it, a value
+    /// this client does not know included.
     public var customDataObject: Any? {
-        (try? JSONEncoder().encode(customData)).flatMap { try? JSONSerialization.jsonObject(with: $0) }
+        (try? DownloadStore.encoder.encode(customData)).flatMap { try? JSONSerialization.jsonObject(with: $0) }
     }
 
     /// The base the receiver reaches the server at: an https page may not fetch plain http, so the server's

@@ -13,8 +13,8 @@ where RawValue == String, AllCases == [Self] {
 }
 
 extension CodingUserInfoKey {
-    /// True on an encoder of what this device keeps for itself, never of a request: it writes a
-    /// value its enum does not know as the server sent it.
+    /// True on an encoder of what this device keeps for itself or relays as the server sent it, never
+    /// of a request to the server: it writes a value its enum does not know as the server sent it.
     public static let keepsUnknownValues = CodingUserInfoKey(rawValue: "keepsUnknownValues")!
 }
 

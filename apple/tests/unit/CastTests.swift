@@ -88,6 +88,16 @@ final class CastMessageTests: XCTestCase {
         XCTAssertTrue(file.station)
     }
 
+    /// The receiver gets the stream as the server sent it, even a value this client does not know.
+    func testALoadCarriesAStreamWithAValueThisClientDoesNotKnow() throws {
+        let stream: PlaybackStream = Fixtures.decode(Fixtures.stream(verdict: "remote_render"))
+        let load = try XCTUnwrap(
+            CastLoad(stream, server: "https://tv.example.com", fileType: nil, station: false, title: "", subtitle: nil))
+        let custom = try XCTUnwrap(load.customDataObject as? [String: Any])
+        let entry = (custom["stream"] as? [String: Any])?["entry"] as? [String: Any]
+        XCTAssertEqual(entry?["verdict"] as? String, "remote_render")
+    }
+
     func testOnlyAddressesOnTheServerItselfGoToTheReceiver() {
         typealias Load = CastLoad?
         func load(url: String = "/api/v2/streams/k1/0/file", sidecar: String = "/s.vtt", key: String = "ab12") -> Load {
