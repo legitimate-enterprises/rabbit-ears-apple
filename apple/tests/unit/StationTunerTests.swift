@@ -1,9 +1,26 @@
 import Foundation
 import HTTPTypes
 import RabbitEarsAPI
+import Synchronization
 import XCTest
 
 @testable import RabbitEarsKit
+
+/// When each station ask reached the transport, for the gap between asks.
+final class AskTimes: Sendable {
+    private let times = Mutex<[ContinuousClock.Instant]>([])
+
+    /// Not on the main actor, which requests reach the transport off.
+    init(_ transport: RoutingTransport, path: String) {
+        let answer = transport.respond
+        transport.respond = { [self] sent in
+            if sent.method == .post, sent.path == path { times.withLock { $0.append(.now) } }
+            return answer?(sent)
+        }
+    }
+
+    var all: [ContinuousClock.Instant] { times.withLock { $0 } }
+}
 
 @MainActor
 final class StationTunerTests: XCTestCase {
@@ -181,6 +198,19 @@ final class StationTunerTests: XCTestCase {
         XCTAssertTrue(transport.paths(.delete).isEmpty)
     }
 
+    /// A stream that ends at once, as a broken file's can, asks again a
+    /// second after the last ask at the soonest, as on every client.
+    func testAStreamEndingAtOnceAsksAgainNoSoonerThanASecondLater() async {
+        wakesAtOnce = false
+        answers = [tuned(), tuned(session: 8)]
+        let asked = AskTimes(transport, path: Self.ask)
+        await player.tune(tuner)
+        await player.programEnded(tuner)
+        let times = asked.all
+        XCTAssertEqual(times.count, 2)
+        if times.count == 2 { XCTAssertGreaterThanOrEqual(times[1] - times[0], .seconds(1)) }
+    }
+
     func testAStreamEndingAtItsProgramsEndAsksAgain() async {
         wakesAtOnce = false
         answers = [tuned(), (.conflict, Self.offAir)]
@@ -334,6 +364,16 @@ final class MusicStationTests: XCTestCase {
         XCTAssertEqual(transport.paths(.delete), ["/playback/sessions/\(UID.n(1))"], "the queue's session ends")
         XCTAssertEqual(center.shown.last??.title, "Paper Lanterns")
         XCTAssertEqual(center.shown.last??.stopOnly, true)
+    }
+
+    /// A song that ends at once asks the station again a second after the last ask at the soonest.
+    func testASongEndingAtOnceAsksAgainNoSoonerThanASecondLater() async {
+        let asked = AskTimes(transport, path: "/stations/\(UID.n(6))/playback")
+        await player.tune(tuner)
+        await player.songEnded()
+        let times = asked.all
+        XCTAssertEqual(times.count, 2)
+        if times.count == 2 { XCTAssertGreaterThanOrEqual(times[1] - times[0], .seconds(1)) }
     }
 
     func testOnlyStopActsOnAStation() async {

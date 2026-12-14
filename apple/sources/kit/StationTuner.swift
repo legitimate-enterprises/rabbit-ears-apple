@@ -28,6 +28,9 @@ public final class StationTuner {
     private let calendar: Calendar
     private let sleep: @MainActor (Date) async throws -> Void
     @ObservationIgnored private var waker: Task<Void, Never>?
+    /// When the last ask was answered.
+    @ObservationIgnored private var answered: ContinuousClock.Instant?
+    static let retuneGap = Duration.seconds(1)
 
     /// What is on is read from `replica` as `profileId` sees it at `now`.
     /// Tests pass a `sleep` that returns at once; it throws when cancelled.
@@ -54,6 +57,13 @@ public final class StationTuner {
     /// server that failed or could not be reached wakes the player to ask
     /// again in a few seconds.
     public func ask(_ request: Components.Schemas.StationPlaybackRequest) async throws -> PlaybackStream? {
+        // Every client asks again a second after its last ask at the soonest, so a stream that ends at once,
+        // or a program end the device's clock has already passed, cannot retune in a tight loop.
+        if let answered {
+            let wait = answered + Self.retuneGap - .now
+            if wait > .zero { try? await Task.sleep(for: wait) }
+        }
+        defer { answered = .now }
         do {
             let tuned = try await client.startStationPlayback(path: .init(stationId: station.id), body: .json(request))
                 .created.body.json
