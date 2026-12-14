@@ -155,8 +155,8 @@ public final class SystemNowPlayingCenter: NowPlayingCenter {
         for command in playback { command.isEnabled = !info.stopOnly }
         for command in queue { command.isEnabled = !info.stopOnly && info.video == nil }
         commands.stopCommand.isEnabled = info.stopOnly
-        commands.skipBackwardCommand.isEnabled = info.video != nil
-        commands.skipForwardCommand.isEnabled = info.video != nil
+        commands.skipBackwardCommand.isEnabled = info.video != nil && !info.stopOnly
+        commands.skipForwardCommand.isEnabled = info.video != nil && !info.stopOnly
         if let video = info.video {
             commands.skipBackwardCommand.preferredIntervals = [NSNumber(value: video.back.rawValue)]
             commands.skipForwardCommand.preferredIntervals = [NSNumber(value: video.forward.rawValue)]

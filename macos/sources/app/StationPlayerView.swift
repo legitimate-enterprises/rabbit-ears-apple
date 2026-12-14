@@ -29,6 +29,7 @@ struct StationPlayerScreen: View {
     let profileId: UID
     let capabilities: SystemCapabilities
     let pip: PictureInPicture
+    let nowPlaying: any NowPlayingCenter
     let close: () -> Void
     @State private var model: PlayerModel?
     @State private var output: AVPlayerOutput?
@@ -38,7 +39,8 @@ struct StationPlayerScreen: View {
         ZStack {
             Color.black
             if let model, let output, let tuner {
-                StationSurface(model: model, output: output, tuner: tuner, pip: pip, close: close)
+                StationSurface(
+                    model: model, output: output, tuner: tuner, pip: pip, nowPlaying: nowPlaying, close: close)
             }
         }
         .ignoresSafeArea()
@@ -70,7 +72,9 @@ struct StationSurface: View {
     let output: AVPlayerOutput
     let tuner: StationTuner
     let pip: PictureInPicture
+    let nowPlaying: any NowPlayingCenter
     let close: () -> Void
+    @Environment(AppModel.self) private var app
     @Environment(Browser.self) private var browser
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showControls = true
@@ -133,6 +137,10 @@ struct StationSurface: View {
         .onKeyPress(action: key)
         .onAppear { focused = true }
         .onChange(of: browser.pictureInPicture) { focused = !browser.pictureInPicture }
+        .task {
+            let transport = VideoTransport(back: app.skipBack, forward: app.skipForward)
+            await nowPlaying.showStation({ transport.station(tuner.station, at: .now) }, stop: leave)
+        }
         .task(id: lastActivity) {
             guard await ControlsFade.idle(output.player, for: ControlsFade.delay) else { return }
             if !reduceMotion { withAnimation(ControlsFade.animation) { showControls = false } }

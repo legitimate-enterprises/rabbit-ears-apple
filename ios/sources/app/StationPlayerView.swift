@@ -72,6 +72,7 @@ struct StationSurface: View {
     let tuner: StationTuner
     let pip: PictureInPicture
     let close: () -> Void
+    @Environment(AppModel.self) private var app
     @Environment(Browser.self) private var browser
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showControls = true
@@ -114,6 +115,10 @@ struct StationSurface: View {
         .persistentSystemOverlays(browser.pictureInPicture ? .automatic : .hidden)
         // A menu holds the fade, so closing one, however it closes, is activity.
         .onChange(of: popup) { poke() }
+        .task {
+            let transport = VideoTransport(back: app.skipBack, forward: app.skipForward)
+            await AppContext.shared.center.showStation({ transport.station(tuner.station, at: .now) }, stop: leave)
+        }
         .task(id: lastActivity) {
             guard await ControlsFade.idle(output.player, for: ControlsFade.delay), popup == nil else { return }
             if !reduceMotion { withAnimation(ControlsFade.animation) { showControls = false } }

@@ -57,3 +57,27 @@ extension NowPlayingCenter {
         }
     }
 }
+
+extension VideoTransport {
+    /// What a video station has on, by its clock; nil off the air.
+    @MainActor
+    public func station(_ station: Station, at now: Date) -> NowPlayingInfo? {
+        guard let program = station.onAir.now else { return nil }
+        return NowPlayingInfo(
+            title: StationText.title(program), artist: station.name, album: "", artworkItemId: program.itemId,
+            durationMs: program.durationMs,
+            elapsedMs: Int64((StationText.progress(program, at: now).elapsed * 1000).rounded()), playing: true,
+            shuffled: false, repeatMode: .off, stopOnly: true, video: self)
+    }
+}
+
+extension NowPlayingCenter {
+    /// As `showVideo`, for a station, which takes only stop.
+    public func showStation(_ info: @escaping () -> NowPlayingInfo?, stop: @escaping () -> Void) async {
+        onCommand = { command in if command == .stop { stop() } }
+        while !Task.isCancelled {
+            show(info())
+            try? await Task.sleep(for: .seconds(1))
+        }
+    }
+}

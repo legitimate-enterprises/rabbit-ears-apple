@@ -55,7 +55,12 @@ final class TransportTests: XCTestCase {
 
         browser.tuning = Fixtures.decode(Fixtures.bigScreen, as: Station.self)
         try await settle()
-        XCTAssertNil(center.onCommand)
+        // The station's player answers it, with only stop.
+        XCTAssertEqual(
+            MPNowPlayingInfoCenter.default().nowPlayingInfo?[MPMediaItemPropertyTitle] as? String,
+            "The Lantern Keeper")
+        XCTAssertTrue(MPRemoteCommandCenter.shared().stopCommand.isEnabled)
+        XCTAssertFalse(MPRemoteCommandCenter.shared().togglePlayPauseCommand.isEnabled)
         browser.tuning = nil
         try await settle()
         XCTAssertNotNil(center.onCommand)

@@ -216,7 +216,7 @@ struct MainView: View {
                 PictureInPictureHost(aside: $browser.pictureInPicture, musicPlaying: music?.playing == true) { pip in
                     StationPlayerScreen(
                         station: station, client: client, replica: replica, endpoint: endpoint, profileId: profile.id,
-                        capabilities: capabilities, pip: pip, close: { browser.tuning = nil }
+                        capabilities: capabilities, pip: pip, nowPlaying: nowPlaying, close: { browser.tuning = nil }
                     )
                 }
                 .id(station.id)
