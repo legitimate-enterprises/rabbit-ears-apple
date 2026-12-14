@@ -137,12 +137,12 @@ enum FractionalIndex {
     }
 
     // nil when `integer` is the largest integer.
-    private static func increment(_ integer: [UInt8]) throws -> [UInt8]? {
+    static func increment(_ integer: [UInt8]) throws -> [UInt8]? {
         try step(integer, by: 1, carry: digits[0], limit: digits.count)
     }
 
     // nil when `integer` is the smallest integer.
-    private static func decrement(_ integer: [UInt8]) throws -> [UInt8]? {
+    static func decrement(_ integer: [UInt8]) throws -> [UInt8]? {
         try step(integer, by: -1, carry: digits[digits.count - 1], limit: -1)
     }
 
@@ -157,7 +157,7 @@ enum FractionalIndex {
                 return [head] + integer[1..<index] + [digits[value]] + trailing
             }
         }
-        let headIndex = heads.firstIndex(of: head)!
+        guard let headIndex = heads.firstIndex(of: head) else { throw FractionalIndexError.invalidHead(string([head])) }
         let next = headIndex + delta
         guard heads.indices.contains(next) else { return nil }
         let newHead = heads[next]

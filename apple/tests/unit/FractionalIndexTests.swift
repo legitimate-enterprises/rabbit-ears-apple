@@ -53,6 +53,14 @@ final class FractionalIndexTests: XCTestCase {
         }
     }
 
+    func testStepRefusesAnIntegerWithAnUnknownHead() {
+        for step in [(FractionalIndex.increment, "0z"), (FractionalIndex.decrement, "00")] {
+            XCTAssertThrowsError(try step.0(Array(step.1.utf8))) {
+                XCTAssertEqual($0 as? FractionalIndexError, .invalidHead("0"))
+            }
+        }
+    }
+
     func testKeysBetween() throws {
         XCTAssertEqual(try FractionalIndex.keys(between: nil, and: nil, count: 5), ["a0", "a1", "a2", "a3", "a4"])
         XCTAssertEqual(try FractionalIndex.keys(between: "a0", and: nil, count: 3), ["a1", "a2", "a3"])
