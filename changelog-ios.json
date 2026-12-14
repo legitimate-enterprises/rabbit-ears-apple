@@ -6,7 +6,16 @@
       "Video and video stations appear on the Lock Screen and in Control Center.",
       "Cast videos, stations and music to a Chromecast; nothing contacts Google until you press Cast.",
       "Paused music stays paused when it moves to or from a Chromecast.",
-      "Your sign-in token is only ever sent to your own server."
+      "Your sign-in token is only ever sent to your own server.",
+      "Preferences calls the section for the device you’re using This device.",
+      "Home’s rows read Continue watching and Next up, in sentence case like the rest.",
+      "An audio track with no language shows only its sound, such as Stereo or 5.1.",
+      "Playing a song from Songs queues the whole list, not only the songs shown so far.",
+      "Watch Together keeps you in when you leave its screen and come straight back.",
+      "A newer server’s values this version doesn’t know no longer stop a screen from loading.",
+      "Apostrophes are typographic everywhere.",
+      "Music and YouTube open on the tab you last picked, as the other screens do.",
+      "The Cast button shows only when your server has an https public URL."
     ]
   },
   {
