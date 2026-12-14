@@ -50,6 +50,16 @@ public struct Chapters: Equatable, Sendable {
     }
 }
 
+extension Chapters {
+    /// Where a chapter step from `seconds` goes, as Shift with an arrow
+    /// does: nil where the step has nowhere to go, and 30 s either way for
+    /// a title without chapters.
+    public func step(from seconds: Double, forward: Bool) -> Double? {
+        if isEmpty { return max(0, seconds + (forward ? 30 : -30)) }
+        return forward ? next(after: seconds) : previous(before: seconds)
+    }
+}
+
 extension PlayerModel {
     /// None until the file in play has been read, and none for a file on the device.
     public var chapters: Chapters { Chapters(file?.chapters ?? []) }

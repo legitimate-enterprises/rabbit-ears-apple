@@ -336,7 +336,7 @@ struct PlayerSurface: View {
     private func moveChapter(forward: Bool) {
         let chapters = model.chapters
         let from = Double(model.output.positionMs) / 1000
-        if let target = forward ? chapters.next(after: from) : chapters.previous(before: from) {
+        if let target = chapters.step(from: from, forward: forward) {
             seek(toMs: Int64((target * 1000).rounded()))
         }
         poke()

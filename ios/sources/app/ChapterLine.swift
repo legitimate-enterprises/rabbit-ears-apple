@@ -12,7 +12,9 @@ struct ChapterLine: View {
     var body: some View {
         let line = chapters.line(at: seconds)
         HStack(spacing: 0) {
-            step("chevron.left", "Previous chapter", enabled: chapters.previous(before: seconds) != nil) { move(false) }
+            step("chevron.left", "Previous chapter", enabled: chapters.step(from: seconds, forward: false) != nil) {
+                move(false)
+            }
             Button(action: toggle) {
                 Text(line).font(.system(size: 13, weight: .semibold)).lineLimit(1)
                     .padding(.horizontal, 4).frame(minHeight: 44).contentShape(.rect)
@@ -20,7 +22,9 @@ struct ChapterLine: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Chapters")
             .accessibilityValue(line)
-            step("chevron.right", "Next chapter", enabled: chapters.next(after: seconds) != nil) { move(true) }
+            step("chevron.right", "Next chapter", enabled: chapters.step(from: seconds, forward: true) != nil) {
+                move(true)
+            }
         }
         .foregroundStyle(open ? Theme.ground : Theme.primary)
         .background { Capsule().fill(open ? Theme.primary : .black.opacity(0.5)).frame(height: 36) }

@@ -2,7 +2,6 @@ import AVFoundation
 import AppKit
 import AudioToolbox
 import CoreAudio
-import Network
 
 /// Reads capability facts from AVFoundation, VideoToolbox, NSScreen,
 /// CoreAudio and Network, and reports screen, audio route and path changes.
@@ -12,23 +11,17 @@ public final class SystemCapabilities: CapabilitySource {
     /// One slot, the player's; a screen observes `path` instead.
     public var onChange: ((CapabilityGroup) -> Void)?
 
-    private let pathMonitor = NWPathMonitor()
+    @ObservationIgnored private var pathObserver: PathObserver?
     public private(set) var path = PathFacts()
     private var observers: [any NSObjectProtocol] = []
     private var routeListener: AudioObjectPropertyListenerBlock?
 
     public init() {
-        pathMonitor.pathUpdateHandler = { [weak self] newPath in
-            let facts = PathFacts(
-                expensive: newPath.isExpensive, constrained: newPath.isConstrained,
-                vpn: newPath.usesInterfaceType(.other))
-            Task { @MainActor in
-                guard let self, self.path != facts else { return }
-                self.path = facts
-                self.onChange?(.network)
-            }
+        pathObserver = PathObserver { [weak self] facts in
+            guard let self, self.path != facts else { return }
+            self.path = facts
+            self.onChange?(.network)
         }
-        pathMonitor.start(queue: .main)
         for name in [NSApplication.didChangeScreenParametersNotification, NSWindow.didChangeScreenNotification] {
             observers.append(
                 NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
@@ -44,7 +37,6 @@ public final class SystemCapabilities: CapabilitySource {
     }
 
     isolated deinit {
-        pathMonitor.cancel()
         observers.forEach(NotificationCenter.default.removeObserver)
         if let routeListener {
             var address = Self.address(kAudioHardwarePropertyDefaultOutputDevice)
