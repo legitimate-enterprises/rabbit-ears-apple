@@ -1,4 +1,5 @@
 import Foundation
+import RabbitEarsAPI
 
 /// How Left and Right on the Siri Remote move a scrub target. A click or
 /// swipe moves one step; one within `quickGap` of the last in the same
@@ -16,8 +17,8 @@ public struct RemoteScrub {
         public let speed: String
     }
 
-    public static let backStep = 10.0
-    public static let forwardStep = 10.0
+    public static let backStep = Double(SkipSeconds.standard.rawValue)
+    public static let forwardStep = Double(SkipSeconds.standard.rawValue)
     public static let holdDelay = 0.5
     public static let scanInterval = 0.25
     static let quickGap = 0.6

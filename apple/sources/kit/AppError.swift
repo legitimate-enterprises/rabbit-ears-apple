@@ -80,7 +80,7 @@ public enum AppError: Error, Equatable, LocalizedError {
     /// What any error not written for people says; its own text, such as SQL, goes only to the log.
     static let unexpected = AppError.server("Something went wrong.")
 
-    private static let log = Logger(subsystem: "enterprises.legitimate.rabbit-ears", category: "errors")
+    private static let log = Logger(subsystem: AppIdentifier.base, category: "errors")
 
     /// Maps a thrown error; `unauthorized` names what a 401 means where it
     /// was made. An answer that did not decode, and an error not written for

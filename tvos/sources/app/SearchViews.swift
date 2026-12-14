@@ -36,7 +36,7 @@ struct SearchView: View {
         .scrollClipDisabled()
         .task(id: query) {
             guard !query.isEmpty else { return }
-            try? await Task.sleep(for: .milliseconds(300))
+            try? await Task.sleep(for: searchDebounce)
             guard !Task.isCancelled else { return }
             let found = await model.search(query) ?? .empty
             if !Task.isCancelled { results = found }

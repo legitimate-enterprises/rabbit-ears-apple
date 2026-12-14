@@ -14,6 +14,9 @@ extension Audience {
 
 public typealias SearchResult = Components.Schemas.SearchResult
 
+/// How long a search waits for typing to pause before it asks.
+public let searchDebounce = Duration.milliseconds(300)
+
 /// Search's sections in the order shown, the most specific kind first; each
 /// shows only when it found something.
 public enum SearchSection: CaseIterable, Sendable {

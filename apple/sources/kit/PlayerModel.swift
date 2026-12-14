@@ -10,6 +10,9 @@ public typealias PlaybackStream = Components.Schemas.PlaybackStream
 @MainActor
 @Observable
 public final class PlayerModel {
+    /// How often a video or song playing reports its position to the server.
+    static let reportInterval = Duration.seconds(10)
+
     public enum SubtitleChoice: Hashable, Sendable {
         case off, forcedOnly
         case track(UID)
@@ -188,7 +191,7 @@ public final class PlayerModel {
             reporter?.cancel()
             reporter = Task { [weak self] in
                 while !Task.isCancelled {
-                    try? await Task.sleep(for: .seconds(10))
+                    try? await Task.sleep(for: PlayerModel.reportInterval)
                     guard let self, !Task.isCancelled else { return }
                     await self.tick()
                 }

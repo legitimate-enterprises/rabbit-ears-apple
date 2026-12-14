@@ -122,7 +122,7 @@ public final class LaunchProgress {
     /// Counts splashes, so one's patience never lifts the next.
     @ObservationIgnored private var run = 0
     /// Each stage's and each tick's time since the splash went up, for setting `LaunchPace`.
-    @ObservationIgnored private let log = Logger(subsystem: "enterprises.legitimate.rabbit-ears", category: "launch")
+    @ObservationIgnored private let log = Logger(subsystem: AppIdentifier.base, category: "launch")
 
     public init(
         row: Duration = LaunchPace.row, settle: Duration = LaunchPace.settle, bare: Duration = LaunchPace.bare,

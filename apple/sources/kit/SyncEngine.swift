@@ -29,9 +29,6 @@ public final class SyncEngine {
     /// A pass is under way.
     public var syncing: Bool { pass != nil }
 
-    /// The longest wait between two tries of a failing catch-up.
-    static let longestWait = Duration.seconds(30)
-
     private let replica: Replica
     private let client: Client
     private let route: ServerRoute
@@ -98,12 +95,12 @@ public final class SyncEngine {
         }
         monitor.start(queue: .main)
         defer { monitor.cancel() }
-        var wait = Duration.seconds(1)
+        var backoff = Backoff()
         while !Task.isCancelled {
             do {
                 try await catchUp()
                 if unsupported { return }
-                wait = .seconds(1)
+                backoff.succeeded()
                 while try await !rang() {}
             } catch {
                 if Task.isCancelled { return }
@@ -112,8 +109,7 @@ public final class SyncEngine {
                     if api.code == .unauthorized { await signOut() }
                     return
                 }
-                await pause(wait, sleep)
-                wait = min(wait * 2, Self.longestWait)
+                await pause(backoff.failed(), sleep)
             }
         }
     }

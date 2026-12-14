@@ -23,8 +23,6 @@ public final class LiveFeed {
     /// A line shown for a few seconds over whatever is up, as "Moved to Living Room".
     public private(set) var notice: String?
 
-    /// The longest wait between two tries of a failing poll.
-    static let longestWait = Duration.seconds(30)
     @ObservationIgnored private var listeners: [UUID: AsyncStream<[LiveEvent]>.Continuation] = [:]
     @ObservationIgnored private var watchers: [UUID: AsyncStream<Replica.Group>.Continuation] = [:]
     @ObservationIgnored private var noticeEnds: Task<Void, Never>?
@@ -106,18 +104,17 @@ public final class LiveFeed {
         _ client: Client, sleep: (Duration) async -> Void = { try? await Task.sleep(for: $0) }
     ) async -> Bool {
         var cursor: String?
-        var wait = Duration.seconds(1)
+        var backoff = Backoff()
         while !Task.isCancelled {
             do {
                 let page = try await client.listEvents(query: .init(after: cursor)).ok.body.json
                 if !page.events.isEmpty || page.resync { tell(page.events) }
                 cursor = page.cursor
-                wait = .seconds(1)
+                backoff.succeeded()
             } catch {
                 if Task.isCancelled { return false }
                 if let api = APIError.from(error), api.status < 500 { return api.code == .unauthorized }
-                await sleep(wait)
-                wait = min(wait * 2, Self.longestWait)
+                await sleep(backoff.failed())
             }
         }
         return false

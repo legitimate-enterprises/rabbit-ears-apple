@@ -37,7 +37,7 @@ public struct ProfileMemory: Codable, Equatable, Sendable {
 
 /// The token in the login keychain; the rest in user defaults.
 public final class KeychainCredentialStore: CredentialStore {
-    private let service = "enterprises.legitimate.rabbit-ears"
+    private let service = AppIdentifier.base
     private let account = "device-token"
     private let defaults: UserDefaults
 

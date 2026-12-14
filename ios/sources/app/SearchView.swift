@@ -53,7 +53,7 @@ struct SearchView: View {
         .toolbar { BrowseToolbar(search: false) }
         .task(id: query) {
             guard !query.isEmpty else { return }
-            try? await Task.sleep(for: .milliseconds(300))
+            try? await Task.sleep(for: searchDebounce)
             guard !Task.isCancelled else { return }
             let found = await model.search(query)
             if !Task.isCancelled { results = found ?? .empty }

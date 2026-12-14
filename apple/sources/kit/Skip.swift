@@ -5,17 +5,20 @@ public typealias SkipSeconds = Components.Schemas.SkipSeconds
 
 extension Account {
     /// How far a player's skip controls jump, the server's default until it names one.
-    public var skipForward: SkipSeconds { skipForwardSeconds ?? ._10 }
-    public var skipBack: SkipSeconds { skipBackSeconds ?? ._10 }
+    public var skipForward: SkipSeconds { skipForwardSeconds ?? .standard }
+    public var skipBack: SkipSeconds { skipBackSeconds ?? .standard }
 }
 
 extension AppModel {
     /// The active profile's, the default's while none is active.
-    public var skipForward: SkipSeconds { activeProfile?.skipForward ?? ._10 }
-    public var skipBack: SkipSeconds { activeProfile?.skipBack ?? ._10 }
+    public var skipForward: SkipSeconds { activeProfile?.skipForward ?? .standard }
+    public var skipBack: SkipSeconds { activeProfile?.skipBack ?? .standard }
 }
 
 extension SkipSeconds {
+    /// The server's default, until a profile names one.
+    public static let standard = Self._10
+
     public var seconds: Double { Double(rawValue) }
     public var label: String { "\(rawValue) seconds" }
 

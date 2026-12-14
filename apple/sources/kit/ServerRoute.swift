@@ -315,7 +315,7 @@ enum TLSProbe {
 
     static func presentedKey(host: String, port: Int) async throws -> String {
         guard let port = NWEndpoint.Port(rawValue: UInt16(clamping: port)) else { throw URLError(.badURL) }
-        let queue = DispatchQueue(label: "enterprises.legitimate.rabbit-ears.tls-probe")
+        let queue = DispatchQueue(label: "\(AppIdentifier.base).tls-probe")
         let box = Box()
         let tls = NWProtocolTLS.Options()
         sec_protocol_options_set_verify_block(

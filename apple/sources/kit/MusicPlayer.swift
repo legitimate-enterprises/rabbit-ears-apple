@@ -304,7 +304,7 @@ public final class MusicPlayer {
         guard cast == nil else { return }
         reporter = Task { [weak self] in
             while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(10))
+                try? await Task.sleep(for: PlayerModel.reportInterval)
                 guard let self, !Task.isCancelled else { return }
                 await self.tick()
             }

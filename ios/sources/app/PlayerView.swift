@@ -377,10 +377,6 @@ struct PlayerSurface: View {
     private func finish() { exits.finish() }
 }
 
-extension Notification.Name {
-    static let playNext = Notification.Name("enterprises.legitimate.rabbit-ears.play-next")
-}
-
 struct PlayerButton: View {
     let icon: String
     let label: String
