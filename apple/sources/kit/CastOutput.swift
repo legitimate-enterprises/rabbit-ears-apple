@@ -147,11 +147,15 @@ public final class CastOutput: VideoOutput, AudioOutput {
         lastPositionMs = stream.positionMs
         Task {
             let type = stream.streamKind == .hls ? nil : await fileType(url)
-            guard mine == loads, receiver.active === self,
+            guard mine == loads, receiver.active === self else { return }
+            guard
                 let load = CastLoad(
                     stream, server: receiver.server, fileType: type, station: station, title: title, subtitle: subtitle,
                     autoplay: autoplay)
-            else { return }
+            else {
+                onFailure?("The stream names an address off the server")
+                return
+            }
             receiver.channel.load(load)
         }
     }

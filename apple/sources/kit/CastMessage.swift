@@ -57,13 +57,15 @@ public struct CastLoad: Equatable, Sendable {
     public let customData: CustomData
 
     /// `server` is where the receiver reaches the server; `fileType` the
-    /// MIME type the server serves a file stream as.
+    /// MIME type the server serves a file stream as. Nil when the stream
+    /// names anything off the server, which the receiver must not fetch.
     public init?(
         _ stream: PlaybackStream, server: String, fileType: String?, station: Bool, title: String, subtitle: String?,
         autoplay: Bool = true
     ) {
-        let path = stream.streamUrl.hasPrefix("/") ? server + stream.streamUrl : stream.streamUrl
-        guard let url = URL(string: path) else { return nil }
+        guard Self.onServer(stream.streamUrl), stream.sidecars.allSatisfy({ Self.onServer($0.url) }),
+            stream.streamKey.map(Self.isKey) ?? true, let url = URL(string: server + stream.streamUrl)
+        else { return nil }
         self.url = url
         // shortcut: a file whose type the server did not say plays as MP4, as the receiver assumes too.
         contentType = stream.streamKind == .hls ? "application/x-mpegurl" : fileType ?? "video/mp4"
@@ -73,6 +75,17 @@ public struct CastLoad: Equatable, Sendable {
         startSeconds = Double(stream.positionMs) / 1000
         self.autoplay = autoplay
         customData = CustomData(server: server, stream: stream, sessionId: stream.sessionId.description)
+    }
+
+    /// A path beneath the server, naming no scheme, host or user of its own.
+    static func onServer(_ path: String) -> Bool {
+        guard path.hasPrefix("/"), !path.hasPrefix("//"), let url = URL(string: path) else { return false }
+        return url.scheme == nil && url.host() == nil && url.user() == nil
+    }
+
+    /// The receiver puts the key in the paths it calls, as for the artwork; the server's keys are hex.
+    private static func isKey(_ key: String) -> Bool {
+        !key.isEmpty && key.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber) }
     }
 
     /// customData as the Cast SDK takes it: JSON objects.

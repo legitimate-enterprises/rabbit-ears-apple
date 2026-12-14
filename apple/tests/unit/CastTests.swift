@@ -88,6 +88,39 @@ final class CastMessageTests: XCTestCase {
         XCTAssertTrue(file.station)
     }
 
+    func testOnlyAddressesOnTheServerItselfGoToTheReceiver() {
+        typealias Load = CastLoad?
+        func load(url: String = "/api/v2/streams/k1/0/file", sidecar: String = "/s.vtt", key: String = "ab12") -> Load {
+            let sidecars =
+                #"{"trackId":"\#(UID.n(5))","language":"eng","format":"webvtt","forced":false,"url":"\#(sidecar)"}"#
+            let stream: PlaybackStream = Fixtures.decode(
+                Fixtures.stream(url: url, sidecars: sidecars, extra: #","streamKey":"\#(key)""#))
+            return CastLoad(
+                stream, server: "https://tv.example.com", fileType: nil, station: false, title: "", subtitle: nil)
+        }
+        XCTAssertNotNil(load())
+        for bad in ["https://evil.example/f", "//evil.example/f", "http://u:p@tv.example.com/f", "streams/f"] {
+            XCTAssertNil(load(url: bad), bad)
+            XCTAssertNil(load(sidecar: bad), "sidecar \(bad)")
+        }
+        for bad in ["../x", "k/1", "k@evil", "k?a=1", ""] {
+            XCTAssertNil(load(key: bad), "the receiver builds its artwork address from the key: \(bad)")
+        }
+    }
+
+    func testAStreamOffTheServerFailsTheCastWithoutALoad() async throws {
+        let channel = FakeCastChannel()
+        let receiver = try await CastReceiver.connect(channel, server: "https://tv.example.com", name: "Den")
+        let output = CastOutput(receiver: receiver, metadata: { ("", nil) }, fileType: { _ in "video/mp4" })
+        var failed: String?
+        output.onFailure = { failed = $0 }
+        let evil = "https://evil.example/f"
+        output.load(Fixtures.decode(Fixtures.stream(url: evil)), from: URL(string: evil)!)
+        for _ in 0..<250 where failed == nil { try await Task.sleep(for: .milliseconds(20)) }
+        XCTAssertNotNil(failed)
+        XCTAssertEqual(channel.loads, [])
+    }
+
     func testTheReceiverReachesTheServerAtItsHttpsPublicAddress() {
         let own = URL(string: "http://192.168.1.9:8080/")!
         XCTAssertEqual(
