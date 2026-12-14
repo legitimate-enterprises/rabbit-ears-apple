@@ -135,7 +135,7 @@ struct MusicScreen: View {
             let loaded = songs?.items ?? []
             let order = loaded.map(\.id)
             ForEach(Array(loaded.enumerated()), id: \.element.id) { index, song in
-                SongRow(song: song, queue: loaded, index: index, source: "Songs", showsAlbum: true)
+                SongRow(song: song, queue: loaded, index: index, source: "Songs", showsAlbum: true, list: songs)
                     .selectable(selection, song.id, in: order)
                     .onAppear { if index == loaded.count - 1 { Task { await songs?.loadMore() } } }
             }
@@ -228,6 +228,8 @@ struct SongRow: View {
     var showsAlbum = false
     /// The page the row is on, whose Go to its menu leaves out.
     var here: Set<MenuGoTo> = []
+    /// The listing `queue` is read from, read to its end first so the queue is the whole list.
+    var list: Pager<MusicSong>?
 
     var body: some View {
         let current = player.current?.id == song.id
@@ -269,6 +271,9 @@ struct SongRow: View {
 
     private func play() {
         guard !app.needsServer(.play, song.id) else { return }
-        Task { await player.play(queue, from: index, source: source, playlistId: playlistId) }
+        Task {
+            await list?.loadAll()
+            await player.play(list?.items ?? queue, from: index, source: source, playlistId: playlistId)
+        }
     }
 }

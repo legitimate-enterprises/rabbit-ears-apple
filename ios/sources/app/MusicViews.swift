@@ -265,7 +265,11 @@ struct SongsList: View {
                 }
                 ForEach(Array(list.items.enumerated()), id: \.element.id) { index, song in
                     SongRow(song: song, art: true, target: $target) {
-                        Task { await services.player.play(list.items, from: index, source: "Songs") }
+                        // The queue is the whole list, so the pages not yet read are read first.
+                        Task {
+                            await list.loadAll()
+                            await services.player.play(list.items, from: index, source: "Songs")
+                        }
                     }
                     .selectable(song.id)
                     .onAppear { if song.id == list.items.last?.id { Task { await list.loadMore() } } }

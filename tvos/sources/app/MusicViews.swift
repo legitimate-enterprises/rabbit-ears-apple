@@ -82,7 +82,11 @@ struct MusicScreen: View {
             LazyVStack(spacing: 8) {
                 ForEach(Array(songs.enumerated()), id: \.element.id) { index, song in
                     TrackRow(song: song, detail: "\(song.artistName) · \(song.albumTitle)") {
-                        Task { await player.play(songs, from: index, source: "Songs") }
+                        // The queue is the whole list, so the pages not yet read are read first.
+                        Task {
+                            await board?.songs?.loadAll()
+                            await player.play(board?.songs?.items ?? songs, from: index, source: "Songs")
+                        }
                     }
                     .onAppear { if index >= songs.count - 8 { Task { await board?.songs?.loadMore() } } }
                 }
