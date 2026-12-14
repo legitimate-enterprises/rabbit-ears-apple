@@ -2,7 +2,7 @@ import RabbitEarsAPI
 import RabbitEarsKit
 import SwiftUI
 
-struct YouTubeView: View {
+struct YouTubeScreen: View {
     @Environment(AppModel.self) private var app
     @Environment(Services.self) private var services
     /// A stored Unwatched reads as Videos.

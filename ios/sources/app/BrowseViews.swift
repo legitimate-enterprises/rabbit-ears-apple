@@ -270,7 +270,7 @@ struct MainView: View {
                         case .tv: GridView(kind: .show)
                         case .movies: GridView(kind: .movie)
                         case .music: MusicView()
-                        case .youtube: YouTubeView()
+                        case .youtube: YouTubeScreen()
                         case .stations: StationsGuide()
                         case .playlist(let id): PlaylistView(id: id)
                         }
