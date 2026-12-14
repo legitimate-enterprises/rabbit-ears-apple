@@ -2,20 +2,6 @@ import RabbitEarsAPI
 import RabbitEarsKit
 import SwiftUI
 
-/// The YouTube screen's views: videos and channels, then YouTube playlists and stations.
-private enum YouTubeView: Hashable {
-    case videos(YouTubeTab)
-    case playlists, stations
-
-    var title: String {
-        switch self {
-        case .videos(let tab): tab.title
-        case .playlists: "Playlists"
-        case .stations: "Stations"
-        }
-    }
-}
-
 struct YouTubeScreen: View {
     @Environment(AppModel.self) private var app
     @Environment(Browser.self) private var browser
@@ -81,16 +67,13 @@ struct YouTubeScreen: View {
         }
     }
 
-    private var views: [YouTubeView] {
-        YouTubeTab.tabs.map(YouTubeView.videos) + (playlists?.offersView(.youtube) == true ? [.playlists] : [])
-            + [.stations]
-    }
+    private var views: [YouTubeView] { YouTubeView.views(playlists: playlists?.offersView(.youtube) == true) }
 
     private var view: Binding<YouTubeView> {
         Binding(
-            get: { search.isEmpty ? lists ?? .videos(tab.tab) : .videos(.videos) },
+            get: { search.isEmpty ? lists ?? .board(tab.tab) : .board(.videos) },
             set: { view in
-                if case .videos(let picked) = view {
+                if case .board(let picked) = view {
                     lists = nil
                     if picked != tab.tab { tab = picked }
                 } else {

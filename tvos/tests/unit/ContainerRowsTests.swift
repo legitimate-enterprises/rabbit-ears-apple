@@ -39,11 +39,4 @@ final class ContainerRowsTests: XCTestCase {
         XCTAssertEqual(order.watchStatus(both), .watched)
         XCTAssertEqual(PlayOrderRows([rows[0], rows[3]]).watchStatus(none), .unwatched)
     }
-
-    func testYouTubeOffersPlaylistsAsTheGridsDoThenStations() {
-        XCTAssertEqual(
-            YouTubeView.views(playlists: true),
-            [.board(.videos), .board(.channels), .playlists, .stations])
-        XCTAssertEqual(YouTubeView.views(playlists: false).map(\.title), ["Videos", "Channels", "Stations"])
-    }
 }

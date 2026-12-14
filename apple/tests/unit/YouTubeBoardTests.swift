@@ -97,4 +97,11 @@ final class YouTubeBoardTests: XCTestCase {
         XCTAssertFalse(board.videos === shown)
         XCTAssertEqual(board.videos?.items.first?.title, "Gears")
     }
+
+    func testYouTubeOffersPlaylistsAsTheGridsDoThenStations() {
+        XCTAssertEqual(
+            YouTubeView.views(playlists: true),
+            [.board(.videos), .board(.channels), .playlists, .stations])
+        XCTAssertEqual(YouTubeView.views(playlists: false).map(\.title), ["Videos", "Channels", "Stations"])
+    }
 }

@@ -41,6 +41,25 @@ public enum YouTubeTab: String, CaseIterable, Sendable {
     public var tab: YouTubeTab { self == .channels ? .channels : .videos }
 }
 
+/// The YouTube screen's views: the board's videos and channels, then YouTube playlists and stations.
+public enum YouTubeView: Hashable, Sendable {
+    case board(YouTubeTab)
+    case playlists, stations
+
+    /// Playlists shows when `playlists`, as `PlaylistsModel.offersView` decides.
+    public static func views(playlists: Bool) -> [YouTubeView] {
+        YouTubeTab.tabs.map(Self.board) + (playlists ? [.playlists] : []) + [.stations]
+    }
+
+    public var title: String {
+        switch self {
+        case .board(let tab): tab.title
+        case .playlists: "Playlists"
+        case .stations: "Stations"
+        }
+    }
+}
+
 /// A page of videos, with how many the listing holds in all, which the replica counts.
 public struct VideoPage: CountedPage {
     public let items: [YouTubeVideo]
