@@ -20,7 +20,6 @@ public enum AppError: Error, Equatable, LocalizedError {
     case pinLocked
     case pinRequired
     case wrongPassword
-    case emailTaken
     case tooManyAttempts(minutes: Int)
     case server(String)
 
@@ -43,7 +42,6 @@ public enum AppError: Error, Equatable, LocalizedError {
         case .pinLocked: "Too many tries. Try again in 15 minutes."
         case .pinRequired: "This profile needs its PIN."
         case .wrongPassword: "The current password is wrong."
-        case .emailTaken: "That email already has an account."
         case .tooManyAttempts(let minutes):
             "Too many attempts. Try again in \(minutes) \(minutes == 1 ? "minute" : "minutes")."
         case .server(let message): message
