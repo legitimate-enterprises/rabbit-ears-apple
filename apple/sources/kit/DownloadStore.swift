@@ -187,6 +187,8 @@ public final class DownloadStore {
                 }
             })
         else { return }
+        // A sign-out or another server's connect while the read was out has its own libraries.
+        guard replica === self.replica else { return }
         libraries = read
     }
 

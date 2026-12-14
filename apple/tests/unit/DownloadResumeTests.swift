@@ -147,4 +147,14 @@ extension DownloadStoreTests {
         XCTAssertTrue(store.settings(1).keeps(tv), "TV keeps watched titles by default")
         XCTAssertEqual(store.settings(1).quality(tv), ._720p)
     }
+
+    func testALibraryReadThatOutlivesASignOutLeavesNoLibraries() async throws {
+        try await harness.replica.write { db in try db.library(3, "movies") }
+        let loading = Task { await store.loadLibraries() }
+        // The load runs until its replica read, then the sign-out lands while that read is out.
+        await Task.yield()
+        store.wipe()
+        await loading.value
+        XCTAssertEqual(store.libraries, [])
+    }
 }
