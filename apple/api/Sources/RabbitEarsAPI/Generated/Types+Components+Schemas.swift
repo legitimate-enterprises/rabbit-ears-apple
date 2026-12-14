@@ -192,6 +192,18 @@ extension Components {
             case roku = "roku"
             case android = "android"
         }
+        /// A Platform, or `chromecast`, which a stream plays on but no device signs in as.
+        ///
+        /// - Remark: Generated from `#/components/schemas/PlaybackPlatform`.
+        @frozen public enum PlaybackPlatform: String, Codable, Hashable, Sendable, CaseIterable {
+            case web = "web"
+            case macos = "macos"
+            case ios = "ios"
+            case tvos = "tvos"
+            case roku = "roku"
+            case android = "android"
+            case chromecast = "chromecast"
+        }
         /// - Remark: Generated from `#/components/schemas/SignInRequest`.
         public struct SignInRequest: Codable, Hashable, Sendable {
             /// - Remark: Generated from `#/components/schemas/SignInRequest/email`.
@@ -5220,6 +5232,10 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/DisplayCapabilities/hdrFormats`.
             public var hdrFormats: [Components.Schemas.HdrFormat]
+            /// Where the picture goes when it is not this device's own screen; absent means its own screen. Sent on every play request and re-sent with updatePlaybackDisplay on every route change, absent once the picture is back.
+            ///
+            /// - Remark: Generated from `#/components/schemas/DisplayCapabilities/target`.
+            public var target: Components.Schemas.DisplayTarget?
             /// Creates a new `DisplayCapabilities`.
             ///
             /// - Parameters:
@@ -5227,23 +5243,33 @@ extension Components {
             ///   - height:
             ///   - refreshRate:
             ///   - hdrFormats: Empty for an SDR display.
+            ///   - target: Where the picture goes when it is not this device's own screen; absent means its own screen. Sent on every play request and re-sent with updatePlaybackDisplay on every route change, absent once the picture is back.
             public init(
                 width: Swift.Int,
                 height: Swift.Int,
                 refreshRate: Swift.Double,
-                hdrFormats: [Components.Schemas.HdrFormat]
+                hdrFormats: [Components.Schemas.HdrFormat],
+                target: Components.Schemas.DisplayTarget? = nil
             ) {
                 self.width = width
                 self.height = height
                 self.refreshRate = refreshRate
                 self.hdrFormats = hdrFormats
+                self.target = target
             }
             public enum CodingKeys: String, CodingKey {
                 case width
                 case height
                 case refreshRate
                 case hdrFormats
+                case target
             }
+        }
+        /// `airplay`: the player's video routes to an AirPlay receiver, which fetches the stream itself and draws no client overlay. The HLS master playlist then lists the file's text subtitle tracks as WebVTT renditions (group `subs`), the selected one DEFAULT=YES, in the order the file holds them; the player selects the rendition itself. A file that would play directly while a text subtitle is selected plays as HLS instead. Turning it on or off restarts an HLS stream, whose master playlist changes.
+        ///
+        /// - Remark: Generated from `#/components/schemas/DisplayTarget`.
+        @frozen public enum DisplayTarget: String, Codable, Hashable, Sendable, CaseIterable {
+            case airplay = "airplay"
         }
         /// Group C. Re-sent on a headphone, Bluetooth, HDMI or AirPlay route change.
         ///
@@ -5421,6 +5447,10 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/PlaybackRequest/positionMs`.
             public var positionMs: Swift.Int64?
+            /// The platform the stream plays on when it is not the calling device: `chromecast` when a sender starts the session for a Cast receiver, whose capability snapshot it passes on. A chromecast player renders only WebVTT, so a bitmap subtitle is burned in whatever subtitleFormats says. Absent means the calling device.
+            ///
+            /// - Remark: Generated from `#/components/schemas/PlaybackRequest/platform`.
+            public var platform: Components.Schemas.PlaybackPlatform?
             /// The playlist, the profile's own or shared with it, this item plays from, as a row of its play order; it stamps the playlist's lastPlayedAt for Recently played.
             ///
             /// - Remark: Generated from `#/components/schemas/PlaybackRequest/playlistId`.
@@ -5444,6 +5474,7 @@ extension Components {
             ///   - audioTrackId:
             ///   - subtitleTrackId:
             ///   - positionMs: Absent resumes from watch state.
+            ///   - platform: The platform the stream plays on when it is not the calling device: `chromecast` when a sender starts the session for a Cast receiver, whose capability snapshot it passes on. A chromecast player renders only WebVTT, so a bitmap subtitle is burned in whatever subtitleFormats says. Absent means the calling device.
             ///   - playlistId: The playlist, the profile's own or shared with it, this item plays from, as a row of its play order; it stamps the playlist's lastPlayedAt for Recently played.
             ///   - index: With playlistId, the row of its play order, as listPlaylistPlayOrder has it, this plays: progress through a movies or tv playlist moves to it, as putPlaylistProgress, and playing it to the end moves that progress on. Absent (as for shuffle) moves nothing. The item not in the play order answers 400 with the field itemId.
             ///   - collectionId: The TMDB collection, one the profile may see, this movie plays in: progress through it moves to the movie, as putCollectionProgress, and playing it to the end moves that progress on. Not with playlistId. A collection the profile may not see is not found; one without the movie answers 400 with the field itemId.
@@ -5455,6 +5486,7 @@ extension Components {
                 audioTrackId: Components.Schemas.Id? = nil,
                 subtitleTrackId: Components.Schemas.Id? = nil,
                 positionMs: Swift.Int64? = nil,
+                platform: Components.Schemas.PlaybackPlatform? = nil,
                 playlistId: Components.Schemas.Id? = nil,
                 index: Swift.Int? = nil,
                 collectionId: Components.Schemas.Id? = nil,
@@ -5466,6 +5498,7 @@ extension Components {
                 self.audioTrackId = audioTrackId
                 self.subtitleTrackId = subtitleTrackId
                 self.positionMs = positionMs
+                self.platform = platform
                 self.playlistId = playlistId
                 self.index = index
                 self.collectionId = collectionId
@@ -5478,6 +5511,7 @@ extension Components {
                 case audioTrackId
                 case subtitleTrackId
                 case positionMs
+                case platform
                 case playlistId
                 case index
                 case collectionId
@@ -6063,6 +6097,10 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/PlaybackStream/streamUrl`.
             public var streamUrl: Swift.String
+            /// Always present. The secret that authorizes streamUrl and the /playback/streams/{streamKey} operations, for a Cast receiver that has no device token. A restart answers a new one; the old one then answers 404.
+            ///
+            /// - Remark: Generated from `#/components/schemas/PlaybackStream/streamKey`.
+            public var streamKey: Swift.String?
             /// - Remark: Generated from `#/components/schemas/PlaybackStream/streamKind`.
             @frozen public enum StreamKindPayload: String, Codable, Hashable, Sendable, CaseIterable {
                 case file = "file"
@@ -6111,6 +6149,7 @@ extension Components {
             ///   - mediaFileId: The file in play; the audio and subtitle menus list its tracks.
             ///   - entry:
             ///   - streamUrl: Server-relative and opaque. It carries its own authorization; clients add no headers.
+            ///   - streamKey: Always present. The secret that authorizes streamUrl and the /playback/streams/{streamKey} operations, for a Cast receiver that has no device token. A restart answers a new one; the old one then answers 404.
             ///   - streamKind:
             ///   - positionMs: Where the player starts.
             ///   - negotiated:
@@ -6127,6 +6166,7 @@ extension Components {
                 mediaFileId: Components.Schemas.Id,
                 entry: Components.Schemas.PlanEntry,
                 streamUrl: Swift.String,
+                streamKey: Swift.String? = nil,
                 streamKind: Components.Schemas.PlaybackStream.StreamKindPayload,
                 positionMs: Swift.Int64,
                 negotiated: Components.Schemas.Negotiated,
@@ -6143,6 +6183,7 @@ extension Components {
                 self.mediaFileId = mediaFileId
                 self.entry = entry
                 self.streamUrl = streamUrl
+                self.streamKey = streamKey
                 self.streamKind = streamKind
                 self.positionMs = positionMs
                 self.negotiated = negotiated
@@ -6160,6 +6201,7 @@ extension Components {
                 case mediaFileId
                 case entry
                 case streamUrl
+                case streamKey
                 case streamKind
                 case positionMs
                 case negotiated
@@ -9558,6 +9600,10 @@ extension Components {
             public var subtitleTrackId: Components.Schemas.Id?
             /// - Remark: Generated from `#/components/schemas/StationPlaybackRequest/snapshot`.
             public var snapshot: Components.Schemas.CapabilitySnapshot
+            /// As PlaybackRequest's.
+            ///
+            /// - Remark: Generated from `#/components/schemas/StationPlaybackRequest/platform`.
+            public var platform: Components.Schemas.PlaybackPlatform?
             /// The client plays a movies or tv station as one continuous stream. Absent means false.
             ///
             /// - Remark: Generated from `#/components/schemas/StationPlaybackRequest/live`.
@@ -9568,22 +9614,26 @@ extension Components {
             ///   - audioTrackId:
             ///   - subtitleTrackId:
             ///   - snapshot:
+            ///   - platform: As PlaybackRequest's.
             ///   - live: The client plays a movies or tv station as one continuous stream. Absent means false.
             public init(
                 audioTrackId: Components.Schemas.Id? = nil,
                 subtitleTrackId: Components.Schemas.Id? = nil,
                 snapshot: Components.Schemas.CapabilitySnapshot,
+                platform: Components.Schemas.PlaybackPlatform? = nil,
                 live: Swift.Bool? = nil
             ) {
                 self.audioTrackId = audioTrackId
                 self.subtitleTrackId = subtitleTrackId
                 self.snapshot = snapshot
+                self.platform = platform
                 self.live = live
             }
             public enum CodingKeys: String, CodingKey {
                 case audioTrackId
                 case subtitleTrackId
                 case snapshot
+                case platform
                 case live
             }
         }
