@@ -50,7 +50,8 @@ jobs:
     uses: ./.github/workflows/stack.yaml
     with:
       stack: macos
-      tests: '["test-unit", "test-integration"]'
+      # The UI test drives the runner's desktop, so it stays on a hosted runner.
+      tests: '["test-unit", "test-integration", "test-ui"]'
 
   ios:
     uses: ./.github/workflows/stack.yaml

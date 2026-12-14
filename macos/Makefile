@@ -42,13 +42,10 @@ test-integration: ## The sync end-to-end test against a real server
 	python3 ../scripts/with-demo-server.py --fixtures -- \
 		scripts/run-xctest.sh RabbitEarsTests RabbitEarsTests.SyncEndToEndTests
 
-# Plays a fixture through the real app. Set TEST_RUNNER_RABBIT_EARS_UI_SERVER,
-# _EMAIL and _PASSWORD to an adult on a server with fixtures scanned; without
-# them, or without a logged-in GUI session, it skips.
-test-ui: ## UI test against a running server (GUI session only)
-	@if launchctl print "gui/$$(id -u)" >/dev/null 2>&1; then \
-		$(XCODEBUILD) test -only-testing:RabbitEarsUITests; \
-	else echo "test-ui: no GUI session; skipped"; fi
+# Drives this Mac's desktop; without a logged-in GUI session it fails.
+test-ui: ## Sign in, browse and play video in the real app against a demo server
+	$(MAKE) --no-print-directory -C ../apple server-deps
+	../apple/scripts/run-simulator-ui-tests.sh macos test
 
 SWIFT_PATHS := sources tests scripts
 

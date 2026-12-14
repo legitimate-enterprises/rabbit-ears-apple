@@ -125,12 +125,13 @@ targets:
       base:
         GENERATE_INFOPLIST_FILE: YES
 
-  # Needs a logged-in GUI session and a server; `make test-ui` runs it.
+  # Needs a logged-in GUI session and a demo server; `make test-ui` runs it.
   RabbitEarsUITests:
     type: bundle.ui-testing
     platform: macOS
     sources:
       - path: tests/ui
+      - path: ../apple/tests/ui/DemoSupport.swift
     dependencies:
       - target: RabbitEars
     settings:

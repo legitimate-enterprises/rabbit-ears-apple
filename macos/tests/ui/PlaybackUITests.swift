@@ -2,12 +2,8 @@ import XCTest
 
 final class PlaybackUITests: XCTestCase {
     func testPlaysAFixture() throws {
-        let env = ProcessInfo.processInfo.environment
-        guard let server = env["RABBIT_EARS_UI_SERVER"], let email = env["RABBIT_EARS_UI_EMAIL"],
-            let password = env["RABBIT_EARS_UI_PASSWORD"]
-        else {
-            throw XCTSkip("Set RABBIT_EARS_UI_SERVER, _EMAIL and _PASSWORD for a server with fixtures scanned.")
-        }
+        let demo = try DemoConfiguration()
+        let (server, email, password) = (demo.server, demo.email, demo.password)
         let app = XCUIApplication()
         app.launchArguments = ["--signed-out"]
         app.launch()

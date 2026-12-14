@@ -60,6 +60,10 @@ through root `make test`. Beyond the requirements of tests that run a server,
 they need iOS and tvOS 27+ simulator runtimes, a logged-in macOS desktop
 session and `ffprobe`. Missing prerequisites or skipped tests fail the run.
 
+`make -C macos test-ui` runs the same flow in the Mac app on this Mac's own
+desktop, so it runs in CI, on a hosted runner, but not through root `make
+test`. Without a logged-in desktop session it fails.
+
 Each run creates its own simulator and local server with fictional media.
 Logs and XCTest result bundles stay under that client's `build/ui-tests/`.
 
