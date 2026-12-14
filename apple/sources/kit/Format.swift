@@ -30,6 +30,9 @@ public enum Format {
             ? String(format: "%d:%02d:%02d", hours, minutes, secs) : String(format: "%d:%02d", minutes, secs)
     }
 
+    /// `HH:mm` for minutes into the day.
+    public static func timeOfDay(minutes: Int) -> String { String(format: "%02d:%02d", minutes / 60, minutes % 60) }
+
     public static func bitrate(_ bitsPerSecond: Int64) -> String {
         if bitsPerSecond < 1_000_000 { return "\(bitsPerSecond / 1000) kb/s" }
         let mbps = Double(bitsPerSecond) / 1_000_000

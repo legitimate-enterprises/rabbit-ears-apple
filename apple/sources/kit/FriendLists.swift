@@ -43,8 +43,8 @@ public struct FriendLists: Sendable, Equatable {
                 """, arguments: [me, at]
         ).map {
             .init(
-                id: $0["id"], email: $0["email"], createdAt: Self.date($0["created_at"]),
-                expiresAt: Self.date($0["expires_at"]))
+                id: $0["id"], email: $0["email"], createdAt: ReplicaRows.instant($0["created_at"]),
+                expiresAt: ReplicaRows.instant($0["expires_at"]))
         }
         lists.friends = try Row.fetchAll(
             db,
@@ -59,7 +59,7 @@ public struct FriendLists: Sendable, Equatable {
         ).map {
             .init(
                 id: $0["id"], name: $0["name"], color: $0["color"], email: $0["email"],
-                since: ($0["created_at"] as Int64?).map(Self.date))
+                since: ($0["created_at"] as Int64?).map(ReplicaRows.instant))
         }
         try readOffers(db, for: me, at: at, into: &lists)
         return lists
@@ -93,10 +93,9 @@ public struct FriendLists: Sendable, Equatable {
                 """, arguments: [me, at]
         ).map {
             .init(
-                id: $0["id"], email: $0["email"], profileName: $0["name"], createdAt: Self.date($0["created_at"]),
-                expiresAt: Self.date($0["expires_at"]))
+                id: $0["id"], email: $0["email"], profileName: $0["name"],
+                createdAt: ReplicaRows.instant($0["created_at"]),
+                expiresAt: ReplicaRows.instant($0["expires_at"]))
         }
     }
-
-    private static func date(_ ms: Int64) -> Date { Date(timeIntervalSince1970: Double(ms) / 1000) }
 }

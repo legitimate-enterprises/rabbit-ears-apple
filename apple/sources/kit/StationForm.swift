@@ -88,7 +88,7 @@ public struct StationForm: Equatable, Sendable {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = zone
         let parts = calendar.dateComponents([.hour, .minute], from: date)
-        return String(format: "%02d:%02d", parts.hour ?? 0, parts.minute ?? 0)
+        return Format.timeOfDay(minutes: (parts.hour ?? 0) * 60 + (parts.minute ?? 0))
     }
 
     /// The UTC zone `date` and `clock` read in.

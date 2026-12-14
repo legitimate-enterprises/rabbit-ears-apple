@@ -39,7 +39,7 @@ enum StationRows {
         let next = calendar.date(byAdding: .day, value: 1, to: day) ?? day
         return try programs(
             db, profile, "sp.ends_at > :from AND sp.starts_at < :to ORDER BY sp.starts_at, sp.id",
-            ["station": id, "profile": profile, "from": millis(day), "to": millis(next)])
+            ["station": id, "profile": profile, "from": ActionQueue.ms(day), "to": ActionQueue.ms(next)])
     }
 
     /// Whether the profile bound at :profile sees the owner of `station s`, who is named only then; else the nil id.
@@ -87,7 +87,10 @@ enum StationRows {
             ownerId: row["owner_id"], householdId: row["owner_household_id"],
             playlistId: row["playlist_id"], order: row["shuffled"] ? .random : .playlist, visibility: visibility,
             timing: timing, days: days.compactMap { weekdays.indices.contains($0) ? weekdays[$0] : nil },
-            times: times.map { StationTimeRange(id: $0.id, from: clock($0.from), to: clock($0.to)) },
+            times: times.map {
+                StationTimeRange(
+                    id: $0.id, from: Format.timeOfDay(minutes: $0.from), to: Format.timeOfDay(minutes: $0.to))
+            },
             rating: rating?.isEmpty == false ? rating : nil,
             onAir: try onAir(
                 db, station: id, profile: profile,
@@ -103,7 +106,7 @@ enum StationRows {
     private static func onAir(
         _ db: Database, station: UID, profile: UID, open: Bool, at now: Date
     ) throws -> StationOnAir {
-        let at = millis(now)
+        let at = ActionQueue.ms(now)
         let arguments: StatementArguments = ["station": station, "profile": profile, "at": at]
         let on = try programs(
             db, profile, "sp.starts_at <= :at AND sp.ends_at > :at ORDER BY sp.starts_at DESC LIMIT 1", arguments
@@ -198,16 +201,11 @@ enum StationRows {
         return Dictionary(uniqueKeysWithValues: rows.map { ($0["id"], MusicRows.song($0)) })
     }
 
-    private static func clock(_ minutes: Int) -> String { String(format: "%02d:%02d", minutes / 60, minutes % 60) }
-
     /// An `HH:mm` as minutes of the day, read as leniently as the server reads it.
     static func minutes(_ clock: String) -> Int {
         let parts = clock.split(separator: ":", omittingEmptySubsequences: false).map { Int($0) ?? 0 }
         return (parts.first ?? 0) * 60 + (parts.count > 1 ? parts[1] : 0)
     }
-
-    /// Unix milliseconds, as the replica stores instants.
-    private static func millis(_ date: Date) -> Int64 { Int64((date.timeIntervalSince1970 * 1000).rounded(.down)) }
 }
 
 extension Calendar {

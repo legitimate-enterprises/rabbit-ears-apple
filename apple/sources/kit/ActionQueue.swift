@@ -90,8 +90,8 @@ public actor ActionQueue {
         call: @Sendable (Client, Date) async throws -> Void,
         apply: @escaping @Sendable (Database, Date) throws -> Void
     ) async throws {
-        let ms = Int64((now().timeIntervalSince1970 * 1000).rounded(.down))
-        let at = Date(timeIntervalSince1970: Double(ms) / 1000)
+        let ms = Self.ms(now())
+        let at = ReplicaRows.instant(ms)
         let recorded = try await record { try await call($0, at) }
         guard touched.allSatisfy({ (1...3).contains($0.key.count) }) else { throw Failure.unsendable("touched keys") }
         guard touched.count <= Self.touchedLimit else {
@@ -287,7 +287,7 @@ public actor ActionQueue {
             return .init(
                 id: row["uuid"], seq: seq, operationId: row["operation_id"], method: method, path: row["path"],
                 body: body, actingProfileId: row["profile_id"],
-                at: Date(timeIntervalSince1970: Double(row["at"] as Int64) / 1000), touched: touched[seq] ?? [])
+                at: ReplicaRows.instant(row["at"]), touched: touched[seq] ?? [])
         }
     }
 
