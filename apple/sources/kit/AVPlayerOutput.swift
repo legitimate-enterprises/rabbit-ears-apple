@@ -18,7 +18,9 @@ public final class AVPlayerOutput: VideoOutput {
     public var onFailure: ((String) -> Void)?
     public var onStall: (() -> Void)?
     public var onEnd: (() -> Void)?
+    public var onExternalChange: (() -> Void)?
     private var statusObservation: NSKeyValueObservation?
+    private var externalObservation: NSKeyValueObservation?
     private var stallObserver: (any NSObjectProtocol)?
     private var endObserver: (any NSObjectProtocol)?
     private var stalls = 0
@@ -38,6 +40,9 @@ public final class AVPlayerOutput: VideoOutput {
             // AirPlay video rather than a mirrored screen, which would show the app's controls on the TV.
             player.usesExternalPlaybackWhileExternalScreenIsActive = true
         #endif
+        externalObservation = player.observe(\.isExternalPlaybackActive) { [weak self] _, _ in
+            Task { @MainActor in self?.onExternalChange?() }
+        }
     }
 
     public func load(_ url: URL, startingAt seconds: Double, bufferGoal: TimeInterval = 0) {
@@ -77,6 +82,16 @@ public final class AVPlayerOutput: VideoOutput {
                 group.options.count == count, group.options.indices.contains(index)
             else { return }
             item.select(group.options[index], in: group)
+        }
+    }
+
+    public func selectSubtitleRendition(_ rendition: SubtitleRendition?) {
+        guard let item = player.currentItem else { return }
+        Task { [weak item] in
+            guard let item, let group = try? await item.asset.loadMediaSelectionGroup(for: .legible) else { return }
+            let options = group.options.map { ($0.displayName, $0.extendedLanguageTag) }
+            let index = rendition?.index(in: options)
+            item.select(index.map { group.options[$0] }, in: group)
         }
     }
 

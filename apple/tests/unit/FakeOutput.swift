@@ -19,6 +19,9 @@ final class FakeOutput: VideoOutput {
     }
     var onFailure: ((String) -> Void)?
     var onStall: (() -> Void)?
+    var onExternalChange: (() -> Void)?
+    var renditions: [SubtitleRendition?] = []
+    func selectSubtitleRendition(_ rendition: SubtitleRendition?) { renditions.append(rendition) }
 
     func load(_ url: URL, startingAt seconds: Double, bufferGoal: TimeInterval) { loaded.append((url, seconds)) }
     func play() { isPaused = false }

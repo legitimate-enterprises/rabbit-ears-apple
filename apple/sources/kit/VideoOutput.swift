@@ -22,6 +22,10 @@ public protocol VideoOutput: AnyObject {
     func telemetry() async -> Components.Schemas.ThroughputTelemetry
     var onFailure: ((String) -> Void)? { get set }
     var onStall: (() -> Void)? { get set }
+    /// `isExternal` changed.
+    var onExternalChange: (() -> Void)? { get set }
+    /// Shows `rendition` of the stream's HLS subtitle renditions, as an AirPlay receiver draws them; nil shows none.
+    func selectSubtitleRendition(_ rendition: SubtitleRendition?)
     /// Plays the file's audio track at `index` of its `count`, once loaded;
     /// an output that finds another number of them leaves its own.
     func selectAudio(at index: Int, of count: Int)
@@ -30,6 +34,7 @@ public protocol VideoOutput: AnyObject {
 extension VideoOutput {
     public func selectAudio(at index: Int, of count: Int) {}
     public var isExternal: Bool { false }
+    public func selectSubtitleRendition(_ rendition: SubtitleRendition?) {}
 }
 
 /// How near a paused output is to playing at once from where it is.

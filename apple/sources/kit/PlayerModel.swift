@@ -13,6 +13,10 @@ public final class PlayerModel {
     public enum SubtitleChoice: Hashable, Sendable {
         case off, forcedOnly
         case track(UID)
+
+        var trackId: UID? {
+            if case .track(let id) = self { id } else { nil }
+        }
     }
 
     /// The movie, episode or video started; nil for a station, whose program the server picks.
@@ -86,6 +90,7 @@ public final class PlayerModel {
         self.collectionId = collectionId
         output.onFailure = { [weak self] reason in Task { await self?.playerFailed(reason) } }
         output.onStall = { [weak self] in Task { await self?.stalled() } }
+        output.onExternalChange = { [weak self] in Task { await self?.externalChanged() } }
         capabilities.onChange = { [weak self] group in Task { await self?.capabilitiesChanged(group) } }
     }
 
@@ -147,8 +152,9 @@ public final class PlayerModel {
             error = nil
             let facts = capabilities.facts()
             askedWith = (facts, quality)
-            let snapshot = await endpoint.snapshot(
+            var snapshot = await endpoint.snapshot(
                 facts, checkedWith: client, maxBitrate: quality.maxBitrate, auto: quality == .auto)
+            snapshot.display = display(facts)
             let answer: PlaybackStream?
             do {
                 answer = try await ask(snapshot)
@@ -179,20 +185,32 @@ public final class PlayerModel {
     /// A station asks for playback again; anything else sends the group that
     /// changed. A failed send never stops playback; the next tick retries it.
     public func capabilitiesChanged(_ group: CapabilityGroup) async {
-        guard let session = stream?.sessionId else { return }
+        guard stream != nil else { return }
         if let station {
             // Starting a stream raises screen and route notifications that change nothing it was asked with.
             if let askedWith, askedWith.facts == capabilities.facts(), askedWith.quality == quality { return }
             return await retune(station)
         }
+        await send(group)
+    }
+
+    /// The picture moved onto or off an AirPlay receiver: the display goes
+    /// with its target, a station's too, and the subtitles follow it there.
+    public func externalChanged() async {
+        guard stream != nil else { return }
+        await send(.display)
+        showRendition()
+    }
+
+    private func send(_ group: CapabilityGroup) async {
+        guard let session = stream?.sessionId else { return }
         let facts = capabilities.facts()
         if group == .network { await endpoint.confirmHome(using: client, on: facts.path) }
-        let sent = await update(surfacing: false) { client in
+        let sent = await update(surfacing: false) { [self] client in
             switch group {
             case .display:
-                try await client.updatePlaybackDisplay(
-                    path: .init(sessionId: session), body: .json(CapabilitySnapshotBuilder.display(facts.screen))
-                ).ok.body.json
+                try await client.updatePlaybackDisplay(path: .init(sessionId: session), body: .json(display(facts)))
+                    .ok.body.json
             case .audioRoute:
                 try await client.updatePlaybackAudioRoute(
                     path: .init(sessionId: session), body: .json(CapabilitySnapshotBuilder.audioRoute(facts.route))
@@ -207,6 +225,20 @@ public final class PlayerModel {
             }
         }
         if sent { unsent.remove(group) } else { unsent.insert(group) }
+    }
+
+    private func display(_ facts: DeviceFacts) -> Components.Schemas.DisplayCapabilities {
+        var display = CapabilitySnapshotBuilder.display(facts.screen)
+        if output.isExternal { display.target = .airplay }
+        return display
+    }
+
+    /// On AirPlay the receiver draws the subtitle shown as an HLS rendition; elsewhere none is selected.
+    private func showRendition() {
+        guard output.isExternal, subtitleChoice != .off, let stream,
+            let id = sidecar(for: subtitleChoice, in: stream)?.trackId ?? subtitleChoice.trackId
+        else { return output.selectSubtitleRendition(nil) }
+        output.selectSubtitleRendition(SubtitleRendition(track: id, in: file?.tracks ?? []))
     }
 
     public func selectQuality(_ option: QualityOption) async {
@@ -225,6 +257,7 @@ public final class PlayerModel {
             try await client.selectPlaybackTracks(path: .init(sessionId: session), body: .json(selection)).ok.body.json
         }
         await loadCues()
+        showRendition()
     }
 
     /// The player refused the stream: the entry is marked bad and the next one plays.
@@ -263,7 +296,7 @@ public final class PlayerModel {
                 .json
         }
         // A change already in flight is not sent twice.
-        if !adjusting { for group in unsent { await capabilitiesChanged(group) } }
+        if !adjusting { for group in unsent { await send(group) } }
     }
 
     public func reportPosition() async {
@@ -346,6 +379,7 @@ public final class PlayerModel {
         if !subtitlesPicked { subtitleChoice = subtitles }
         await loadCues()
         if !stream.isOnDevice { file = summary }
+        showRendition()
     }
 
     private func loadCues() async {
@@ -383,7 +417,8 @@ extension PlayerModel {
         stream?.previews?.url(at: seconds, endpoint: endpoint)
     }
 
+    /// None while an AirPlay receiver draws them.
     public func cue(at seconds: Double) -> String? {
-        subtitleChoice == .off ? nil : cues.text(at: seconds)
+        subtitleChoice == .off || output.isExternal ? nil : cues.text(at: seconds)
     }
 }
