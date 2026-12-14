@@ -29,6 +29,8 @@
 	</array>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>CastAppID</key>
+	<string>$(CAST_APP_ID)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>NSAppTransportSecurity</key>
@@ -39,9 +41,11 @@
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_rabbit-ears._tcp</string>
+		<string>_googlecast._tcp</string>
+		<string>_$(CAST_APP_ID)._googlecast._tcp</string>
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Rabbit Ears plays from the media server on your network.</string>
+	<string>Rabbit Ears plays from the media server on your network and finds the Chromecast devices you cast to.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

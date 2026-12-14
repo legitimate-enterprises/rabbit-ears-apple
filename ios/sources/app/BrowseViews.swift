@@ -237,6 +237,7 @@ struct MainView: View {
             services.player.detach()
             Task { await services.player.pause() }
         }
+        .onChange(of: Casting.shared.receiver.map(ObjectIdentifier.init)) { Task { await services.followCast() } }
         .onReceive(NotificationCenter.default.publisher(for: .playNext)) { note in
             if let id = note.object as? Item.ID, let next = catalog.catalog.item(id) { browser.playNext(next) }
         }

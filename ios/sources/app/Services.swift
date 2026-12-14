@@ -38,6 +38,7 @@ final class AppContext {
             replicaDirectory: Replica.defaultDirectory)
         self.model = model
         center = SystemNowPlayingCenter(artwork: { await model.artwork?.data($0, .poster) })
+        Casting.shared.start()
     }
 
     /// Resumes the stored session once per launch, for whichever scene connects first.
@@ -78,6 +79,8 @@ final class Services {
     let stations: StationsModel
     let player: MusicPlayer
     let profileId: UID
+    /// The music's output on this device, which it comes back to when casting stops.
+    private let speaker = AVAudioOutput()
 
     init(
         client: Client, sync: SyncSession, endpoint: ServerEndpoint, profileId: UID, adult: Bool,
@@ -92,9 +95,22 @@ final class Services {
         collections = CollectionsModel(replica: sync.replica, profileId: profileId)
         stations = StationsModel(client: client, replica: sync.replica, queue: sync.queue, profileId: profileId)
         player = MusicPlayer(
-            client: client, endpoint: endpoint, profileId: profileId, output: AVAudioOutput(),
-            capabilities: capabilities)
+            client: client, endpoint: endpoint, profileId: profileId, output: speaker, capabilities: capabilities)
         player.attach(center)
+    }
+
+    /// Moves the music onto the Cast receiver just connected, or back here from one gone.
+    func followCast() async {
+        guard let receiver = Casting.shared.receiver else { return await player.move(to: speaker) }
+        let cast = CastOutput(receiver: receiver) { [weak player] in
+            guard let song = player?.current else { return ("", nil) }
+            return (song.title, song.artistName)
+        }
+        cast.onStopped = { [weak self] positionMs in
+            guard let self else { return }
+            Task { await self.player.move(to: self.speaker, at: positionMs) }
+        }
+        await player.move(to: cast)
     }
 
     /// Ends playback and the queue; a profile switch or sign-out must not leave the last profile's music playing.

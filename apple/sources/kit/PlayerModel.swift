@@ -21,8 +21,8 @@ public final class PlayerModel {
 
     /// The movie, episode or video started; nil for a station, whose program the server picks.
     private let item: Item?
-    public private(set) var output: any VideoOutput
-    public private(set) var stream: PlaybackStream?
+    public internal(set) var output: any VideoOutput
+    public internal(set) var stream: PlaybackStream?
     public private(set) var adjusting = false
     public private(set) var error: String?
     public private(set) var subtitleChoice = SubtitleChoice.forcedOnly
@@ -35,7 +35,7 @@ public final class PlayerModel {
     private(set) var file: MediaSummary?
     var audioTrackId: UID?
     /// The edition started, which a move to another output starts again.
-    private var editionId: UID?
+    var editionId: UID?
     /// The Watch together this player follows.
     weak var together: WatchTogetherModel?
     /// The profile's languages, read once.
@@ -46,7 +46,7 @@ public final class PlayerModel {
     private var subtitlesPicked = false
     private var reporter: Task<Void, Never>?
     /// Capability groups whose last send failed, which the next tick sends again.
-    private var unsent: Set<CapabilityGroup> = []
+    var unsent: Set<CapabilityGroup> = []
     var stopped = false
     /// The station tuned in to, which picks every program.
     var station: StationTuner?
@@ -55,11 +55,11 @@ public final class PlayerModel {
     /// A change was heard during the tune-in in flight, which asks once more when it is done.
     var tuneAgain = false
     /// The facts and quality the session in play was asked with.
-    private var askedWith: (facts: DeviceFacts, quality: QualityChoice)?
+    var askedWith: (facts: DeviceFacts, quality: QualityChoice)?
 
-    private let client: Client
+    let client: Client
     let replica: Replica?
-    private let endpoint: ServerEndpoint
+    let endpoint: ServerEndpoint
     let profileId: UID
     /// The playlist whose play order this item is a row of.
     private let playlistId: UID?
@@ -67,7 +67,7 @@ public final class PlayerModel {
     private let index: Int?
     /// The collection it plays in, which moves the profile's place in it.
     private let collectionId: UID?
-    private let capabilities: any CapabilitySource
+    let capabilities: any CapabilitySource
     private let fetchText: @Sendable (URL) async throws -> String
     /// What this device is called in copy, as in "on this Mac".
     private let device: String
@@ -96,18 +96,12 @@ public final class PlayerModel {
         capabilities.onChange = { [weak self] group in Task { await self?.capabilitiesChanged(group) } }
     }
 
-    private func wire() {
+    func wire() {
         output.onFailure = { [weak self] reason in Task { await self?.playerFailed(reason) } }
         output.onStall = { [weak self] in Task { await self?.stalled() } }
         output.onExternalChange = { [weak self] in Task { await self?.externalChanged() } }
         cast?.onStream = { [weak self] stream in self?.adopt(stream) }
     }
-
-    /// The output while it is a Cast receiver's.
-    var cast: CastOutput? { output as? CastOutput }
-
-    /// `chromecast` for a session a Cast receiver plays.
-    var platform: Components.Schemas.PlaybackPlatform? { cast == nil ? nil : .chromecast }
 
     public var pill: String {
         stream.map { Format.pill($0.negotiated, auto: $0.auto == true ? currentRung(in: $0) : nil) } ?? ""
@@ -202,65 +196,6 @@ public final class PlayerModel {
         }.value
     }
 
-    /// A station asks for playback again; anything else sends the group that
-    /// changed. A failed send never stops playback; the next tick retries it.
-    public func capabilitiesChanged(_ group: CapabilityGroup) async {
-        guard stream != nil, cast == nil else { return }
-        if let station {
-            // Starting a stream raises screen and route notifications that change nothing it was asked with.
-            if let askedWith, askedWith.facts == capabilities.facts(), askedWith.quality == quality { return }
-            return await retune(station)
-        }
-        await send(group)
-    }
-
-    /// The picture moved onto or off an AirPlay receiver: the display goes
-    /// with its target, a station's too, and the subtitles follow it there.
-    public func externalChanged() async {
-        guard stream != nil, cast == nil else { return }
-        await send(.display)
-        showRendition()
-    }
-
-    private func send(_ group: CapabilityGroup) async {
-        guard let session = stream?.sessionId else { return }
-        let facts = capabilities.facts()
-        if group == .network { await endpoint.confirmHome(using: client, on: facts.path) }
-        let sent = await update(surfacing: false) { [self] client in
-            switch group {
-            case .display:
-                try await client.updatePlaybackDisplay(path: .init(sessionId: session), body: .json(display(facts)))
-                    .ok.body.json
-            case .audioRoute:
-                try await client.updatePlaybackAudioRoute(
-                    path: .init(sessionId: session), body: .json(CapabilitySnapshotBuilder.audioRoute(facts.route))
-                ).ok.body.json
-            case .network:
-                try await client.updatePlaybackNetwork(
-                    path: .init(sessionId: session),
-                    body: .json(
-                        CapabilitySnapshotBuilder.network(
-                            facts.path, server: endpoint, maxBitrate: quality.maxBitrate, auto: quality == .auto))
-                ).ok.body.json
-            }
-        }
-        if sent { unsent.remove(group) } else { unsent.insert(group) }
-    }
-
-    private func display(_ facts: DeviceFacts) -> Components.Schemas.DisplayCapabilities {
-        var display = CapabilitySnapshotBuilder.display(facts.screen)
-        if output.isExternal { display.target = .airplay }
-        return display
-    }
-
-    /// On AirPlay the receiver draws the subtitle shown as an HLS rendition; elsewhere none is selected.
-    private func showRendition() {
-        guard output.isExternal, subtitleChoice != .off, let stream,
-            let id = sidecar(for: subtitleChoice, in: stream)?.trackId ?? subtitleChoice.trackId
-        else { return output.selectSubtitleRendition(nil) }
-        output.selectSubtitleRendition(SubtitleRendition(track: id, in: file?.tracks ?? []))
-    }
-
     public func selectQuality(_ option: QualityOption) async {
         guard !option.blocked, let stream, option.choice != effectiveQuality(in: stream) else { return }
         quality = option.choice
@@ -325,29 +260,6 @@ public final class PlayerModel {
             path: .init(sessionId: session),
             body: .json(.init(positionMs: output.positionMs, paused: output.isPaused))
         ).noContent
-    }
-
-    /// Plays on from here on `next`, as when casting starts or stops: the
-    /// session in play ends and a new one starts for `next` at `positionMs`,
-    /// else where this one was.
-    public func move(to next: any VideoOutput, at positionMs: Int64? = nil) async {
-        guard next !== output, !stopped else { return }
-        let position = positionMs ?? output.positionMs
-        await endSession()
-        output = next
-        wire()
-        if let station {
-            await tune(station)
-        } else {
-            await start(audioTrackId: audioTrackId, editionId: editionId, positionMs: position)
-        }
-        attachTogether()
-    }
-
-    /// The receiver moved to a stream itself; a station's program changed with it.
-    func adopt(_ stream: PlaybackStream) {
-        self.stream = stream
-        if let station { Task { await station.follow() } }
     }
 
     /// Another device took the session: the server ended it, so nothing is left to end or report.

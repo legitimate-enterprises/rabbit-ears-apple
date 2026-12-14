@@ -29,11 +29,13 @@ struct PlayerScreen: View {
             AudioSession.activateVideo()
             let output = AVPlayerOutput(player: pip.player)
             let capabilities = AppContext.shared.capabilities
+            let cast = Casting.shared.receiver.map { request.castOutput($0, catalog: catalog) }
             let model = PlayerModel(
                 client: client, replica: catalog.replica, endpoint: endpoint, profileId: profileId,
-                item: request.item, output: output, capabilities: capabilities, device: UIDevice.current.model,
-                playlistId: request.queue?.playlistId, index: request.queue?.playIndex,
-                collectionId: request.queue?.collectionId)
+                item: request.item, output: cast ?? output, capabilities: capabilities,
+                device: UIDevice.current.model, playlistId: request.queue?.playlistId,
+                index: request.queue?.playIndex, collectionId: request.queue?.collectionId)
+            _ = cast?.returning(model, to: output)
             self.output = output
             self.capabilities = capabilities
             self.model = model
@@ -75,10 +77,14 @@ struct PlayerSurface: View {
                 .contentShape(.rect)
                 .onTapGesture { showControls ? hide() : poke() }
             TimelineView(.periodic(from: .now, by: 0.25)) { _ in
-                let now = output.player.currentTime().seconds
+                let now = Double(model.output.positionMs) / 1000
                 ZStack {
-                    if output.isExternal { AirPlayNotice(name: capabilities.airPlayName) }
-                    if let cue = model.cue(at: now.isFinite ? now : 0) {
+                    if let cast = model.output as? CastOutput {
+                        AirPlayNotice(name: cast.receiver.name, icon: "tv")
+                    } else if output.isExternal {
+                        AirPlayNotice(name: capabilities.airPlayName)
+                    }
+                    if let cue = model.cue(at: now) {
                         CaptionText(cue, size: 18)
                             .frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, showControls ? 110 : 30)
                             .allowsHitTesting(false)
@@ -119,10 +125,11 @@ struct PlayerSurface: View {
             if !Task.isCancelled { (showControls, controlsGone) = (false, true) }
         }
         .onChange(of: request.together?.pausedNotice) { poke() }
-        .task {
+        .task(id: ObjectIdentifier(model.output)) {
             await AppContext.shared.center.showVideo(
-                nowPlaying, output: output, toggle: togglePlay, seek: { seek(toMs: $0) }, skip: skip)
+                nowPlaying, output: model.output, toggle: togglePlay, seek: { seek(toMs: $0) }, skip: skip)
         }
+        .onChange(of: Casting.shared.receiver.map(ObjectIdentifier.init)) { Task { await followCast() } }
         .alert("Leaving the player", isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } })) {
             Button("Keep Watching") {}.keyboardShortcut(.defaultAction)
             Button("Leave Watch Together") { exits.leave() }
@@ -132,7 +139,10 @@ struct PlayerSurface: View {
         }
         // A menu holds the fade, so closing one, however it closes, is activity.
         .onChange(of: popup) { poke() }
-        .onAppear { output.onEnd = ended }
+        .onAppear {
+            output.onEnd = ended
+            (model.output as? CastOutput)?.onEnd = ended
+        }
         .modifier(PlayerLive(request: request, model: model, browser: browser, leave: leave, finish: finish))
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { Task { await model.reportPosition() } }
@@ -180,6 +190,7 @@ struct PlayerSurface: View {
                 PlayerButton(icon: "pip.enter", label: "Picture in picture") { pip.start() }
             }
             RoutePicker().frame(width: 44, height: 44).accessibilityLabel("AirPlay")
+            CastButton()
         }
     }
 
@@ -187,19 +198,18 @@ struct PlayerSurface: View {
         HStack(spacing: 40) {
             SkipButton(app.skipBack, forward: false, size: 34) { skip(-app.skipBack.seconds) }
             Button(action: togglePlay) {
-                Image(systemName: output.player.timeControlStatus == .paused ? "play.fill" : "pause.fill")
+                Image(systemName: model.output.isPaused ? "play.fill" : "pause.fill")
                     .font(.system(size: 32)).frame(width: 72, height: 72)
                     .background(.white.opacity(0.14), in: .circle)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(output.player.timeControlStatus == .paused ? "Play" : "Pause")
+            .accessibilityLabel(model.output.isPaused ? "Play" : "Pause")
             SkipButton(app.skipForward, forward: true, size: 34) { skip(app.skipForward.seconds) }
         }
     }
 
     private func footer(now: Double, next: Item?) -> some View {
-        let duration = output.player.currentItem?.duration.seconds ?? 0
-        let total = duration.isFinite ? duration : 0
+        let total = Double(model.output.durationMs ?? 0) / 1000
         let chapters = model.chapters
         return VStack(spacing: 10) {
             if !chapters.isEmpty { chapterLine(chapters, now: now) }
@@ -289,35 +299,43 @@ struct PlayerSurface: View {
     private func nowPlaying() -> NowPlayingInfo {
         VideoTransport(back: app.skipBack, forward: app.skipForward).nowPlaying(
             title: catalog.catalog.playerTitle(request.item, edition: request.queue?.editionName),
-            subtitle: Catalog.playerSubtitle(request.item), itemId: request.item.id, durationMs: output.durationMs,
-            output: output)
+            subtitle: Catalog.playerSubtitle(request.item), itemId: request.item.id,
+            durationMs: model.output.durationMs, output: model.output)
+    }
+
+    /// Onto the Cast receiver just connected, or back here from one gone.
+    private func followCast() async {
+        guard let receiver = Casting.shared.receiver else { return await model.move(to: output) }
+        let cast = request.castOutput(receiver, catalog: catalog).returning(model, to: output)
+        cast.onEnd = ended
+        await model.move(to: cast)
     }
 
     /// While in sync, play, pause and seek go through Watch together so both players follow.
     private var shared: WatchTogetherModel? { request.together?.inSync == true ? request.together : nil }
 
     private func togglePlay() {
-        let paused = output.player.timeControlStatus == .paused
+        let paused = model.output.isPaused
         if let shared {
             Task { paused && !shared.held ? await shared.play() : await shared.pause() }
         } else if paused {
-            output.play()
+            model.output.play()
         } else {
-            output.pause()
+            model.output.pause()
         }
         if !paused { Task { await model.reportPosition() } }
         poke()
     }
 
     private func skip(_ seconds: Double) {
-        seek(toMs: output.positionMs + Int64(seconds * 1000))
+        seek(toMs: model.output.positionMs + Int64(seconds * 1000))
         poke()
     }
 
     /// From the position a pending seek is headed to, so quick presses go a chapter each.
     private func moveChapter(forward: Bool) {
         let chapters = model.chapters
-        let from = Double(output.positionMs) / 1000
+        let from = Double(model.output.positionMs) / 1000
         if let target = forward ? chapters.next(after: from) : chapters.previous(before: from) {
             seek(toMs: Int64((target * 1000).rounded()))
         }
@@ -328,7 +346,7 @@ struct PlayerSurface: View {
         if let shared {
             Task { await shared.seek(toMs: max(0, ms)) }
         } else {
-            output.seek(toMs: max(0, ms))
+            model.output.seek(toMs: max(0, ms))
         }
     }
 

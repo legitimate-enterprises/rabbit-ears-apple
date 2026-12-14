@@ -86,6 +86,7 @@ struct StationNowPlaying: View {
                 Spacer(minLength: 0)
                 HStack(spacing: 12) {
                     AirPlayButton().frame(width: 44, height: 44).accessibilityLabel("AirPlay")
+                    CastButton()
                     Spacer(minLength: 0)
                     Button {
                         showingUpNext = true

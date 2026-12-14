@@ -212,6 +212,21 @@ extension PlayerModelTests {
     }
 }
 
+extension PlayerModelTests {
+    func testTheReceiverStoppingAndCastingEndingTogetherResumeHereOnce() async throws {
+        let (cast, channel) = try await castOutput()
+        await model.move(to: cast)
+        try await until { !channel.loads.isEmpty }
+        let started = transport.paths(.post).filter { $0 == "/playback/sessions" }.count
+        let (model, output) = (model!, output!)
+        async let stopped: Void = model.move(to: output, at: 75_000)
+        async let disconnected: Void = model.move(to: output)
+        _ = await (stopped, disconnected)
+        XCTAssertEqual(transport.paths(.post).filter { $0 == "/playback/sessions" }.count, started + 1)
+        XCTAssertTrue(model.output === output)
+    }
+}
+
 extension MusicPlayerTests {
     func testCastingMovesTheSongPlayingToTheReceiverAndItsEndPlaysTheNext() async throws {
         await player.play(Fixtures.songs(2), source: "")

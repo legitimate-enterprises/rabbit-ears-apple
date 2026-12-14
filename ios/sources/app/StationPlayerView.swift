@@ -48,10 +48,12 @@ struct StationPlayerScreen: View {
             AudioSession.activateVideo()
             let output = AVPlayerOutput(player: pip.player)
             let capabilities = AppContext.shared.capabilities
-            let model = PlayerModel(
-                client: client, replica: replica, endpoint: endpoint, profileId: profileId, item: nil, output: output,
-                capabilities: capabilities, device: UIDevice.current.model)
             let tuner = StationTuner(client: client, replica: replica, profileId: profileId, station: station)
+            let cast = Casting.shared.receiver.map { tuner.castOutput($0) }
+            let model = PlayerModel(
+                client: client, replica: replica, endpoint: endpoint, profileId: profileId, item: nil,
+                output: cast ?? output, capabilities: capabilities, device: UIDevice.current.model)
+            _ = cast?.returning(model, to: output)
             self.output = output
             self.capabilities = capabilities
             self.model = model
@@ -91,7 +93,11 @@ struct StationSurface: View {
             TimelineView(.periodic(from: .now, by: 0.5)) { context in
                 ZStack {
                     let seconds = output.player.currentTime().seconds
-                    if output.isExternal { AirPlayNotice(name: capabilities.airPlayName) }
+                    if let cast = model.output as? CastOutput {
+                        AirPlayNotice(name: cast.receiver.name, icon: "tv")
+                    } else if output.isExternal {
+                        AirPlayNotice(name: capabilities.airPlayName)
+                    }
                     if !tuner.offAir, let cue = model.cue(at: seconds.isFinite ? seconds : 0) {
                         CaptionText(cue, size: 18)
                             .frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, showControls ? 110 : 30)
@@ -115,6 +121,7 @@ struct StationSurface: View {
         .persistentSystemOverlays(browser.pictureInPicture ? .automatic : .hidden)
         // A menu holds the fade, so closing one, however it closes, is activity.
         .onChange(of: popup) { poke() }
+        .onChange(of: Casting.shared.receiver.map(ObjectIdentifier.init)) { Task { await followCast() } }
         .task {
             let transport = VideoTransport(back: app.skipBack, forward: app.skipForward)
             await AppContext.shared.center.showStation({ transport.station(tuner.station, at: .now) }, stop: leave)
@@ -185,6 +192,7 @@ struct StationSurface: View {
                 PlayerButton(icon: "pip.enter", label: "Picture in picture") { pip.start() }
             }
             RoutePicker().frame(width: 44, height: 44).accessibilityLabel("AirPlay")
+            CastButton()
         }
     }
 
@@ -245,5 +253,21 @@ struct StationSurface: View {
     private func leave() {
         Task { await model.stop() }
         close()
+    }
+
+    /// Onto the Cast receiver just connected, or back here from one gone.
+    private func followCast() async {
+        guard let receiver = Casting.shared.receiver else { return await model.move(to: output) }
+        await model.move(to: tuner.castOutput(receiver).returning(model, to: output))
+    }
+}
+
+extension StationTuner {
+    /// The station's output on `receiver`, which shows the program on.
+    func castOutput(_ receiver: CastReceiver) -> CastOutput {
+        CastOutput(receiver: receiver) { [weak self] in
+            guard let station = self?.station else { return ("", nil) }
+            return (station.onAir.now.map(StationText.title) ?? station.name, station.name)
+        }
     }
 }

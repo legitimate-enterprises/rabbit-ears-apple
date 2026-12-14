@@ -328,6 +328,7 @@ struct NowPlayingView: View {
     private func bottom(_ song: MusicSong, queueBeside: Bool = false) -> some View {
         HStack {
             AirPlayButton().frame(width: 44, height: 44).accessibilityLabel("AirPlay")
+            CastButton()
             FavoriteButton(id: song.id, side: 44).font(.system(size: 20)).buttonStyle(.plain)
             Spacer()
             Button {

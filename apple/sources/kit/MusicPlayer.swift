@@ -12,18 +12,18 @@ public final class MusicPlayer {
     static let failureLimit = 3
 
     public private(set) var queue = AudioQueue()
-    public private(set) var stream: PlaybackStream?
+    public internal(set) var stream: PlaybackStream?
     public private(set) var playing = false
     /// The music station tuned in to; while set it picks every song and the queue waits.
     public private(set) var station: StationTuner?
     /// One line for an alert with OK; the view clears it.
     public var alert: String?
 
-    private let client: Client
-    private let endpoint: ServerEndpoint
+    let client: Client
+    let endpoint: ServerEndpoint
     private let profileId: UID
-    private var output: any AudioOutput
-    private let capabilities: any CapabilitySource
+    var output: any AudioOutput
+    let capabilities: any CapabilitySource
     private let activateSession: @MainActor () -> Void
     private var center: (any NowPlayingCenter)?
     private var reporter: Task<Void, Never>?
@@ -47,46 +47,6 @@ public final class MusicPlayer {
         self.capabilities = capabilities
         self.activateSession = activateSession
         wire()
-    }
-
-    private func wire() {
-        output.onFailure = { [weak self] reason in Task { await self?.outputFailed(reason) } }
-        output.onEnd = { [weak self] in Task { await self?.songEnded() } }
-        output.onInterruption = { [weak self] event in Task { await self?.interrupted(event) } }
-        // Between songs there is no stream, and Now Playing stays up for the next.
-        output.onPlayingChange = { [weak self] in if self?.stream != nil { self?.publish() } }
-        cast?.onStream = { [weak self] stream in self?.adopt(stream) }
-    }
-
-    /// The output while it is a Cast receiver's.
-    public var cast: CastOutput? { output as? CastOutput }
-
-    /// Plays on from here on `next`, as when casting starts or stops: a song
-    /// playing ends its session and starts again on `next` at `positionMs`,
-    /// else where it was; a station tunes in again there.
-    public func move(to next: any AudioOutput, at positionMs: Int64? = nil) async {
-        guard next !== output else { return }
-        let resume = stream != nil && playing
-        let position = positionMs ?? output.positionMs
-        await finish()
-        output = next
-        wire()
-        guard resume else { return }
-        if let station { await retune(station) } else { await begin(queue, picked: true, at: position) }
-    }
-
-    /// The receiver moved to a stream itself; a station's song changed with it.
-    func adopt(_ stream: PlaybackStream) {
-        self.stream = stream
-        publish()
-        if let station { Task { await station.follow() } }
-    }
-
-    /// A session for the receiver when casting: its snapshot with this device's network group, and `chromecast`.
-    private func snapshot() async -> (CapabilitySnapshot, Components.Schemas.PlaybackPlatform?) {
-        let own = await endpoint.snapshot(capabilities.facts(), checkedWith: client, maxBitrate: nil)
-        guard let cast else { return (own, nil) }
-        return (cast.receiver.snapshot(network: own), .chromecast)
     }
 
     public var current: MusicSong? {
@@ -286,13 +246,13 @@ public final class MusicPlayer {
     /// Starts the queue's current song in a new session while the song
     /// playing carries on, so a chosen one that cannot play leaves it. Unless
     /// `replacing`, the queue only moves to it, keeping edits made meanwhile.
-    private func begin(_ candidate: AudioQueue, picked: Bool, replacing: Bool = false, at positionMs: Int64 = 0) async {
+    func begin(_ candidate: AudioQueue, picked: Bool, replacing: Bool = false, at positionMs: Int64 = 0) async {
         guard let entry = candidate.current else { return }
         attempt += 1
         let mine = attempt
         if picked { failures = 0 }
         activateSession()
-        let (snapshot, platform) = await snapshot()
+        let (snapshot, platform) = await self.snapshot()
         var request = Components.Schemas.PlaybackRequest(
             profileId: profileId, itemId: entry.song.id, positionMs: positionMs, playlistId: candidate.playlistId,
             snapshot: snapshot)
@@ -349,7 +309,7 @@ public final class MusicPlayer {
         }
     }
 
-    private func finish() async {
+    func finish() async {
         await endSession()
         output.stop()
         playing = false
@@ -376,7 +336,7 @@ public final class MusicPlayer {
         ).noContent
     }
 
-    private func publish() {
+    func publish() {
         guard let center else { return }
         guard stream != nil, let song = current else { return center.show(nil) }
         center.show(
@@ -416,7 +376,7 @@ extension MusicPlayer {
         let mine = attempt
         activateSession()
         await endSession()
-        let (snapshot, platform) = await snapshot()
+        let (snapshot, platform) = await self.snapshot()
         do {
             let started = try await tuner.ask(.init(snapshot: snapshot, platform: platform))
             guard mine == attempt, station === tuner else {

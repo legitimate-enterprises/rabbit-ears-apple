@@ -14,6 +14,8 @@ settings:
   base:
     SWIFT_VERSION: "6.0"
     CURRENT_PROJECT_VERSION: 1
+    # The Google Cast app ID the receiver is registered under; REPLACE_ME turns casting off.
+    CAST_APP_ID: REPLACE_ME
   configs:
     Release:
       SWIFT_OPTIMIZATION_LEVEL: -Osize
@@ -25,6 +27,10 @@ packages:
   # GRDB on the server's SQLite, made under build/ by `make deps`.
   GRDB:
     path: ../build/grdb
+  # Google's Cast sender SDK, which Google ships only for iOS.
+  GoogleCast:
+    url: https://github.com/googlecast/google-cast-ios-sdk
+    exactVersion: 4.8.6
 
 targets:
   RabbitEarsKit:
@@ -69,8 +75,10 @@ targets:
             CFBundleURLSchemes: [rabbit-ears]
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
-        NSBonjourServices: [_rabbit-ears._tcp]
-        NSLocalNetworkUsageDescription: Rabbit Ears plays from the media server on your network.
+        NSBonjourServices: [_rabbit-ears._tcp, _googlecast._tcp, _$(CAST_APP_ID)._googlecast._tcp]
+        NSLocalNetworkUsageDescription: >-
+          Rabbit Ears plays from the media server on your network and finds the Chromecast devices you cast to.
+        CastAppID: $(CAST_APP_ID)
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: true
           UISceneConfigurations:
@@ -95,6 +103,9 @@ targets:
       - package: GRDB
         product: GRDB-dynamic
         embed: true
+      # Xcode embeds the package's binary framework itself.
+      - package: GoogleCast
+        product: GoogleCastDynamic
     settings:
       base:
         # One bundle ID for the iOS, Apple TV and macOS apps: App Store
