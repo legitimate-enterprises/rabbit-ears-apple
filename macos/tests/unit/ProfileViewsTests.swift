@@ -52,8 +52,8 @@ final class ProfileViewsTests: XCTestCase {
         try await show(PreferencesView(), height: 900)
         let text = try await shown().map(\.text)
         for expected in [
-            "Avery", "Browsing", "Playback", "Downloads", "This device", "Household", "Account", "Troubleshooting", "Home",
-            "Next up", "Recently added",
+            "Avery", "Browsing", "Playback", "Downloads", "This device", "Household", "Account", "Troubleshooting",
+            "Home", "Next up", "Recently added",
         ] {
             XCTAssertTrue(text.contains(expected), "\(expected) in \(text)")
         }
@@ -167,7 +167,9 @@ final class ProfileViewsTests: XCTestCase {
         for expected in ["Robin", "Playback", "Autoplay", "Skip forward", "Skip back"] {
             XCTAssertTrue(text.contains(expected), "\(expected) in \(text)")
         }
-        for gone in ["Browsing", "Downloads", "This device", "Account", "Home", "Hide kids’ content", "Troubleshooting"] {
+        for gone in [
+            "Browsing", "Downloads", "This device", "Account", "Home", "Hide kids’ content", "Troubleshooting",
+        ] {
             XCTAssertFalse(text.contains(gone), "\(gone) in \(text)")
         }
         XCTAssertFalse(text.contains { $0.hasPrefix("What") }, "no What’s new: \(text)")
