@@ -26,6 +26,13 @@ final class PlaylistSharesTests: XCTestCase {
         XCTAssertEqual(PlaylistShareAccess.unknown("comment").label, "")
     }
 
+    func testAProfileOfAKindThisClientDoesNotKnowIsOfferedViewAlone() {
+        let profile = ShareProfile(
+            id: 4, name: "Sam", kind: .init(serverValue: "teen"), color: nil, household: nil, avatarUrl: nil)
+        XCTAssertEqual(profile.choices, [.read])
+        XCTAssertNil(profile.subtitle, "not called a kid either")
+    }
+
     func testAKidGetsAPlaylistsViewOnlyForWhatIsSharedAndAddsToNone() async throws {
         let synced = try SyncedReplica { db in
             try db.account(1, "Avery")

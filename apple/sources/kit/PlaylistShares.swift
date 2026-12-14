@@ -65,10 +65,10 @@ public struct ShareProfile: Identifiable, Hashable, Sendable {
         self.id = id
         self.name = name
         rgb = color.flatMap(ProfilePalette.rgb)
-        let kid = kind == .kid
-        let parts = [household, kid ? "Kid" : nil].compactMap(\.self)
+        let parts = [household, kind == .kid ? "Kid" : nil].compactMap(\.self)
         subtitle = parts.isEmpty ? nil : parts.joined(separator: " · ")
-        choices = kid ? [.read] : PlaylistShareAccess.allCases
+        // Only an adult may be given edit; a kind this client does not know is offered view alone.
+        choices = kind == .adult ? PlaylistShareAccess.allCases : [.read]
     }
 }
 

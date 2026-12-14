@@ -84,7 +84,7 @@ struct PreferencesView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .pageTitle("Preferences")
-        .onAppear { if model.activeProfile?.kind == .kid { pane = .playback } }
+        .onAppear { if model.activeProfile?.kind != .adult { pane = .playback } }
         .sheet(isPresented: $settingPin) { if let profile = model.activeProfile { PinSheet(member: profile) } }
         .sheet(isPresented: $changingPassword) { ChangePasswordView() }
         .sheet(isPresented: $deleting) { DeleteAccountView() }
@@ -107,7 +107,7 @@ struct PreferencesView: View {
         let received = friends?.waiting ?? 0
         let offers = friends?.householdOffers.count ?? 0
         let panes = PreferencesPane.shown(
-            kid: profile.kind == .kid, downloads: model.downloads != nil, household: model.householdPage != nil,
+            kid: profile.kind != .adult, downloads: model.downloads != nil, household: model.householdPage != nil,
             friends: friends?.offered == true)
         return VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 10) {
@@ -116,7 +116,7 @@ struct PreferencesView: View {
             }
             .accessibilityElement(children: .combine)
             // A Gravatar picture covers the color, so it is not offered; nor to a kid, who cannot set it.
-            if profile.avatarUrl == nil, profile.kind != .kid {
+            if profile.avatarUrl == nil, profile.kind == .adult {
                 ColorSwatches(selection: Binding(get: { profile.color }, set: { save(profile, color: $0) }))
             }
             List(selection: $pane) {
