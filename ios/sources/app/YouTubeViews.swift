@@ -19,7 +19,12 @@ private enum YouTubePage: Hashable {
 struct YouTubeView: View {
     @Environment(AppModel.self) private var app
     @Environment(Services.self) private var services
-    @State private var page = YouTubePage.list(.videos)
+    /// A stored Unwatched reads as Videos.
+    @AppStorage(SavedTab.youTube) private var stored = YouTubeTab.videos
+    /// Playlists or Stations in place of the board's tabs.
+    @State private var lists: YouTubePage?
+
+    private var page: YouTubePage { lists ?? .list(stored.tab) }
     @State private var channels: [YouTubeChannel]?
     @State private var shownVideos: Int?
     @State private var selection = Selection()
@@ -35,7 +40,17 @@ struct YouTubeView: View {
                 ControlledTabs(
                     options: YouTubeTab.tabs.map(YouTubePage.list)
                         + (services.playlists.offersView(.youtube) ? [.playlists] : []) + [.stations],
-                    title: \.title, selection: $page,
+                    title: \.title,
+                    selection: Binding(
+                        get: { page },
+                        set: {
+                            if case .list(let tab) = $0 {
+                                stored = tab
+                                lists = nil
+                            } else {
+                                lists = $0
+                            }
+                        }),
                     spec: page == .playlists || page == .stations
                         ? nil
                         : ListSpec(
