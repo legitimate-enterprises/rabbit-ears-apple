@@ -90,7 +90,7 @@ struct StationsList: View {
                 ForEach(list) { row($0) }
                 if list.isEmpty { EmptyNote(text: "No stations yet.") }
             } else if let error = services.stations.error {
-                Text(error).font(.system(size: 13)).foregroundStyle(Theme.error)
+                Text(error).font(.system(size: 13)).foregroundStyle(Theme.red)
             } else {
                 ProgressView().frame(maxWidth: .infinity).padding(40)
             }
@@ -255,7 +255,7 @@ struct StationsGuide: View {
                         Color.clear.frame(height: 1), heading("On now"), heading("Next"), heading("Later"))
                     ForEach(list) { row($0) }
                 } else if let error = services.stations.error {
-                    Text(error).font(.system(size: 13)).foregroundStyle(Theme.error)
+                    Text(error).font(.system(size: 13)).foregroundStyle(Theme.red)
                 } else {
                     ProgressView().frame(maxWidth: .infinity).padding(40)
                 }

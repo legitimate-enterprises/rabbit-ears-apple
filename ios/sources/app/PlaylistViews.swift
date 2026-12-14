@@ -73,7 +73,7 @@ struct PlaylistsList: View {
                     })
             }
             if playlists.isEmpty { EmptyNote(text: "No playlists yet.") }
-            if let error = services.playlists.error { Text(error).font(.system(size: 13)).foregroundStyle(Theme.error) }
+            if let error = services.playlists.error { Text(error).font(.system(size: 13)).foregroundStyle(Theme.red) }
         }
         .task { await services.playlists.load() }
         .sheet(

@@ -60,7 +60,7 @@ struct AddToPlaylistSheet: View {
             List {
                 if target.station { stations } else { lists }
                 if let error = playlists.error ?? (target.station ? services.stations.error : nil) {
-                    Text(error).foregroundStyle(Theme.error).font(.system(size: 13))
+                    Text(error).foregroundStyle(Theme.red).font(.system(size: 13))
                 }
             }
             .scrollContentBackground(.hidden)

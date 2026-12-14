@@ -31,7 +31,7 @@ struct PlaybackPreferences: View {
                     }
                 }
                 .preferencesRows()
-                if let error { Text(error).font(.system(size: 13)).foregroundStyle(Theme.error).preferencesRows() }
+                if let error { Text(error).font(.system(size: 13)).foregroundStyle(Theme.red).preferencesRows() }
             }
         }
         .preferencesPage("Playback")

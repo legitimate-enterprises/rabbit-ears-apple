@@ -44,7 +44,7 @@ struct TroubleshootingPage: View {
                             confirm(clear)
                         } label: {
                             VStack(alignment: .leading, spacing: 2) {
-                                SettingText(title: clear.title).foregroundStyle(Theme.error)
+                                SettingText(title: clear.title).foregroundStyle(Theme.red)
                                 if let callout = clear.callout {
                                     Text(callout).font(.system(size: 12, weight: .semibold)).foregroundStyle(.orange)
                                 }

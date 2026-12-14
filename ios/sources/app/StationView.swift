@@ -133,7 +133,7 @@ struct StationView: View {
                 }
             }
         } else if let error = services.stations.error {
-            Text(error).font(.system(size: 13)).foregroundStyle(Theme.error)
+            Text(error).font(.system(size: 13)).foregroundStyle(Theme.red)
         } else {
             ProgressView().frame(maxWidth: .infinity)
         }

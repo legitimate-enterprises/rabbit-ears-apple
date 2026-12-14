@@ -48,7 +48,7 @@ struct PinSheet: View {
             LabeledField(label: "Confirm PIN", error: mismatch ? "PINs don't match." : nil) {
                 SecureField("", text: $confirmation).accessibilityLabel("Confirm PIN").onSubmit { save(pin) }
             }
-            if let error { Text(error).font(.system(size: 13)).foregroundStyle(Color(hex: 0xFF6B6B)) }
+            if let error { Text(error).font(.system(size: 13)).foregroundStyle(Theme.red) }
             if member.hasPin {
                 Button("Remove PIN") { save(nil) }.buttonStyle(LinkButtonStyle())
             }

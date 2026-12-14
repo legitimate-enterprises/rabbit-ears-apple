@@ -45,7 +45,7 @@ struct PlaylistShareSheet: View {
                     }
                 }
                 if let error = model.error {
-                    Text(error).font(.system(size: 13)).foregroundStyle(Theme.error)
+                    Text(error).font(.system(size: 13)).foregroundStyle(Theme.red)
                 }
             }
             .navigationTitle("Share").navigationSubtitle(name).navigationBarTitleDisplayMode(.inline)

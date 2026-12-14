@@ -58,7 +58,7 @@ struct PinPage: View {
                 LabeledField(label: "Confirm PIN", error: mismatch ? "PINs don't match." : nil) {
                     SecureField("", text: $confirmation).keyboardType(.numberPad).accessibilityLabel("Confirm PIN")
                 }
-                if let error { Text(error).font(.system(size: 13)).foregroundStyle(Theme.error) }
+                if let error { Text(error).font(.system(size: 13)).foregroundStyle(Theme.red) }
                 if member.hasPin { Button("Remove PIN") { save(nil) }.buttonStyle(LinkButtonStyle()) }
             }
             .padding(16)

@@ -53,7 +53,7 @@ struct PreferencesView: View {
                             ColorSwatches(selected: profile.color) { save(profile, color: $0) }
                         }
                     }
-                    if let error { Text(error).font(.system(size: 13)).foregroundStyle(Theme.error) }
+                    if let error { Text(error).font(.system(size: 13)).foregroundStyle(Theme.red) }
                 }
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: 6, leading: 4, bottom: 6, trailing: 4))
@@ -102,7 +102,7 @@ struct PreferencesView: View {
                 let received = section == .friends ? friends.waiting : friends.householdOffers.count
                 if received > 0 {
                     Text("\(received)").font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
-                        .padding(.horizontal, 7).padding(.vertical, 2).background(Theme.error, in: .capsule)
+                        .padding(.horizontal, 7).padding(.vertical, 2).background(Theme.red, in: .capsule)
                         .accessibilityLabel("\(received) waiting")
                 }
                 if section == .friends {
@@ -202,7 +202,7 @@ struct BrowsingPreferences: View {
                     Text("Drag to reorder. Continue watching is always first.")
                 }
                 .preferencesRows()
-                if let error { Text(error).font(.system(size: 13)).foregroundStyle(Theme.error).preferencesRows() }
+                if let error { Text(error).font(.system(size: 13)).foregroundStyle(Theme.red).preferencesRows() }
             }
         }
         // Reorder handles on the Home rows; the rows without `onMove` take none.
@@ -286,7 +286,7 @@ struct AccountPreferences: View {
                     .font(.system(size: 15, weight: .semibold))
                     .preferencesRows()
                 }
-                if let error { Text(error).font(.system(size: 13)).foregroundStyle(Theme.error).preferencesRows() }
+                if let error { Text(error).font(.system(size: 13)).foregroundStyle(Theme.red).preferencesRows() }
             }
         }
         .preferencesPage("Account")
@@ -318,10 +318,10 @@ struct AccountPreferences: View {
             .foregroundStyle(Theme.primary)
         case .leave:
             Button(row.title, role: .destructive) { leaving = true }.frame(minHeight: 44)
-                .foregroundStyle(Theme.error)
+                .foregroundStyle(Theme.red)
         case .delete:
             Button(row.title, role: .destructive) { deleting = true }.frame(minHeight: 44)
-                .foregroundStyle(Theme.error)
+                .foregroundStyle(Theme.red)
         }
     }
 

@@ -27,7 +27,7 @@ struct ServerField: View {
         VStack(alignment: .leading, spacing: 6) {
             LabeledField(label: "Server", error: note) {
                 HStack(spacing: 0) {
-                    Text(plain ? "http://" : "https://").foregroundStyle(plain ? Theme.error : Theme.secondary)
+                    Text(plain ? "http://" : "https://").foregroundStyle(plain ? Theme.red : Theme.secondary)
                     TextField("", text: $address.text, prompt: Text("media.example.com"))
                         .keyboardType(.URL).textContentType(.URL).textInputAutocapitalization(.never)
                         .autocorrectionDisabled().accessibilityLabel("Server")
@@ -88,7 +88,7 @@ struct ServerField: View {
             ProgressView()
         } else if address.server != nil {
             Image(systemName: plain ? "lock.open.fill" : "lock.fill")
-                .foregroundStyle(plain ? Theme.error : Theme.green)
+                .foregroundStyle(plain ? Theme.red : Theme.green)
                 .accessibilityLabel(plain ? "Not encrypted" : "Encrypted")
         }
     }
@@ -285,7 +285,7 @@ struct WhosWatchingView: View {
                         .accessibilityLabel(profile.hasPin ? "\(profile.name), PIN required" : profile.name)
                     }
                 }
-                if let error { Text(error).font(.system(size: 13)).foregroundStyle(Theme.error) }
+                if let error { Text(error).font(.system(size: 13)).foregroundStyle(Theme.red) }
                 VStack(spacing: 10) {
                     Text("This \(UIDevice.current.model) is in \(model.householdName ?? "your")'s household.")
                         .foregroundStyle(Theme.secondary)

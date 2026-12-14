@@ -20,7 +20,7 @@ struct HouseholdChoiceView: View {
                 }
             }
             .pickerStyle(.radioGroup).labelsHidden()
-            if let error { Text(error).font(.system(size: 13)).foregroundStyle(Color(hex: 0xFF6B6B)) }
+            if let error { Text(error).font(.system(size: 13)).foregroundStyle(Theme.red) }
             Button(action: submit) {
                 if busy { ProgressView().controlSize(.small) } else { Text("Continue") }
             }

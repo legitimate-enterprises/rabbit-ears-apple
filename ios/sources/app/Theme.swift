@@ -4,17 +4,17 @@ import SwiftUI
 
 /// The canvas palette; iOS uses the system font and native controls.
 enum Theme {
-    static let ground = Color(hex: 0x1C1C1E)
-    static let raised = Color(hex: 0x2A2A2D)
-    static let card = Color(hex: 0x232326)
-    static let amber = Color(hex: 0xF2B33D)
-    static let green = Color(hex: 0x5BD47A)
-    static let primary = Color(hex: 0xF2F2F7)
-    static let secondary = Color(hex: 0x98989D)
-    static let synopsis = Color(hex: 0xC7C7CC)
+    static let ground = Color(hex: Palette.ground)
+    static let raised = Color(hex: Palette.raised)
+    static let card = Color(hex: Palette.card)
+    static let amber = Color(hex: Palette.amber)
+    static let green = Color(hex: Palette.green)
+    static let red = Color(hex: Palette.red)
+    static let primary = Color(hex: Palette.light)
+    static let secondary = Color(hex: Palette.secondary)
+    static let synopsis = Color(hex: Palette.synopsis)
     /// A tab that is not the current one.
     static let unselected = Color(hex: 0x8E8E93)
-    static let error = Color(hex: 0xFF6B6B)
     static let hairline = Color.white.opacity(0.08)
     static let border = Color.white.opacity(0.14)
 
@@ -78,8 +78,8 @@ struct Tag: View {
 struct NotEncryptedTag: View {
     var body: some View {
         Label("Not encrypted", systemImage: "lock.open.fill").font(.system(size: 11, weight: .bold))
-            .foregroundStyle(Theme.error).padding(.horizontal, 6).padding(.vertical, 2)
-            .background(Theme.error.opacity(0.12), in: .rect(cornerRadius: 4)).fixedSize()
+            .foregroundStyle(Theme.red).padding(.horizontal, 6).padding(.vertical, 2)
+            .background(Theme.red.opacity(0.12), in: .rect(cornerRadius: 4)).fixedSize()
     }
 }
 
@@ -98,7 +98,7 @@ struct LabeledField<Content: View>: View {
                 .frame(height: 44)
                 .background(Theme.raised, in: .rect(cornerRadius: 8))
                 .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.border))
-            if let error { Text(error).font(.system(size: 12)).foregroundStyle(Theme.error) }
+            if let error { Text(error).font(.system(size: 12)).foregroundStyle(Theme.red) }
         }
     }
 }

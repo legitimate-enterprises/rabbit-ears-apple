@@ -58,7 +58,7 @@ struct ImageSheet: View {
                         .autocorrectionDisabled().onSubmit(useLink)
                     Button("Use link", action: useLink).disabled(link.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
-                if let error = model.error { Text(error).foregroundStyle(Theme.error) }
+                if let error = model.error { Text(error).foregroundStyle(Theme.red) }
             }
             .disabled(model.busy)
             .navigationTitle("Set image").navigationBarTitleDisplayMode(.inline)

@@ -27,7 +27,7 @@ struct HouseholdPreferences: View {
                             }
                         }
                         .frame(minHeight: 44)
-                        if let error { Text(error).font(.system(size: 13)).foregroundStyle(Theme.error) }
+                        if let error { Text(error).font(.system(size: 13)).foregroundStyle(Theme.red) }
                     } else {
                         Text(page.name).font(.system(size: 15, weight: .semibold)).frame(minHeight: 44)
                     }
@@ -120,7 +120,7 @@ struct HouseholdPreferences: View {
                     Text(notice).font(.system(size: 13)).foregroundStyle(Theme.secondary)
                 }
                 if let error = model.error {
-                    Text(error).font(.system(size: 13)).foregroundStyle(Theme.error)
+                    Text(error).font(.system(size: 13)).foregroundStyle(Theme.red)
                 }
             }
             .preferencesRows()

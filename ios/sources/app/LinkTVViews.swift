@@ -58,7 +58,7 @@ struct LinkTVPage: View {
         }
         .accessibilityElement(children: .combine)
         if let warning = link.warning {
-            Text(warning).font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.error)
+            Text(warning).font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.red)
         }
         HStack(spacing: 12) {
             Button("Link this TV") { decide(link, true) }.buttonStyle(PrimaryButtonStyle(fullWidth: true))

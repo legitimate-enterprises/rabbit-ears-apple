@@ -90,7 +90,7 @@ struct FriendsView: View {
             .listStyle(.inset)
             .scrollContentBackground(.hidden)
             if let error = model.error {
-                Text(error).font(.system(size: 13)).foregroundStyle(Color(hex: 0xFF6B6B))
+                Text(error).font(.system(size: 13)).foregroundStyle(Theme.red)
             }
         }
         .sheet(isPresented: $adding) { AddFriendView(model: model) }

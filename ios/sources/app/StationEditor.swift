@@ -40,11 +40,11 @@ struct StationEditor: View {
                     scheduleFields
                     rating
                     if stations.fieldErrors.isEmpty, let error = stations.error {
-                        Note(text: error, color: Theme.error)
+                        Note(text: error, color: Theme.red)
                     }
                     if request.station != nil {
                         Button("Delete station") { deleting = true }
-                            .font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.error)
+                            .font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.red)
                             .frame(maxWidth: .infinity).padding(.vertical, 8)
                     }
                 }
@@ -131,7 +131,7 @@ struct StationEditor: View {
         if let error = services.stations.fieldErrors.first(where: {
             $0.key.hasPrefix("days") || $0.key.hasPrefix("times")
         }) {
-            Note(text: error.value, color: Theme.error)
+            Note(text: error.value, color: Theme.red)
         }
         LabeledField(label: "Timing") {
             Picker("Timing", selection: $form.timing) {

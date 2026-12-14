@@ -46,7 +46,7 @@ struct LaunchSplash: View {
         let name = model.serverName == AppModel.productName ? model.lastServer : model.serverName
         return HStack(spacing: 6) {
             Image(systemName: model.serverEncrypted ? "lock.fill" : "lock.open.fill").font(.system(size: 11))
-                .foregroundStyle(model.serverEncrypted ? Theme.green : Theme.error)
+                .foregroundStyle(model.serverEncrypted ? Theme.green : Theme.red)
             Text(name).font(.system(size: 13)).foregroundStyle(Theme.secondary).lineLimit(1)
                 .contentTransition(.opacity)
         }

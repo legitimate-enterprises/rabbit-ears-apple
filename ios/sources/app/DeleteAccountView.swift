@@ -24,14 +24,14 @@ struct DeleteAccountView: View {
                                     .accessibilityLabel("Password").onSubmit(delete)
                             }
                             Button("Delete account", role: .destructive, action: delete)
-                                .buttonStyle(.borderedProminent).tint(Theme.error)
+                                .buttonStyle(.borderedProminent).tint(Theme.red)
                                 .frame(maxWidth: .infinity)
                                 .disabled(busy || password.isEmpty)
                         }
                     } else if error == nil {
                         ProgressView().frame(maxWidth: .infinity)
                     }
-                    if let error { Text(error).font(.system(size: 13)).foregroundStyle(Theme.error) }
+                    if let error { Text(error).font(.system(size: 13)).foregroundStyle(Theme.red) }
                 }
                 .padding(16)
             }

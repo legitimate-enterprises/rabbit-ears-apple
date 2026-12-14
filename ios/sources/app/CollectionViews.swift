@@ -38,7 +38,7 @@ struct CollectionsGrid: View {
                     .modifier(CollectionTileMenu(collection: collection, ids: ids))
                 }
             }
-            if let error = model.error { Text(error).font(.system(size: 13)).foregroundStyle(Theme.error) }
+            if let error = model.error { Text(error).font(.system(size: 13)).foregroundStyle(Theme.red) }
         }
         .task { await model.load() }
     }
@@ -100,7 +100,7 @@ struct CollectionView: View {
                     ProgressView().frame(maxWidth: .infinity).padding(40)
                 }
                 if let error = services.collections.error {
-                    Text(error).font(.system(size: 13)).foregroundStyle(Theme.error)
+                    Text(error).font(.system(size: 13)).foregroundStyle(Theme.red)
                 }
             }
             .padding(EdgeInsets(top: 4, leading: 16, bottom: 20, trailing: 16))

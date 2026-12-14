@@ -32,7 +32,7 @@ struct HouseholdChoiceView: View {
             }
             .padding(.horizontal, 14)
             .background(Theme.raised, in: .rect(cornerRadius: 12))
-            if let error { Text(error).font(.system(size: 13)).foregroundStyle(Theme.error) }
+            if let error { Text(error).font(.system(size: 13)).foregroundStyle(Theme.red) }
             Button(action: submit) {
                 if busy { ProgressView().tint(Theme.ground) } else { Text("Continue") }
             }

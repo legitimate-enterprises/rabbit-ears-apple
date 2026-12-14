@@ -79,7 +79,7 @@ struct FriendsScreen: View {
                 }
             }
             if let error = model.error {
-                Text(error).font(.system(size: 13)).foregroundStyle(Theme.error).listRowBackground(Theme.raised)
+                Text(error).font(.system(size: 13)).foregroundStyle(Theme.red).listRowBackground(Theme.raised)
             }
         }
         .scrollContentBackground(.hidden)

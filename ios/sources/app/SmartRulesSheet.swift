@@ -50,7 +50,7 @@ struct SmartRulesSheet: View {
                     Section {
                         TextField("Name", text: $editor.name)
                     } footer: {
-                        if let error = editor.nameError { Text(error).foregroundStyle(Theme.error) }
+                        if let error = editor.nameError { Text(error).foregroundStyle(Theme.red) }
                     }
                 }
                 Section {
@@ -91,14 +91,14 @@ struct SmartRulesSheet: View {
                         TextField("All", text: $editor.limit).keyboardType(.numberPad).multilineTextAlignment(.trailing)
                         Text("titles")
                     }
-                    if let error = editor.orderError { Text(error).foregroundStyle(Theme.error) }
+                    if let error = editor.orderError { Text(error).foregroundStyle(Theme.red) }
                 }
                 Section {
                     Button("Group", systemImage: "plus") { editor.addGroup() }.disabled(!editor.canAddGroup)
                 } footer: {
                     VStack(alignment: .leading, spacing: 6) {
                         if editor.usesPersonal { Text(SmartRulesEditor.personalNote) }
-                        if let error = editor.error { Text(error).foregroundStyle(Theme.error) }
+                        if let error = editor.error { Text(error).foregroundStyle(Theme.red) }
                     }
                 }
             }
@@ -150,7 +150,7 @@ struct SmartRulesSheet: View {
             .pickerStyle(.menu)
             value(row)
             if let error = editor.errors[row.wrappedValue.id] {
-                Text(error).font(.system(size: 13)).foregroundStyle(Theme.error)
+                Text(error).font(.system(size: 13)).foregroundStyle(Theme.red)
             }
         }
     }

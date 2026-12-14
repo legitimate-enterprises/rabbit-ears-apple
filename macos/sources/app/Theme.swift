@@ -4,15 +4,15 @@ import SwiftUI
 
 /// The canvas palette; macOS uses the system font and native controls.
 enum Theme {
-    static let ground = Color(hex: 0x1C1C1E)
-    static let raised = Color(hex: 0x2A2A2D)
-    static let card = Color(hex: 0x232326)
-    static let amber = Color(hex: 0xF2B33D)
-    static let green = Color(hex: 0x5BD47A)
-    static let red = Color(hex: 0xFF6B6B)
+    static let ground = Color(hex: Palette.ground)
+    static let raised = Color(hex: Palette.raised)
+    static let card = Color(hex: Palette.card)
+    static let amber = Color(hex: Palette.amber)
+    static let green = Color(hex: Palette.green)
+    static let red = Color(hex: Palette.red)
     static let primary = Color(hex: 0xE8E8ED)
-    static let secondary = Color(hex: 0x98989D)
-    static let synopsis = Color(hex: 0xC7C7CC)
+    static let secondary = Color(hex: Palette.secondary)
+    static let synopsis = Color(hex: Palette.synopsis)
     static let hairline = Color.white.opacity(0.08)
     static let border = Color.white.opacity(0.14)
 
@@ -93,7 +93,7 @@ struct LabeledField<Content: View>: View {
                 .frame(height: 38)
                 .background(Theme.raised, in: .rect(cornerRadius: 8))
                 .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.border))
-            if let error { Text(error).font(.system(size: 12)).foregroundStyle(Color(hex: 0xFF6B6B)) }
+            if let error { Text(error).font(.system(size: 12)).foregroundStyle(Theme.red) }
         }
     }
 }

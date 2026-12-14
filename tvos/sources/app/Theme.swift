@@ -5,16 +5,16 @@ import SwiftUI
 /// The canvas palette and the ten-foot metrics; sizes are points on a
 /// 1920 by 1080 screen.
 enum Theme {
-    static let ground = Color(hex: 0x1C1C1E)
-    static let light = Color(hex: 0xF2F2F7)
+    static let ground = Color(hex: Palette.ground)
+    static let light = Color(hex: Palette.light)
     static let tabText = Color(hex: 0xD1D1D6)
     static let bar = Color(hex: 0x48484C).opacity(0.7)
-    static let card = Color(hex: 0x232326)
-    static let amber = Color(hex: 0xF2B33D)
-    static let green = Color(hex: 0x5BD47A)
-    static let red = Color(hex: 0xFF6B6B)
-    static let secondary = Color(hex: 0x98989D)
-    static let synopsis = Color(hex: 0xC7C7CC)
+    static let card = Color(hex: Palette.card)
+    static let amber = Color(hex: Palette.amber)
+    static let green = Color(hex: Palette.green)
+    static let red = Color(hex: Palette.red)
+    static let secondary = Color(hex: Palette.secondary)
+    static let synopsis = Color(hex: Palette.synopsis)
     static let control = Color.white.opacity(0.12)
     /// Overscan margin every screen keeps its content inside.
     static let safeArea = EdgeInsets(top: 60, leading: 80, bottom: 60, trailing: 80)
