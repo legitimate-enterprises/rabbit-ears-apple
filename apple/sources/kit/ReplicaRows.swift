@@ -77,7 +77,9 @@ enum ReplicaRows {
         if kind == .movie || kind == .show {
             let audience = (row["audience"] as String?).map(Audience.init(serverValue:))
             item.audience = audience.map { .init(value1: $0) }
-            item.shownAudience = (row["shown_audience"] as String?).map(Audience.init(serverValue:)).map { .init(value1: $0) }
+            item.shownAudience = (row["shown_audience"] as String?).map(Audience.init(serverValue:)).map {
+                .init(value1: $0)
+            }
             item.kidsContent = audience.map { $0 == .kids } ?? kidsRatings[kind, default: []].contains(rating ?? "")
             item.sortTitle = row["sort_title"]
         }
