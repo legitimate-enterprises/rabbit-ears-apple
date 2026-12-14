@@ -61,7 +61,7 @@ extension XCTestCase {
     /// No error message, alert, keyboard or spinner on screen.
     func assertPresentable(_ app: XCUIApplication, _ name: String) {
         let error = element(
-            app, "label CONTAINS[c] 'went wrong' OR label BEGINSWITH 'Couldn' OR label BEGINSWITH \"Can't reach\"")
+            app, "label CONTAINS[c] 'went wrong' OR label BEGINSWITH 'Couldn' OR label BEGINSWITH 'Can’t reach'")
         XCTAssertFalse(error.exists, "\(name) shows an error: \(error.exists ? error.label : "")")
         XCTAssertEqual(app.alerts.count, 0, "\(name) shows an alert")
         XCTAssertEqual(app.activityIndicators.count, 0, "\(name) shows a spinner")
