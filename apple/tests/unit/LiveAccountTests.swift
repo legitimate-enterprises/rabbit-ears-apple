@@ -15,7 +15,7 @@ final class LiveAccountTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(50))
         let before = reads()
         try await sync.replica.write { try $0.account(9, "Sam") }
-        await app.until { reads() > before }
+        try await until { reads() > before }
         XCTAssertGreaterThan(reads(), before)
         following.cancel()
         await following.value

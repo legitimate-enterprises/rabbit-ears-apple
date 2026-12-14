@@ -16,7 +16,7 @@ final class NavigationPullTests: XCTestCase {
         let app = try SyncedApp { try $0.library(1, "tv") }
         defer { app.remove() }
         _ = try await app.synced()
-        await app.until { app.model.librarySections == [.tv] }
+        try await until { app.model.librarySections == [.tv] }
         app.routes.respond = { sent in
             sent.path == "/sync/changes"
                 ? (

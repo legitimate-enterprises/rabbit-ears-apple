@@ -56,10 +56,6 @@ final class SyncedApp {
         return sync
     }
 
-    func until(_ condition: () async throws -> Bool) async rethrows {
-        for _ in 0..<300 where try await !condition() { try? await Task.sleep(for: .milliseconds(10)) }
-    }
-
     func paths(_ method: HTTPRequest.Method) -> [String] { routes.paths(method) }
 
     func remove() { fixture.remove() }
@@ -75,7 +71,7 @@ final class AppModelSyncTests: XCTestCase {
     func testASignInOpensTheReplicaAndTakesASnapshotBeforeAnyViewFollows() async throws {
         _ = try await app.synced()
         XCTAssertEqual(app.routes.queries(.get, "/sync/snapshot"), ["schema=1"])
-        await app.until { app.model.librarySections == [.tv] }
+        try await until { app.model.librarySections == [.tv] }
         XCTAssertEqual(app.model.librarySections, [.tv], "the sections are the replica's libraries")
         XCTAssertGreaterThan(app.model.live.library, 0)
     }
@@ -101,7 +97,7 @@ final class AppModelSyncTests: XCTestCase {
 
         sync.follow()
 
-        await app.until { app.model.phase == .signedOut }
+        try await until { app.model.phase == .signedOut }
         XCTAssertEqual(app.model.phase, .signedOut)
         XCTAssertNil(app.model.sync)
     }
@@ -170,7 +166,7 @@ final class AppModelSyncTests: XCTestCase {
         let order = app.routes.sent.map { "\($0.method.rawValue) \($0.path)" }
             .filter { ["POST /sync/actions", "PUT /me/household", "GET /me"].contains($0) }
         XCTAssertEqual(order, ["POST /sync/actions", "PUT /me/household", "GET /me"])
-        await app.until { app.routes.queries(.get, "/sync/snapshot").count == 2 }
+        try await until { app.routes.queries(.get, "/sync/snapshot").count == 2 }
         XCTAssertEqual(app.routes.queries(.get, "/sync/snapshot").count, 2, "the new household's replica")
     }
 
@@ -214,7 +210,7 @@ final class AppModelSyncTests: XCTestCase {
                 sql: ReplicaFixture.enqueue("b").replacingOccurrences(of: "'putWatchState'", with: "'recordPlay'"))
         }
         _ = await sync.queue.flush()
-        await app.until { app.routes.sent.contains { $0.body.contains("reportClientErrors") } }
+        try await until { app.routes.sent.contains { $0.body.contains("reportClientErrors") } }
 
         let reports = app.routes.sent.filter { $0.path == "/sync/actions" }
             .flatMap { Fixtures.decode($0.body, as: Components.Schemas.SyncActionBatch.self).actions }
@@ -236,7 +232,7 @@ final class AppModelSyncTests: XCTestCase {
         }
         try await sync.replica.write { try $0.execute(sql: ReplicaFixture.enqueue("a")) }
         _ = await sync.queue.flush()
-        await app.until { app.model.live.notice != nil }
+        try await until { app.model.live.notice != nil }
         XCTAssertEqual(app.model.live.notice, "Couldn't save watch progress.")
         XCTAssertEqual(SyncSession.rejected("createPlaylistShare"), "Couldn't save a playlist share.")
         XCTAssertEqual(SyncSession.rejected("disallowItem"), "Couldn't save an allow list.")
@@ -251,7 +247,7 @@ final class AppModelSyncTests: XCTestCase {
         }
         try await app.signIn()
         let sync = try XCTUnwrap(app.model.sync)
-        await app.until { app.model.live.notice != nil }
+        try await until { app.model.live.notice != nil }
         XCTAssertEqual(app.model.live.notice, "Update Rabbit Ears to keep this device in sync.")
         XCTAssertTrue(sync.engine.unsupported)
     }
@@ -270,7 +266,7 @@ final class AppModelSyncTests: XCTestCase {
         app.routes.hold = { sent in if sent.path == "/sync/version" { try await Task.sleep(for: .seconds(30)) } }
         let first = Task { await app.model.followLive(nil, inView: true) }
         let second = Task { await app.model.followLive(nil, inView: true) }
-        await app.until { !app.routes.queries(.get, "/sync/version").isEmpty }
+        try await until { !app.routes.queries(.get, "/sync/version").isEmpty }
         try await Task.sleep(for: .milliseconds(100))
         XCTAssertEqual(app.routes.queries(.get, "/sync/version"), ["after=1"])
         first.cancel()

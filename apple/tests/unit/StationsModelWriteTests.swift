@@ -275,16 +275,16 @@ final class StationsModelWriteTests: XCTestCase {
         }
         _ = await model.list()
         _ = await model.station(6)
-        await app.until { !asked.isEmpty }
+        try await until { !asked.isEmpty }
         let start = ISO8601DateFormatter().date(from: "2026-11-15T16:00:00Z")
         XCTAssertEqual(asked, [start], "one wake, at Salt and Ember's start")
 
         let before = app.model.live.stations
         release.yield()
-        await app.until { app.model.live.stations > before }
+        try await until { app.model.live.stations > before }
         XCTAssertEqual(app.model.live.stations, before + 1)
         _ = await model.list()
-        await app.until { asked.count == 2 }
+        try await until { asked.count == 2 }
         XCTAssertEqual(asked.count, 2, "the next load wakes again")
         release.finish()
     }

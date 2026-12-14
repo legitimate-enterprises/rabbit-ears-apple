@@ -77,7 +77,7 @@ final class ActionQueueTests: ActionQueueCase {
         try? await Task.sleep(for: .milliseconds(50))
         XCTAssertEqual(batches().count, 0, "nothing goes before the debounce ends")
         gate.open()
-        await until { batches().count == 1 }
+        try await until { batches().count == 1 }
         try await until { try await queued(replica).isEmpty }
 
         XCTAssertEqual(

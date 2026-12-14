@@ -202,11 +202,6 @@ final class WatchTogetherLobbyTests: XCTestCase {
         XCTAssertEqual(transport.paths(.delete), [])
     }
 
-    private func until(_ condition: () -> Bool) async throws {
-        for _ in 0..<400 where !condition() { try await Task.sleep(for: .milliseconds(5)) }
-        XCTAssertTrue(condition(), "timed out")
-    }
-
     private func joined() async {
         transport.routes["POST /watch-together"] = (
             .created, Fixtures.together(status: "joined", joined: true, version: 2)

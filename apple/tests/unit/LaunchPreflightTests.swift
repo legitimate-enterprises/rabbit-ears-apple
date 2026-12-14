@@ -94,7 +94,7 @@ final class LaunchPreflightTests: XCTestCase {
 
         await app.model.restore()
 
-        try await app.until { try app.fixture.queuedOperations().contains("reportClientErrors") }
+        try await until { try app.fixture.queuedOperations().contains("reportClientErrors") }
         let text = try reported()
         XCTAssertTrue(text.contains(#""launch.replica""#), text)
     }
@@ -117,7 +117,7 @@ final class LaunchPreflightTests: XCTestCase {
         try await kept()
         await app.model.restore()
         XCTAssertEqual(app.model.sync?.replica.isEmpty, false)
-        await app.until { app.routes.paths(.get).contains("/sync/changes") }
+        try await until { app.routes.paths(.get).contains("/sync/changes") }
         XCTAssertEqual(app.routes.queries(.get, "/sync/snapshot"), [])
     }
 

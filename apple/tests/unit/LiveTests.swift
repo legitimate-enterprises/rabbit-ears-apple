@@ -113,21 +113,21 @@ final class LiveFeedTests: XCTestCase {
         defer { app.remove() }
         let sync = try await app.synced()
         let live = app.model.live
-        await app.until { live.library > 0 && live.household > 0 }
+        try await until { live.library > 0 && live.household > 0 }
         let before = [live.library, live.watched, live.playlists, live.stations, live.household, live.favorites]
         XCTAssertEqual(before.filter { $0 == 0 }, [], "a new replica changes every group")
         try await sync.replica.write { try $0.watch(20, for: 1, position: 5) }
-        await app.until { live.watched > before[1] }
+        try await until { live.watched > before[1] }
         try await sync.replica.write {
             try $0.execute(sql: "INSERT INTO playlist(id, account_id, name) VALUES (\(sqlID(1)), \(sqlID(1)), 'Road')")
         }
-        await app.until { live.playlists > before[2] }
+        try await until { live.playlists > before[2] }
         try await sync.replica.write { try $0.account(9, "Sam") }
-        await app.until { live.household > before[4] }
+        try await until { live.household > before[4] }
         try await sync.replica.write {
             try $0.execute(sql: "INSERT INTO favorite VALUES (\(sqlID(1)), \(sqlID(20)), 0)")
         }
-        await app.until { live.favorites > before[5] }
+        try await until { live.favorites > before[5] }
         XCTAssertEqual(
             [live.library, live.watched, live.playlists, live.stations, live.household, live.favorites],
             [before[0], before[1] + 1, before[2] + 1, before[3], before[4] + 1, before[5] + 1])
@@ -140,28 +140,28 @@ extension LiveFeedTests {
         defer { app.remove() }
         let sync = try await app.synced()
         let live = app.model.live
-        await app.until { live.library > 0 && live.household > 0 }
+        try await until { live.library > 0 && live.household > 0 }
         let (watched, favorites) = (live.watched, live.favorites)
         try await sync.replica.write {
             try $0.execute(
                 sql: "INSERT INTO playlist_progress(account_id, playlist_id, seq, started_at, changed_at) "
                     + "VALUES (\(sqlID(1)), \(sqlID(3)), 0, 0, 0)")
         }
-        await app.until { live.watched > watched }
+        try await until { live.watched > watched }
         try await sync.replica.write {
             try $0.execute(
                 sql: "INSERT INTO collection_progress(account_id, collection_id, seq, started_at, changed_at) "
                     + "VALUES (\(sqlID(1)), \(sqlID(5)), 0, 0, 0)")
         }
-        await app.until { live.watched > watched + 1 }
+        try await until { live.watched > watched + 1 }
         try await sync.replica.write {
             try $0.execute(sql: "INSERT INTO favorite_playlist VALUES (\(sqlID(1)), \(sqlID(3)), 0)")
         }
-        await app.until { live.favorites > favorites }
+        try await until { live.favorites > favorites }
         try await sync.replica.write {
             try $0.execute(sql: "INSERT INTO favorite_collection VALUES (\(sqlID(1)), \(sqlID(5)), 0)")
         }
-        await app.until { live.favorites > favorites + 1 }
+        try await until { live.favorites > favorites + 1 }
         XCTAssertEqual([live.watched, live.favorites], [watched + 2, favorites + 2])
     }
 }
@@ -323,10 +323,10 @@ final class FollowLiveTests: XCTestCase {
         let sync = try await app.synced()
         let early = CatalogModel(client: try XCTUnwrap(app.model.client), replica: sync.replica, profileId: 1)
         let following = Task { await app.model.followLive(early, inView: true) }
-        await app.until { early.catalog.item(20) != nil }
+        try await until { early.catalog.item(20) != nil }
         XCTAssertNotNil(early.catalog.item(20), "read on following, as no commit came after it")
         try await sync.replica.write { try $0.watch(20, for: 1, position: 60_000) }
-        await app.until { early.catalog.isInProgress(20) }
+        try await until { early.catalog.isInProgress(20) }
         XCTAssertTrue(early.catalog.isInProgress(20))
         following.cancel()
         await following.value
@@ -349,7 +349,7 @@ final class FollowLiveTests: XCTestCase {
         XCTAssertFalse(catalog.loaded, "nothing to read before the snapshot")
         let following = Task { await app.model.followLive(catalog, inView: true) }
         land.finish()
-        await app.until { catalog.catalog.item(20) != nil }
+        try await until { catalog.catalog.item(20) != nil }
         XCTAssertNotNil(catalog.catalog.item(20))
         XCTAssertTrue(catalog.loaded)
         following.cancel()
@@ -387,7 +387,7 @@ final class FollowLiveTests: XCTestCase {
         // Enough turns of the main actor for the follow to start and join the held pass.
         for _ in 0..<10 { await Task.yield() }
         answer.finish()
-        await app.until { catalog.catalog.item(20) != nil }
+        try await until { catalog.catalog.item(20) != nil }
         XCTAssertNotNil(catalog.catalog.item(20), "the refusal predates the unlock")
         following.cancel()
         await following.value

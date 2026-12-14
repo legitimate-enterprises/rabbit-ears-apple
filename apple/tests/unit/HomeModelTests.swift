@@ -75,11 +75,6 @@ final class HomeModelTests: XCTestCase {
         home.rows.map { row in row.entries.map { $0.item.map(Catalog.title) ?? $0.video?.title ?? "" } }
     }
 
-    private func until(_ condition: () -> Bool) async throws {
-        for _ in 0..<400 where !condition() { try await Task.sleep(for: .milliseconds(5)) }
-        XCTAssertTrue(condition(), "timed out")
-    }
-
     func testTheKeptAnswerShowsWhileTheServerCannotBeReached() async throws {
         let replica = try library()
         try answer(

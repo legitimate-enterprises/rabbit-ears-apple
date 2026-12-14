@@ -208,7 +208,7 @@ final class SyncEndToEndTests: XCTestCase {
         try await device.engine.catchUp()
         let following = Task { await device.engine.follow() }
         defer { following.cancel() }
-        try await until("the doorbell is held") { device.sent.paths().contains("/sync/version") }
+        try await until("the doorbell is held", timeout: .seconds(20)) { device.sent.paths().contains("/sync/version") }
         let adult = server.adult
         let movie = try server.movie("Wildflower")
 
@@ -218,7 +218,9 @@ final class SyncEndToEndTests: XCTestCase {
             path: .init(profileId: adult.id, itemId: movie),
             body: .json(.init(watched: false, positionMs: 61_000, at: Date()))
         ).ok
-        try await until("the position arrives") { try await device.position(adult.id, movie) == 61_000 }
+        try await until("the position arrives", timeout: .seconds(20)) {
+            try await device.position(adult.id, movie) == 61_000
+        }
         print("sync-e2e: a write reached the replica by doorbell and diff in \(ContinuousClock.now - started)")
         XCTAssertTrue(device.sent.paths().contains("/sync/changes"))
         XCTAssertFalse(device.sent.paths().contains("/sync/snapshot"), "a diff, not a snapshot")
@@ -227,7 +229,9 @@ final class SyncEndToEndTests: XCTestCase {
         _ = try await adult.rest.deleteWatchState(
             path: .init(profileId: adult.id, itemId: movie), query: .init(at: Date())
         ).noContent
-        try await until("the tombstone arrives") { try await device.position(adult.id, movie) == nil }
+        try await until("the tombstone arrives", timeout: .seconds(20)) {
+            try await device.position(adult.id, movie) == nil
+        }
         XCTAssertFalse(device.sent.paths().contains("/sync/snapshot"), "a tombstone, not a snapshot")
 
         device.sent.clear()
@@ -248,7 +252,7 @@ final class SyncEndToEndTests: XCTestCase {
         let sam = PlaylistsModel(
             client: kid.rest, replica: device.replica, queue: device.queue, profileId: kid.id,
             adult: false)
-        try await until("the share arrives") {
+        try await until("the share arrives", timeout: .seconds(20)) {
             await sam.load()
             return sam.playlists.contains { $0.id == playlist.id }
         }
@@ -312,16 +316,6 @@ final class SyncEndToEndTests: XCTestCase {
     }
 
     // MARK: Support
-
-    func until(_ what: String, _ condition: () async throws -> Bool) async throws {
-        let deadline = ContinuousClock.now + .seconds(20)
-        while ContinuousClock.now < deadline {
-            if try await condition() { return }
-            try await Task.sleep(for: .milliseconds(50))
-        }
-        XCTFail("timed out waiting until \(what)")
-        throw CancellationError()
-    }
 
     func within(_ limit: Duration, _ body: @escaping @Sendable () async -> Void) async throws {
         try await withThrowingTaskGroup(of: Bool.self) { group in

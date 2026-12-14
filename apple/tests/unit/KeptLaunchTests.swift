@@ -142,7 +142,7 @@ final class KeptLaunchTests: XCTestCase {
         XCTAssertEqual(next.phase, .signedOut)
         XCTAssertNil(app.store.token)
         XCTAssertNil(next.me)
-        await app.until { !app.fixture.exists(app.fixture.directory) }
+        try await until { !app.fixture.exists(app.fixture.directory) }
         XCTAssertFalse(app.fixture.exists(app.fixture.directory), "nor the kept Me")
     }
 

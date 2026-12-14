@@ -26,11 +26,6 @@ final class ServerNameTests: XCTestCase {
         return #"{"status":"ok","version":"1.0.0","setupRequired":false,"passwordReset":false\#(field)}"#
     }
 
-    /// Waits for the name the kit asks for on its own task.
-    private func until(_ done: () -> Bool) async {
-        for _ in 0..<200 where !done() { try? await Task.sleep(for: .milliseconds(10)) }
-    }
-
     func testBeforeAServerIsKnownTheProductNameShows() {
         XCTAssertEqual(model.serverName, "Rabbit Ears")
         XCTAssertEqual(model.serverName(at: nil), "Rabbit Ears")
@@ -39,7 +34,7 @@ final class ServerNameTests: XCTestCase {
 
     func testSigningInLearnsAndKeepsTheServersName() async throws {
         try await model.signIn(server: "rabbit.local", email: "a@example.test", password: "x")
-        await until { model.serverName == "The Den" }
+        try await until { model.serverName == "The Den" }
         XCTAssertEqual(model.serverName, "The Den")
         XCTAssertEqual(model.serverName(at: ServerEndpoint(userInput: "rabbit.local")), "The Den")
         XCTAssertEqual(model.serverName(at: ServerEndpoint(userInput: "other.local")), "Rabbit Ears")
@@ -59,7 +54,7 @@ final class ServerNameTests: XCTestCase {
         XCTAssertEqual(model.serverName, "The Den")
     }
 
-    func testALaunchRefreshesARenamedServer() async {
+    func testALaunchRefreshesARenamedServer() async throws {
         store.server = URL(string: "http://rabbit.local:8477")
         store.token = "tok-1"
         store.serverName = "The Den"
@@ -67,14 +62,14 @@ final class ServerNameTests: XCTestCase {
         model = AppModel(
             store: store, deviceName: "Test Mac", transport: transport, replicaDirectory: Fixtures.replicas)
         await model.restore()
-        await until { model.serverName == "Cabin" }
+        try await until { model.serverName == "Cabin" }
         XCTAssertEqual(model.serverName, "Cabin")
         XCTAssertEqual(store.serverName, "Cabin")
     }
 
     func testANamelessOrSilentAnswerKeepsTheKnownName() async throws {
         try await model.signIn(server: "rabbit.local", email: "a@example.test", password: "x")
-        await until { store.serverName == "The Den" }
+        try await until { store.serverName == "The Den" }
         let answers: [(HTTPResponse.Status, String)] = [
             (.ok, Self.health(nil)), (.ok, Self.health("  ")), (.internalServerError, ""),
         ]
@@ -98,7 +93,7 @@ final class ServerNameTests: XCTestCase {
     func testSigningOutKeepsTheAddressAndItsName() async throws {
         transport.routes["POST /auth/sign-out"] = (.noContent, "")
         try await model.signIn(server: "rabbit.local", email: "a@example.test", password: "x")
-        await until { model.serverName == "The Den" }
+        try await until { model.serverName == "The Den" }
         await model.signOut()
         XCTAssertEqual(model.serverName, "The Den")
         XCTAssertEqual(model.serverName(at: ServerEndpoint(userInput: model.lastServer)), "The Den")
@@ -117,7 +112,7 @@ final class ServerNameTests: XCTestCase {
         transport.routes["GET /join/7KQ4-MNP2"] =
             (.ok, #"{"name":"Sam","invitedBy":"Avery","expiresAt":"2026-01-01T00:00:00Z"}"#)
         _ = try await model.joinPreview(server: "rabbit.local", code: "7KQ4-MNP2")
-        await until { model.serverName(at: ServerEndpoint(userInput: "rabbit.local")) == "The Den" }
+        try await until { model.serverName(at: ServerEndpoint(userInput: "rabbit.local")) == "The Den" }
         XCTAssertEqual(model.serverName(at: ServerEndpoint(userInput: "rabbit.local")), "The Den")
     }
 

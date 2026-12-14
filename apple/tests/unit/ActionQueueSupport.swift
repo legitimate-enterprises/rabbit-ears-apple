@@ -106,13 +106,6 @@ class ActionQueueCase: XCTestCase {
             })
     }
 
-    func until(_ condition: () async throws -> Bool) async rethrows {
-        for _ in 0..<200 {
-            if try await condition() { return }
-            try? await Task.sleep(for: .milliseconds(10))
-        }
-    }
-
     /// The first action's body in the last batch sent, as JSON.
     func firstBody() -> [String: Any]? {
         (transport.json(.post, "/sync/actions")?["actions"] as? [[String: Any]])?.first?["body"] as? [String: Any]

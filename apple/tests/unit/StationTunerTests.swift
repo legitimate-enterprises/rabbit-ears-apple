@@ -58,11 +58,6 @@ final class StationTunerTests: XCTestCase {
 
     private var asks: Int { transport.paths(.post).filter { $0 == Self.ask }.count }
 
-    /// Waits for work a wake started on its own task.
-    private func until(_ done: () -> Bool) async {
-        for _ in 0..<200 where !done() { try? await Task.sleep(for: .milliseconds(10)) }
-    }
-
     func testTuningInSendsTheSnapshotAndPlaysAtTheLivePosition() async throws {
         wakesAtOnce = false
         answers = [tuned()]
@@ -88,19 +83,19 @@ final class StationTunerTests: XCTestCase {
             tuner.station.onAir.status, .betweenPrograms, "the station is read from the replica for its next")
         let resumes = try XCTUnwrap(ISO8601DateFormatter().date(from: "2026-11-15T16:00:00Z"))
         XCTAssertEqual(tuner.wakeAt, resumes)
-        await until { slept.count == 1 }
+        try await until { slept.count == 1 }
         XCTAssertEqual(slept.first, resumes)
         await tuner.onWake?()
-        await until { asks == 2 && !output.loaded.isEmpty }
+        try await until { asks == 2 && !output.loaded.isEmpty }
         XCTAssertEqual(asks, 2)
         XCTAssertFalse(tuner.offAir)
         XCTAssertEqual(player.stream?.sessionId, 8)
     }
 
-    func testTheProgramsEndEndsTheSessionAndAsksAgain() async {
+    func testTheProgramsEndEndsTheSessionAndAsksAgain() async throws {
         answers = [tuned(), (.conflict, Self.offAir)]
         await player.tune(tuner)
-        await until { tuner.offAir }
+        try await until { tuner.offAir }
         XCTAssertEqual(asks, 2)
         XCTAssertEqual(slept.first, ISO8601DateFormatter().date(from: "2026-11-15T15:52:00Z"))
         XCTAssertEqual(transport.paths(.delete), ["/playback/sessions/\(UID.n(7))"])
@@ -208,7 +203,7 @@ final class StationTunerTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(transport.json(.post, Self.ask))["live"] as? Bool, true)
         XCTAssertEqual(output.loaded.first?.0.path, "/api/v2/channels/k1/live.m3u8")
         XCTAssertEqual(output.loaded.first?.1, 0, "the player joins at the live edge")
-        await until { slept.count == 2 }
+        try await until { slept.count == 2 }
         XCTAssertEqual(tuner.station.onAir.status, .betweenPrograms)
         XCTAssertEqual(slept.last, ISO8601DateFormatter().date(from: "2026-11-15T16:00:00Z"), "then at the next start")
         XCTAssertEqual(asks, 1)
@@ -227,14 +222,14 @@ final class StationTunerTests: XCTestCase {
     }
 
     /// A live stream ends when nothing more airs within the hour: asked again, the station is off the air.
-    func testALiveStreamEndingAsksAgain() async {
+    func testALiveStreamEndingAsksAgain() async throws {
         wakesAtOnce = false
         let ends = ISO8601DateFormatter().string(from: Date().addingTimeInterval(600))
         let onAir = Fixtures.onAir("on_air", now: Fixtures.program(20, "The Lantern Keeper", ends: ends))
         answers = [live(onAir), (.conflict, Self.offAir)]
         await player.tune(tuner)
         let ended = Task { await player.programEnded(tuner) }
-        await until { slept.count == 2 }
+        try await until { slept.count == 2 }
         XCTAssertEqual(asks, 1, "a player runs ahead of the schedule: the ask waits for the program's end")
         ended.cancel()
         await ended.value
@@ -248,7 +243,7 @@ final class StationTunerTests: XCTestCase {
         answers = [(.conflict, Self.offAir)]
         await player.tune(tuner)
         tuner.resume()
-        await until { slept.count == 2 }
+        try await until { slept.count == 2 }
         let resumes = try XCTUnwrap(ISO8601DateFormatter().date(from: "2026-11-15T16:00:00Z"))
         XCTAssertEqual(slept, [resumes, resumes])
         XCTAssertEqual(tuner.wakeAt, resumes)
@@ -272,10 +267,10 @@ final class StationTunerTests: XCTestCase {
         }
     }
 
-    func testATuneInTheServerCouldNotAnswerIsAskedAgainSoon() async {
+    func testATuneInTheServerCouldNotAnswerIsAskedAgainSoon() async throws {
         answers = [(.badGateway, "<html>502 Bad Gateway</html>"), tuned()]
         await player.tune(tuner)
-        await until { asks == 2 && !output.loaded.isEmpty }
+        try await until { asks == 2 && !output.loaded.isEmpty }
         XCTAssertEqual(asks, 2)
         XCTAssertNil(player.error)
         XCTAssertEqual(player.stream?.sessionId, 7)

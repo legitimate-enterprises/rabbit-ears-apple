@@ -19,7 +19,7 @@ final class LibrarySectionsTests: XCTestCase {
         try await app.signIn()
         XCTAssertEqual(app.model.librarySections, Set(LibrarySection.allCases))
         gate.open()
-        await app.until { app.model.librarySections == [.tv] }
+        try await until { app.model.librarySections == [.tv] }
         XCTAssertEqual(app.model.librarySections, [.tv])
 
         let relaunch = app.relaunch()
@@ -32,9 +32,9 @@ final class LibrarySectionsTests: XCTestCase {
         let app = try SyncedApp { try $0.library(1, "tv") }
         defer { app.remove() }
         let sync = try await app.synced()
-        await app.until { app.model.librarySections == [.tv] }
+        try await until { app.model.librarySections == [.tv] }
         try await sync.replica.write { try $0.library(2, "music") }
-        await app.until { app.model.librarySections == [.tv, .music] }
+        try await until { app.model.librarySections == [.tv, .music] }
         XCTAssertEqual(app.model.librarySections, [.tv, .music])
     }
 }

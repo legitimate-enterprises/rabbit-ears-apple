@@ -3,6 +3,7 @@ import HTTPTypes
 import OpenAPIRuntime
 import RabbitEarsAPI
 import RabbitEarsKit
+import XCTest
 
 extension UID {
     /// The server's test id uid.N(n): 00000000-0000-7000-8000-<n as 12 hex digits>, 0 <= n < 2^48.
@@ -17,6 +18,23 @@ extension UID {
 /// that took an integer for an id would send what the server refuses.
 extension UID: @retroactive ExpressibleByIntegerLiteral {
     public init(integerLiteral number: Int) { self = .n(number) }
+}
+
+struct TimedOut: Error {}
+
+/// Polls `condition` on the caller's actor until it holds; past `timeout` the test fails and stops.
+func until(
+    _ what: String = "the condition holds", timeout: Duration = .seconds(5),
+    isolation: isolated (any Actor)? = #isolation, file: StaticString = #filePath, line: UInt = #line,
+    _ condition: () async throws -> Bool
+) async throws {
+    let deadline = ContinuousClock.now + timeout
+    while ContinuousClock.now < deadline {
+        if try await condition() { return }
+        try await Task.sleep(for: .milliseconds(10))
+    }
+    XCTFail("timed out waiting until \(what)", file: file, line: line)
+    throw TimedOut()
 }
 
 /// UID.n(n) as an SQL BLOB literal, for SQL text that names an id.
