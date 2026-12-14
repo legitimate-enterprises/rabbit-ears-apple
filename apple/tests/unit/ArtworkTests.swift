@@ -65,7 +65,10 @@ final class ArtworkTests: XCTestCase {
     static func store(
         _ transport: ArtworkTransport, _ replica: Replica, profile: UID = 1, kept: URLCache? = nil
     ) -> ArtworkStore {
-        ArtworkStore(client: ServerEndpoint.default.client(token: "tok", transport: transport), kept: kept) { key in
+        ArtworkStore(
+            client: ServerEndpoint.default.client(token: "tok", transport: transport), kept: kept,
+            images: KeptData(), bitmaps: KeptImages()
+        ) { key in
             (try? await replica.read { try key.address(for: profile, $0) }) ?? nil
         }
     }
@@ -153,7 +156,10 @@ final class ArtworkTests: XCTestCase {
         let transport = ArtworkTransport()
         let replica = try replica()
         var profile: UID = 1
-        let store = ArtworkStore(client: ServerEndpoint.default.client(token: "tok", transport: transport)) { key in
+        let store = ArtworkStore(
+            client: ServerEndpoint.default.client(token: "tok", transport: transport), kept: nil,
+            images: KeptData(), bitmaps: KeptImages()
+        ) { key in
             let shown = profile
             return (try? await replica.read { try key.address(for: shown, $0) }) ?? nil
         }
@@ -290,5 +296,35 @@ final class ArtworkTests: XCTestCase {
         XCTAssertNotEqual(ArtPalette.color(3), ArtPalette.color(4))
         let id = UID.new()
         XCTAssertEqual(ArtPalette.color(id), ArtPalette.color(UID(id.description)!))
+    }
+}
+
+/// NSCaches that drop an entry only past their cost limit, oldest first: NSCache itself may drop one at any
+/// time, as under memory pressure, which would fail a test that counts fetches.
+struct KeptEntries<Value> {
+    private var entries: [(key: NSString, value: Value, cost: Int)] = []
+
+    func object(_ key: NSString) -> Value? { entries.first { $0.key == key }?.value }
+
+    mutating func set(_ value: Value, _ key: NSString, cost: Int, limit: Int) {
+        entries.removeAll { $0.key == key }
+        entries.append((key, value, cost))
+        while limit > 0, entries.count > 1, entries.reduce(0, { $0 + $1.cost }) > limit { entries.removeFirst() }
+    }
+}
+
+final class KeptData: NSCache<NSString, NSData>, @unchecked Sendable {
+    private var kept = KeptEntries<NSData>()
+    override func object(forKey key: NSString) -> NSData? { kept.object(key) }
+    override func setObject(_ obj: NSData, forKey key: NSString, cost g: Int) {
+        kept.set(obj, key, cost: g, limit: totalCostLimit)
+    }
+}
+
+final class KeptImages: NSCache<NSString, CGImage>, @unchecked Sendable {
+    private var kept = KeptEntries<CGImage>()
+    override func object(forKey key: NSString) -> CGImage? { kept.object(key) }
+    override func setObject(_ obj: CGImage, forKey key: NSString, cost g: Int) {
+        kept.set(obj, key, cost: g, limit: totalCostLimit)
     }
 }
