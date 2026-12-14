@@ -7,6 +7,12 @@ typeOverrides:
   schemas:
     Id: UID
 filter:
+  # Answered from the replica, not the server: their operations are not generated.
+  schemas:
+    - ItemCredits
+    - ItemRelated
+    - MusicRecent
+    - PlaylistPlayOrderItem
   operations:
     - acceptFriendRequest
     - acceptJoin
@@ -56,8 +62,6 @@ filter:
     - getHealth
     - getHome
     - getItem
-    - getItemCredits
-    - getItemRelated
     - getJoin
     - getMe
     - getPlaybackSession
@@ -90,10 +94,8 @@ filter:
     - listMusicSongs
     - listPlaybackSessions
     - listPlaylistEntries
-    - listPlaylistPlayOrder
     - listPlaylists
     - listProfileOffers
-    - listRecentlyPlayedMusic
     - listShareCandidates
     - listShareHouseholds
     - listStationSchedule

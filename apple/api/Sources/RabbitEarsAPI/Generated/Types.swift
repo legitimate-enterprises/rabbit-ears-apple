@@ -438,12 +438,6 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `GET /artwork/{store}/{name}`.
     /// - Remark: Generated from `#/paths//artwork/{store}/{name}/get(getArtwork)`.
     func getArtwork(_ input: Operations.GetArtwork.Input) async throws -> Operations.GetArtwork.Output
-    /// - Remark: HTTP `GET /items/{itemId}/credits`.
-    /// - Remark: Generated from `#/paths//items/{itemId}/credits/get(getItemCredits)`.
-    func getItemCredits(_ input: Operations.GetItemCredits.Input) async throws -> Operations.GetItemCredits.Output
-    /// - Remark: HTTP `GET /items/{itemId}/related`.
-    /// - Remark: Generated from `#/paths//items/{itemId}/related/get(getItemRelated)`.
-    func getItemRelated(_ input: Operations.GetItemRelated.Input) async throws -> Operations.GetItemRelated.Output
     /// How this device would play a movie, episode, YouTube video or song now, as the active profile.
     ///
     /// Decides exactly as starting playback does from the same snapshot, but
@@ -699,20 +693,6 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `GET /music/songs`.
     /// - Remark: Generated from `#/paths//music/songs/get(listMusicSongs)`.
     func listMusicSongs(_ input: Operations.ListMusicSongs.Input) async throws -> Operations.ListMusicSongs.Output
-    /// What the profile played last, newest first, for Home's Recently played and CarPlay's Recent tab.
-    ///
-    /// A song's play counts for its album and artist; a song started with
-    /// `playlistId` counts for that music playlist too. Without `kind` the
-    /// page mixes albums and music playlists. `kind=album` and
-    /// `kind=artist` give the 12 most recently played that CarPlay shows
-    /// when the car limits lists. A kid's page holds no playlists and
-    /// only what the kid may hear; another household's profile is not
-    /// found, and other profiles answer 403 while a kid is active.
-    ///
-    ///
-    /// - Remark: HTTP `GET /profiles/{profileId}/music/recently-played`.
-    /// - Remark: Generated from `#/paths//profiles/{profileId}/music/recently-played/get(listRecentlyPlayedMusic)`.
-    func listRecentlyPlayedMusic(_ input: Operations.ListRecentlyPlayedMusic.Input) async throws -> Operations.ListRecentlyPlayedMusic.Output
     /// Channels of YouTube libraries, for the Channels view and the Channel select.
     ///
     /// Every channel folder with videos in the library. A channel's avatar
@@ -817,29 +797,6 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `POST /profiles/{profileId}/playlists/{playlistId}/entries`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/entries/post(addPlaylistEntry)`.
     func addPlaylistEntry(_ input: Operations.AddPlaylistEntry.Input) async throws -> Operations.AddPlaylistEntry.Output
-    /// What playing the playlist plays, first to last.
-    ///
-    /// Every movie, episode or song the entries stand for, in entry order.
-    /// A single item stands for itself. A show expands to its episodes by
-    /// season number, specials (season 0) last as Up next orders them,
-    /// then episode number; a
-    /// season to its episodes by episode number; a collection to its
-    /// movies the profile may see, as listCollectionMovies orders them; an
-    /// album to its songs by
-    /// disc then track; an artist to the songs on its albums or performed
-    /// by it, by album year newest first (no year last), then album
-    /// title, then disc and track; a YouTube channel to its videos by
-    /// publish date, oldest first, then by when they were added. Containers
-    /// are expanded at read time, so new episodes, songs and videos
-    /// appear with no edit. Nothing is
-    /// deduplicated. A client plays each row with startPlayback, passing
-    /// its itemId and the playlistId, and never expands a container
-    /// itself. Paging and errors are as listPlaylistEntries.
-    ///
-    ///
-    /// - Remark: HTTP `GET /profiles/{profileId}/playlists/{playlistId}/play-order`.
-    /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/play-order/get(listPlaylistPlayOrder)`.
-    func listPlaylistPlayOrder(_ input: Operations.ListPlaylistPlayOrder.Input) async throws -> Operations.ListPlaylistPlayOrder.Output
     /// Reorder. Moves the entry to position, shifting the others; absent position moves it to the end. Access as addPlaylistEntry.
     ///
     /// The body names the entry's own item or collection; any other answers 400. A smart playlist answers 409.
@@ -2521,28 +2478,6 @@ extension APIProtocol {
             headers: headers
         ))
     }
-    /// - Remark: HTTP `GET /items/{itemId}/credits`.
-    /// - Remark: Generated from `#/paths//items/{itemId}/credits/get(getItemCredits)`.
-    public func getItemCredits(
-        path: Operations.GetItemCredits.Input.Path,
-        headers: Operations.GetItemCredits.Input.Headers = .init()
-    ) async throws -> Operations.GetItemCredits.Output {
-        try await getItemCredits(Operations.GetItemCredits.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// - Remark: HTTP `GET /items/{itemId}/related`.
-    /// - Remark: Generated from `#/paths//items/{itemId}/related/get(getItemRelated)`.
-    public func getItemRelated(
-        path: Operations.GetItemRelated.Input.Path,
-        headers: Operations.GetItemRelated.Input.Headers = .init()
-    ) async throws -> Operations.GetItemRelated.Output {
-        try await getItemRelated(Operations.GetItemRelated.Input(
-            path: path,
-            headers: headers
-        ))
-    }
     /// How this device would play a movie, episode, YouTube video or song now, as the active profile.
     ///
     /// Decides exactly as starting playback does from the same snapshot, but
@@ -3016,30 +2951,6 @@ extension APIProtocol {
             headers: headers
         ))
     }
-    /// What the profile played last, newest first, for Home's Recently played and CarPlay's Recent tab.
-    ///
-    /// A song's play counts for its album and artist; a song started with
-    /// `playlistId` counts for that music playlist too. Without `kind` the
-    /// page mixes albums and music playlists. `kind=album` and
-    /// `kind=artist` give the 12 most recently played that CarPlay shows
-    /// when the car limits lists. A kid's page holds no playlists and
-    /// only what the kid may hear; another household's profile is not
-    /// found, and other profiles answer 403 while a kid is active.
-    ///
-    ///
-    /// - Remark: HTTP `GET /profiles/{profileId}/music/recently-played`.
-    /// - Remark: Generated from `#/paths//profiles/{profileId}/music/recently-played/get(listRecentlyPlayedMusic)`.
-    public func listRecentlyPlayedMusic(
-        path: Operations.ListRecentlyPlayedMusic.Input.Path,
-        query: Operations.ListRecentlyPlayedMusic.Input.Query = .init(),
-        headers: Operations.ListRecentlyPlayedMusic.Input.Headers = .init()
-    ) async throws -> Operations.ListRecentlyPlayedMusic.Output {
-        try await listRecentlyPlayedMusic(Operations.ListRecentlyPlayedMusic.Input(
-            path: path,
-            query: query,
-            headers: headers
-        ))
-    }
     /// Channels of YouTube libraries, for the Channels view and the Channel select.
     ///
     /// Every channel folder with videos in the library. A channel's avatar
@@ -3234,39 +3145,6 @@ extension APIProtocol {
             path: path,
             headers: headers,
             body: body
-        ))
-    }
-    /// What playing the playlist plays, first to last.
-    ///
-    /// Every movie, episode or song the entries stand for, in entry order.
-    /// A single item stands for itself. A show expands to its episodes by
-    /// season number, specials (season 0) last as Up next orders them,
-    /// then episode number; a
-    /// season to its episodes by episode number; a collection to its
-    /// movies the profile may see, as listCollectionMovies orders them; an
-    /// album to its songs by
-    /// disc then track; an artist to the songs on its albums or performed
-    /// by it, by album year newest first (no year last), then album
-    /// title, then disc and track; a YouTube channel to its videos by
-    /// publish date, oldest first, then by when they were added. Containers
-    /// are expanded at read time, so new episodes, songs and videos
-    /// appear with no edit. Nothing is
-    /// deduplicated. A client plays each row with startPlayback, passing
-    /// its itemId and the playlistId, and never expands a container
-    /// itself. Paging and errors are as listPlaylistEntries.
-    ///
-    ///
-    /// - Remark: HTTP `GET /profiles/{profileId}/playlists/{playlistId}/play-order`.
-    /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/play-order/get(listPlaylistPlayOrder)`.
-    public func listPlaylistPlayOrder(
-        path: Operations.ListPlaylistPlayOrder.Input.Path,
-        query: Operations.ListPlaylistPlayOrder.Input.Query = .init(),
-        headers: Operations.ListPlaylistPlayOrder.Input.Headers = .init()
-    ) async throws -> Operations.ListPlaylistPlayOrder.Output {
-        try await listPlaylistPlayOrder(Operations.ListPlaylistPlayOrder.Input(
-            path: path,
-            query: query,
-            headers: headers
         ))
     }
     /// Reorder. Moves the entry to position, shifting the others; absent position moves it to the end. Access as addPlaylistEntry.

@@ -13,5 +13,5 @@ while read -r op; do
     echo "$config filters operationId $op, which $spec lacks" >&2
     status=1
   fi
-done < <(sed -n 's/^    - //p' "$config")
+done < <(sed -n '/^  operations:/,/^  [a-z]/s/^    - //p' "$config")
 exit "$status"

@@ -7933,29 +7933,6 @@ extension Components {
                 case playlist
             }
         }
-        /// - Remark: Generated from `#/components/schemas/MusicRecentPage`.
-        public struct MusicRecentPage: Codable, Hashable, Sendable {
-            /// - Remark: Generated from `#/components/schemas/MusicRecentPage/items`.
-            public var items: [Components.Schemas.MusicRecent]
-            /// - Remark: Generated from `#/components/schemas/MusicRecentPage/nextOffset`.
-            public var nextOffset: Swift.Int?
-            /// Creates a new `MusicRecentPage`.
-            ///
-            /// - Parameters:
-            ///   - items:
-            ///   - nextOffset:
-            public init(
-                items: [Components.Schemas.MusicRecent],
-                nextOffset: Swift.Int? = nil
-            ) {
-                self.items = items
-                self.nextOffset = nextOffset
-            }
-            public enum CodingKeys: String, CodingKey {
-                case items
-                case nextOffset
-            }
-        }
         /// - Remark: Generated from `#/components/schemas/YouTubeChannel`.
         public struct YouTubeChannel: Codable, Hashable, Sendable {
             /// - Remark: Generated from `#/components/schemas/YouTubeChannel/id`.
@@ -9433,29 +9410,6 @@ extension Components {
                 case show
                 case song
                 case video
-            }
-        }
-        /// - Remark: Generated from `#/components/schemas/PlaylistPlayOrderPage`.
-        public struct PlaylistPlayOrderPage: Codable, Hashable, Sendable {
-            /// - Remark: Generated from `#/components/schemas/PlaylistPlayOrderPage/items`.
-            public var items: [Components.Schemas.PlaylistPlayOrderItem]
-            /// - Remark: Generated from `#/components/schemas/PlaylistPlayOrderPage/nextOffset`.
-            public var nextOffset: Swift.Int?
-            /// Creates a new `PlaylistPlayOrderPage`.
-            ///
-            /// - Parameters:
-            ///   - items:
-            ///   - nextOffset:
-            public init(
-                items: [Components.Schemas.PlaylistPlayOrderItem],
-                nextOffset: Swift.Int? = nil
-            ) {
-                self.items = items
-                self.nextOffset = nextOffset
-            }
-            public enum CodingKeys: String, CodingKey {
-                case items
-                case nextOffset
             }
         }
         /// - Remark: Generated from `#/components/schemas/Collection`.
