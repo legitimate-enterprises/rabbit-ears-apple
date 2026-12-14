@@ -94,10 +94,10 @@ public struct CastLoad: Equatable, Sendable {
         (try? DownloadStore.encoder.encode(customData)).flatMap { try? JSONSerialization.jsonObject(with: $0) }
     }
 
-    /// The base the receiver reaches the server at: an https page may not fetch plain http, so the server's
-    /// https public address where it names one, else this device's own.
-    public static func server(publicURL: URL?, own: URL) -> String {
-        let base = publicURL.flatMap { $0.scheme == "https" ? $0 : nil } ?? own
+    /// The base the receiver reaches the server at: its https public address, as an https page may not fetch
+    /// plain http; nil without one.
+    public static func server(publicURL: URL?) -> String? {
+        guard let base = publicURL, base.scheme == "https" else { return nil }
         var text = base.absoluteString
         while text.hasSuffix("/") { text.removeLast() }
         return text

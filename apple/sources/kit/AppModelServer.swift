@@ -80,6 +80,9 @@ extension AppModel {
     /// or not that answers from here: the address to show a person.
     public func publicAddress(of server: ServerEndpoint) -> URL? { publicURLs[server.baseURL] }
 
+    /// Where a Cast receiver reaches the active server; nil, and so no casting, without an https public address.
+    public var castServer: String? { endpoint.flatMap { CastLoad.server(publicURL: publicAddress(of: $0)) } }
+
     /// The https public address `server` names, once its own Health answers there.
     private func verifiedPublic(of server: ServerEndpoint) async -> ServerEndpoint? {
         guard let url = publicURLs[server.baseURL], url.scheme == "https",

@@ -176,4 +176,13 @@ extension OwnProfileTests {
         app.publicURLs[endpoint.baseURL] = URL(string: "https://media.example.com/")
         XCTAssertEqual(app.householdOnTheWeb?.absoluteString, "https://media.example.com/#/preferences/household")
     }
+
+    func testCastsOnlyToAServerThatNamesAnHttpsPublicAddress() throws {
+        let endpoint = try XCTUnwrap(app.endpoint)
+        XCTAssertNil(app.castServer, "no public address")
+        app.publicURLs[endpoint.baseURL] = URL(string: "http://media.example.com")
+        XCTAssertNil(app.castServer, "plain http")
+        app.publicURLs[endpoint.baseURL] = URL(string: "https://media.example.com/")
+        XCTAssertEqual(app.castServer, "https://media.example.com")
+    }
 }

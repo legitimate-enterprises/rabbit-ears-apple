@@ -131,14 +131,11 @@ final class CastMessageTests: XCTestCase {
         XCTAssertEqual(channel.loads, [])
     }
 
-    func testTheReceiverReachesTheServerAtItsHttpsPublicAddress() {
-        let own = URL(string: "http://192.168.1.9:8080/")!
-        XCTAssertEqual(
-            CastLoad.server(publicURL: URL(string: "https://tv.example.com/"), own: own), "https://tv.example.com")
-        XCTAssertEqual(
-            CastLoad.server(publicURL: URL(string: "http://tv.example.com"), own: own), "http://192.168.1.9:8080",
-            "a plain http public address is no better than this device’s own")
-        XCTAssertEqual(CastLoad.server(publicURL: nil, own: own), "http://192.168.1.9:8080")
+    func testTheReceiverReachesTheServerOnlyAtItsHttpsPublicAddress() {
+        XCTAssertEqual(CastLoad.server(publicURL: URL(string: "https://tv.example.com/")), "https://tv.example.com")
+        XCTAssertNil(
+            CastLoad.server(publicURL: URL(string: "http://tv.example.com")), "an https receiver page can’t fetch http")
+        XCTAssertNil(CastLoad.server(publicURL: nil))
     }
 
     func testConnectingAsksForTheReceiversCapabilities() async throws {

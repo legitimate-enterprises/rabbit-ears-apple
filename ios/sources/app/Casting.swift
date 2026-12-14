@@ -5,7 +5,7 @@ import SwiftUI
 
 /// Chromecast through the Google Cast SDK: the session the Cast button
 /// starts, as a `CastReceiver` the players move onto. The SDK is untouched
-/// until the Cast button's first press; with the app ID unset there is no button.
+/// until the Cast button's first press; with the app ID unset, or no https public address, there is no button.
 @MainActor
 @Observable
 final class Casting: NSObject {
@@ -18,9 +18,10 @@ final class Casting: NSObject {
     private(set) var receiver: CastReceiver?
 
     private func connect(_ session: GCKCastSession) async {
-        let app = AppContext.shared.model
-        guard let endpoint = app.endpoint else { return }
-        let server = CastLoad.server(publicURL: app.publicAddress(of: endpoint), own: endpoint.baseURL)
+        guard let server = AppContext.shared.model.castServer else {
+            GCKCastContext.sharedInstance().sessionManager.endSessionAndStopCasting(true)
+            return
+        }
         do {
             receiver = try await CastReceiver.connect(
                 SDKCastChannel(session), server: server, name: session.device.friendlyName ?? "Chromecast")
@@ -153,12 +154,14 @@ private final class MessageChannel: GCKCastChannel, @unchecked Sendable {
     }
 }
 
-/// The Cast button, beside AirPlay's, while casting has an app ID: until
-/// its first press a plain button, which starts the SDK, then the SDK's own.
+/// The Cast button, beside AirPlay's, while casting has an app ID and the server an https public address:
+/// until its first press a plain button, which starts the SDK, then the SDK's own.
 struct CastButton: View {
     var body: some View {
         let launcher = Casting.shared.launcher
-        if launcher.started {
+        if AppContext.shared.model.castServer == nil {
+            EmptyView()
+        } else if launcher.started {
             Picker().frame(width: 44, height: 44).accessibilityLabel("Cast")
         } else if launcher.configured {
             Button(action: launcher.press) {
