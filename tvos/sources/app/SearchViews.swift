@@ -22,7 +22,7 @@ struct SearchView: View {
                     }
                     ForEach(results.sections, id: \.self) { section in
                         VStack(alignment: .leading, spacing: 24) {
-                            Text(section.rawValue).font(.system(size: 34, weight: .bold))
+                            Text(section.title).font(.system(size: 34, weight: .bold))
                             content(section, results)
                         }
                         .focusSection()

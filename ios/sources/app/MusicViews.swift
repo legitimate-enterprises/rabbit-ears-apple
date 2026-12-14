@@ -52,7 +52,7 @@ struct MusicView: View {
             VStack(alignment: .leading, spacing: 16) {
                 ControlledTabs(
                     options: MusicTab.allCases.filter { $0 != .playlists || services.playlists.offersView(.music) },
-                    title: \.rawValue, selection: $tab,
+                    title: \.title, selection: $tab,
                     spec: list.map {
                         ListSpec(list: $0, choices: (board?.genres ?? []).map(ListChoice.init), shown: shown ?? 0)
                     })

@@ -19,7 +19,7 @@ struct SearchView: View {
                     }
                     ForEach(results.sections, id: \.self) { section in
                         VStack(alignment: .leading, spacing: 10) {
-                            Heading(text: section.rawValue)
+                            Heading(text: section.title)
                             content(section, results)
                         }
                     }

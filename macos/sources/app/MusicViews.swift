@@ -6,7 +6,7 @@ struct MusicScreen: View {
     @Environment(AppModel.self) private var app
     @Environment(Browser.self) private var browser
     @Environment(PlaylistsModel.self) private var playlists: PlaylistsModel?
-    @AppStorage("music.tab") private var stored = MusicTab.albums
+    @AppStorage(SavedTab.music) private var stored = MusicTab.albums
     @State private var board: MusicBoard?
     @State private var selection = Selection()
 
@@ -24,7 +24,7 @@ struct MusicScreen: View {
             VStack(alignment: .leading, spacing: 16) {
                 HStack {
                     ViewTabs(
-                        options: tabs, label: \.rawValue,
+                        options: tabs, label: \.title,
                         selection: Binding(get: { tab }, set: { stored = $0 }))
                     Spacer()
                     SelectButton(selection: selection, kind: selectKind)

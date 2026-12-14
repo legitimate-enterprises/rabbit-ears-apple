@@ -28,7 +28,7 @@ struct ListBar: View {
     private func line(tags: [ListFilter], folded: [ListFilter], pick: Bool, sort: SortLook) -> some View {
         let filters = app.filtersBinding(list)
         return HStack(spacing: 8) {
-            ForEach(tags, id: \.self) { CheckTag(title: $0.rawValue, isOn: filters.isOn($0)) }
+            ForEach(tags, id: \.self) { CheckTag(title: $0.title, isOn: filters.isOn($0)) }
             if pick {
                 PickTag(list: list, choices: choices)
                 ForTag(list: list)
@@ -64,7 +64,7 @@ private struct PickTag: View {
             let filters = app.filtersBinding(list)
             let name = choices.first { $0.id == filters.wrappedValue.pick }?.name
             Menu {
-                Picker(pick.rawValue, selection: filters.pick) {
+                Picker(pick.title, selection: filters.pick) {
                     Text(pick.any).tag(UID?.none)
                     ForEach(choices) { Text($0.name).tag(Optional($0.id)) }
                 }
@@ -116,9 +116,9 @@ private struct FilterMenu: View {
             only.filter(filters.wrappedValue.on.contains).count + (pick && filters.wrappedValue.pick != nil ? 1 : 0)
             + (pick && filters.wrappedValue.audience != nil ? 1 : 0)
         Menu {
-            ForEach(only, id: \.self) { Toggle($0.rawValue, isOn: filters.isOn($0)) }
+            ForEach(only, id: \.self) { Toggle($0.title, isOn: filters.isOn($0)) }
             if pick, let kind = list.pick, !choices.isEmpty {
-                Picker(kind.rawValue, selection: filters.pick) {
+                Picker(kind.title, selection: filters.pick) {
                     Text(kind.any).tag(UID?.none)
                     ForEach(choices) { Text($0.name).tag(Optional($0.id)) }
                 }

@@ -63,52 +63,36 @@ public enum LibraryList: String, CaseIterable, Sendable {
     }
 }
 
-/// One order a list can take, run in its default direction or reversed.
-public enum LibrarySort: String, CaseIterable, Sendable {
-    case recentlyAdded, title, released, lastWatched, artist, year, album, newest, channel, length
-    case recentlyPlayed, latestVideo
+/// A filter that is on or off. Downloaded is the one every list shares, which `DownloadStore` holds.
+public enum ListFilter: CaseIterable, Sendable {
+    case unwatched, inProgress, favorites, downloaded
 
     public var title: String {
         switch self {
-        case .recentlyAdded: "Recently added"
-        case .title: "Title"
-        case .released: "Released"
-        case .lastWatched: "Last watched"
-        case .artist: "Artist"
-        case .year: "Year"
-        case .album: "Album"
-        case .newest: "Newest"
-        case .channel: "Channel"
-        case .length: "Length"
-        case .recentlyPlayed: "Recently played"
-        case .latestVideo: "Latest video"
+        case .unwatched: "Unwatched"
+        case .inProgress: "In progress"
+        case .favorites: "Favorites"
+        case .downloaded: "Downloaded"
         }
     }
 }
 
-    /// Whether its default direction runs A to Z, as the names do; every other sort runs most first.
-    public var ascending: Bool {
-        switch self {
-        case .title, .artist, .album, .channel: true
-        default: false
-        }
-    }
+/// A filter that takes one value: a genre, or a video's channel.
+public enum ListPick: Sendable {
+    case genre, channel
 
-    /// The listing's own name for it, as the server's sort parameters take it.
-    public var key: String {
+    public var title: String {
         switch self {
-        case .recentlyAdded: "added"
-        case .recentlyPlayed: "played"
-        case .latestVideo: "latest"
-        default: rawValue
+        case .genre: "Genre"
+        case .channel: "Channel"
         }
     }
 
     /// The menu's entry for no value.
-    public var any: String { "Any \(rawValue.lowercased())" }
+    public var any: String { "Any \(title.lowercased())" }
 
     /// The tag's label: `Genre`, or `Genre: Comedy` once one is picked.
-    public func label(_ name: String?) -> String { name.map { "\(rawValue): \($0)" } ?? rawValue }
+    public func label(_ name: String?) -> String { name.map { "\(title): \($0)" } ?? title }
 }
 
 /// The For pick: who a movie or show is for. Anyone, which filters nothing, then each audience.
@@ -173,7 +157,7 @@ public struct ListFilters: Hashable, Sendable {
     /// What is on, as a TV's Filter button says it: `Unwatched · Comedy`, or `None`.
     public func summary(_ offered: [ListFilter], pickName: String?) -> String {
         let parts =
-            offered.filter(on.contains).map(\.rawValue) + (pick == nil ? [] : [pickName].compactMap { $0 })
+            offered.filter(on.contains).map(\.title) + (pick == nil ? [] : [pickName].compactMap { $0 })
             + (audience.map { [ListFor.name($0)] } ?? [])
         return parts.isEmpty ? "None" : parts.joined(separator: " · ")
     }

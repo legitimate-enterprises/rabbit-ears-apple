@@ -22,10 +22,17 @@ extension YouTubeVideoSort {
 }
 
 /// What the YouTube screen shows. Unwatched is Videos filtered by a chip, so only Videos and Channels are tabs.
+/// Its raw value is what `SavedTab.youTube` keeps.
 public enum YouTubeTab: String, CaseIterable, Sendable {
-    case videos = "Videos"
-    case channels = "Channels"
-    case unwatched = "Unwatched"
+    case videos, channels, unwatched
+
+    public var title: String {
+        switch self {
+        case .videos: "Videos"
+        case .channels: "Channels"
+        case .unwatched: "Unwatched"
+        }
+    }
 
     public static let tabs: [YouTubeTab] = [.videos, .channels]
 

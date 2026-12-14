@@ -11,6 +11,7 @@ struct RabbitEarsApp: App {
     init() {
         // Artwork revalidates by ETag from here across launches; the default is too small to hold a library.
         URLCache.shared = URLCache(memoryCapacity: 32 << 20, diskCapacity: 512 << 20)
+        SavedTab.migrate()
         let store = KeychainCredentialStore()
         // The UI test starts from Sign in whatever this Mac remembers.
         if CommandLine.arguments.contains("--signed-out") { store.token = nil }

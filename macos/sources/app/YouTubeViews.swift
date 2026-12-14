@@ -9,7 +9,7 @@ private enum YouTubeView: Hashable {
 
     var title: String {
         switch self {
-        case .videos(let tab): tab.rawValue
+        case .videos(let tab): tab.title
         case .playlists: "Playlists"
         case .stations: "Stations"
         }
@@ -21,7 +21,7 @@ struct YouTubeScreen: View {
     @Environment(Browser.self) private var browser
     @Environment(PlaylistsModel.self) private var playlists: PlaylistsModel?
     let search: String
-    @AppStorage("youtube.tab") private var tab = YouTubeTab.videos
+    @AppStorage(SavedTab.youTube) private var tab = YouTubeTab.videos
     /// Playlists or Stations in place of the videos and channels.
     @State private var lists: YouTubeView?
     @State private var board: YouTubeBoard?

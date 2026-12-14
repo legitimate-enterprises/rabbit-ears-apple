@@ -28,12 +28,19 @@ public struct MusicSearchResult: Hashable, Sendable {
 }
 
 /// The Music screen's tabs, in tab order.
+/// Its raw value is what `SavedTab.music` keeps.
 public enum MusicTab: String, CaseIterable, Sendable {
-    case albums = "Albums"
-    case artists = "Artists"
-    case songs = "Songs"
-    case playlists = "Playlists"
-    case stations = "Stations"
+    case albums, artists, songs, playlists, stations
+
+    public var title: String {
+        switch self {
+        case .albums: "Albums"
+        case .artists: "Artists"
+        case .songs: "Songs"
+        case .playlists: "Playlists"
+        case .stations: "Stations"
+        }
+    }
 }
 
 /// Artist: the header, Popular (the five most played) and the albums, newest first.

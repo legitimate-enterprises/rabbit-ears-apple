@@ -66,7 +66,7 @@ struct SearchView: View {
         VStack(alignment: .leading, spacing: 22) {
             ForEach(sections, id: \.self) { section in
                 VStack(alignment: .leading, spacing: 10) {
-                    Text(section.rawValue).font(.system(size: 17, weight: .bold))
+                    Text(section.title).font(.system(size: 17, weight: .bold))
                     content(section, results)
                 }
             }

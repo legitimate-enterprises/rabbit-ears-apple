@@ -55,9 +55,9 @@ struct ListMenus: View {
             let filters = app.filtersBinding(list)
             let offered = app.filtersOffered(list)
             Menu {
-                ForEach(offered, id: \.self) { Toggle($0.rawValue, isOn: filters.isOn($0)) }
+                ForEach(offered, id: \.self) { Toggle($0.title, isOn: filters.isOn($0)) }
                 if let pick = list.pick, !choices.isEmpty {
-                    Picker(pick.rawValue, selection: filters.pick) {
+                    Picker(pick.title, selection: filters.pick) {
                         Text(pick.any).tag(UID?.none)
                         ForEach(choices) { Text($0.name).tag(Optional($0.id)) }
                     }

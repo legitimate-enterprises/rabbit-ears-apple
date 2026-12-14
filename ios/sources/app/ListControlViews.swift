@@ -125,7 +125,7 @@ private struct CheckTags: View {
     var body: some View {
         let filters = app.filtersBinding(list)
         ForEach(app.filtersOffered(list), id: \.self) { filter in
-            Toggle(filter.rawValue, isOn: filters.isOn(filter)).toggleStyle(CheckTagStyle())
+            Toggle(filter.title, isOn: filters.isOn(filter)).toggleStyle(CheckTagStyle())
         }
     }
 }
@@ -148,7 +148,7 @@ private struct FilterSheet: View {
                             ChoiceList(pick: pick, choices: spec.choices, selection: filters.pick)
                         } label: {
                             HStack {
-                                Text(pick.rawValue)
+                                Text(pick.title)
                                 Spacer()
                                 Text(spec.choices.first { $0.id == filters.wrappedValue.pick }?.name ?? "Any")
                                     .foregroundStyle(Theme.secondary)
@@ -206,7 +206,7 @@ private struct ChoiceList: View {
             row(pick.any, nil)
             ForEach(choices) { row($0.name, $0.id) }
         }
-        .navigationTitle(pick.rawValue)
+        .navigationTitle(pick.title)
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -296,7 +296,7 @@ private struct InlineFilters: View {
         if let pick = spec.list.pick, !spec.choices.isEmpty {
             let name = spec.choices.first { $0.id == filters.wrappedValue.pick }?.name
             Menu {
-                Picker(pick.rawValue, selection: filters.pick) {
+                Picker(pick.title, selection: filters.pick) {
                     Text(pick.any).tag(UID?.none)
                     ForEach(spec.choices) { Text($0.name).tag(Optional($0.id)) }
                 }
@@ -342,9 +342,9 @@ private struct FilterMenu: View {
     var body: some View {
         let filters = app.filtersBinding(spec.list)
         Menu {
-            ForEach(app.filtersOffered(spec.list), id: \.self) { Toggle($0.rawValue, isOn: filters.isOn($0)) }
+            ForEach(app.filtersOffered(spec.list), id: \.self) { Toggle($0.title, isOn: filters.isOn($0)) }
             if let pick = spec.list.pick, !spec.choices.isEmpty {
-                Picker(pick.rawValue, selection: filters.pick) {
+                Picker(pick.title, selection: filters.pick) {
                     Text(pick.any).tag(UID?.none)
                     ForEach(spec.choices) { Text($0.name).tag(Optional($0.id)) }
                 }

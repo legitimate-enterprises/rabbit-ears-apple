@@ -42,7 +42,7 @@ public enum YouTubeView: Hashable, Sendable {
 
     public var title: String {
         switch self {
-        case .board(let tab): tab.rawValue
+        case .board(let tab): tab.title
         case .playlists: "Playlists"
         case .stations: "Stations"
         }

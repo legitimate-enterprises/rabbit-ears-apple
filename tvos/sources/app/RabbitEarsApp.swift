@@ -10,6 +10,7 @@ struct RabbitEarsApp: App {
     init() {
         // Artwork revalidates by ETag from here across launches; the default is too small to hold a library.
         URLCache.shared = URLCache(memoryCapacity: 32 << 20, diskCapacity: 512 << 20)
+        SavedTab.migrate()
         let model = AppModel(
             store: KeychainCredentialStore(), deviceName: UIDevice.current.name, platform: .tvos,
             rememberProfileByDefault: false, replicaDirectory: Replica.defaultDirectory)

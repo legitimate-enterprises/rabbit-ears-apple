@@ -18,7 +18,7 @@ struct MusicScreen: View {
     @Environment(Browser.self) private var browser
     @Environment(PlaylistsModel.self) private var playlists
     @Environment(MusicPlayer.self) private var player
-    @AppStorage("music.chip") private var tab = MusicTab.albums
+    @AppStorage(SavedTab.music) private var tab = MusicTab.albums
     @State private var board: MusicBoard?
     @State private var stations: [Station]?
 
@@ -28,7 +28,7 @@ struct MusicScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 44) {
                 ViewTabs(
-                    options: MusicTab.tabs(playlists: playlists.offersView(.music)), label: \.rawValue,
+                    options: MusicTab.tabs(playlists: playlists.offersView(.music)), label: \.title,
                     selection: $tab
                 ) {
                     ListMenus(

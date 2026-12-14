@@ -9,7 +9,7 @@ private enum YouTubePage: Hashable {
 
     var title: String {
         switch self {
-        case .list(let tab): tab.rawValue
+        case .list(let tab): tab.title
         case .playlists: "Playlists"
         case .stations: "Stations"
         }

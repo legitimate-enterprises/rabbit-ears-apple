@@ -9,7 +9,7 @@ struct YouTubeScreen: View {
     @Environment(Browser.self) private var browser
     @Environment(PlaylistsModel.self) private var playlists
     /// A stored Unwatched reads as Videos.
-    @AppStorage("youtube.chip") private var stored = YouTubeTab.videos
+    @AppStorage(SavedTab.youTube) private var stored = YouTubeTab.videos
     @State private var board: YouTubeBoard?
     /// Playlists or Stations in place of the board's tabs.
     @State private var lists: YouTubeView?

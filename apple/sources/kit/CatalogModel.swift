@@ -21,15 +21,21 @@ public typealias SearchResult = Components.Schemas.SearchResult
 
 /// Search's sections in the order shown, the most specific kind first; each
 /// shows only when it found something.
-public enum SearchSection: String, CaseIterable, Sendable {
-    case movies = "Movies"
-    case tv = "TV"
-    case songs = "Songs"
-    case albums = "Albums"
-    case artists = "Artists"
-    case videos = "Videos"
-    case channels = "Channels"
-    case people = "People"
+public enum SearchSection: CaseIterable, Sendable {
+    case movies, tv, songs, albums, artists, videos, channels, people
+
+    public var title: String {
+        switch self {
+        case .movies: "Movies"
+        case .tv: "TV"
+        case .songs: "Songs"
+        case .albums: "Albums"
+        case .artists: "Artists"
+        case .videos: "Videos"
+        case .channels: "Channels"
+        case .people: "People"
+        }
+    }
 }
 
 extension SearchResult {

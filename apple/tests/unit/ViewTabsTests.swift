@@ -14,7 +14,7 @@ final class ViewTabsTests: XCTestCase {
     }
 
     func testMusicTabsFollowTheCanvas() {
-        XCTAssertEqual(MusicTab.allCases.map(\.rawValue), ["Albums", "Artists", "Songs", "Playlists", "Stations"])
+        XCTAssertEqual(MusicTab.allCases.map(\.title), ["Albums", "Artists", "Songs", "Playlists", "Stations"])
     }
 
     func testYouTubeTabsAreVideosAndChannelsWithUnwatchedUnderVideos() {
