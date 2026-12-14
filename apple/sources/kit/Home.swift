@@ -300,7 +300,7 @@ extension Account {
 
 extension AppModel {
     public static let unknownHomeRows =
-        "Home has a row this version of the app doesn't know. Update the app to change Home's rows."
+        "Home has a row this version of the app doesn’t know. Update the app to change Home’s rows."
 
     /// Saves the profile's Home rows with `change` made to them, here at once and offline too. Refused while
     /// the profile has a row of a kind this client does not know, which a save would drop.

@@ -22,7 +22,7 @@ public final class SmartRulesEditor {
     /// Under a new list's Smart toggle.
     public static let smartNote = "Fills itself from rules you set."
     public static let unknownRules =
-        "These rules use something this version of the app doesn't know. Update the app to change them."
+        "These rules use something this version of the app doesn’t know. Update the app to change them."
 
     public let target: SmartTarget
     public var name = ""
