@@ -322,10 +322,7 @@ final class ProfileViewsTests: XCTestCase {
         request.usesLanguageCorrection = false
         let observations = try await request.perform(on: try XCTUnwrap(bitmap.cgImage))
         return observations.compactMap { observation in
-            // Recognition reads an ellipsis as three periods and an apostrophe as a straight one.
-            guard
-                let text = observation.topCandidates(1).first?.string.replacingOccurrences(of: "...", with: "…")
-                    .replacingOccurrences(of: "'", with: "’")
+            guard let text = observation.topCandidates(1).first.map({ TextRecognition.shown($0.string) })
             else { return nil }
             let box = observation.boundingBox.cgRect
             let fromTop = view.isFlipped ? 1 - box.midY : box.midY
