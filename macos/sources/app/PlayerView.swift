@@ -246,9 +246,7 @@ struct PlayerSurface: View {
 
     /// While in sync, play, pause and seek go through Watch together so
     /// every member applies them; otherwise straight to the player.
-    private var together: WatchTogetherModel? {
-        request.together?.inSync == true ? request.together : nil
-    }
+    private var together: WatchTogetherModel? { request.together.synced }
 
     private func togglePlay() {
         let paused = output.player.timeControlStatus == .paused
@@ -279,13 +277,7 @@ struct PlayerSurface: View {
         poke()
     }
 
-    private func seek(toMs ms: Int64) {
-        if let together {
-            Task { await together.seek(toMs: ms) }
-        } else {
-            output.seek(toMs: ms)
-        }
-    }
+    private func seek(toMs ms: Int64) { output.seek(toMs: ms, together: together) }
 
     /// The details page behind reads the watch state again once the session has ended.
     private var exits: PlayerExit {

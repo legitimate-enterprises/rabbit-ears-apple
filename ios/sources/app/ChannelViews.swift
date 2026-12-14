@@ -79,10 +79,10 @@ struct ChannelView: View {
     private func controls(_ detail: ChannelDetail) -> some View {
         let channel = detail.channel
         let status = channel.watchStatus
-        let shared = together?.inSync == true ? together : nil
+        let shared = together.synced
         return ControlRow {
             if let newest = detail.videos.first, together?.inLobby != true {
-                PlayButton(label: shared != nil ? "Play Together" : "Play", id: newest.id) {
+                PlayButton(label: together.playLabel("Play"), id: newest.id) {
                     if let shared {
                         Task { await shared.playTogether() }
                     } else {
@@ -238,11 +238,11 @@ struct VideoView: View {
 
     private func actions(_ video: YouTubeVideo, channelAudience: Audience) -> some View {
         let stand = Item(video: video)
-        let shared = together?.inSync == true ? together : nil
+        let shared = together.synced
         return ControlRow {
             // The lobby card has Play Together.
             if together?.inLobby != true {
-                PlayButton(label: shared != nil ? "Play Together" : resuming(video) ? "Resume" : "Play", id: video.id) {
+                PlayButton(label: together.playLabel(resuming(video) ? "Resume" : "Play"), id: video.id) {
                     if let shared {
                         Task { await shared.playTogether() }
                     } else {

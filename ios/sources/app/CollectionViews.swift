@@ -131,11 +131,11 @@ struct CollectionView: View {
     }
 
     private func controls(_ collection: MovieCollection, _ movies: [Item], _ play: ContainerPlay) -> some View {
-        let shared = together?.inSync == true ? together : nil
+        let shared = together.synced
         let status = catalog.catalog.watchStatus(ofMovies: movies.map(\.id))
         return ControlRow(span: play.span) {
             if together?.inLobby != true {
-                PlayButton(label: shared != nil ? "Play Together" : play.label, id: movies[play.index].id) {
+                PlayButton(label: together.playLabel(play.label), id: movies[play.index].id) {
                     if let shared {
                         Task { await shared.playTogether() }
                     } else {

@@ -106,3 +106,12 @@ extension WatchTogetherMember {
             asksServer: avatarUrl != nil, avatarUrl: avatarUrl)
     }
 }
+
+@MainActor
+extension WatchTogetherModel? {
+    /// The model while this device is in sync, when play, pause and seek go through it; nil otherwise.
+    public var synced: WatchTogetherModel? { self?.inSync == true ? self : nil }
+
+    /// A play button's label: Play Together while in sync, otherwise `label`.
+    public func playLabel(_ label: String) -> String { synced != nil ? "Play Together" : label }
+}

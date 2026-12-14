@@ -94,9 +94,7 @@ struct PlayableDetail: View {
                                 together: together)
                         }
                     } label: {
-                        Label(
-                            together?.inSync == true ? "Play Together" : inProgress ? "Resume" : "Play",
-                            systemImage: "play.fill")
+                        Label(together.playLabel(inProgress ? "Resume" : "Play"), systemImage: "play.fill")
                     }
                     .buttonStyle(PrimaryButtonStyle()).needsServer(.play, item.id)
                     DetailControls(

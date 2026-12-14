@@ -154,14 +154,14 @@ struct PlayableDetail: View {
 
     private func actions(_ catalog: Catalog) -> some View {
         let inProgress = cuts.resumes(catalog.watch[item.id])
-        let shared = together?.inSync == true ? together : nil
+        let shared = together.synced
         let sent = cuts.sent(together: together?.current != nil)
         let audio = cuts.sentAudio(together: together?.current != nil)
         let status = catalog.watchStatus(item.id)
         return ControlRow(leading: true) {
             // The lobby card has Play Together.
             if together?.inLobby != true {
-                PlayButton(label: shared != nil ? "Play Together" : inProgress ? "Resume" : "Play", id: item.id) {
+                PlayButton(label: together.playLabel(inProgress ? "Resume" : "Play"), id: item.id) {
                     // Plays for every member; each player opens as the shared state turns to playing.
                     if let shared {
                         Task { await shared.playTogether() }
@@ -278,12 +278,12 @@ struct GroupDetail: View {
 
     private func controls(_ catalog: Catalog, _ target: Item?) -> some View {
         let play = catalog.containerPlay(item.id)
-        let shared = together?.inSync == true ? together : nil
+        let shared = together.synced
         let episodes = catalog.episodes(under: item.id)
         let status = catalog.watchStatus(item.id)
         return ControlRow(span: play?.span, leading: true) {
             if let play, let target, together?.inLobby != true {
-                PlayButton(label: shared != nil ? "Play Together" : play.label, id: target.id) {
+                PlayButton(label: together.playLabel(play.label), id: target.id) {
                     if let shared {
                         Task { await shared.playTogether() }
                     } else {

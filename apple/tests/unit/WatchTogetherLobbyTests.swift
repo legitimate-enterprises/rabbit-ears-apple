@@ -192,6 +192,17 @@ final class WatchTogetherLobbyTests: XCTestCase {
         await rebuilt.value
     }
 
+    func testPlayIsPlayTogetherOnlyOnceJoined() async {
+        let none: WatchTogetherModel? = nil
+        XCTAssertNil(none.synced)
+        XCTAssertEqual(none.playLabel("Resume"), "Resume")
+        let outside: WatchTogetherModel? = model
+        XCTAssertEqual(outside.playLabel("Play"), "Play")
+        await joined()
+        XCTAssertTrue(outside.synced === model)
+        XCTAssertEqual(outside.playLabel("Resume"), "Play Together")
+    }
+
     /// Each close waits its own grace: one that ran out while a later screen was between closing and
     /// opening again would leave.
     func testAPlayerRebuiltTwiceStaysIn() async throws {

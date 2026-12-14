@@ -96,11 +96,11 @@ struct ContainerPlayButtons: View {
     var together: WatchTogetherModel?
 
     var body: some View {
-        let shared = together?.inSync == true ? together : nil
+        let shared = together.synced
         Button {
             if let shared { Task { await shared.playTogether() } } else { play() }
         } label: {
-            Label(shared != nil ? "Play Together" : label, systemImage: "play.fill")
+            Label(together.playLabel(label), systemImage: "play.fill")
         }
         .buttonStyle(PrimaryButtonStyle()).fixedSize().needsServer(.play, playId)
         if let span {

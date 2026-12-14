@@ -114,8 +114,7 @@ struct VideoScreen: View {
     }
 
     private func playTitle(_ video: YouTubeVideo, _ inProgress: Bool) -> String {
-        if together?.inSync == true { return "Play Together" }
-        return inProgress ? "Resume" : "Play"
+        together.playLabel(inProgress ? "Resume" : "Play")
     }
 
     private func details(_ video: YouTubeVideo) -> some View {
