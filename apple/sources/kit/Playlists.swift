@@ -210,7 +210,7 @@ public final class PlaylistsModel {
     }
 
     /// The kinds of item whose entry plays one edition.
-    private nonisolated static let titles: Set<String> = ["movie", "episode", "song", "video"]
+    private nonisolated static let titles: Set<FavoriteKind> = [.movie, .episode, .song, .video]
     private nonisolated static let wrongKind = "The item does not belong in this kind of playlist."
 
     /// The playlist the profile may add to, as the server refuses one it may only read; one it cannot see is not found.
@@ -223,17 +223,18 @@ public final class PlaylistsModel {
     }
 
     /// The kind of an item the playlist holds, as service.Holds decides.
-    private nonisolated static func kind(_ db: Database, _ item: UID, in playlist: Playlist) throws -> String {
+    private nonisolated static func kind(_ db: Database, _ item: UID, in playlist: Playlist) throws -> FavoriteKind {
         guard let kind = try String.fetchOne(db, sql: "SELECT kind FROM item WHERE id = ?", arguments: [item]) else {
             throw AppError.server("not found")
         }
+        guard let kind = FavoriteKind(rawValue: kind) else { throw AppError.server(wrongKind) }
         guard holds[playlist.kind]?.contains(kind) == true else { throw AppError.server(wrongKind) }
         return kind
     }
 
-    private nonisolated static let holds: [PlaylistKind: Set<String>] = [
-        .movies: ["movie"], .tv: ["show", "season", "episode"], .music: ["artist", "album", "song"],
-        .youtube: ["video", "channel"],
+    private nonisolated static let holds: [PlaylistKind: Set<FavoriteKind>] = [
+        .movies: [.movie], .tv: [.show, .season, .episode], .music: [.artist, .album, .song],
+        .youtube: [.video, .channel],
     ]
 
     public func remove(_ entry: PlaylistEntry) async {

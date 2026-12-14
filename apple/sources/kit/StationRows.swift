@@ -159,12 +159,13 @@ enum StationRows {
                 WHERE sp.station_id = :station
                     AND sp.item_id IN (SELECT item_id FROM profile_item WHERE account_id = :profile) AND \(condition)
                 """, arguments: arguments)
-        let films = rows.filter { $0["kind"] != "song" }
+        let isSong = { (row: Row) in FavoriteKind(rawValue: row["kind"]) == .song }
+        let films = rows.filter { !isSong($0) }
         let ids = films.map { $0["item_id"] as UID } + films.compactMap { $0["show_id"] as UID? }
         let items = Dictionary(
             try ReplicaRows.items(db, ids: ids, for: profile).map { ($0.id, $0) },
             uniquingKeysWith: { first, _ in first })
-        let songs = try self.songs(db, profile, rows.filter { $0["kind"] == "song" }.map { $0["item_id"] })
+        let songs = try self.songs(db, profile, rows.filter(isSong).map { $0["item_id"] })
         return try rows.compactMap { row in
             guard let kind = Components.Schemas.PlaylistEntryKind(rawValue: row["kind"]) else { return nil }
             let item: UID = row["item_id"]

@@ -182,10 +182,10 @@ extension ActionQueue {
                 let kind = try String.fetchOne(
                     db, sql: "SELECT kind FROM item WHERE id = ?1 AND id \(seen)", arguments: [id, profile])
             else { throw WatchRefusal.notFound }
-            switch kind {
-            case "movie", "episode", "video":
+            switch FavoriteKind(rawValue: kind) {
+            case .movie?, .episode?, .video?:
                 targets.append(id)
-            case "show":
+            case .show?:
                 targets += try UID.fetchAll(
                     db,
                     sql: """
@@ -193,14 +193,14 @@ extension ActionQueue {
                         WHERE s.parent_id = ?1 AND e.kind = 'episode' AND e.id \(seen)
                         ORDER BY s.season_number, e.episode_number
                         """, arguments: [id, profile])
-            case "season":
+            case .season?:
                 targets += try UID.fetchAll(
                     db,
                     sql: """
                         SELECT i.id FROM item i WHERE i.parent_id = ?1 AND i.kind = 'episode' AND i.id \(seen)
                         ORDER BY \(ReplicaRows.titleOrder)
                         """, arguments: [id, profile])
-            case "channel":
+            case .channel?:
                 // Every video of it, as the server marks them whoever sees them.
                 targets += try UID.fetchAll(
                     db, sql: "SELECT id FROM item WHERE parent_id = ? AND kind = 'video' ORDER BY id", arguments: [id])

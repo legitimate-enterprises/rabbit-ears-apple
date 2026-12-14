@@ -192,7 +192,9 @@ enum MusicRows {
     static func recent(
         _ db: Database, _ profile: UID, kind: Components.Schemas.MusicRecentKind?, limit: Int
     ) throws -> [MusicRecent] {
-        let kid = try String.fetchOne(db, sql: "SELECT kind FROM account WHERE id = ?", arguments: [profile]) == "kid"
+        let kid =
+            try String.fetchOne(db, sql: "SELECT kind FROM account WHERE id = ?", arguments: [profile])
+            .flatMap(Components.Schemas.AccountKind.init(rawValue:)) == .kid
         let kind = kind ?? (kid ? .album : nil)
         if kid && kind == .playlist { return [] }
         let songs = "FROM watch_state w JOIN item s ON s.id = w.item_id"
@@ -218,18 +220,17 @@ enum MusicRows {
         let rows = try Row.fetchAll(
             db, sql: "SELECT * FROM (\(union)) ORDER BY at DESC, id LIMIT :limit",
             arguments: ["me": profile, "limit": limit])
-        func only(_ kind: String) -> Filter {
-            Filter(
-                limit: Filter.all, onDevice: Set(rows.filter { ($0["kind"] as String) == kind }.map { $0["id"] as UID })
-            )
+        let kindOf = { (row: Row) in Components.Schemas.MusicRecentKind(rawValue: row["kind"]) }
+        func only(_ kind: Components.Schemas.MusicRecentKind) -> Filter {
+            Filter(limit: Filter.all, onDevice: Set(rows.filter { kindOf($0) == kind }.map { $0["id"] as UID }))
         }
-        let albums = Dictionary(uniqueKeysWithValues: try albums(db, profile, only("album")).0.map { ($0.id, $0) })
-        let artists = Dictionary(uniqueKeysWithValues: try artists(db, profile, only("artist")).0.map { ($0.id, $0) })
+        let albums = Dictionary(uniqueKeysWithValues: try albums(db, profile, only(.album)).0.map { ($0.id, $0) })
+        let artists = Dictionary(uniqueKeysWithValues: try artists(db, profile, only(.artist)).0.map { ($0.id, $0) })
         return try rows.compactMap { row in
             let (id, at): (UID, Date) = (row["id"], ReplicaRows.instant(row["at"]))
-            switch row["kind"] as String {
-            case "album": return albums[id].map { MusicRecent(kind: .album, playedAt: at, album: $0) }
-            case "artist": return artists[id].map { MusicRecent(kind: .artist, playedAt: at, artist: $0) }
+            switch kindOf(row) {
+            case .album?: return albums[id].map { MusicRecent(kind: .album, playedAt: at, album: $0) }
+            case .artist?: return artists[id].map { MusicRecent(kind: .artist, playedAt: at, artist: $0) }
             default:
                 return try PlaylistRows.playlist(db, profile: profile, id: id).map {
                     MusicRecent(kind: .playlist, playedAt: at, playlist: $0)

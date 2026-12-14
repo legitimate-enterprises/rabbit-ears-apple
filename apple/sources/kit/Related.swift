@@ -41,11 +41,11 @@ extension CatalogModel {
         else { return nil }
         var around: (previous: UID?, next: UID?) = (nil, nil)
         var collections: [(Components.Schemas.Collection, [UID])] = []
-        if kind == "movie" {
+        if ItemKind(rawValue: kind) == .movie {
             around = try ReplicaRows.neighbors(
                 db, from: ReplicaRows.franchise, order: CollectionRows.order, of: id, browsedBy: profile)
             collections = try Self.collections(holding: id, profile, db)
-        } else if kind == "episode" {
+        } else if ItemKind(rawValue: kind) == .episode {
             around = try ReplicaRows.neighbors(
                 db, from: ReplicaRows.showEpisodes, order: ReplicaRows.episodeOrder, of: id, browsedBy: profile)
         }

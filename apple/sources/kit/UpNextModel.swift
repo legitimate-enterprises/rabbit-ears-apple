@@ -62,10 +62,12 @@ public final class UpNextModel {
         else { return nil }
         guard let queue else {
             let from: (String, String)? =
-                switch try String.fetchOne(db, sql: "SELECT kind FROM item WHERE id = ?", arguments: [id]) {
-                case "episode": (ReplicaRows.showEpisodes, ReplicaRows.episodeOrder)
-                case "movie": (ReplicaRows.franchise, CollectionRows.order)
-                case "video": (ReplicaRows.channelVideos, ReplicaRows.videoOrder)
+                switch try String.fetchOne(db, sql: "SELECT kind FROM item WHERE id = ?", arguments: [id])
+                    .flatMap(FavoriteKind.init(rawValue:))
+                {
+                case .episode?: (ReplicaRows.showEpisodes, ReplicaRows.episodeOrder)
+                case .movie?: (ReplicaRows.franchise, CollectionRows.order)
+                case .video?: (ReplicaRows.channelVideos, ReplicaRows.videoOrder)
                 default: nil
                 }
             guard let from, let next = try ReplicaRows.next(db, from: from.0, order: from.1, after: id, seenBy: profile)
