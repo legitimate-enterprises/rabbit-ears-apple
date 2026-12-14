@@ -7,7 +7,7 @@ public enum PreferencesSection: CaseIterable, Sendable {
         case .browsing: "Browsing"
         case .playback: "Playback"
         case .downloads: "Downloads"
-        case .device: "This iPhone"
+        case .device: "This device"
         case .household: "Household"
         case .friends: "Friends"
         case .account: "Account"

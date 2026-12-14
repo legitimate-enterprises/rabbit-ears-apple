@@ -11,7 +11,7 @@ final class PreferencesSectionTests: XCTestCase {
             PreferencesSection.allCases, [.browsing, .playback, .thisAppleTV, .household, .whatsNew, .troubleshooting])
         XCTAssertEqual(
             PreferencesSection.allCases.map(\.title),
-            ["Browsing", "Playback", "This Apple TV", "Household", "What\u{2019}s new", "Troubleshooting"])
+            ["Browsing", "Playback", "This device", "Household", "What\u{2019}s new", "Troubleshooting"])
     }
 
     func testAnAdultSeesEverySectionHouseholdWhereThereIsOneAndAKidOnlyPlayback() {

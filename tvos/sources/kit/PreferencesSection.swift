@@ -8,7 +8,7 @@ public enum PreferencesSection: CaseIterable, Hashable, Sendable {
         switch self {
         case .browsing: "Browsing"
         case .playback: "Playback"
-        case .thisAppleTV: "This Apple TV"
+        case .thisAppleTV: "This device"
         case .household: "Household"
         case .whatsNew: "What\u{2019}s new"
         case .troubleshooting: "Troubleshooting"

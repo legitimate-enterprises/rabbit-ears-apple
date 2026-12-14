@@ -96,7 +96,7 @@ struct PreferencesView: View {
 
     private func label(_ section: PreferencesSection) -> some View {
         HStack {
-            Text(section == .device ? "This \(UIDevice.current.model)" : section.title)
+            Text(section.title)
                 .font(.system(size: 15, weight: .semibold))
             Spacer()
             if let friends, section == .friends || section == .household {
@@ -260,7 +260,7 @@ struct DevicePreferences: View {
             }
             .preferencesRows()
         }
-        .preferencesPage("This \(UIDevice.current.model)")
+        .preferencesPage(PreferencesSection.device.title)
     }
 }
 

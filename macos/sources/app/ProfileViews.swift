@@ -35,7 +35,7 @@ enum PreferencesPane: Hashable, CaseIterable {
         case .browsing: "Browsing"
         case .playback: "Playback"
         case .downloads: "Downloads"
-        case .thisMac: "This Mac"
+        case .thisMac: "This device"
         case .household: "Household"
         case .friends: "Friends"
         case .account: "Account"

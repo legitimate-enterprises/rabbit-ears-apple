@@ -34,7 +34,7 @@ final class PreferencesLayoutTests: XCTestCase {
         XCTAssertEqual(
             PreferencesSection.allCases.map(\.title),
             [
-                "Browsing", "Playback", "Downloads", "This iPhone", "Household", "Friends", "Account",
+                "Browsing", "Playback", "Downloads", "This device", "Household", "Friends", "Account",
                 "What\u{2019}s new", "Troubleshooting",
             ])
     }

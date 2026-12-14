@@ -52,7 +52,7 @@ final class ProfileViewsTests: XCTestCase {
         try await show(PreferencesView(), height: 900)
         let text = try await shown().map(\.text)
         for expected in [
-            "Avery", "Browsing", "Playback", "Downloads", "This Mac", "Household", "Account", "Troubleshooting", "Home",
+            "Avery", "Browsing", "Playback", "Downloads", "This device", "Household", "Account", "Troubleshooting", "Home",
             "Next Up", "Recently added",
         ] {
             XCTAssertTrue(text.contains(expected), "\(expected) in \(text)")
@@ -107,8 +107,8 @@ final class ProfileViewsTests: XCTestCase {
         }
         XCTAssertFalse(text.contains("Done"), "a pane, not a sheet: \(text)")
         func top(_ line: String) throws -> CGFloat { try XCTUnwrap(lines.first { $0.text == line }).center.y }
-        // In the section list, Friends sits between This Mac and Account.
-        XCTAssertGreaterThan(try top("Account"), try top("This Mac"))
+        // In the section list, Friends sits between This device and Account.
+        XCTAssertGreaterThan(try top("Account"), try top("This device"))
         XCTAssertGreaterThan(try top("Cal"), try top("Requests"), "requests first")
         XCTAssertGreaterThan(try top("Bea"), try top("Cal"), "then friends")
     }
@@ -157,7 +157,7 @@ final class ProfileViewsTests: XCTestCase {
             PreferencesPane.shown(kid: false, downloads: false, household: false, friends: false),
             [.browsing, .playback, .thisMac, .account, .whatsNew, .troubleshooting])
         XCTAssertEqual(PreferencesPane.shown(kid: true, downloads: true, household: true, friends: true), [.playback])
-        XCTAssertEqual(PreferencesPane.thisMac.title, "This Mac")
+        XCTAssertEqual(PreferencesPane.thisMac.title, "This device")
     }
 
     func testAKidsPreferencesAreTheirPlaybackAlone() async throws {
@@ -167,7 +167,7 @@ final class ProfileViewsTests: XCTestCase {
         for expected in ["Robin", "Playback", "Autoplay", "Skip forward", "Skip back"] {
             XCTAssertTrue(text.contains(expected), "\(expected) in \(text)")
         }
-        for gone in ["Browsing", "Downloads", "This Mac", "Account", "Home", "Hide kids’ content", "Troubleshooting"] {
+        for gone in ["Browsing", "Downloads", "This device", "Account", "Home", "Hide kids’ content", "Troubleshooting"] {
             XCTAssertFalse(text.contains(gone), "\(gone) in \(text)")
         }
         XCTAssertFalse(text.contains { $0.hasPrefix("What") }, "no What’s new: \(text)")
@@ -266,13 +266,13 @@ final class ProfileViewsTests: XCTestCase {
             MainView(nowPlaying: SystemNowPlayingCenter { _ in nil }).environment(app), height: 760, width: 1200)
         try await settle()
         var text = try await shown().map(\.text)
-        XCTAssertTrue(text.contains("This Mac"), "\(text)")
+        XCTAssertTrue(text.contains("This device"), "\(text)")
         XCTAssertFalse(app.preferencesRequested, "taken")
 
         app.preferencesRequested = true
         try await settle()
         text = try await shown().map(\.text)
-        XCTAssertTrue(text.contains("This Mac"), "asked again, still there: \(text)")
+        XCTAssertTrue(text.contains("This device"), "asked again, still there: \(text)")
     }
 
     // MARK: Drawing and reading back

@@ -2,7 +2,7 @@ import RabbitEarsAPI
 import RabbitEarsKit
 import SwiftUI
 
-/// Link a TV, from This Mac: the code a TV shows, the device behind it,
+/// Link a TV, from This device: the code a TV shows, the device behind it,
 /// then Link this TV or Cancel. Escape closes it undecided.
 struct LinkTVSheet: View {
     @Environment(AppModel.self) private var model
