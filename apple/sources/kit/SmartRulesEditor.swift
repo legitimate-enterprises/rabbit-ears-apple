@@ -21,6 +21,8 @@ public final class SmartRulesEditor {
     public static let personalNote = "Watched, plays and favorites are yours, the owner’s."
     /// Under a new list's Smart toggle.
     public static let smartNote = "Fills itself from rules you set."
+    public static let unknownRules =
+        "These rules use something this version of the app doesn't know. Update the app to change them."
 
     public let target: SmartTarget
     public var name = ""
@@ -247,7 +249,7 @@ public final class SmartRulesEditor {
         nameError =
             namesList && name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Enter a name." : nil
         errors = [:]
-        error = nil
+        error = knowsEveryRule ? nil : Self.unknownRules
         let trimmed = limit.trimmingCharacters(in: .whitespacesAndNewlines)
         let limitOK =
             trimmed.isEmpty || (trimmed.allSatisfy(\.isASCIIDigit) && (1...Self.limitMax).contains(Int(trimmed) ?? 0))
@@ -260,7 +262,16 @@ public final class SmartRulesEditor {
             default: break
             }
         }
-        return nameError == nil && orderError == nil && errors.isEmpty
+        return nameError == nil && orderError == nil && errors.isEmpty && error == nil
+    }
+
+    /// Whether this client knows every match, field, operator and order the rules hold; a save would
+    /// otherwise replace what it cannot show.
+    private var knowsEveryRule: Bool {
+        match.isKnown && orderField?.isKnown != false
+            && groups.allSatisfy { group in
+                group.match.isKnown && group.conditions.allSatisfy { $0.field.isKnown && $0.op.isKnown }
+            }
     }
 
     /// A 400's fields name rows as groups.i.conditions.j.text, .number, .field or .operator.

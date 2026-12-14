@@ -31,12 +31,13 @@ extension SmartField {
             [.title, .artist, .album, .year, .genre, .duration, .explicit, .lossless, .playCount, .favorite]
         case .youtube:
             [.title, .channel, .duration, .published, .watched, .playCount, .favorite]
+        case .unknown: []
         }
     }
 
     public var type: SmartValueType {
         switch self {
-        case .title, .contentRating, .genre, .cast, .director, .show, .artist, .album, .channel: .text
+        case .title, .contentRating, .genre, .cast, .director, .show, .artist, .album, .channel, .unknown: .text
         case .year, .runtime, .playCount, .season, .episode, .duration, .added, .released, .lastPlayed, .favorited,
             .published:
             .number
@@ -75,6 +76,7 @@ extension SmartField {
         case .favorited: "Favorited"
         case .channel: "Channel"
         case .published: "Published"
+        case .unknown: ""
         }
     }
 
@@ -108,7 +110,7 @@ extension SmartOperator {
 
     public func label(for field: SmartField) -> String {
         if field.type == .number, let symbol = [Self._is: "=", .isNot: "≠"][self] { return symbol }
-        return Self.labels[self] ?? rawValue
+        return Self.labels[self] ?? ""
     }
 
     private static let labels: [SmartOperator: String] = [

@@ -26891,9 +26891,28 @@ public enum Operations {
             /// - Remark: Generated from `#/paths/watch-together/{watchTogetherId}/DELETE/query`.
             public struct Query: Sendable, Hashable {
                 /// - Remark: Generated from `#/paths/watch-together/{watchTogetherId}/DELETE/query/scope`.
-                @frozen public enum ScopePayload: String, Codable, Hashable, Sendable, CaseIterable {
-                    case _self = "self"
-                    case everyone = "everyone"
+                @frozen public enum ScopePayload: OpenEnum {
+                    case _self
+                    case everyone
+                    /// A value this client does not know, as the server sent it.
+                    case unknown(String)
+                    public static let allCases: [Self] = [._self, .everyone]
+                    public init?(rawValue: String) {
+                        switch rawValue {
+                        case "self": self = ._self
+                        case "everyone": self = .everyone
+                        default: return nil
+                        }
+                    }
+                    public var rawValue: String {
+                        switch self {
+                        case ._self: "self"
+                        case .everyone: "everyone"
+                        case .unknown(let value): value
+                        }
+                    }
+                    public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+                    public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
                 }
                 /// - Remark: Generated from `#/paths/watch-together/{watchTogetherId}/DELETE/query/scope`.
                 public var scope: Operations.LeaveWatchTogether.Input.Query.ScopePayload?

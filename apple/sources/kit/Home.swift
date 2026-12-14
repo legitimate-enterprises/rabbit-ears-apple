@@ -169,7 +169,8 @@ public final class HomeModel {
     }
 
     /// `rows` without the entries whose title or video the replica no
-    /// longer shows the profile, and a row left with none; each title's
+    /// longer shows the profile or whose title is of a kind this client does
+    /// not know, and a row left with none; each title's
     /// watch state the replica's unless older, and each video's the
     /// replica's. A replica that cannot be read leaves them as they are.
     private static func merged(_ rows: [HomeRow], _ profile: UID, _ replica: Replica) async -> [HomeRow] {
@@ -196,8 +197,9 @@ public final class HomeModel {
             var row = row
             row.entries = row.entries.compactMap { entry in
                 var entry = entry
-                if let id = entry.item?.id {
-                    guard seen.contains(id) else { return nil }
+                if let item = entry.item {
+                    let id = item.id
+                    guard seen.contains(id), item.kind.isKnown else { return nil }
                     if let state = states[id], state.changedAt >= entry.watchState?.changedAt ?? .distantPast {
                         entry.watchState = state
                     }
@@ -283,20 +285,27 @@ extension HomeRowSetting.KindPayload {
         case .occasion: "Occasions"
         case .recentlyAdded: "Recently added"
         case .newVideos: "New from your channels"
+        case .unknown: ""
         }
     }
 }
 
 extension Account {
-    /// Home's rows after Continue watching, which is always first and shown, in the profile's order.
+    /// Home's rows after Continue watching, which is always first and shown, in the profile's order; only
+    /// the kinds this client knows.
     public var homeRowSettings: [HomeRowSetting] {
-        homeRows ?? HomeRowSetting.KindPayload.allCases.map { .init(kind: $0, enabled: true) }
+        (homeRows ?? HomeRowSetting.KindPayload.allCases.map { .init(kind: $0, enabled: true) }).filter(\.kind.isKnown)
     }
 }
 
 extension AppModel {
-    /// Saves the profile's Home rows with `change` made to them, here at once and offline too.
+    public static let unknownHomeRows =
+        "Home has a row this version of the app doesn't know. Update the app to change Home's rows."
+
+    /// Saves the profile's Home rows with `change` made to them, here at once and offline too. Refused while
+    /// the profile has a row of a kind this client does not know, which a save would drop.
     public func saveHomeRows(of profile: Account, _ change: (inout [HomeRowSetting]) -> Void) async throws {
+        guard profile.homeRows?.allSatisfy(\.kind.isKnown) != false else { throw AppError.server(Self.unknownHomeRows) }
         var rows = profile.homeRowSettings
         change(&rows)
         try await savePreferences(for: profile, color: nil, hideKidsContent: nil, homeRows: rows)

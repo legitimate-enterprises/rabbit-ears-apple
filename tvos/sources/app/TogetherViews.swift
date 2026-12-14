@@ -138,6 +138,7 @@ struct TogetherBanner: View {
         switch joined.kind {
         case .movie, .episode: browser.open(.item(joined.itemId))
         case .video: browser.open(.video(joined.itemId))
+        case .unknown: break
         }
     }
 }

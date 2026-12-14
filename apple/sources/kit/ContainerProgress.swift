@@ -45,14 +45,16 @@ public struct ContainerPlace: Hashable, Sendable {
         (self.status, self.index, self.count, self.itemId) = (status, index, count, itemId)
     }
 
-    public init(_ progress: PlaylistProgress) {
-        self.init(
-            status: Status(progress.status), index: progress.index, count: progress.count, itemId: progress.itemId)
+    /// Nil for a status this client does not know.
+    public init?(_ progress: PlaylistProgress) {
+        guard let status = Status(progress.status) else { return nil }
+        self.init(status: status, index: progress.index, count: progress.count, itemId: progress.itemId)
     }
 
-    public init(_ progress: CollectionProgress) {
-        self.init(
-            status: Status(progress.status), index: progress.index, count: progress.count, itemId: progress.itemId)
+    /// Nil for a status this client does not know.
+    public init?(_ progress: CollectionProgress) {
+        guard let status = Status(progress.status) else { return nil }
+        self.init(status: status, index: progress.index, count: progress.count, itemId: progress.itemId)
     }
 
     /// Being played and not finished: Play reads Resume, and More offers Start over, Skip to next and Clear progress.
@@ -66,11 +68,12 @@ public struct ContainerPlace: Hashable, Sendable {
 }
 
 extension ContainerPlace.Status {
-    init(_ status: Components.Schemas.ContainerProgressStatus) {
+    init?(_ status: Components.Schemas.ContainerProgressStatus) {
         switch status {
         case .resuming: self = .resuming
         case .next: self = .next
         case .complete: self = .complete
+        case .unknown: return nil
         }
     }
 }
@@ -113,34 +116,38 @@ extension Catalog {
 extension HomeEntry {
     /// `4 of 27 in MCU Chronological` for a title Home plays in a playlist or collection.
     public var containerLine: String? {
-        if let playlist, let progress = playlistProgress { return ContainerPlace(progress).line(in: playlist.name) }
+        if let playlist, let progress = playlistProgress { return ContainerPlace(progress)?.line(in: playlist.name) }
         if let collection, let progress = collectionProgress {
-            return ContainerPlace(progress).line(in: collection.name)
+            return ContainerPlace(progress)?.line(in: collection.name)
         }
         return nil
     }
 }
 
 extension CatalogModel {
-    /// The profile's place in `container`, whose play order is `items`: the server's while it answers,
-    /// else the replica's anchor, current until the server says otherwise. Nil when it has none.
+    /// The profile's place in `container`, whose play order is `items`: the server's while it answers
+    /// with a status this client knows, else the replica's anchor, current until the server says
+    /// otherwise. Nil when it has none.
     public func place(in container: ProgressContainer, items: [UID]) async -> ContainerPlace? {
+        let answered: ContainerPlace?
         do {
             switch container {
             case .playlist(let id):
                 let answer = try await client.getPlaylistProgress(path: .init(profileId: profileId, playlistId: id))
                 if case .notFound = answer { return nil }
-                return ContainerPlace(try answer.ok.body.json)
+                answered = ContainerPlace(try answer.ok.body.json)
             case .collection(let id):
                 let answer = try await client.getCollectionProgress(
                     path: .init(profileId: profileId, collectionId: id))
                 if case .notFound = answer { return nil }
-                return ContainerPlace(try answer.ok.body.json)
+                answered = ContainerPlace(try answer.ok.body.json)
             }
         } catch {
-            return try? await replica.read { [profileId] db in
-                try Self.storedPlace(db, profileId, container, items: items)
-            }
+            answered = nil
+        }
+        if let answered { return answered }
+        return try? await replica.read { [profileId] db in
+            try Self.storedPlace(db, profileId, container, items: items)
         }
     }
 

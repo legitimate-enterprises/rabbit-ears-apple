@@ -15,6 +15,7 @@ struct DetailView: View {
                 case .movie, .episode: PlayableDetail(item: item, capabilities: capabilities)
                 case .show: ShowDetail(item: item)
                 case .season: SeasonDetail(item: item)
+                case .unknown: EmptyView()
                 }
             } else {
                 Text("Not available").font(.system(size: 34)).foregroundStyle(Theme.secondary)

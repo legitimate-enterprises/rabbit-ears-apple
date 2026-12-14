@@ -13,7 +13,7 @@ extension Playlist {
     /// Only the owner renames, deletes or shares it.
     public var isOwned: Bool { access == .owner }
     /// Whether the profile adds, removes and reorders its entries; a smart one's follow its rules.
-    public var isEditable: Bool { access != .read && smart != true }
+    public var isEditable: Bool { (access == .owner || access == .write) && smart != true }
     /// `Shared by Ann` for a playlist shared with the profile.
     public var sharedBy: String? { ownerName.map { "Shared by \($0)" } }
     /// Whether its artwork carries the Shared badge; a copy kept without the flag is not shared.
@@ -23,7 +23,13 @@ extension Playlist {
 }
 
 extension PlaylistShareAccess {
-    public var label: String { self == .read ? "Can view" : "Can edit" }
+    public var label: String {
+        switch self {
+        case .read: "Can view"
+        case .write: "Can edit"
+        case .unknown: ""
+        }
+    }
 }
 
 extension PlaylistShareAccess? {

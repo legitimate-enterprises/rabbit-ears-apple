@@ -195,6 +195,25 @@ final class SmartRulesTests: XCTestCase {
         XCTAssertEqual(try synced.queued(), ["replacePlaylist PUT /profiles/\(UID.n(1))/playlists/\(UID.n(4))"])
     }
 
+    /// A save would replace a rule this client cannot show, so none is made: no rename, no rules.
+    func testRulesThisClientDoesNotKnowAreNotSaved() async throws {
+        transport.routes["GET \(Self.rulesPath)"] = (
+            .ok,
+            #"{"match":"any","groups":[{"match":"all","conditions":[{"field":"mood","operator":"is","text":"Calm"}]}]}"#
+        )
+        var playlist = Fixtures.decode(Fixtures.playlist(4, "Movie night", kind: "movies"), as: Playlist.self)
+        playlist.smart = true
+        let rules = editor(.playlist(playlist))
+        await rules.load()
+        XCTAssertTrue(rules.ready)
+        rules.name = "Calm ones"
+        let saved = await rules.save()
+        XCTAssertFalse(saved)
+        XCTAssertEqual(rules.error, SmartRulesEditor.unknownRules)
+        XCTAssertNil(transport.json(.put, Self.rulesPath))
+        XCTAssertEqual(try synced.queued(), [])
+    }
+
     func testRulesThatCannotBeReadLeaveTheEditorDisabled() async {
         transport.failure = URLError(.notConnectedToInternet)
         var playlist = Fixtures.decode(Fixtures.playlist(4, "Movie night", kind: "movies"), as: Playlist.self)

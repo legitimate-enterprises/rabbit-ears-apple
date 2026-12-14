@@ -7,6 +7,7 @@ extension DownloadQuality {
         switch self {
         case .original: "Original"
         case .aac256: "AAC 256"
+        case .unknown: ""
         default: rawValue
         }
     }
@@ -15,7 +16,7 @@ extension DownloadQuality {
     public var resolution: String? {
         switch self {
         case ._1080p, ._720p, ._480p, ._360p: rawValue
-        case .original, .aac256: nil
+        case .original, .aac256, .unknown: nil
         }
     }
 

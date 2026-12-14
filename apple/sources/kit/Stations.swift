@@ -216,7 +216,7 @@ public enum StationText {
         case .onAir:
             return [onAir.now.map { "On now: \(title($0))" }, next(onAir, kind: kind, calendar: calendar)]
                 .compactMap { $0 }
-        case .betweenPrograms, .offSchedule:
+        case .betweenPrograms, .offSchedule, .unknown:
             return [waiting(onAir, kind: kind, calendar: calendar, now: now)]
         }
     }
@@ -265,14 +265,15 @@ public enum StationText {
 
     /// Home's On now tile: the station's name behind its kind, as `Movies: Marvel`.
     public static func onNowName(_ station: Station) -> String {
-        let kind =
+        let kind: String? =
             switch station.kind {
             case .movies: "Movies"
             case .tv: "TV"
             case .music: "Music"
             case .youtube: "YouTube"
+            case .unknown: nil
             }
-        return "\(kind): \(station.name)"
+        return kind.map { "\($0): \(station.name)" } ?? station.name
     }
 
     /// What a screen reader says of Home's On now tile, which tunes in: `Watch Movies: Marvel`.
@@ -298,6 +299,7 @@ public enum StationText {
         case .tv: "TV station"
         case .music: "Music station"
         case .youtube: "YouTube station"
+        case .unknown: "Station"
         }
     }
 
@@ -312,6 +314,7 @@ public enum StationText {
         case .continuous: "Back to back"
         case .halfHour: "On the hour or half hour"
         case .hour: "On the hour"
+        case .unknown: ""
         }
     }
 
@@ -323,6 +326,7 @@ public enum StationText {
         case ._private: "Private"
         case .household: "Household"
         case .server: "Server"
+        case .unknown: ""
         }
     }
 

@@ -16,6 +16,7 @@ public enum PlaylistText {
             case .tv: "episode"
             case .music: "song"
             case .youtube: "video"
+            case .unknown: "item"
             }
         return Format.count(playlist.itemCount, noun)
     }
@@ -50,13 +51,13 @@ public enum PlaylistText {
                         minutes: entry.item?.metadata?.runtimeMinutes ?? entry.show?.metadata?.runtimeMinutes),
                     Format.count(entry.itemCount, "episode"), year,
                 ]
-            case .episode: [Format.duration(ms: entry.durationMs), show]
+            case .episode, .video: [Format.duration(ms: entry.durationMs), show ?? entry.video?.channelTitle]
             case .artist: [Format.count(entry.itemCount, "song")]
             case .album: [entry.album?.artistName, Format.count(entry.itemCount, "song")]
             case .song: [entry.song?.artistName, entry.song?.albumTitle]
             case .collection: [Format.count(entry.itemCount, "movie")]
-            case .video: [Format.duration(ms: entry.durationMs), entry.video?.channelTitle]
             case .channel: [Format.count(entry.itemCount, "video")]
+            case .unknown: []
             }
         return Format.joined(parts)
     }

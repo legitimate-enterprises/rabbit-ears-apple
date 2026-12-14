@@ -45,7 +45,7 @@ public final class DeviceLinkModel {
             // An unreachable server or a server error keeps waiting; the code may still be approved.
             guard let status = try? await app.pollLink(link, server: server) else { continue }
             switch status {
-            case .pending: continue
+            case .pending, .unknown: continue
             // The approval that signs in moves the app on; one without the token was handed over already.
             case .approved: if app.phase != .signedOut { return }
             case .denied:

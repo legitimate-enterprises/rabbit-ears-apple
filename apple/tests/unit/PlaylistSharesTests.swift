@@ -21,6 +21,9 @@ final class PlaylistSharesTests: XCTestCase {
         let write = decode(Fixtures.playlist(5, "Ours", access: "write", ownerName: "Ann"))
         XCTAssertFalse(write.isOwned)
         XCTAssertTrue(write.isEditable)
+        let unknown = decode(Fixtures.playlist(6, "Theirs", access: "comment", ownerName: "Ann"))
+        XCTAssertFalse(unknown.isEditable, "an access it does not know edits nothing")
+        XCTAssertEqual(PlaylistShareAccess.unknown("comment").label, "")
     }
 
     func testAKidGetsAPlaylistsViewOnlyForWhatIsSharedAndAddsToNone() async throws {

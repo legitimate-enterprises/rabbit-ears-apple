@@ -286,7 +286,7 @@ public final class DownloadStore {
     func apply(_ resolved: [DownloadTitle], to target: DownloadTarget, profile: UID, quality: DownloadQuality) {
         let settings = settings(profile)
         let covered = resolved.filter { title in
-            title.available
+            title.available && title.kind.isKnown
                 && !(target.standing && title.watched && !settings.keeps(library: title.libraryId, kind: title.kind))
         }
         let ids = covered.map(\.itemId)
@@ -372,8 +372,11 @@ public final class DownloadStore {
         try? data.write(to: ledgerFile, options: .atomic)
     }
 
+    /// What this device keeps for itself: the ledger and the kept answers, which hold enum values as
+    /// the server sent them.
     nonisolated static let encoder: JSONEncoder = {
         let encoder = JSONEncoder()
+        encoder.userInfo[.keepsUnknownValues] = true
         encoder.dateEncodingStrategy = .custom { date, encoder in
             var container = encoder.singleValueContainer()
             try container.encode(ServerDates().encode(date))

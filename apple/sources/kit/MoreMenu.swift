@@ -7,12 +7,14 @@ public enum MenuSubject: Hashable, Sendable {
     case show, season, artist, album, collection, channel
     case playlist(PlaylistKind)
 
-    public init(_ kind: ItemKind) {
+    /// Nil for a kind this client does not know, which offers no menu.
+    public init?(_ kind: ItemKind) {
         switch kind {
         case .movie: self = .movie
         case .show: self = .show
         case .season: self = .season
         case .episode: self = .episode
+        case .unknown: return nil
         }
     }
 
@@ -110,12 +112,14 @@ public enum ForChoice: Hashable, Sendable, CaseIterable {
         }
     }
 
-    /// The row checked for a mark: an unmarked title follows its rating, an unmarked channel is for adults.
-    public init(_ audience: Audience?, channel: Bool) {
+    /// The row checked for a mark: an unmarked title follows its rating, an unmarked channel is for adults; none
+    /// for a mark this client does not know.
+    public init?(_ audience: Audience?, channel: Bool) {
         switch audience {
         case .adults: self = .adults
         case .everyone: self = .everyone
         case .kids: self = .kids
+        case .unknown: return nil
         case nil: self = channel ? .adults : .byRating
         }
     }
@@ -133,9 +137,9 @@ public enum ForChoice: Hashable, Sendable, CaseIterable {
 /// For: a heading that is never chosen, then its choices with the current one checked.
 public struct MenuFor: Hashable, Sendable {
     public let choices: [ForChoice]
-    public let checked: ForChoice
+    public let checked: ForChoice?
 
-    public init(choices: [ForChoice], checked: ForChoice) {
+    public init(choices: [ForChoice], checked: ForChoice?) {
         self.choices = choices
         self.checked = checked
     }

@@ -17,6 +17,7 @@ extension YouTubeVideoSort {
         case .channel: "Channel"
         case .length: "Length"
         case .played: "Recently played"
+        case .unknown: ""
         }
     }
 }

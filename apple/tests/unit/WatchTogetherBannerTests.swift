@@ -68,6 +68,13 @@ final class WatchTogetherBannerTests: XCTestCase {
         XCTAssertEqual(face?.asksServer, true)
     }
 
+    func testOneOfAKindThisClientDoesNotKnowIsNotOffered() async {
+        let song = together(9).replacingOccurrences(of: #""kind":"movie""#, with: #""kind":"song""#)
+        transport.routes["GET /watch-together"] = (.ok, Fixtures.page([song, together(8)]))
+        await banner.refresh(client)
+        XCTAssertEqual(banner.shown?.id, 8)
+    }
+
     func testTheNewestThisDeviceIsNotInAndHasNotDismissedIsShown() async {
         transport.routes["GET /watch-together"] = (
             .ok, Fixtures.page([together(9, here: true), together(8), together(7)])

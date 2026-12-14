@@ -52,6 +52,8 @@ extension Catalog {
                 title: [item.episodeNumber.map { "\($0)." }, Self.title(item)].compactMap { $0 }
                     .joined(separator: " "),
                 rating: rating, facts: Format.joined([runtime, Format.airDate(item.metadata?.releaseDate)]))
+        case .unknown:
+            return DetailHeading(eyebrow: [], title: Self.title(item), rating: nil, facts: "")
         }
     }
 

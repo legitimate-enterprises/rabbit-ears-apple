@@ -112,6 +112,7 @@ extension PlaylistsList {
         case .music: "music.note.list"
         case .youtube: "play.rectangle.on.rectangle"
         case .movies, .tv: "list.and.film"
+        case .unknown: "list.bullet"
         }
     }
 

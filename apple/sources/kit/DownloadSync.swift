@@ -20,7 +20,7 @@ extension DownloadStore {
         }
         let settings = settings(profile)
         let kept = titles.filter { title in
-            title.available
+            title.available && title.kind.isKnown
                 && !(target.standing && title.watched && !settings.keeps(library: title.libraryId, kind: title.kind))
         }
         return DownloadPlan(profileId: profile, target: target, quality: quality, titles: kept)
@@ -219,6 +219,8 @@ extension DownloadStore {
                     db, sql: "SELECT parent_id FROM item WHERE id = ? AND kind = 'video'", arguments: [id])
             else { return [] }
             return [ArtKey(id: id, kind: .poster), ArtKey(id: channel, kind: .poster)]
+        case .unknown:
+            return []
         }
     }
 

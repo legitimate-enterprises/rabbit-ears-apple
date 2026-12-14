@@ -18,8 +18,9 @@ struct TitleMenu {
         tile: Bool = false, here: Set<MenuGoTo> = [], inProgress: Bool? = nil, together: Bool = false
     ) -> [[MenuEntry]] {
         let catalog = model.catalog
+        guard let subject = MenuSubject(item.kind) else { return [] }
         return MoreMenu(
-            subject: MenuSubject(item.kind), adult: app.activeProfile?.kind == .adult,
+            subject: subject, adult: app.activeProfile?.kind == .adult,
             inProgress: inProgress ?? catalog.isInProgress(item.id), downloads: false, here: here,
             audience: model.forMark(of: item),
             tile: tile
@@ -32,7 +33,10 @@ struct TitleMenu {
         ).sections
     }
 
-    var adding: AddTarget { AddTarget(itemIds: [item.id], kind: MenuSubject(item.kind).playlistKind) }
+    /// An item of a kind this client does not know has no menu to add it from.
+    var adding: AddTarget {
+        AddTarget(itemIds: [item.id], kind: MenuSubject(item.kind)?.playlistKind ?? .unknown(item.kind.rawValue))
+    }
 
     func choose(_ choice: ForChoice) { Task { await model.choose(choice, for: item) } }
 

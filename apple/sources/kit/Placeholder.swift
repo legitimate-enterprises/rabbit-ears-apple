@@ -9,7 +9,7 @@ public enum PlaceholderKind: String, CaseIterable, Sendable {
     public init(itemKind: ItemKind) {
         switch itemKind {
         case .movie: self = .movie
-        case .show, .season, .episode: self = .show
+        case .show, .season, .episode, .unknown: self = .show
         }
     }
 

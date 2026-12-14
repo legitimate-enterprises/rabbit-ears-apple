@@ -12,13 +12,15 @@ final class ContainerProgressTests: XCTestCase {
         ContainerPlace(status: status, index: index, count: count, itemId: nil)
     }
 
-    func testTheServersProgressReadsAsAPlace() {
+    func testTheServersProgressReadsAsAPlace() throws {
         let json = #"""
             {"playlistId":"\#(UID.n(3))","status":"resuming","itemId":"\#(UID.n(21))","index":3,"count":27,
             "startedAt":"2026-12-01T00:00:00Z","changedAt":"2026-12-02T00:00:00Z"}
             """#
-        let progress = ContainerPlace(Fixtures.decode(json, as: PlaylistProgress.self))
+        let progress = try XCTUnwrap(ContainerPlace(Fixtures.decode(json, as: PlaylistProgress.self)))
         XCTAssertEqual(progress, ContainerPlace(status: .resuming, index: 3, count: 27, itemId: 21))
+        let rewinding = json.replacingOccurrences(of: "resuming", with: "rewinding")
+        XCTAssertNil(ContainerPlace(Fixtures.decode(rewinding, as: PlaylistProgress.self)), "a status it does not know")
         XCTAssertEqual(progress.line(in: "MCU Chronological"), "4 of 27 in MCU Chronological")
         XCTAssertEqual(progress.current, 3)
     }

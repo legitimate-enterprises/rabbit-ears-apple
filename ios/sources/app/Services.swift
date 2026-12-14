@@ -56,7 +56,7 @@ final class AppContext {
         let previous = services
         let made = Services(
             client: client, sync: sync, endpoint: endpoint, profileId: profileId,
-            adult: model.activeProfile?.kind != .kid, center: center, capabilities: capabilities)
+            adult: model.activeProfile?.kind == .adult, center: center, capabilities: capabilities)
         services = made
         servicesSignIn = signIn
         await previous?.stop()

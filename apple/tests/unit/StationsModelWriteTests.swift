@@ -115,6 +115,28 @@ final class StationsModelWriteTests: XCTestCase {
         XCTAssertTrue(transport.sent.isEmpty)
     }
 
+    /// A visibility and timing this client does not know still show the
+    /// station, and a replace leaves both out, so neither is overwritten.
+    func testAReplaceLeavesOutAVisibilityAndTimingThisClientDoesNotKnow() async throws {
+        transport.failure = URLError(.notConnectedToInternet)
+        let replica = try stationHousehold { db in
+            try db.execute(
+                sql: "UPDATE station SET visibility = 'friends', timing = 'quarter_hour' WHERE id = ?",
+                arguments: [UID.n(5)])
+        }
+        let model = stationsModel(replica, transport: transport)
+        var form = StationForm(try await unwrapped(await model.station(5)))
+        form.name = "Bigger Screen"
+        let saved = try await unwrapped(await model.save(form, as: 5))
+        XCTAssertEqual(saved.name, "Bigger Screen")
+        XCTAssertEqual(saved.visibility.rawValue, "friends")
+        XCTAssertEqual(saved.timing.rawValue, "quarter_hour")
+        let body = try await lastAction(replica).body
+        XCTAssertEqual(body["name"] as? String, "Bigger Screen")
+        XCTAssertNil(body["visibility"])
+        XCTAssertNil(body["timing"])
+    }
+
     func testAFormWithoutANameSavesNothing() async throws {
         let replica = try stationHousehold()
         let model = stationsModel(replica, transport: transport)

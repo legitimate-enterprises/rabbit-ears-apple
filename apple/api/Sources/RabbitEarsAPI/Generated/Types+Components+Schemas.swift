@@ -15,20 +15,61 @@ extension Components {
         /// - Remark: Generated from `#/components/schemas/Error`.
         public struct _Error: Codable, Hashable, Sendable {
             /// - Remark: Generated from `#/components/schemas/Error/code`.
-            @frozen public enum CodePayload: String, Codable, Hashable, Sendable, CaseIterable {
-                case badRequest = "bad_request"
-                case unauthorized = "unauthorized"
-                case forbidden = "forbidden"
-                case notFound = "not_found"
-                case conflict = "conflict"
-                case pinRequired = "pin_required"
-                case pinLocked = "pin_locked"
-                case deviceLocked = "device_locked"
-                case tooManyRequests = "too_many_requests"
-                case payloadTooLarge = "payload_too_large"
-                case notImplemented = "not_implemented"
-                case _internal = "internal"
-                case offAir = "off_air"
+            @frozen public enum CodePayload: OpenEnum {
+                case badRequest
+                case unauthorized
+                case forbidden
+                case notFound
+                case conflict
+                case pinRequired
+                case pinLocked
+                case deviceLocked
+                case tooManyRequests
+                case payloadTooLarge
+                case notImplemented
+                case _internal
+                case offAir
+                /// A value this client does not know, as the server sent it.
+                case unknown(String)
+                public static let allCases: [Self] = [.badRequest, .unauthorized, .forbidden, .notFound, .conflict, .pinRequired, .pinLocked, .deviceLocked, .tooManyRequests, .payloadTooLarge, .notImplemented, ._internal, .offAir]
+                public init?(rawValue: String) {
+                    switch rawValue {
+                    case "bad_request": self = .badRequest
+                    case "unauthorized": self = .unauthorized
+                    case "forbidden": self = .forbidden
+                    case "not_found": self = .notFound
+                    case "conflict": self = .conflict
+                    case "pin_required": self = .pinRequired
+                    case "pin_locked": self = .pinLocked
+                    case "device_locked": self = .deviceLocked
+                    case "too_many_requests": self = .tooManyRequests
+                    case "payload_too_large": self = .payloadTooLarge
+                    case "not_implemented": self = .notImplemented
+                    case "internal": self = ._internal
+                    case "off_air": self = .offAir
+                    default: return nil
+                    }
+                }
+                public var rawValue: String {
+                    switch self {
+                    case .badRequest: "bad_request"
+                    case .unauthorized: "unauthorized"
+                    case .forbidden: "forbidden"
+                    case .notFound: "not_found"
+                    case .conflict: "conflict"
+                    case .pinRequired: "pin_required"
+                    case .pinLocked: "pin_locked"
+                    case .deviceLocked: "device_locked"
+                    case .tooManyRequests: "too_many_requests"
+                    case .payloadTooLarge: "payload_too_large"
+                    case .notImplemented: "not_implemented"
+                    case ._internal: "internal"
+                    case .offAir: "off_air"
+                    case .unknown(let value): value
+                    }
+                }
+                public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+                public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
             }
             /// - Remark: Generated from `#/components/schemas/Error/code`.
             public var code: Components.Schemas._Error.CodePayload
@@ -93,8 +134,25 @@ extension Components {
         /// - Remark: Generated from `#/components/schemas/Health`.
         public struct Health: Codable, Hashable, Sendable {
             /// - Remark: Generated from `#/components/schemas/Health/status`.
-            @frozen public enum StatusPayload: String, Codable, Hashable, Sendable, CaseIterable {
-                case ok = "ok"
+            @frozen public enum StatusPayload: OpenEnum {
+                case ok
+                /// A value this client does not know, as the server sent it.
+                case unknown(String)
+                public static let allCases: [Self] = [.ok]
+                public init?(rawValue: String) {
+                    switch rawValue {
+                    case "ok": self = .ok
+                    default: return nil
+                    }
+                }
+                public var rawValue: String {
+                    switch self {
+                    case .ok: "ok"
+                    case .unknown(let value): value
+                    }
+                }
+                public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+                public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
             }
             /// - Remark: Generated from `#/components/schemas/Health/status`.
             public var status: Components.Schemas.Health.StatusPayload
@@ -184,25 +242,81 @@ extension Components {
             }
         }
         /// - Remark: Generated from `#/components/schemas/Platform`.
-        @frozen public enum Platform: String, Codable, Hashable, Sendable, CaseIterable {
-            case web = "web"
-            case macos = "macos"
-            case ios = "ios"
-            case tvos = "tvos"
-            case roku = "roku"
-            case android = "android"
+        @frozen public enum Platform: OpenEnum {
+            case web
+            case macos
+            case ios
+            case tvos
+            case roku
+            case android
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.web, .macos, .ios, .tvos, .roku, .android]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "web": self = .web
+                case "macos": self = .macos
+                case "ios": self = .ios
+                case "tvos": self = .tvos
+                case "roku": self = .roku
+                case "android": self = .android
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .web: "web"
+                case .macos: "macos"
+                case .ios: "ios"
+                case .tvos: "tvos"
+                case .roku: "roku"
+                case .android: "android"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// A Platform, or `chromecast`, which a stream plays on but no device signs in as.
         ///
         /// - Remark: Generated from `#/components/schemas/PlaybackPlatform`.
-        @frozen public enum PlaybackPlatform: String, Codable, Hashable, Sendable, CaseIterable {
-            case web = "web"
-            case macos = "macos"
-            case ios = "ios"
-            case tvos = "tvos"
-            case roku = "roku"
-            case android = "android"
-            case chromecast = "chromecast"
+        @frozen public enum PlaybackPlatform: OpenEnum {
+            case web
+            case macos
+            case ios
+            case tvos
+            case roku
+            case android
+            case chromecast
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.web, .macos, .ios, .tvos, .roku, .android, .chromecast]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "web": self = .web
+                case "macos": self = .macos
+                case "ios": self = .ios
+                case "tvos": self = .tvos
+                case "roku": self = .roku
+                case "android": self = .android
+                case "chromecast": self = .chromecast
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .web: "web"
+                case .macos: "macos"
+                case .ios: "ios"
+                case .tvos: "tvos"
+                case .roku: "roku"
+                case .android: "android"
+                case .chromecast: "chromecast"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// - Remark: Generated from `#/components/schemas/SignInRequest`.
         public struct SignInRequest: Codable, Hashable, Sendable {
@@ -297,11 +411,34 @@ extension Components {
             ///
             ///
             /// - Remark: Generated from `#/components/schemas/AccountDeletion/outcome`.
-            @frozen public enum OutcomePayload: String, Codable, Hashable, Sendable, CaseIterable {
-                case account = "account"
-                case transfer = "transfer"
-                case household = "household"
-                case refused = "refused"
+            @frozen public enum OutcomePayload: OpenEnum {
+                case account
+                case transfer
+                case household
+                case refused
+                /// A value this client does not know, as the server sent it.
+                case unknown(String)
+                public static let allCases: [Self] = [.account, .transfer, .household, .refused]
+                public init?(rawValue: String) {
+                    switch rawValue {
+                    case "account": self = .account
+                    case "transfer": self = .transfer
+                    case "household": self = .household
+                    case "refused": self = .refused
+                    default: return nil
+                    }
+                }
+                public var rawValue: String {
+                    switch self {
+                    case .account: "account"
+                    case .transfer: "transfer"
+                    case .household: "household"
+                    case .refused: "refused"
+                    case .unknown(let value): value
+                    }
+                }
+                public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+                public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
             }
             /// account: the household stays as it is. transfer: the account
             /// owns the household, which passes to `newOwnerName`, its adult
@@ -614,35 +751,125 @@ extension Components {
             }
         }
         /// - Remark: Generated from `#/components/schemas/AccountKind`.
-        @frozen public enum AccountKind: String, Codable, Hashable, Sendable, CaseIterable {
-            case adult = "adult"
-            case kid = "kid"
+        @frozen public enum AccountKind: OpenEnum {
+            case adult
+            case kid
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.adult, .kid]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "adult": self = .adult
+                case "kid": self = .kid
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .adult: "adult"
+                case .kid: "kid"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// - Remark: Generated from `#/components/schemas/FilterMode`.
-        @frozen public enum FilterMode: String, Codable, Hashable, Sendable, CaseIterable {
-            case ratings = "ratings"
-            case allowList = "allow_list"
+        @frozen public enum FilterMode: OpenEnum {
+            case ratings
+            case allowList
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.ratings, .allowList]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "ratings": self = .ratings
+                case "allow_list": self = .allowList
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .ratings: "ratings"
+                case .allowList: "allow_list"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// MPAA rating used as a kid's movie ceiling.
         ///
         /// - Remark: Generated from `#/components/schemas/MovieRating`.
-        @frozen public enum MovieRating: String, Codable, Hashable, Sendable, CaseIterable {
-            case g = "G"
-            case pg = "PG"
-            case pg13 = "PG-13"
-            case r = "R"
-            case nc17 = "NC-17"
+        @frozen public enum MovieRating: OpenEnum {
+            case g
+            case pg
+            case pg13
+            case r
+            case nc17
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.g, .pg, .pg13, .r, .nc17]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "G": self = .g
+                case "PG": self = .pg
+                case "PG-13": self = .pg13
+                case "R": self = .r
+                case "NC-17": self = .nc17
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .g: "G"
+                case .pg: "PG"
+                case .pg13: "PG-13"
+                case .r: "R"
+                case .nc17: "NC-17"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// TV Parental Guidelines rating used as a kid's TV ceiling.
         ///
         /// - Remark: Generated from `#/components/schemas/TvRating`.
-        @frozen public enum TvRating: String, Codable, Hashable, Sendable, CaseIterable {
-            case tvY = "TV-Y"
-            case tvY7 = "TV-Y7"
-            case tvG = "TV-G"
-            case tvPg = "TV-PG"
-            case tv14 = "TV-14"
-            case tvMa = "TV-MA"
+        @frozen public enum TvRating: OpenEnum {
+            case tvY
+            case tvY7
+            case tvG
+            case tvPg
+            case tv14
+            case tvMa
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.tvY, .tvY7, .tvG, .tvPg, .tv14, .tvMa]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "TV-Y": self = .tvY
+                case "TV-Y7": self = .tvY7
+                case "TV-G": self = .tvG
+                case "TV-PG": self = .tvPg
+                case "TV-14": self = .tv14
+                case "TV-MA": self = .tvMa
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .tvY: "TV-Y"
+                case .tvY7: "TV-Y7"
+                case .tvG: "TV-G"
+                case .tvPg: "TV-PG"
+                case .tv14: "TV-14"
+                case .tvMa: "TV-MA"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// - Remark: Generated from `#/components/schemas/Account`.
         public struct Account: Codable, Hashable, Sendable {
@@ -1002,12 +1229,37 @@ extension Components {
             /// A HomeRowKind other than continue_watching, which is always first and always shown. occasion stands for every occasion row, which move and show together.
             ///
             /// - Remark: Generated from `#/components/schemas/HomeRowSetting/kind`.
-            @frozen public enum KindPayload: String, Codable, Hashable, Sendable, CaseIterable {
-                case nextUp = "next_up"
-                case onNow = "on_now"
-                case occasion = "occasion"
-                case recentlyAdded = "recently_added"
-                case newVideos = "new_videos"
+            @frozen public enum KindPayload: OpenEnum {
+                case nextUp
+                case onNow
+                case occasion
+                case recentlyAdded
+                case newVideos
+                /// A value this client does not know, as the server sent it.
+                case unknown(String)
+                public static let allCases: [Self] = [.nextUp, .onNow, .occasion, .recentlyAdded, .newVideos]
+                public init?(rawValue: String) {
+                    switch rawValue {
+                    case "next_up": self = .nextUp
+                    case "on_now": self = .onNow
+                    case "occasion": self = .occasion
+                    case "recently_added": self = .recentlyAdded
+                    case "new_videos": self = .newVideos
+                    default: return nil
+                    }
+                }
+                public var rawValue: String {
+                    switch self {
+                    case .nextUp: "next_up"
+                    case .onNow: "on_now"
+                    case .occasion: "occasion"
+                    case .recentlyAdded: "recently_added"
+                    case .newVideos: "new_videos"
+                    case .unknown(let value): value
+                    }
+                }
+                public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+                public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
             }
             /// A HomeRowKind other than continue_watching, which is always first and always shown. occasion stands for every occasion row, which move and show together.
             ///
@@ -1126,18 +1378,55 @@ extension Components {
         /// The kinds of item, and the collections and playlists, a profile favorites.
         ///
         /// - Remark: Generated from `#/components/schemas/FavoriteKind`.
-        @frozen public enum FavoriteKind: String, Codable, Hashable, Sendable, CaseIterable {
-            case movie = "movie"
-            case show = "show"
-            case season = "season"
-            case episode = "episode"
-            case artist = "artist"
-            case album = "album"
-            case song = "song"
-            case video = "video"
-            case channel = "channel"
-            case collection = "collection"
-            case playlist = "playlist"
+        @frozen public enum FavoriteKind: OpenEnum {
+            case movie
+            case show
+            case season
+            case episode
+            case artist
+            case album
+            case song
+            case video
+            case channel
+            case collection
+            case playlist
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.movie, .show, .season, .episode, .artist, .album, .song, .video, .channel, .collection, .playlist]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "movie": self = .movie
+                case "show": self = .show
+                case "season": self = .season
+                case "episode": self = .episode
+                case "artist": self = .artist
+                case "album": self = .album
+                case "song": self = .song
+                case "video": self = .video
+                case "channel": self = .channel
+                case "collection": self = .collection
+                case "playlist": self = .playlist
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .movie: "movie"
+                case .show: "show"
+                case .season: "season"
+                case .episode: "episode"
+                case .artist: "artist"
+                case .album: "album"
+                case .song: "song"
+                case .video: "video"
+                case .channel: "channel"
+                case .collection: "collection"
+                case .playlist: "playlist"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// - Remark: Generated from `#/components/schemas/Favorite`.
         public struct Favorite: Codable, Hashable, Sendable {
@@ -1732,11 +2021,34 @@ extension Components {
         ///
         ///
         /// - Remark: Generated from `#/components/schemas/DeviceLinkStatus`.
-        @frozen public enum DeviceLinkStatus: String, Codable, Hashable, Sendable, CaseIterable {
-            case pending = "pending"
-            case approved = "approved"
-            case denied = "denied"
-            case expired = "expired"
+        @frozen public enum DeviceLinkStatus: OpenEnum {
+            case pending
+            case approved
+            case denied
+            case expired
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.pending, .approved, .denied, .expired]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "pending": self = .pending
+                case "approved": self = .approved
+                case "denied": self = .denied
+                case "expired": self = .expired
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .pending: "pending"
+                case .approved: "approved"
+                case .denied: "denied"
+                case .expired: "expired"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// - Remark: Generated from `#/components/schemas/DeviceLinkInput`.
         public struct DeviceLinkInput: Codable, Hashable, Sendable {
@@ -2059,11 +2371,34 @@ extension Components {
             }
         }
         /// - Remark: Generated from `#/components/schemas/LibraryKind`.
-        @frozen public enum LibraryKind: String, Codable, Hashable, Sendable, CaseIterable {
-            case movies = "movies"
-            case tv = "tv"
-            case music = "music"
-            case youtube = "youtube"
+        @frozen public enum LibraryKind: OpenEnum {
+            case movies
+            case tv
+            case music
+            case youtube
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.movies, .tv, .music, .youtube]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "movies": self = .movies
+                case "tv": self = .tv
+                case "music": self = .music
+                case "youtube": self = .youtube
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .movies: "movies"
+                case .tv: "tv"
+                case .music: "music"
+                case .youtube: "youtube"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// - Remark: Generated from `#/components/schemas/Library`.
         public struct Library: Codable, Hashable, Sendable {
@@ -2328,11 +2663,34 @@ extension Components {
             }
         }
         /// - Remark: Generated from `#/components/schemas/ItemKind`.
-        @frozen public enum ItemKind: String, Codable, Hashable, Sendable, CaseIterable {
-            case movie = "movie"
-            case show = "show"
-            case season = "season"
-            case episode = "episode"
+        @frozen public enum ItemKind: OpenEnum {
+            case movie
+            case show
+            case season
+            case episode
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.movie, .show, .season, .episode]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "movie": self = .movie
+                case "show": self = .show
+                case "season": self = .season
+                case "episode": self = .episode
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .movie: "movie"
+                case .show: "show"
+                case .season: "season"
+                case .episode: "episode"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// title (the default) is by title, movies and shows by
         /// Item.sortTitle, episodes and seasons by number; added is newest
@@ -2343,16 +2701,54 @@ extension Components {
         ///
         ///
         /// - Remark: Generated from `#/components/schemas/ItemSort`.
-        @frozen public enum ItemSort: String, Codable, Hashable, Sendable, CaseIterable {
-            case title = "title"
-            case added = "added"
-            case daily = "daily"
+        @frozen public enum ItemSort: OpenEnum {
+            case title
+            case added
+            case daily
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.title, .added, .daily]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "title": self = .title
+                case "added": self = .added
+                case "daily": self = .daily
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .title: "title"
+                case .added: "added"
+                case .daily: "daily"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// uhd is 4K: video at least 3200 wide or 2000 tall.
         ///
         /// - Remark: Generated from `#/components/schemas/Resolution`.
-        @frozen public enum Resolution: String, Codable, Hashable, Sendable, CaseIterable {
-            case uhd = "uhd"
+        @frozen public enum Resolution: OpenEnum {
+            case uhd
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.uhd]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "uhd": self = .uhd
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .uhd: "uhd"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// - Remark: Generated from `#/components/schemas/Item`.
         public struct Item: Codable, Hashable, Sendable {
@@ -2628,10 +3024,31 @@ extension Components {
         /// Who an adult marked a movie, show or YouTube channel for. A kid under rating ceilings sees what is for everyone or for kids, whatever its rating, and nothing for adults; unmarked, a movie or show by its rating and no channel. An adult with hideKidsContent does not browse what is for kids. A kid on a manual allow list sees only that list. Seasons, episodes and videos follow their show or channel.
         ///
         /// - Remark: Generated from `#/components/schemas/Audience`.
-        @frozen public enum Audience: String, Codable, Hashable, Sendable, CaseIterable {
-            case adults = "adults"
-            case everyone = "everyone"
-            case kids = "kids"
+        @frozen public enum Audience: OpenEnum {
+            case adults
+            case everyone
+            case kids
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.adults, .everyone, .kids]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "adults": self = .adults
+                case "everyone": self = .everyone
+                case "kids": self = .kids
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .adults: "adults"
+                case .everyone: "everyone"
+                case .kids: "kids"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// - Remark: Generated from `#/components/schemas/AudienceInput`.
         public struct AudienceInput: Codable, Hashable, Sendable {
@@ -2797,17 +3214,53 @@ extension Components {
         /// - Remark: Generated from `#/components/schemas/ItemMetadata`.
         public struct ItemMetadata: Codable, Hashable, Sendable {
             /// - Remark: Generated from `#/components/schemas/ItemMetadata/provider`.
-            @frozen public enum ProviderPayload: String, Codable, Hashable, Sendable, CaseIterable {
-                case tmdb = "tmdb"
+            @frozen public enum ProviderPayload: OpenEnum {
+                case tmdb
+                /// A value this client does not know, as the server sent it.
+                case unknown(String)
+                public static let allCases: [Self] = [.tmdb]
+                public init?(rawValue: String) {
+                    switch rawValue {
+                    case "tmdb": self = .tmdb
+                    default: return nil
+                    }
+                }
+                public var rawValue: String {
+                    switch self {
+                    case .tmdb: "tmdb"
+                    case .unknown(let value): value
+                    }
+                }
+                public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+                public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
             }
             /// - Remark: Generated from `#/components/schemas/ItemMetadata/provider`.
             public var provider: Components.Schemas.ItemMetadata.ProviderPayload?
             /// - Remark: Generated from `#/components/schemas/ItemMetadata/providerId`.
             public var providerId: Swift.Int64?
             /// - Remark: Generated from `#/components/schemas/ItemMetadata/status`.
-            @frozen public enum StatusPayload: String, Codable, Hashable, Sendable, CaseIterable {
-                case unmatched = "unmatched"
-                case matched = "matched"
+            @frozen public enum StatusPayload: OpenEnum {
+                case unmatched
+                case matched
+                /// A value this client does not know, as the server sent it.
+                case unknown(String)
+                public static let allCases: [Self] = [.unmatched, .matched]
+                public init?(rawValue: String) {
+                    switch rawValue {
+                    case "unmatched": self = .unmatched
+                    case "matched": self = .matched
+                    default: return nil
+                    }
+                }
+                public var rawValue: String {
+                    switch self {
+                    case .unmatched: "unmatched"
+                    case .matched: "matched"
+                    case .unknown(let value): value
+                    }
+                }
+                public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+                public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
             }
             /// - Remark: Generated from `#/components/schemas/ItemMetadata/status`.
             public var status: Components.Schemas.ItemMetadata.StatusPayload
@@ -3066,13 +3519,40 @@ extension Components {
             }
         }
         /// - Remark: Generated from `#/components/schemas/HomeRowKind`.
-        @frozen public enum HomeRowKind: String, Codable, Hashable, Sendable, CaseIterable {
-            case continueWatching = "continue_watching"
-            case nextUp = "next_up"
-            case onNow = "on_now"
-            case occasion = "occasion"
-            case recentlyAdded = "recently_added"
-            case newVideos = "new_videos"
+        @frozen public enum HomeRowKind: OpenEnum {
+            case continueWatching
+            case nextUp
+            case onNow
+            case occasion
+            case recentlyAdded
+            case newVideos
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.continueWatching, .nextUp, .onNow, .occasion, .recentlyAdded, .newVideos]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "continue_watching": self = .continueWatching
+                case "next_up": self = .nextUp
+                case "on_now": self = .onNow
+                case "occasion": self = .occasion
+                case "recently_added": self = .recentlyAdded
+                case "new_videos": self = .newVideos
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .continueWatching: "continue_watching"
+                case .nextUp: "next_up"
+                case .onNow: "on_now"
+                case .occasion: "occasion"
+                case .recentlyAdded: "recently_added"
+                case .newVideos: "new_videos"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// - Remark: Generated from `#/components/schemas/HomeRow`.
         public struct HomeRow: Codable, Hashable, Sendable {
@@ -3465,10 +3945,31 @@ extension Components {
             }
         }
         /// - Remark: Generated from `#/components/schemas/MediaFileProblem`.
-        @frozen public enum MediaFileProblem: String, Codable, Hashable, Sendable, CaseIterable {
-            case missing = "missing"
-            case noDuration = "no_duration"
-            case unreadable = "unreadable"
+        @frozen public enum MediaFileProblem: OpenEnum {
+            case missing
+            case noDuration
+            case unreadable
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.missing, .noDuration, .unreadable]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "missing": self = .missing
+                case "no_duration": self = .noDuration
+                case "unreadable": self = .unreadable
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .missing: "missing"
+                case .noDuration: "no_duration"
+                case .unreadable: "unreadable"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// - Remark: Generated from `#/components/schemas/MediaFilePage`.
         public struct MediaFilePage: Codable, Hashable, Sendable {
@@ -3494,36 +3995,128 @@ extension Components {
             }
         }
         /// - Remark: Generated from `#/components/schemas/TrackKind`.
-        @frozen public enum TrackKind: String, Codable, Hashable, Sendable, CaseIterable {
-            case video = "video"
-            case audio = "audio"
-            case subtitle = "subtitle"
+        @frozen public enum TrackKind: OpenEnum {
+            case video
+            case audio
+            case subtitle
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.video, .audio, .subtitle]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "video": self = .video
+                case "audio": self = .audio
+                case "subtitle": self = .subtitle
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .video: "video"
+                case .audio: "audio"
+                case .subtitle: "subtitle"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// A poster is portrait, or an episode's still; a backdrop is landscape.
         ///
         /// - Remark: Generated from `#/components/schemas/ArtworkKind`.
-        @frozen public enum ArtworkKind: String, Codable, Hashable, Sendable, CaseIterable {
-            case poster = "poster"
-            case backdrop = "backdrop"
+        @frozen public enum ArtworkKind: OpenEnum {
+            case poster
+            case backdrop
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.poster, .backdrop]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "poster": self = .poster
+                case "backdrop": self = .backdrop
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .poster: "poster"
+                case .backdrop: "backdrop"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// Part of an address getArtwork serves; clients take addresses whole from the data.
         ///
         /// - Remark: Generated from `#/components/schemas/ArtworkStore`.
-        @frozen public enum ArtworkStore: String, Codable, Hashable, Sendable, CaseIterable {
-            case w185 = "w185"
-            case w500 = "w500"
-            case w1280 = "w1280"
-            case caa = "caa"
-            case local = "local"
-            case music = "music"
-            case youtube = "youtube"
+        @frozen public enum ArtworkStore: OpenEnum {
+            case w185
+            case w500
+            case w1280
+            case caa
+            case local
+            case music
+            case youtube
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.w185, .w500, .w1280, .caa, .local, .music, .youtube]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "w185": self = .w185
+                case "w500": self = .w500
+                case "w1280": self = .w1280
+                case "caa": self = .caa
+                case "local": self = .local
+                case "music": self = .music
+                case "youtube": self = .youtube
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .w185: "w185"
+                case .w500: "w500"
+                case .w1280: "w1280"
+                case .caa: "caa"
+                case .local: "local"
+                case .music: "music"
+                case .youtube: "youtube"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// - Remark: Generated from `#/components/schemas/HdrFormat`.
-        @frozen public enum HdrFormat: String, Codable, Hashable, Sendable, CaseIterable {
-            case hdr10 = "hdr10"
-            case hdr10plus = "hdr10plus"
-            case dolbyVision = "dolby_vision"
-            case hlg = "hlg"
+        @frozen public enum HdrFormat: OpenEnum {
+            case hdr10
+            case hdr10plus
+            case dolbyVision
+            case hlg
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.hdr10, .hdr10plus, .dolbyVision, .hlg]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "hdr10": self = .hdr10
+                case "hdr10plus": self = .hdr10plus
+                case "dolby_vision": self = .dolbyVision
+                case "hlg": self = .hlg
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .hdr10: "hdr10"
+                case .hdr10plus: "hdr10plus"
+                case .dolbyVision: "dolby_vision"
+                case .hlg: "hlg"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// - Remark: Generated from `#/components/schemas/Track`.
         public struct Track: Codable, Hashable, Sendable {
@@ -3939,10 +4532,31 @@ extension Components {
             /// - Remark: Generated from `#/components/schemas/UpNext/itemId`.
             public var itemId: Components.Schemas.Id
             /// - Remark: Generated from `#/components/schemas/UpNext/kind`.
-            @frozen public enum KindPayload: String, Codable, Hashable, Sendable, CaseIterable {
-                case movie = "movie"
-                case episode = "episode"
-                case video = "video"
+            @frozen public enum KindPayload: OpenEnum {
+                case movie
+                case episode
+                case video
+                /// A value this client does not know, as the server sent it.
+                case unknown(String)
+                public static let allCases: [Self] = [.movie, .episode, .video]
+                public init?(rawValue: String) {
+                    switch rawValue {
+                    case "movie": self = .movie
+                    case "episode": self = .episode
+                    case "video": self = .video
+                    default: return nil
+                    }
+                }
+                public var rawValue: String {
+                    switch self {
+                    case .movie: "movie"
+                    case .episode: "episode"
+                    case .video: "video"
+                    case .unknown(let value): value
+                    }
+                }
+                public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+                public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
             }
             /// - Remark: Generated from `#/components/schemas/UpNext/kind`.
             public var kind: Components.Schemas.UpNext.KindPayload
@@ -4031,10 +4645,31 @@ extension Components {
         ///
         ///
         /// - Remark: Generated from `#/components/schemas/ContainerProgressStatus`.
-        @frozen public enum ContainerProgressStatus: String, Codable, Hashable, Sendable, CaseIterable {
-            case resuming = "resuming"
-            case next = "next"
-            case complete = "complete"
+        @frozen public enum ContainerProgressStatus: OpenEnum {
+            case resuming
+            case next
+            case complete
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.resuming, .next, .complete]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "resuming": self = .resuming
+                case "next": self = .next
+                case "complete": self = .complete
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .resuming: "resuming"
+                case .next: "next"
+                case .complete: "complete"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// - Remark: Generated from `#/components/schemas/PlaylistProgress`.
         public struct PlaylistProgress: Codable, Hashable, Sendable {
@@ -4224,12 +4859,37 @@ extension Components {
         /// Severity, in ascending order, except troubleshooting: a report a person sent from a client's Troubleshooting page, which is no severity.
         ///
         /// - Remark: Generated from `#/components/schemas/LogLevel`.
-        @frozen public enum LogLevel: String, Codable, Hashable, Sendable, CaseIterable {
-            case debug = "debug"
-            case info = "info"
-            case warn = "warn"
-            case error = "error"
-            case troubleshooting = "troubleshooting"
+        @frozen public enum LogLevel: OpenEnum {
+            case debug
+            case info
+            case warn
+            case error
+            case troubleshooting
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.debug, .info, .warn, .error, .troubleshooting]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "debug": self = .debug
+                case "info": self = .info
+                case "warn": self = .warn
+                case "error": self = .error
+                case "troubleshooting": self = .troubleshooting
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .debug: "debug"
+                case .info: "info"
+                case .warn: "warn"
+                case .error: "error"
+                case .troubleshooting: "troubleshooting"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// - Remark: Generated from `#/components/schemas/LogEntry`.
         public struct LogEntry: Codable, Hashable, Sendable {
@@ -4377,17 +5037,52 @@ extension Components {
             }
         }
         /// - Remark: Generated from `#/components/schemas/LogRefKind`.
-        @frozen public enum LogRefKind: String, Codable, Hashable, Sendable, CaseIterable {
-            case profile = "profile"
-            case household = "household"
-            case device = "device"
-            case deviceLink = "device_link"
-            case library = "library"
-            case session = "session"
-            case task = "task"
-            case conversion = "conversion"
-            case ssoProvider = "sso_provider"
-            case apiKey = "api_key"
+        @frozen public enum LogRefKind: OpenEnum {
+            case profile
+            case household
+            case device
+            case deviceLink
+            case library
+            case session
+            case task
+            case conversion
+            case ssoProvider
+            case apiKey
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.profile, .household, .device, .deviceLink, .library, .session, .task, .conversion, .ssoProvider, .apiKey]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "profile": self = .profile
+                case "household": self = .household
+                case "device": self = .device
+                case "device_link": self = .deviceLink
+                case "library": self = .library
+                case "session": self = .session
+                case "task": self = .task
+                case "conversion": self = .conversion
+                case "sso_provider": self = .ssoProvider
+                case "api_key": self = .apiKey
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .profile: "profile"
+                case .household: "household"
+                case .device: "device"
+                case .deviceLink: "device_link"
+                case .library: "library"
+                case .session: "session"
+                case .task: "task"
+                case .conversion: "conversion"
+                case .ssoProvider: "sso_provider"
+                case .apiKey: "api_key"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// With source client, what reported the entry.
         ///
@@ -4522,9 +5217,28 @@ extension Components {
             /// troubleshooting for a report a person chose to send from the client's Troubleshooting page, whose message is its title and whose detail is its text; error, as sent before this field, for an error. Absent, error.
             ///
             /// - Remark: Generated from `#/components/schemas/ClientError/level`.
-            @frozen public enum LevelPayload: String, Codable, Hashable, Sendable, CaseIterable {
-                case error = "error"
-                case troubleshooting = "troubleshooting"
+            @frozen public enum LevelPayload: OpenEnum {
+                case error
+                case troubleshooting
+                /// A value this client does not know, as the server sent it.
+                case unknown(String)
+                public static let allCases: [Self] = [.error, .troubleshooting]
+                public init?(rawValue: String) {
+                    switch rawValue {
+                    case "error": self = .error
+                    case "troubleshooting": self = .troubleshooting
+                    default: return nil
+                    }
+                }
+                public var rawValue: String {
+                    switch self {
+                    case .error: "error"
+                    case .troubleshooting: "troubleshooting"
+                    case .unknown(let value): value
+                    }
+                }
+                public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+                public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
             }
             /// troubleshooting for a report a person chose to send from the client's Troubleshooting page, whose message is its title and whose detail is its text; error, as sent before this field, for an error. Absent, error.
             ///
@@ -4702,10 +5416,31 @@ extension Components {
             /// Video encoder of the entry in use; none for direct play and copied video.
             ///
             /// - Remark: Generated from `#/components/schemas/Session/encoder`.
-            @frozen public enum EncoderPayload: String, Codable, Hashable, Sendable, CaseIterable {
-                case videotoolbox = "videotoolbox"
-                case software = "software"
-                case none = "none"
+            @frozen public enum EncoderPayload: OpenEnum {
+                case videotoolbox
+                case software
+                case none
+                /// A value this client does not know, as the server sent it.
+                case unknown(String)
+                public static let allCases: [Self] = [.videotoolbox, .software, .none]
+                public init?(rawValue: String) {
+                    switch rawValue {
+                    case "videotoolbox": self = .videotoolbox
+                    case "software": self = .software
+                    case "none": self = .none
+                    default: return nil
+                    }
+                }
+                public var rawValue: String {
+                    switch self {
+                    case .videotoolbox: "videotoolbox"
+                    case .software: "software"
+                    case .none: "none"
+                    case .unknown(let value): value
+                    }
+                }
+                public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+                public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
             }
             /// Video encoder of the entry in use; none for direct play and copied video.
             ///
@@ -4893,8 +5628,25 @@ extension Components {
         /// Why a session ended, when the server records it: admin, an admin stopped it. Absent for every other end.
         ///
         /// - Remark: Generated from `#/components/schemas/SessionEndReason`.
-        @frozen public enum SessionEndReason: String, Codable, Hashable, Sendable, CaseIterable {
-            case admin = "admin"
+        @frozen public enum SessionEndReason: OpenEnum {
+            case admin
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.admin]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "admin": self = .admin
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .admin: "admin"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// - Remark: Generated from `#/components/schemas/SessionEnd`.
         public struct SessionEnd: Codable, Hashable, Sendable {
@@ -4920,12 +5672,37 @@ extension Components {
             /// video is a YouTube video; station, any program on a station.
             ///
             /// - Remark: Generated from `#/components/schemas/SessionPlaying/kind`.
-            @frozen public enum KindPayload: String, Codable, Hashable, Sendable, CaseIterable {
-                case movie = "movie"
-                case episode = "episode"
-                case song = "song"
-                case video = "video"
-                case station = "station"
+            @frozen public enum KindPayload: OpenEnum {
+                case movie
+                case episode
+                case song
+                case video
+                case station
+                /// A value this client does not know, as the server sent it.
+                case unknown(String)
+                public static let allCases: [Self] = [.movie, .episode, .song, .video, .station]
+                public init?(rawValue: String) {
+                    switch rawValue {
+                    case "movie": self = .movie
+                    case "episode": self = .episode
+                    case "song": self = .song
+                    case "video": self = .video
+                    case "station": self = .station
+                    default: return nil
+                    }
+                }
+                public var rawValue: String {
+                    switch self {
+                    case .movie: "movie"
+                    case .episode: "episode"
+                    case .song: "song"
+                    case .video: "video"
+                    case .station: "station"
+                    case .unknown(let value): value
+                    }
+                }
+                public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+                public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
             }
             /// video is a YouTube video; station, any program on a station.
             ///
@@ -5076,10 +5853,31 @@ extension Components {
             }
         }
         /// - Remark: Generated from `#/components/schemas/StreamProtocol`.
-        @frozen public enum StreamProtocol: String, Codable, Hashable, Sendable, CaseIterable {
-            case http = "http"
-            case hls = "hls"
-            case dash = "dash"
+        @frozen public enum StreamProtocol: OpenEnum {
+            case http
+            case hls
+            case dash
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.http, .hls, .dash]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "http": self = .http
+                case "hls": self = .hls
+                case "dash": self = .dash
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .http: "http"
+                case .hls: "hls"
+                case .dash: "dash"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// Group A. Probed once per launch; never re-sent mid-playback.
         ///
@@ -5141,9 +5939,28 @@ extension Components {
         /// Fragmented MP4 or MPEG-TS.
         ///
         /// - Remark: Generated from `#/components/schemas/SegmentFormat`.
-        @frozen public enum SegmentFormat: String, Codable, Hashable, Sendable, CaseIterable {
-            case fmp4 = "fmp4"
-            case ts = "ts"
+        @frozen public enum SegmentFormat: OpenEnum {
+            case fmp4
+            case ts
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.fmp4, .ts]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "fmp4": self = .fmp4
+                case "ts": self = .ts
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .fmp4: "fmp4"
+                case .ts: "ts"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// One codec and profile the client decodes, with its limits.
         ///
@@ -5268,8 +6085,25 @@ extension Components {
         /// `airplay`: the player's video routes to an AirPlay receiver, which fetches the stream itself and draws no client overlay. The HLS master playlist then lists the file's text subtitle tracks as WebVTT renditions (group `subs`), the selected one DEFAULT=YES, in the order the file holds them; the player selects the rendition itself. A file that would play directly while a text subtitle is selected plays as HLS instead. Turning it on or off restarts an HLS stream, whose master playlist changes.
         ///
         /// - Remark: Generated from `#/components/schemas/DisplayTarget`.
-        @frozen public enum DisplayTarget: String, Codable, Hashable, Sendable, CaseIterable {
-            case airplay = "airplay"
+        @frozen public enum DisplayTarget: OpenEnum {
+            case airplay
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.airplay]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "airplay": self = .airplay
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .airplay: "airplay"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// Group C. Re-sent on a headphone, Bluetooth, HDMI or AirPlay route change.
         ///
@@ -5546,10 +6380,31 @@ extension Components {
         /// `sync_jump`: the player seeked on its own to the shared position of the Watch together it is in, to correct its drift; `positionMs` is where it went.
         ///
         /// - Remark: Generated from `#/components/schemas/PlaybackEventKind`.
-        @frozen public enum PlaybackEventKind: String, Codable, Hashable, Sendable, CaseIterable {
-            case stall = "stall"
-            case clientFailure = "client_failure"
-            case syncJump = "sync_jump"
+        @frozen public enum PlaybackEventKind: OpenEnum {
+            case stall
+            case clientFailure
+            case syncJump
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.stall, .clientFailure, .syncJump]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "stall": self = .stall
+                case "client_failure": self = .clientFailure
+                case "sync_jump": self = .syncJump
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .stall: "stall"
+                case .clientFailure: "client_failure"
+                case .syncJump: "sync_jump"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// - Remark: Generated from `#/components/schemas/PlaybackEvent`.
         public struct PlaybackEvent: Codable, Hashable, Sendable {
@@ -5616,11 +6471,34 @@ extension Components {
             }
         }
         /// - Remark: Generated from `#/components/schemas/Verdict`.
-        @frozen public enum Verdict: String, Codable, Hashable, Sendable, CaseIterable {
-            case directPlay = "direct_play"
-            case remux = "remux"
-            case audioTranscode = "audio_transcode"
-            case videoTranscode = "video_transcode"
+        @frozen public enum Verdict: OpenEnum {
+            case directPlay
+            case remux
+            case audioTranscode
+            case videoTranscode
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.directPlay, .remux, .audioTranscode, .videoTranscode]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "direct_play": self = .directPlay
+                case "remux": self = .remux
+                case "audio_transcode": self = .audioTranscode
+                case "video_transcode": self = .videoTranscode
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .directPlay: "direct_play"
+                case .remux: "remux"
+                case .audioTranscode: "audio_transcode"
+                case .videoTranscode: "video_transcode"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// - Remark: Generated from `#/components/schemas/PlanEntry`.
         public struct PlanEntry: Codable, Hashable, Sendable {
@@ -5629,25 +6507,86 @@ extension Components {
             /// - Remark: Generated from `#/components/schemas/PlanEntry/verdict`.
             public var verdict: Components.Schemas.Verdict
             /// - Remark: Generated from `#/components/schemas/PlanEntry/videoAction`.
-            @frozen public enum VideoActionPayload: String, Codable, Hashable, Sendable, CaseIterable {
-                case copy = "copy"
-                case convert = "convert"
+            @frozen public enum VideoActionPayload: OpenEnum {
+                case copy
+                case convert
+                /// A value this client does not know, as the server sent it.
+                case unknown(String)
+                public static let allCases: [Self] = [.copy, .convert]
+                public init?(rawValue: String) {
+                    switch rawValue {
+                    case "copy": self = .copy
+                    case "convert": self = .convert
+                    default: return nil
+                    }
+                }
+                public var rawValue: String {
+                    switch self {
+                    case .copy: "copy"
+                    case .convert: "convert"
+                    case .unknown(let value): value
+                    }
+                }
+                public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+                public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
             }
             /// - Remark: Generated from `#/components/schemas/PlanEntry/videoAction`.
             public var videoAction: Components.Schemas.PlanEntry.VideoActionPayload
             /// - Remark: Generated from `#/components/schemas/PlanEntry/audioAction`.
-            @frozen public enum AudioActionPayload: String, Codable, Hashable, Sendable, CaseIterable {
-                case copy = "copy"
-                case convert = "convert"
+            @frozen public enum AudioActionPayload: OpenEnum {
+                case copy
+                case convert
+                /// A value this client does not know, as the server sent it.
+                case unknown(String)
+                public static let allCases: [Self] = [.copy, .convert]
+                public init?(rawValue: String) {
+                    switch rawValue {
+                    case "copy": self = .copy
+                    case "convert": self = .convert
+                    default: return nil
+                    }
+                }
+                public var rawValue: String {
+                    switch self {
+                    case .copy: "copy"
+                    case .convert: "convert"
+                    case .unknown(let value): value
+                    }
+                }
+                public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+                public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
             }
             /// - Remark: Generated from `#/components/schemas/PlanEntry/audioAction`.
             public var audioAction: Components.Schemas.PlanEntry.AudioActionPayload
             /// - Remark: Generated from `#/components/schemas/PlanEntry/subtitleAction`.
-            @frozen public enum SubtitleActionPayload: String, Codable, Hashable, Sendable, CaseIterable {
-                case none = "none"
-                case sidecar = "sidecar"
-                case convert = "convert"
-                case burn = "burn"
+            @frozen public enum SubtitleActionPayload: OpenEnum {
+                case none
+                case sidecar
+                case convert
+                case burn
+                /// A value this client does not know, as the server sent it.
+                case unknown(String)
+                public static let allCases: [Self] = [.none, .sidecar, .convert, .burn]
+                public init?(rawValue: String) {
+                    switch rawValue {
+                    case "none": self = .none
+                    case "sidecar": self = .sidecar
+                    case "convert": self = .convert
+                    case "burn": self = .burn
+                    default: return nil
+                    }
+                }
+                public var rawValue: String {
+                    switch self {
+                    case .none: "none"
+                    case .sidecar: "sidecar"
+                    case .convert: "convert"
+                    case .burn: "burn"
+                    case .unknown(let value): value
+                    }
+                }
+                public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+                public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
             }
             /// - Remark: Generated from `#/components/schemas/PlanEntry/subtitleAction`.
             public var subtitleAction: Components.Schemas.PlanEntry.SubtitleActionPayload
@@ -5711,9 +6650,28 @@ extension Components {
             /// Absent unless video converts.
             ///
             /// - Remark: Generated from `#/components/schemas/Negotiated/encoder`.
-            @frozen public enum EncoderPayload: String, Codable, Hashable, Sendable, CaseIterable {
-                case hardware = "hardware"
-                case software = "software"
+            @frozen public enum EncoderPayload: OpenEnum {
+                case hardware
+                case software
+                /// A value this client does not know, as the server sent it.
+                case unknown(String)
+                public static let allCases: [Self] = [.hardware, .software]
+                public init?(rawValue: String) {
+                    switch rawValue {
+                    case "hardware": self = .hardware
+                    case "software": self = .software
+                    default: return nil
+                    }
+                }
+                public var rawValue: String {
+                    switch self {
+                    case .hardware: "hardware"
+                    case .software: "software"
+                    case .unknown(let value): value
+                    }
+                }
+                public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+                public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
             }
             /// Absent unless video converts.
             ///
@@ -5985,9 +6943,28 @@ extension Components {
             /// - Remark: Generated from `#/components/schemas/Sidecar/title`.
             public var title: Swift.String?
             /// - Remark: Generated from `#/components/schemas/Sidecar/format`.
-            @frozen public enum FormatPayload: String, Codable, Hashable, Sendable, CaseIterable {
-                case webvtt = "webvtt"
-                case srt = "srt"
+            @frozen public enum FormatPayload: OpenEnum {
+                case webvtt
+                case srt
+                /// A value this client does not know, as the server sent it.
+                case unknown(String)
+                public static let allCases: [Self] = [.webvtt, .srt]
+                public init?(rawValue: String) {
+                    switch rawValue {
+                    case "webvtt": self = .webvtt
+                    case "srt": self = .srt
+                    default: return nil
+                    }
+                }
+                public var rawValue: String {
+                    switch self {
+                    case .webvtt: "webvtt"
+                    case .srt: "srt"
+                    case .unknown(let value): value
+                    }
+                }
+                public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+                public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
             }
             /// - Remark: Generated from `#/components/schemas/Sidecar/format`.
             public var format: Components.Schemas.Sidecar.FormatPayload
@@ -6102,9 +7079,28 @@ extension Components {
             /// - Remark: Generated from `#/components/schemas/PlaybackStream/streamKey`.
             public var streamKey: Swift.String?
             /// - Remark: Generated from `#/components/schemas/PlaybackStream/streamKind`.
-            @frozen public enum StreamKindPayload: String, Codable, Hashable, Sendable, CaseIterable {
-                case file = "file"
-                case hls = "hls"
+            @frozen public enum StreamKindPayload: OpenEnum {
+                case file
+                case hls
+                /// A value this client does not know, as the server sent it.
+                case unknown(String)
+                public static let allCases: [Self] = [.file, .hls]
+                public init?(rawValue: String) {
+                    switch rawValue {
+                    case "file": self = .file
+                    case "hls": self = .hls
+                    default: return nil
+                    }
+                }
+                public var rawValue: String {
+                    switch self {
+                    case .file: "file"
+                    case .hls: "hls"
+                    case .unknown(let value): value
+                    }
+                }
+                public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+                public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
             }
             /// - Remark: Generated from `#/components/schemas/PlaybackStream/streamKind`.
             public var streamKind: Components.Schemas.PlaybackStream.StreamKindPayload
@@ -6220,9 +7216,28 @@ extension Components {
             /// On restart the client switches to the new stream at its positionMs.
             ///
             /// - Remark: Generated from `#/components/schemas/PlaybackUpdate/action`.
-            @frozen public enum ActionPayload: String, Codable, Hashable, Sendable, CaseIterable {
-                case _continue = "continue"
-                case restart = "restart"
+            @frozen public enum ActionPayload: OpenEnum {
+                case _continue
+                case restart
+                /// A value this client does not know, as the server sent it.
+                case unknown(String)
+                public static let allCases: [Self] = [._continue, .restart]
+                public init?(rawValue: String) {
+                    switch rawValue {
+                    case "continue": self = ._continue
+                    case "restart": self = .restart
+                    default: return nil
+                    }
+                }
+                public var rawValue: String {
+                    switch self {
+                    case ._continue: "continue"
+                    case .restart: "restart"
+                    case .unknown(let value): value
+                    }
+                }
+                public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+                public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
             }
             /// On restart the client switches to the new stream at its positionMs.
             ///
@@ -6517,11 +7532,34 @@ extension Components {
         ///
         ///
         /// - Remark: Generated from `#/components/schemas/MusicAlbumSort`.
-        @frozen public enum MusicAlbumSort: String, Codable, Hashable, Sendable, CaseIterable {
-            case title = "title"
-            case artist = "artist"
-            case year = "year"
-            case added = "added"
+        @frozen public enum MusicAlbumSort: OpenEnum {
+            case title
+            case artist
+            case year
+            case added
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.title, .artist, .year, .added]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "title": self = .title
+                case "artist": self = .artist
+                case "year": self = .year
+                case "added": self = .added
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .title: "title"
+                case .artist: "artist"
+                case .year: "year"
+                case .added: "added"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// - Remark: Generated from `#/components/schemas/MusicSong`.
         public struct MusicSong: Codable, Hashable, Sendable {
@@ -6678,12 +7716,37 @@ extension Components {
         ///
         ///
         /// - Remark: Generated from `#/components/schemas/MusicSongSort`.
-        @frozen public enum MusicSongSort: String, Codable, Hashable, Sendable, CaseIterable {
-            case title = "title"
-            case artist = "artist"
-            case album = "album"
-            case added = "added"
-            case popular = "popular"
+        @frozen public enum MusicSongSort: OpenEnum {
+            case title
+            case artist
+            case album
+            case added
+            case popular
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.title, .artist, .album, .added, .popular]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "title": self = .title
+                case "artist": self = .artist
+                case "album": self = .album
+                case "added": self = .added
+                case "popular": self = .popular
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .title: "title"
+                case .artist: "artist"
+                case .album: "album"
+                case .added: "added"
+                case .popular: "popular"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// Each list holds at most limit matches, best first.
         ///
@@ -6753,10 +7816,31 @@ extension Components {
             }
         }
         /// - Remark: Generated from `#/components/schemas/MusicRecentKind`.
-        @frozen public enum MusicRecentKind: String, Codable, Hashable, Sendable, CaseIterable {
-            case album = "album"
-            case artist = "artist"
-            case playlist = "playlist"
+        @frozen public enum MusicRecentKind: OpenEnum {
+            case album
+            case artist
+            case playlist
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.album, .artist, .playlist]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "album": self = .album
+                case "artist": self = .artist
+                case "playlist": self = .playlist
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .album: "album"
+                case .artist: "artist"
+                case .playlist: "playlist"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// One recently played thing; the object named by kind is present.
         ///
@@ -7004,9 +8088,28 @@ extension Components {
         /// title (the default) is A to Z; latest is the channel with the newest video first.
         ///
         /// - Remark: Generated from `#/components/schemas/YouTubeChannelSort`.
-        @frozen public enum YouTubeChannelSort: String, Codable, Hashable, Sendable, CaseIterable {
-            case title = "title"
-            case latest = "latest"
+        @frozen public enum YouTubeChannelSort: OpenEnum {
+            case title
+            case latest
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.title, .latest]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "title": self = .title
+                case "latest": self = .latest
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .title: "title"
+                case .latest: "latest"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// - Remark: Generated from `#/components/schemas/YouTubeVideo`.
         public struct YouTubeVideo: Codable, Hashable, Sendable {
@@ -7171,13 +8274,40 @@ extension Components {
         /// newest (the default) and oldest go by publish date; length is longest first; played is the latest played first.
         ///
         /// - Remark: Generated from `#/components/schemas/YouTubeVideoSort`.
-        @frozen public enum YouTubeVideoSort: String, Codable, Hashable, Sendable, CaseIterable {
-            case newest = "newest"
-            case oldest = "oldest"
-            case title = "title"
-            case channel = "channel"
-            case length = "length"
-            case played = "played"
+        @frozen public enum YouTubeVideoSort: OpenEnum {
+            case newest
+            case oldest
+            case title
+            case channel
+            case length
+            case played
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.newest, .oldest, .title, .channel, .length, .played]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "newest": self = .newest
+                case "oldest": self = .oldest
+                case "title": self = .title
+                case "channel": self = .channel
+                case "length": self = .length
+                case "played": self = .played
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .newest: "newest"
+                case .oldest: "oldest"
+                case .title: "title"
+                case .channel: "channel"
+                case .length: "length"
+                case .played: "played"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// - Remark: Generated from `#/components/schemas/YouTubeChannelWatchInput`.
         public struct YouTubeChannelWatchInput: Codable, Hashable, Sendable {
@@ -7207,11 +8337,34 @@ extension Components {
         /// The library kind a playlist holds. movies takes movies and collections; tv takes shows, seasons and episodes; music takes artists, albums and songs; youtube takes YouTube videos and channels, a channel standing for its videos by publish date, oldest first.
         ///
         /// - Remark: Generated from `#/components/schemas/PlaylistKind`.
-        @frozen public enum PlaylistKind: String, Codable, Hashable, Sendable, CaseIterable {
-            case movies = "movies"
-            case tv = "tv"
-            case music = "music"
-            case youtube = "youtube"
+        @frozen public enum PlaylistKind: OpenEnum {
+            case movies
+            case tv
+            case music
+            case youtube
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.movies, .tv, .music, .youtube]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "movies": self = .movies
+                case "tv": self = .tv
+                case "music": self = .music
+                case "youtube": self = .youtube
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .movies: "movies"
+                case .tv: "tv"
+                case .music: "music"
+                case .youtube: "youtube"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// - Remark: Generated from `#/components/schemas/Playlist`.
         public struct Playlist: Codable, Hashable, Sendable {
@@ -7400,17 +8553,57 @@ extension Components {
         /// What the active profile may do with a playlist: owner does everything; write adds, removes and reorders entries; read sees and plays it and makes it a station's source.
         ///
         /// - Remark: Generated from `#/components/schemas/PlaylistAccess`.
-        @frozen public enum PlaylistAccess: String, Codable, Hashable, Sendable, CaseIterable {
-            case owner = "owner"
-            case read = "read"
-            case write = "write"
+        @frozen public enum PlaylistAccess: OpenEnum {
+            case owner
+            case read
+            case write
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.owner, .read, .write]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "owner": self = .owner
+                case "read": self = .read
+                case "write": self = .write
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .owner: "owner"
+                case .read: "read"
+                case .write: "write"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// read sees and plays the playlist and makes it a station's source; write also adds, removes and reorders its entries. A kid only reads.
         ///
         /// - Remark: Generated from `#/components/schemas/PlaylistShareAccess`.
-        @frozen public enum PlaylistShareAccess: String, Codable, Hashable, Sendable, CaseIterable {
-            case read = "read"
-            case write = "write"
+        @frozen public enum PlaylistShareAccess: OpenEnum {
+            case read
+            case write
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.read, .write]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "read": self = .read
+                case "write": self = .write
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .read: "read"
+                case .write: "write"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// - Remark: Generated from `#/components/schemas/PlaylistShare`.
         public struct PlaylistShare: Codable, Hashable, Sendable {
@@ -7788,17 +8981,52 @@ extension Components {
         /// What an entry is, or what a play order row plays (movie, episode, song or video only).
         ///
         /// - Remark: Generated from `#/components/schemas/PlaylistEntryKind`.
-        @frozen public enum PlaylistEntryKind: String, Codable, Hashable, Sendable, CaseIterable {
-            case movie = "movie"
-            case show = "show"
-            case season = "season"
-            case episode = "episode"
-            case artist = "artist"
-            case album = "album"
-            case song = "song"
-            case video = "video"
-            case channel = "channel"
-            case collection = "collection"
+        @frozen public enum PlaylistEntryKind: OpenEnum {
+            case movie
+            case show
+            case season
+            case episode
+            case artist
+            case album
+            case song
+            case video
+            case channel
+            case collection
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.movie, .show, .season, .episode, .artist, .album, .song, .video, .channel, .collection]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "movie": self = .movie
+                case "show": self = .show
+                case "season": self = .season
+                case "episode": self = .episode
+                case "artist": self = .artist
+                case "album": self = .album
+                case "song": self = .song
+                case "video": self = .video
+                case "channel": self = .channel
+                case "collection": self = .collection
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .movie: "movie"
+                case .show: "show"
+                case .season: "season"
+                case .episode: "episode"
+                case .artist: "artist"
+                case .album: "album"
+                case .song: "song"
+                case .video: "video"
+                case .channel: "channel"
+                case .collection: "collection"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// One entry: itemId, or collectionId for a collection. The object its
         /// kind names is present: item for a movie, show, season or episode,
@@ -8270,9 +9498,28 @@ extension Components {
         /// all: every one of the parts must match; any: one is enough.
         ///
         /// - Remark: Generated from `#/components/schemas/SmartMatch`.
-        @frozen public enum SmartMatch: String, Codable, Hashable, Sendable, CaseIterable {
-            case all = "all"
-            case any = "any"
+        @frozen public enum SmartMatch: OpenEnum {
+            case all
+            case any
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.all, .any]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "all": self = .all
+                case "any": self = .any
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .all: "all"
+                case .any: "any"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// What a smart playlist holds: the titles that match `match` of its groups, each group matching `match` of its conditions, as `order` orders and cuts them. At most 50 conditions in all. The server always sends `order`; rules replaced without one keep the list's.
         ///
@@ -8432,48 +9679,154 @@ extension Components {
             }
         }
         /// - Remark: Generated from `#/components/schemas/SmartField`.
-        @frozen public enum SmartField: String, Codable, Hashable, Sendable, CaseIterable {
-            case title = "title"
-            case year = "year"
-            case runtime = "runtime"
-            case contentRating = "contentRating"
-            case genre = "genre"
-            case cast = "cast"
-            case director = "director"
-            case hdr = "hdr"
-            case uhd = "uhd"
-            case watched = "watched"
-            case playCount = "playCount"
-            case favorite = "favorite"
-            case show = "show"
-            case season = "season"
-            case episode = "episode"
-            case artist = "artist"
-            case album = "album"
-            case duration = "duration"
-            case explicit = "explicit"
-            case lossless = "lossless"
-            case added = "added"
-            case released = "released"
-            case lastPlayed = "lastPlayed"
-            case favorited = "favorited"
-            case channel = "channel"
-            case published = "published"
+        @frozen public enum SmartField: OpenEnum {
+            case title
+            case year
+            case runtime
+            case contentRating
+            case genre
+            case cast
+            case director
+            case hdr
+            case uhd
+            case watched
+            case playCount
+            case favorite
+            case show
+            case season
+            case episode
+            case artist
+            case album
+            case duration
+            case explicit
+            case lossless
+            case added
+            case released
+            case lastPlayed
+            case favorited
+            case channel
+            case published
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.title, .year, .runtime, .contentRating, .genre, .cast, .director, .hdr, .uhd, .watched, .playCount, .favorite, .show, .season, .episode, .artist, .album, .duration, .explicit, .lossless, .added, .released, .lastPlayed, .favorited, .channel, .published]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "title": self = .title
+                case "year": self = .year
+                case "runtime": self = .runtime
+                case "contentRating": self = .contentRating
+                case "genre": self = .genre
+                case "cast": self = .cast
+                case "director": self = .director
+                case "hdr": self = .hdr
+                case "uhd": self = .uhd
+                case "watched": self = .watched
+                case "playCount": self = .playCount
+                case "favorite": self = .favorite
+                case "show": self = .show
+                case "season": self = .season
+                case "episode": self = .episode
+                case "artist": self = .artist
+                case "album": self = .album
+                case "duration": self = .duration
+                case "explicit": self = .explicit
+                case "lossless": self = .lossless
+                case "added": self = .added
+                case "released": self = .released
+                case "lastPlayed": self = .lastPlayed
+                case "favorited": self = .favorited
+                case "channel": self = .channel
+                case "published": self = .published
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .title: "title"
+                case .year: "year"
+                case .runtime: "runtime"
+                case .contentRating: "contentRating"
+                case .genre: "genre"
+                case .cast: "cast"
+                case .director: "director"
+                case .hdr: "hdr"
+                case .uhd: "uhd"
+                case .watched: "watched"
+                case .playCount: "playCount"
+                case .favorite: "favorite"
+                case .show: "show"
+                case .season: "season"
+                case .episode: "episode"
+                case .artist: "artist"
+                case .album: "album"
+                case .duration: "duration"
+                case .explicit: "explicit"
+                case .lossless: "lossless"
+                case .added: "added"
+                case .released: "released"
+                case .lastPlayed: "lastPlayed"
+                case .favorited: "favorited"
+                case .channel: "channel"
+                case .published: "published"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// - Remark: Generated from `#/components/schemas/SmartOperator`.
-        @frozen public enum SmartOperator: String, Codable, Hashable, Sendable, CaseIterable {
-            case _is = "is"
-            case isNot = "isNot"
-            case contains = "contains"
-            case notContains = "notContains"
-            case startsWith = "startsWith"
-            case endsWith = "endsWith"
-            case lt = "lt"
-            case le = "le"
-            case gt = "gt"
-            case ge = "ge"
-            case isTrue = "isTrue"
-            case isFalse = "isFalse"
+        @frozen public enum SmartOperator: OpenEnum {
+            case _is
+            case isNot
+            case contains
+            case notContains
+            case startsWith
+            case endsWith
+            case lt
+            case le
+            case gt
+            case ge
+            case isTrue
+            case isFalse
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [._is, .isNot, .contains, .notContains, .startsWith, .endsWith, .lt, .le, .gt, .ge, .isTrue, .isFalse]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "is": self = ._is
+                case "isNot": self = .isNot
+                case "contains": self = .contains
+                case "notContains": self = .notContains
+                case "startsWith": self = .startsWith
+                case "endsWith": self = .endsWith
+                case "lt": self = .lt
+                case "le": self = .le
+                case "gt": self = .gt
+                case "ge": self = .ge
+                case "isTrue": self = .isTrue
+                case "isFalse": self = .isFalse
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case ._is: "is"
+                case .isNot: "isNot"
+                case .contains: "contains"
+                case .notContains: "notContains"
+                case .startsWith: "startsWith"
+                case .endsWith: "endsWith"
+                case .lt: "lt"
+                case .le: "le"
+                case .gt: "gt"
+                case .ge: "ge"
+                case .isTrue: "isTrue"
+                case .isFalse: "isFalse"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// - Remark: Generated from `#/components/schemas/CollectionPage`.
         public struct CollectionPage: Codable, Hashable, Sendable {
@@ -8570,25 +9923,86 @@ extension Components {
         ///
         ///
         /// - Remark: Generated from `#/components/schemas/WatchTogetherStatus`.
-        @frozen public enum WatchTogetherStatus: String, Codable, Hashable, Sendable, CaseIterable {
-            case waiting = "waiting"
-            case joined = "joined"
-            case ended = "ended"
+        @frozen public enum WatchTogetherStatus: OpenEnum {
+            case waiting
+            case joined
+            case ended
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.waiting, .joined, .ended]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "waiting": self = .waiting
+                case "joined": self = .joined
+                case "ended": self = .ended
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .waiting: "waiting"
+                case .joined: "joined"
+                case .ended: "ended"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// Members have no roles. host is the earliest member and guest every other, for clients written before lobbies.
         ///
         /// - Remark: Generated from `#/components/schemas/WatchTogetherRole`.
-        @frozen public enum WatchTogetherRole: String, Codable, Hashable, Sendable, CaseIterable {
-            case host = "host"
-            case guest = "guest"
+        @frozen public enum WatchTogetherRole: OpenEnum {
+            case host
+            case guest
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.host, .guest]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "host": self = .host
+                case "guest": self = .guest
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .host: "host"
+                case .guest: "guest"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// What the title is, for opening its details.
         ///
         /// - Remark: Generated from `#/components/schemas/WatchTogetherKind`.
-        @frozen public enum WatchTogetherKind: String, Codable, Hashable, Sendable, CaseIterable {
-            case movie = "movie"
-            case episode = "episode"
-            case video = "video"
+        @frozen public enum WatchTogetherKind: OpenEnum {
+            case movie
+            case episode
+            case video
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.movie, .episode, .video]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "movie": self = .movie
+                case "episode": self = .episode
+                case "video": self = .video
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .movie: "movie"
+                case .episode: "episode"
+                case .video: "video"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// - Remark: Generated from `#/components/schemas/WatchTogetherMember`.
         public struct WatchTogetherMember: Codable, Hashable, Sendable {
@@ -8959,12 +10373,37 @@ extension Components {
         ///
         ///
         /// - Remark: Generated from `#/components/schemas/WatchTogetherHoldStatus`.
-        @frozen public enum WatchTogetherHoldStatus: String, Codable, Hashable, Sendable, CaseIterable {
-            case opening = "opening"
-            case starting = "starting"
-            case buffering = "buffering"
-            case ready = "ready"
-            case notResponding = "not_responding"
+        @frozen public enum WatchTogetherHoldStatus: OpenEnum {
+            case opening
+            case starting
+            case buffering
+            case ready
+            case notResponding
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.opening, .starting, .buffering, .ready, .notResponding]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "opening": self = .opening
+                case "starting": self = .starting
+                case "buffering": self = .buffering
+                case "ready": self = .ready
+                case "not_responding": self = .notResponding
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .opening: "opening"
+                case .starting: "starting"
+                case .buffering: "buffering"
+                case .ready: "ready"
+                case .notResponding: "not_responding"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// - Remark: Generated from `#/components/schemas/WatchTogetherReadinessInput`.
         public struct WatchTogetherReadinessInput: Codable, Hashable, Sendable {
@@ -8975,11 +10414,34 @@ extension Components {
             /// As WatchTogetherHoldStatus; `not_responding` is the server's alone.
             ///
             /// - Remark: Generated from `#/components/schemas/WatchTogetherReadinessInput/status`.
-            @frozen public enum StatusPayload: String, Codable, Hashable, Sendable, CaseIterable {
-                case opening = "opening"
-                case starting = "starting"
-                case buffering = "buffering"
-                case ready = "ready"
+            @frozen public enum StatusPayload: OpenEnum {
+                case opening
+                case starting
+                case buffering
+                case ready
+                /// A value this client does not know, as the server sent it.
+                case unknown(String)
+                public static let allCases: [Self] = [.opening, .starting, .buffering, .ready]
+                public init?(rawValue: String) {
+                    switch rawValue {
+                    case "opening": self = .opening
+                    case "starting": self = .starting
+                    case "buffering": self = .buffering
+                    case "ready": self = .ready
+                    default: return nil
+                    }
+                }
+                public var rawValue: String {
+                    switch self {
+                    case .opening: "opening"
+                    case .starting: "starting"
+                    case .buffering: "buffering"
+                    case .ready: "ready"
+                    case .unknown(let value): value
+                    }
+                }
+                public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+                public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
             }
             /// As WatchTogetherHoldStatus; `not_responding` is the server's alone.
             ///
@@ -9078,35 +10540,125 @@ extension Components {
         /// playlist plays the play order as it stands; random plays each loop in a shuffled order the server keeps.
         ///
         /// - Remark: Generated from `#/components/schemas/StationOrder`.
-        @frozen public enum StationOrder: String, Codable, Hashable, Sendable, CaseIterable {
-            case playlist = "playlist"
-            case random = "random"
+        @frozen public enum StationOrder: OpenEnum {
+            case playlist
+            case random
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.playlist, .random]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "playlist": self = .playlist
+                case "random": self = .random
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .playlist: "playlist"
+                case .random: "random"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// private is the owner's; household every profile of the owner's household; server every household, set by an admin only.
         ///
         /// - Remark: Generated from `#/components/schemas/StationVisibility`.
-        @frozen public enum StationVisibility: String, Codable, Hashable, Sendable, CaseIterable {
-            case _private = "private"
-            case household = "household"
-            case server = "server"
+        @frozen public enum StationVisibility: OpenEnum {
+            case _private
+            case household
+            case server
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [._private, .household, .server]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "private": self = ._private
+                case "household": self = .household
+                case "server": self = .server
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case ._private: "private"
+                case .household: "household"
+                case .server: "server"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// When a program starts after the one before ends. continuous: at once, with no gap. half_hour: at the next hour or half hour. hour: at the top of the next hour. A program ending exactly on a boundary is followed at that boundary.
         ///
         /// - Remark: Generated from `#/components/schemas/StationTiming`.
-        @frozen public enum StationTiming: String, Codable, Hashable, Sendable, CaseIterable {
-            case continuous = "continuous"
-            case halfHour = "half_hour"
-            case hour = "hour"
+        @frozen public enum StationTiming: OpenEnum {
+            case continuous
+            case halfHour
+            case hour
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.continuous, .halfHour, .hour]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "continuous": self = .continuous
+                case "half_hour": self = .halfHour
+                case "hour": self = .hour
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .continuous: "continuous"
+                case .halfHour: "half_hour"
+                case .hour: "hour"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// - Remark: Generated from `#/components/schemas/Weekday`.
-        @frozen public enum Weekday: String, Codable, Hashable, Sendable, CaseIterable {
-            case monday = "monday"
-            case tuesday = "tuesday"
-            case wednesday = "wednesday"
-            case thursday = "thursday"
-            case friday = "friday"
-            case saturday = "saturday"
-            case sunday = "sunday"
+        @frozen public enum Weekday: OpenEnum {
+            case monday
+            case tuesday
+            case wednesday
+            case thursday
+            case friday
+            case saturday
+            case sunday
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.monday, .tuesday, .wednesday, .thursday, .friday, .saturday, .sunday]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "monday": self = .monday
+                case "tuesday": self = .tuesday
+                case "wednesday": self = .wednesday
+                case "thursday": self = .thursday
+                case "friday": self = .friday
+                case "saturday": self = .saturday
+                case "sunday": self = .sunday
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .monday: "monday"
+                case .tuesday: "tuesday"
+                case .wednesday: "wednesday"
+                case .thursday: "thursday"
+                case .friday: "friday"
+                case .saturday: "saturday"
+                case .sunday: "sunday"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// A range of the day in the server's local time (Health.timeZone), as 18:00 to 22:00. A to at or before from runs past midnight, and belongs to the day it starts on.
         ///
@@ -9327,9 +10879,28 @@ extension Components {
             /// Absent is private on create and keeps the station's on replace. server is set by setStationServerWide only.
             ///
             /// - Remark: Generated from `#/components/schemas/StationInput/visibility`.
-            @frozen public enum VisibilityPayload: String, Codable, Hashable, Sendable, CaseIterable {
-                case _private = "private"
-                case household = "household"
+            @frozen public enum VisibilityPayload: OpenEnum {
+                case _private
+                case household
+                /// A value this client does not know, as the server sent it.
+                case unknown(String)
+                public static let allCases: [Self] = [._private, .household]
+                public init?(rawValue: String) {
+                    switch rawValue {
+                    case "private": self = ._private
+                    case "household": self = .household
+                    default: return nil
+                    }
+                }
+                public var rawValue: String {
+                    switch self {
+                    case ._private: "private"
+                    case .household: "household"
+                    case .unknown(let value): value
+                    }
+                }
+                public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+                public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
             }
             /// Absent is private on create and keeps the station's on replace. server is set by setStationServerWide only.
             ///
@@ -9403,10 +10974,31 @@ extension Components {
         /// on_air: now is playing. between_programs: inside the schedule, waiting for next; the client shows the identity image with "Up next at time: title", and a client tuned in asks again at next startsAt, so the program plays as it starts. off_schedule: outside the schedule; the client shows the identity image with "Back day at time" from next startsAt.
         ///
         /// - Remark: Generated from `#/components/schemas/StationStatus`.
-        @frozen public enum StationStatus: String, Codable, Hashable, Sendable, CaseIterable {
-            case onAir = "on_air"
-            case betweenPrograms = "between_programs"
-            case offSchedule = "off_schedule"
+        @frozen public enum StationStatus: OpenEnum {
+            case onAir
+            case betweenPrograms
+            case offSchedule
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.onAir, .betweenPrograms, .offSchedule]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "on_air": self = .onAir
+                case "between_programs": self = .betweenPrograms
+                case "off_schedule": self = .offSchedule
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .onAir: "on_air"
+                case .betweenPrograms: "between_programs"
+                case .offSchedule: "off_schedule"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// What the station is doing when the server answered. A program the active profile may not see is left out, as if the station were between programs then. next is the first of upNext, absent when nothing more is scheduled, as for an empty playlist.
         ///
@@ -9680,15 +11272,46 @@ extension Components {
         ///
         ///
         /// - Remark: Generated from `#/components/schemas/EventKind`.
-        @frozen public enum EventKind: String, Codable, Hashable, Sendable, CaseIterable {
-            case watchState = "watch_state"
-            case playback = "playback"
-            case station = "station"
-            case watchTogether = "watch_together"
-            case playlist = "playlist"
-            case library = "library"
-            case household = "household"
-            case progress = "progress"
+        @frozen public enum EventKind: OpenEnum {
+            case watchState
+            case playback
+            case station
+            case watchTogether
+            case playlist
+            case library
+            case household
+            case progress
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.watchState, .playback, .station, .watchTogether, .playlist, .library, .household, .progress]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "watch_state": self = .watchState
+                case "playback": self = .playback
+                case "station": self = .station
+                case "watch_together": self = .watchTogether
+                case "playlist": self = .playlist
+                case "library": self = .library
+                case "household": self = .household
+                case "progress": self = .progress
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .watchState: "watch_state"
+                case .playback: "playback"
+                case .station: "station"
+                case .watchTogether: "watch_together"
+                case .playlist: "playlist"
+                case .library: "library"
+                case .household: "household"
+                case .progress: "progress"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// - Remark: Generated from `#/components/schemas/Event`.
         public struct Event: Codable, Hashable, Sendable {
@@ -9910,10 +11533,31 @@ extension Components {
         /// - Remark: Generated from `#/components/schemas/SyncChanges`.
         public struct SyncChanges: Codable, Hashable, Sendable {
             /// - Remark: Generated from `#/components/schemas/SyncChanges/mode`.
-            @frozen public enum ModePayload: String, Codable, Hashable, Sendable, CaseIterable {
-                case diff = "diff"
-                case snapshot = "snapshot"
-                case unsupported = "unsupported"
+            @frozen public enum ModePayload: OpenEnum {
+                case diff
+                case snapshot
+                case unsupported
+                /// A value this client does not know, as the server sent it.
+                case unknown(String)
+                public static let allCases: [Self] = [.diff, .snapshot, .unsupported]
+                public init?(rawValue: String) {
+                    switch rawValue {
+                    case "diff": self = .diff
+                    case "snapshot": self = .snapshot
+                    case "unsupported": self = .unsupported
+                    default: return nil
+                    }
+                }
+                public var rawValue: String {
+                    switch self {
+                    case .diff: "diff"
+                    case .snapshot: "snapshot"
+                    case .unsupported: "unsupported"
+                    case .unknown(let value): value
+                    }
+                }
+                public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+                public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
             }
             /// - Remark: Generated from `#/components/schemas/SyncChanges/mode`.
             public var mode: Components.Schemas.SyncChanges.ModePayload
@@ -10058,10 +11702,31 @@ extension Components {
             /// - Remark: Generated from `#/components/schemas/SyncAction/operationId`.
             public var operationId: Swift.String
             /// - Remark: Generated from `#/components/schemas/SyncAction/method`.
-            @frozen public enum MethodPayload: String, Codable, Hashable, Sendable, CaseIterable {
-                case put = "PUT"
-                case post = "POST"
-                case delete = "DELETE"
+            @frozen public enum MethodPayload: OpenEnum {
+                case put
+                case post
+                case delete
+                /// A value this client does not know, as the server sent it.
+                case unknown(String)
+                public static let allCases: [Self] = [.put, .post, .delete]
+                public init?(rawValue: String) {
+                    switch rawValue {
+                    case "PUT": self = .put
+                    case "POST": self = .post
+                    case "DELETE": self = .delete
+                    default: return nil
+                    }
+                }
+                public var rawValue: String {
+                    switch self {
+                    case .put: "PUT"
+                    case .post: "POST"
+                    case .delete: "DELETE"
+                    case .unknown(let value): value
+                    }
+                }
+                public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+                public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
             }
             /// - Remark: Generated from `#/components/schemas/SyncAction/method`.
             public var method: Components.Schemas.SyncAction.MethodPayload
@@ -10133,9 +11798,28 @@ extension Components {
             /// - Remark: Generated from `#/components/schemas/SyncActionResult/id`.
             public var id: Swift.String
             /// - Remark: Generated from `#/components/schemas/SyncActionResult/result`.
-            @frozen public enum ResultPayload: String, Codable, Hashable, Sendable, CaseIterable {
-                case accepted = "accepted"
-                case rejected = "rejected"
+            @frozen public enum ResultPayload: OpenEnum {
+                case accepted
+                case rejected
+                /// A value this client does not know, as the server sent it.
+                case unknown(String)
+                public static let allCases: [Self] = [.accepted, .rejected]
+                public init?(rawValue: String) {
+                    switch rawValue {
+                    case "accepted": self = .accepted
+                    case "rejected": self = .rejected
+                    default: return nil
+                    }
+                }
+                public var rawValue: String {
+                    switch self {
+                    case .accepted: "accepted"
+                    case .rejected: "rejected"
+                    case .unknown(let value): value
+                    }
+                }
+                public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+                public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
             }
             /// - Remark: Generated from `#/components/schemas/SyncActionResult/result`.
             public var result: Components.Schemas.SyncActionResult.ResultPayload
@@ -10316,13 +12000,40 @@ extension Components {
         /// original, a size of the picture by its height, or aac256 for music. See resolveDownloads.
         ///
         /// - Remark: Generated from `#/components/schemas/DownloadQuality`.
-        @frozen public enum DownloadQuality: String, Codable, Hashable, Sendable, CaseIterable {
-            case original = "original"
-            case _1080p = "1080p"
-            case _720p = "720p"
-            case _480p = "480p"
-            case _360p = "360p"
-            case aac256 = "aac256"
+        @frozen public enum DownloadQuality: OpenEnum {
+            case original
+            case _1080p
+            case _720p
+            case _480p
+            case _360p
+            case aac256
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.original, ._1080p, ._720p, ._480p, ._360p, .aac256]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "original": self = .original
+                case "1080p": self = ._1080p
+                case "720p": self = ._720p
+                case "480p": self = ._480p
+                case "360p": self = ._360p
+                case "aac256": self = .aac256
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .original: "original"
+                case ._1080p: "1080p"
+                case ._720p: "720p"
+                case ._480p: "480p"
+                case ._360p: "360p"
+                case .aac256: "aac256"
+                case .unknown(let value): value
+                }
+            }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// Exactly one of itemId, collectionId and playlistId; editionId only with the itemId of a title.
         ///
@@ -10440,11 +12151,34 @@ extension Components {
             /// - Remark: Generated from `#/components/schemas/DownloadTitle/itemId`.
             public var itemId: Components.Schemas.Id
             /// - Remark: Generated from `#/components/schemas/DownloadTitle/kind`.
-            @frozen public enum KindPayload: String, Codable, Hashable, Sendable, CaseIterable {
-                case movie = "movie"
-                case episode = "episode"
-                case song = "song"
-                case video = "video"
+            @frozen public enum KindPayload: OpenEnum {
+                case movie
+                case episode
+                case song
+                case video
+                /// A value this client does not know, as the server sent it.
+                case unknown(String)
+                public static let allCases: [Self] = [.movie, .episode, .song, .video]
+                public init?(rawValue: String) {
+                    switch rawValue {
+                    case "movie": self = .movie
+                    case "episode": self = .episode
+                    case "song": self = .song
+                    case "video": self = .video
+                    default: return nil
+                    }
+                }
+                public var rawValue: String {
+                    switch self {
+                    case .movie: "movie"
+                    case .episode: "episode"
+                    case .song: "song"
+                    case .video: "video"
+                    case .unknown(let value): value
+                    }
+                }
+                public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+                public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
             }
             /// - Remark: Generated from `#/components/schemas/DownloadTitle/kind`.
             public var kind: Components.Schemas.DownloadTitle.KindPayload
@@ -10807,11 +12541,34 @@ extension Components {
             /// - Remark: Generated from `#/components/schemas/Download/quality`.
             public var quality: Components.Schemas.DownloadQuality
             /// - Remark: Generated from `#/components/schemas/Download/status`.
-            @frozen public enum StatusPayload: String, Codable, Hashable, Sendable, CaseIterable {
-                case queued = "queued"
-                case converting = "converting"
-                case ready = "ready"
-                case failed = "failed"
+            @frozen public enum StatusPayload: OpenEnum {
+                case queued
+                case converting
+                case ready
+                case failed
+                /// A value this client does not know, as the server sent it.
+                case unknown(String)
+                public static let allCases: [Self] = [.queued, .converting, .ready, .failed]
+                public init?(rawValue: String) {
+                    switch rawValue {
+                    case "queued": self = .queued
+                    case "converting": self = .converting
+                    case "ready": self = .ready
+                    case "failed": self = .failed
+                    default: return nil
+                    }
+                }
+                public var rawValue: String {
+                    switch self {
+                    case .queued: "queued"
+                    case .converting: "converting"
+                    case .ready: "ready"
+                    case .failed: "failed"
+                    case .unknown(let value): value
+                    }
+                }
+                public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+                public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
             }
             /// - Remark: Generated from `#/components/schemas/Download/status`.
             public var status: Components.Schemas.Download.StatusPayload

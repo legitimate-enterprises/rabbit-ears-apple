@@ -44,7 +44,8 @@ public struct StationForm: Equatable, Sendable {
         let chosen = schedule == .chosen
         return .init(
             name: name.prefix(scalars: 100), order: order, visibility: .init(rawValue: visibility.rawValue),
-            timing: timing, days: chosen ? Weekday.allCases.filter(days.contains) : [], times: chosen ? times : [],
+            timing: timing.isKnown ? timing : nil, days: chosen ? Weekday.allCases.filter(days.contains) : [],
+            times: chosen ? times : [],
             kind: kind)
     }
 
@@ -57,15 +58,17 @@ public struct StationForm: Equatable, Sendable {
 
     /// As the server's Range.Holds: the first `timing` boundary at or after
     /// `from` falls before `to`, which at or before `from` is the next day's.
+    /// A timing this client does not know is the server's to judge.
     static func holds(_ range: StationTimeRange, _ timing: Components.Schemas.StationTiming) -> Bool {
         let from = StationRows.minutes(range.from)
         let to = StationRows.minutes(range.to)
-        let step =
-            switch timing {
-            case .continuous: 1
-            case .halfHour: 30
-            case .hour: 60
-            }
+        let step: Int
+        switch timing {
+        case .continuous: step = 1
+        case .halfHour: step = 30
+        case .hour: step = 60
+        case .unknown: return true
+        }
         return (from + step - 1) / step * step < (to > from ? to : to + 24 * 60)
     }
 
@@ -73,7 +76,7 @@ public struct StationForm: Equatable, Sendable {
         switch kind {
         case .movies: .hour
         case .tv: .halfHour
-        case .music, .youtube: .continuous
+        case .music, .youtube, .unknown: .continuous
         }
     }
 

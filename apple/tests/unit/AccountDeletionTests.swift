@@ -43,6 +43,13 @@ final class AccountDeletionTests: XCTestCase {
         XCTAssertFalse(refused.summary.contains("cannot be undone"))
     }
 
+    func testAnOutcomeThisClientDoesNotKnowOffersNoDeletion() {
+        let unknown = deletion(#"{"outcome":"server","kidNames":[]}"#)
+        XCTAssertFalse(unknown.allowed)
+        XCTAssertTrue(unknown.summary.contains("Update the app"))
+        XCTAssertFalse(unknown.summary.contains("household"), "says nothing it cannot know")
+    }
+
     func testDeletingSendsThePasswordThenSignsThisDeviceOut() async throws {
         transport.routes["POST /me/deletion"] = (.forbidden, Fixtures.error("forbidden"))
         do {

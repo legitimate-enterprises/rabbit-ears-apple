@@ -149,6 +149,11 @@ struct TitleMenu: View {
     var play: (() -> Void)?
 
     var body: some View {
+        if let subject = MenuSubject(item.kind) { content(subject) }
+    }
+
+    @ViewBuilder
+    private func content(_ subject: MenuSubject) -> some View {
         let catalog = model.catalog
         // A tile holds the item as it was listed; the catalog holds it as changed since.
         let current = catalog.item(item.id) ?? item
@@ -157,7 +162,7 @@ struct TitleMenu: View {
         let inProgress = group ? false : self.inProgress ?? catalog.isInProgress(item.id)
         let resume = group ? catalog.containerPlay(item.id)?.resume == true : inProgress
         let menu = MoreMenu(
-            subject: MenuSubject(item.kind), adult: app.isAdult, inProgress: inProgress,
+            subject: subject, adult: app.isAdult, inProgress: inProgress,
             downloads: app.downloads != nil, here: here, audience: model.forMark(of: current),
             tile: tile
                 ? MenuTile(resume: resume, watched: status == .watched, favorite: app.favorites.contains(item.id))

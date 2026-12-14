@@ -56,6 +56,7 @@ struct HomeView: View {
         case .recentlyAdded:
             Strip(title: HomeRowSetting.KindPayload.recentlyAdded.label, items: row.items, width: 110, wide: false)
         case .newVideos: NewFromChannels(videos: row.videos)
+        case .unknown: EmptyView()
         }
     }
 }

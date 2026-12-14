@@ -4,11 +4,13 @@ import RabbitEarsAPI
 public typealias AccountDeletion = Components.Schemas.AccountDeletion
 
 extension AccountDeletion {
-    /// The server's only admin keeps their account until another is made an admin.
-    public var allowed: Bool { outcome != .refused }
+    /// The server's only admin keeps their account until another is made an admin; an outcome this client
+    /// does not know cannot be told, so it offers no deletion.
+    public var allowed: Bool { outcome.isKnown && outcome != .refused }
 
     /// What the confirmation says deleting the account takes with it.
     public var summary: String {
+        if !outcome.isKnown { return "This version of the app can't delete your account. Update the app to delete it." }
         if outcome == .refused {
             return "You are the server’s only admin, so your account stays until you make another account an admin"
                 + " in the admin console."

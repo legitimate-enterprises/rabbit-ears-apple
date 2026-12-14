@@ -112,13 +112,18 @@ struct TitleMenu: View {
     var play: (() -> Void)?
 
     var body: some View {
+        if let subject = MenuSubject(item.kind) { content(subject) }
+    }
+
+    @ViewBuilder
+    private func content(_ subject: MenuSubject) -> some View {
         let catalog = model.catalog
         // A tile holds the item as it was listed; the catalog holds it as changed since.
         let current = catalog.item(item.id) ?? item
         let single = item.kind == .movie || item.kind == .episode
         let inProgress = single && catalog.isInProgress(item.id) && (tile || startOver != nil)
         let menu = MoreMenu(
-            subject: MenuSubject(item.kind), adult: app.activeProfile?.kind == .adult, inProgress: inProgress,
+            subject: subject, adult: app.activeProfile?.kind == .adult, inProgress: inProgress,
             downloads: app.downloads != nil, here: here, audience: model.forMark(of: current),
             tile: tile
                 ? MenuTile(
@@ -142,9 +147,8 @@ struct TitleMenu: View {
         case .watchTogether: Task { await together?.open() }
         case .goToShow, .goToSeason: goTo(entry, catalog)
         case .addToPlaylist, .addToStation:
-            AddTo(page: target, tab: tab).open(
-                [item.id], MenuSubject(item.kind).playlistKind, station: entry == .addToStation,
-                editionId: editionId)
+            guard let kind = MenuSubject(item.kind)?.playlistKind else { return }
+            AddTo(page: target, tab: tab).open([item.id], kind, station: entry == .addToStation, editionId: editionId)
         default: break
         }
     }

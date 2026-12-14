@@ -167,6 +167,23 @@ final class HouseholdActionsTests: XCTestCase {
         XCTAssertNil(app.sentBodies().last?["color"])
     }
 
+    /// A save would drop the row this client does not know, so none is made.
+    func testHomeRowsOfAKindThisClientDoesNotKnowAreNotSaved() async throws {
+        let sync = try await app.synced()
+        try await app.model.choose(try XCTUnwrap(app.model.profiles.first))
+        app.offline()
+        var robin = robin
+        robin.homeRows = [.init(kind: .unknown("weather"), enabled: true), .init(kind: .nextUp, enabled: true)]
+        do {
+            try await app.model.saveHomeRows(of: robin) { $0[0].enabled = false }
+            XCTFail("saved over a row it does not know")
+        } catch {
+            XCTAssertEqual(error as? AppError, .server(AppModel.unknownHomeRows))
+        }
+        let queued = try await sync.replica.read { try Int.fetchOne($0, sql: ActionQueue.changesQueued) }
+        XCTAssertEqual(queued, 0)
+    }
+
     func testTheAudienceIsTheItemsOwnRowNullWhenCleared() async throws {
         let queue = try await app.synced().queue
         app.offline()

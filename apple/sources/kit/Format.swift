@@ -64,6 +64,7 @@ public enum Format {
         case .remux: "Remux"
         case .audioTranscode: "Audio transcode"
         case .videoTranscode: "Transcode"
+        case .unknown: ""
         }
     }
 
@@ -74,12 +75,14 @@ public enum Format {
         }
         var quality = resolution(width: negotiated.width, height: negotiated.height)
         if negotiated.hdrFormat != nil { quality += " HDR" }
-        return [quality, verdict(negotiated.verdict), bitrate(negotiated.bitrate)].joined(separator: " · ")
+        return [quality, verdict(negotiated.verdict), bitrate(negotiated.bitrate)].filter { !$0.isEmpty }
+            .joined(separator: " · ")
     }
 
-    /// The details line: `Direct play on this device`, or how the server must convert.
+    /// The details line: `Direct play on this device`, or how the server must convert; nothing for a
+    /// verdict this client does not know.
     public static func playability(_ verdict: Components.Schemas.Verdict) -> String {
-        "\(Self.verdict(verdict)) on this device"
+        verdict.isKnown ? "\(Self.verdict(verdict)) on this device" : ""
     }
 
     public static func episodeCode(_ item: Item) -> String {

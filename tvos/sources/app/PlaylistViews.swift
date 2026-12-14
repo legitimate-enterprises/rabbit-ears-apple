@@ -289,7 +289,7 @@ extension PlaylistKind {
         switch self {
         case .music: 1
         case .youtube: 16 / 9
-        case .movies, .tv: 2 / 3
+        case .movies, .tv, .unknown: 2 / 3
         }
     }
 }

@@ -59,10 +59,9 @@ enum StationRows {
         _ row: Row, _ db: Database, profile: UID, at now: Date, calendar: Calendar
     ) throws -> Station? {
         let id: UID = row["id"]
-        guard let kind = PlaylistKind(rawValue: row["kind"]),
-            let visibility = Components.Schemas.StationVisibility(rawValue: row["visibility"]),
-            let timing = Components.Schemas.StationTiming(rawValue: row["timing"])
-        else { return nil }
+        guard let kind = PlaylistKind(rawValue: row["kind"]) else { return nil }
+        let visibility = Components.Schemas.StationVisibility(serverValue: row["visibility"])
+        let timing = Components.Schemas.StationTiming(serverValue: row["timing"])
         let days = try Int.fetchAll(
             db, sql: "SELECT weekday FROM station_day WHERE station_id = ? ORDER BY weekday", arguments: [id])
         let times = try Row.fetchAll(

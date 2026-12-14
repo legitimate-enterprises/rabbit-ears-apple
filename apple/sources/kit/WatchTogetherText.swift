@@ -78,6 +78,7 @@ extension WatchTogetherModel {
         case .buffering: "(buffering)"
         case .ready: "(ready)"
         case .notResponding: "(not responding)"
+        case .unknown: ""
         }
     }
 

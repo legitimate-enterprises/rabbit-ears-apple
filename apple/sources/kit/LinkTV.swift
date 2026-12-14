@@ -14,6 +14,7 @@ extension Components.Schemas.Platform {
         case .tvos: "Apple TV"
         case .android: "Android"
         case .roku: "Roku"
+        case .unknown: "Device"
         }
     }
 }

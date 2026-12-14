@@ -78,6 +78,7 @@ struct HomeView: View {
         case .recentlyAdded: Shelf(title: HomeRowSetting.KindPayload.recentlyAdded.label, items: row.items, wide: false)
         case .newVideos:
             VideoShelf(title: HomeRowSetting.KindPayload.newVideos.label, entries: row.videos.map(Resumable.video))
+        case .unknown: EmptyView()
         }
     }
 }

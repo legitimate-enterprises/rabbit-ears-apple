@@ -14,6 +14,7 @@ struct DetailView: View {
                     switch item.kind {
                     case .movie, .episode: PlayableDetail(item: item, capabilities: capabilities)
                     case .show, .season: GroupDetail(item: item)
+                    case .unknown: EmptyView()
                     }
                 }
                 .padding(EdgeInsets(top: 18, leading: 22, bottom: 24, trailing: 22))

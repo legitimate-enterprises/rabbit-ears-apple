@@ -60,7 +60,7 @@ extension AppModel {
                         ORDER BY position, kind
                         """
                 ).fetchAll(db).reduce(into: [UID: [HomeRowSetting]]()) { all, row in
-                    guard let kind = HomeRowSetting.KindPayload(rawValue: row["kind"]) else { return }
+                    let kind = HomeRowSetting.KindPayload(serverValue: row["kind"])
                     all[row["account_id"], default: []].append(.init(kind: kind, enabled: row["enabled"]))
                 }
                 return (

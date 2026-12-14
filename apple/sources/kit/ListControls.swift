@@ -109,6 +109,7 @@ public enum ListFor {
         case .adults: "Adults"
         case .everyone: "Everyone"
         case .kids: "Kids"
+        case .unknown: ""
         }
     }
 

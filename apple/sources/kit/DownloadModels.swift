@@ -215,6 +215,7 @@ public struct DownloadSettings: Codable, Equatable, Sendable {
         case .movies: return ._1080p
         case .music: return .aac256
         case .tv, .youtube: return ._720p
+        case .unknown: return .original
         }
     }
 
@@ -226,6 +227,7 @@ public struct DownloadSettings: Codable, Equatable, Sendable {
             case .episode: .tv
             case .song: .music
             case .video: .youtube
+            case .unknown(let kind): .unknown(kind)
             }
         return quality(DownloadLibrary(id: library, name: "", kind: libraryKind))
     }
