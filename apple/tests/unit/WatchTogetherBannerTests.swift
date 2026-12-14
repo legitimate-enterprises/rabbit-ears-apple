@@ -75,6 +75,14 @@ final class WatchTogetherBannerTests: XCTestCase {
         XCTAssertEqual(banner.shown?.id, 8)
     }
 
+    func testOneInAStatusThisClientDoesNotKnowIsNotOffered() async {
+        transport.routes["GET /watch-together"] = (
+            .ok, Fixtures.page([Fixtures.together(9, status: "paused_for_ads"), together(8)])
+        )
+        await banner.refresh(client)
+        XCTAssertEqual(banner.shown?.id, 8)
+    }
+
     func testTheNewestThisDeviceIsNotInAndHasNotDismissedIsShown() async {
         transport.routes["GET /watch-together"] = (
             .ok, Fixtures.page([together(9, here: true), together(8), together(7)])

@@ -76,7 +76,7 @@ public final class WatchTogetherBanner {
 
     private func pick() {
         shown = open.first { together in
-            together.status != .ended && together.kind.isKnown && !dismissed.contains(together.id)
+            together.status.isKnown && together.status != .ended && together.kind.isKnown && !dismissed.contains(together.id)
                 && !together.members.contains { $0.thisDevice == true }
         }
     }
