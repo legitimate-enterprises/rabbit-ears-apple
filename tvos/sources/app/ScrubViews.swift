@@ -24,7 +24,7 @@ struct ScrubTrack: View {
                 Capsule().fill(.white.opacity(0.3)).frame(height: 12)
                 Capsule().fill(Theme.amber).frame(width: width * fraction, height: 12)
                 ForEach(chapterStarts.filter { $0 > 0 && $0 < duration }, id: \.self) { start in
-                    Rectangle().fill(Color(hex: 0x0B0F14)).frame(width: 6, height: 14)
+                    Rectangle().fill(Color(hex: Palette.chapterMark)).frame(width: 6, height: 14)
                         .offset(x: width * start / duration - 3)
                 }
                 if scrubbing, let origin, duration > 0 {
@@ -64,7 +64,7 @@ struct PreviewCard: View {
                 image.resizable().scaledToFill()
             } placeholder: {
                 LinearGradient(
-                    colors: [Color(hex: 0x2E6B8A), Color(hex: 0x17304A)], startPoint: .topLeading,
+                    colors: Palette.preview.prefix(2).map { Color(hex: $0) }, startPoint: .topLeading,
                     endPoint: .bottomTrailing)
             }
             .frame(width: width, height: width * 9 / 16).clipped()
@@ -156,7 +156,7 @@ struct ChapterStrip: View {
                 image.resizable().scaledToFill()
             } placeholder: {
                 LinearGradient(
-                    colors: [Color(hex: 0x2E6B8A), Color(hex: 0x17304A)], startPoint: .topLeading,
+                    colors: Palette.preview.prefix(2).map { Color(hex: $0) }, startPoint: .topLeading,
                     endPoint: .bottomTrailing)
             }
             .frame(width: 320, height: 180).clipShape(.rect(cornerRadius: 12))

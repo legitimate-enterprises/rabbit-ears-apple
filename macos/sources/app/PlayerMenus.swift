@@ -52,7 +52,7 @@ struct QualityMenu: View {
             .background(.white.opacity(0.12), in: .capsule)
         }
         .menuStyle(.button).buttonStyle(.plain).fixedSize()
-        .foregroundStyle(model.stream?.entry.verdict == .directPlay ? Theme.green : Color(hex: 0xF2F2F7))
+        .foregroundStyle(model.stream?.entry.verdict == .directPlay ? Theme.green : Theme.light)
         .accessibilityLabel("Playback quality: \(model.pill)")
     }
 }

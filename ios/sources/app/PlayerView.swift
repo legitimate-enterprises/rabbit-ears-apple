@@ -229,7 +229,7 @@ struct PlayerSurface: View {
                 Text("-" + Format.clock(seconds: total - (scrubbing ?? now))).monospacedDigit()
             }
             .font(.system(size: 13))
-            .foregroundStyle(Color(hex: 0xE5E5EA))
+            .foregroundStyle(Theme.overlay)
             ZStack {
                 HStack(spacing: 4) {
                     Spacer()

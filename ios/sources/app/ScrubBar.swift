@@ -23,7 +23,7 @@ struct ScrubBar: View {
                 Capsule().fill(.white.opacity(0.25)).frame(height: 4)
                 Capsule().fill(Theme.amber).frame(width: width * fraction, height: 4)
                 ForEach((0..<chapters.count).map(chapters.start).filter { $0 > 0 && $0 < duration }, id: \.self) {
-                    Rectangle().fill(Color(hex: 0x0B0F14)).frame(width: 3, height: 6).offset(
+                    Rectangle().fill(Color(hex: Palette.chapterMark)).frame(width: 3, height: 6).offset(
                         x: width * $0 / duration - 1.5)
                 }
                 Circle().fill(Theme.amber).frame(width: 14, height: 14).offset(x: width * fraction - 7)
@@ -76,7 +76,7 @@ struct ScrubBar: View {
                     image.resizable().scaledToFill()
                 } placeholder: {
                     LinearGradient(
-                        colors: [Color(hex: 0x2E6B8A), Color(hex: 0x17304A), Color(hex: 0x0E1C2C)],
+                        colors: Palette.preview.map { Color(hex: $0) },
                         startPoint: .topLeading, endPoint: .bottomTrailing)
                 }
                 .frame(width: card, height: card * 9 / 16).clipped()

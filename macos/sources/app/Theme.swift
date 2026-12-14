@@ -11,6 +11,7 @@ enum Theme {
     static let green = Color(hex: Palette.green)
     static let red = Color(hex: Palette.red)
     static let primary = Color(hex: 0xE8E8ED)
+    static let light = Color(hex: Palette.light)
     static let secondary = Color(hex: Palette.secondary)
     static let synopsis = Color(hex: Palette.synopsis)
     static let hairline = Color.white.opacity(0.08)

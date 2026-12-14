@@ -127,7 +127,7 @@ struct StationSurface: View {
                 .padding(24).background(Theme.card, in: .rect(cornerRadius: 14))
             }
         }
-        .foregroundStyle(Color(hex: 0xF2F2F7))
+        .foregroundStyle(Theme.light)
         .ignoresSafeArea()
         .onContinuousHover { _ in poke() }
         // Set aside, the player leaves the keys to the window it was over.

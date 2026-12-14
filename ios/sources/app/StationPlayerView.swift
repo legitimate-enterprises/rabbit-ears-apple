@@ -206,7 +206,7 @@ struct StationSurface: View {
                 Text("-" + Format.clock(seconds: progress?.remaining ?? 0)).monospacedDigit()
             }
             .font(.system(size: 13))
-            .foregroundStyle(Color(hex: 0xE5E5EA))
+            .foregroundStyle(Theme.overlay)
             ZStack {
                 HStack(spacing: 4) {
                     Spacer()
