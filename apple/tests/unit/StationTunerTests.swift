@@ -1,26 +1,9 @@
 import Foundation
 import HTTPTypes
 import RabbitEarsAPI
-import Synchronization
 import XCTest
 
 @testable import RabbitEarsKit
-
-/// When each station ask reached the transport, for the gap between asks.
-final class AskTimes: Sendable {
-    private let times = Mutex<[ContinuousClock.Instant]>([])
-
-    /// Not on the main actor, which requests reach the transport off.
-    init(_ transport: RoutingTransport, path: String) {
-        let answer = transport.respond
-        transport.respond = { [self] sent in
-            if sent.method == .post, sent.path == path { times.withLock { $0.append(.now) } }
-            return answer?(sent)
-        }
-    }
-
-    var all: [ContinuousClock.Instant] { times.withLock { $0 } }
-}
 
 @MainActor
 final class StationTunerTests: XCTestCase {
