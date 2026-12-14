@@ -22,7 +22,8 @@ final class FakeCastChannel: CastChannel {
     }
     func load(_ request: CastLoad) {
         loads.append(request)
-        status = CastStatus(state: .playing, positionMs: Int64(request.startSeconds * 1000))
+        status = CastStatus(
+            state: request.autoplay ? .playing : .paused, positionMs: Int64(request.startSeconds * 1000))
     }
     func play() { commands.append("play") }
     func pause() { commands.append("pause") }
@@ -250,6 +251,45 @@ extension MusicPlayerTests {
         for _ in 0..<250 where channel.loads.count < 2 { try await Task.sleep(for: .milliseconds(20)) }
         XCTAssertEqual(player.current?.id, 2)
         XCTAssertEqual(channel.loads.last?.title, "Song 2")
+    }
+}
+
+extension MusicPlayerTests {
+    private func castOutput() async throws -> (CastOutput, FakeCastChannel) {
+        let channel = FakeCastChannel()
+        let receiver = try await CastReceiver.connect(channel, server: "https://tv.example.com", name: "Den")
+        return (CastOutput(receiver: receiver, metadata: { ("", nil) }, fileType: { _ in "audio/flac" }), channel)
+    }
+
+    func testAPausedSongMovesToTheReceiverAndBackPausedWhereItStood() async throws {
+        await player.play(Fixtures.songs(2), source: "")
+        output.positionMs = 30_000
+        await player.pause()
+        let (cast, channel) = try await castOutput()
+        await player.move(to: cast)
+        for _ in 0..<250 where channel.loads.isEmpty { try await Task.sleep(for: .milliseconds(20)) }
+        XCTAssertEqual(transport.json(.post, "/playback/sessions")?["positionMs"] as? Int, 30_000)
+        XCTAssertEqual(channel.loads.last?.autoplay, false, "the receiver loads it paused")
+        XCTAssertFalse(player.playing)
+
+        await player.move(to: output, at: 45_000)
+        XCTAssertEqual(transport.json(.post, "/playback/sessions")?["positionMs"] as? Int, 45_000)
+        XCTAssertFalse(output.isPlaying, "back here it waits paused")
+        XCTAssertFalse(player.playing)
+        XCTAssertEqual(center.shown.last??.playing, false)
+    }
+
+    func testThePlayerFollowsTheReceiverPausingSoTheLockScreenPlaysItAgain() async throws {
+        await player.play(Fixtures.songs(2), source: "")
+        let (cast, channel) = try await castOutput()
+        await player.move(to: cast)
+        for _ in 0..<250 where channel.loads.isEmpty { try await Task.sleep(for: .milliseconds(20)) }
+        channel.status.state = .paused
+        channel.onStatus?()
+        XCTAssertFalse(player.playing)
+        XCTAssertEqual(center.shown.last??.playing, false)
+        await player.toggle()
+        XCTAssertEqual(channel.commands.last, "play")
     }
 }
 

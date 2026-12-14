@@ -7,7 +7,12 @@ extension MusicPlayer {
         output.onEnd = { [weak self] in Task { await self?.songEnded() } }
         output.onInterruption = { [weak self] event in Task { await self?.interrupted(event) } }
         // Between songs there is no stream, and Now Playing stays up for the next.
-        output.onPlayingChange = { [weak self] in if self?.stream != nil { self?.publish() } }
+        output.onPlayingChange = { [weak self] in
+            guard let self, stream != nil else { return }
+            // The receiver's own remote plays and pauses it too.
+            if let cast { playing = cast.isPaused ? false : cast.isPlaying ? true : playing }
+            publish()
+        }
         cast?.onStream = { [weak self] stream in self?.adopt(stream) }
     }
 
@@ -15,17 +20,17 @@ extension MusicPlayer {
     public var cast: CastOutput? { output as? CastOutput }
 
     /// Plays on from here on `next`, as when casting starts or stops: a song
-    /// playing ends its session and starts again on `next` at `positionMs`,
-    /// else where it was; a station tunes in again there.
+    /// ends its session and starts again on `next` at `positionMs`, else
+    /// where it was, paused if it was; a station tunes in again there.
     public func move(to next: any AudioOutput, at positionMs: Int64? = nil) async {
         guard next !== output else { return }
-        let resume = stream != nil && playing
+        let (resume, paused) = (stream != nil, !playing)
         let position = positionMs ?? output.positionMs
         await finish()
         output = next
         wire()
         guard resume else { return }
-        if let station { await retune(station) } else { await begin(queue, picked: true, at: position) }
+        if let station { await retune(station) } else { await begin(queue, picked: true, at: position, paused: paused) }
     }
 
     /// The receiver moved to a stream itself; a station's song changed with it.

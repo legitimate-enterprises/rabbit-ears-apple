@@ -52,12 +52,15 @@ public struct CastLoad: Equatable, Sendable {
     public let title: String
     public let subtitle: String?
     public let startSeconds: Double
+    /// Plays as it loads; a paused song moving there waits paused.
+    public let autoplay: Bool
     public let customData: CustomData
 
     /// `server` is where the receiver reaches the server; `fileType` the
     /// MIME type the server serves a file stream as.
     public init?(
-        _ stream: PlaybackStream, server: String, fileType: String?, station: Bool, title: String, subtitle: String?
+        _ stream: PlaybackStream, server: String, fileType: String?, station: Bool, title: String, subtitle: String?,
+        autoplay: Bool = true
     ) {
         let path = stream.streamUrl.hasPrefix("/") ? server + stream.streamUrl : stream.streamUrl
         guard let url = URL(string: path) else { return nil }
@@ -68,6 +71,7 @@ public struct CastLoad: Equatable, Sendable {
         self.title = title
         self.subtitle = subtitle
         startSeconds = Double(stream.positionMs) / 1000
+        self.autoplay = autoplay
         customData = CustomData(server: server, stream: stream, sessionId: stream.sessionId.description)
     }
 

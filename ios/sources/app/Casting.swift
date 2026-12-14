@@ -59,7 +59,10 @@ extension Casting: @preconcurrency GCKSessionManagerListener {
         Task { await connect(session) }
     }
 
+    /// The SDK suspends the session while the app is in the background (`suspendSessionsWhenBackgrounded`),
+    /// and the receiver plays on meanwhile; back here it is the receiver already in play.
     func sessionManager(_ manager: GCKSessionManager, didResumeCastSession session: GCKCastSession) {
+        if let channel = receiver?.channel as? SDKCastChannel, channel.session === session { return channel.reattach() }
         Task { await connect(session) }
     }
 
@@ -72,18 +75,12 @@ extension Casting: @preconcurrency GCKSessionManagerListener {
     ) {
         receiver = nil
     }
-
-    func sessionManager(
-        _ manager: GCKSessionManager, didSuspend session: GCKCastSession, with reason: GCKConnectionSuspendReason
-    ) {
-        receiver = nil
-    }
 }
 
 /// One Cast session's media client and the receiver's message namespace.
 @MainActor
 private final class SDKCastChannel: NSObject, CastChannel {
-    private let session: GCKCastSession
+    let session: GCKCastSession
     private let messages = MessageChannel(namespace: CastMessage.namespace)
     var onMessage: ((String) -> Void)?
     var onStatus: (() -> Void)?
@@ -93,8 +90,11 @@ private final class SDKCastChannel: NSObject, CastChannel {
         super.init()
         messages.heard = { [weak self] text in self?.onMessage?(text) }
         session.add(messages)
-        session.remoteMediaClient?.add(self)
+        reattach()
     }
+
+    /// Hears the media status again, as from the media client a resumed session may have anew.
+    func reattach() { session.remoteMediaClient?.add(self) }
 
     private var media: GCKRemoteMediaClient? { session.remoteMediaClient }
 
@@ -110,7 +110,7 @@ private final class SDKCastChannel: NSObject, CastChannel {
         info.streamType = request.station ? .live : .buffered
         info.metadata = metadata
         let options = GCKMediaLoadOptions()
-        options.autoplay = true
+        options.autoplay = request.autoplay
         options.playPosition = request.startSeconds
         options.customData = request.customDataObject
         media?.loadMedia(info.build(), with: options)

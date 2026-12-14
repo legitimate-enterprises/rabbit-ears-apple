@@ -13,7 +13,7 @@ public final class MusicPlayer {
 
     public private(set) var queue = AudioQueue()
     public internal(set) var stream: PlaybackStream?
-    public private(set) var playing = false
+    public internal(set) var playing = false
     /// The music station tuned in to; while set it picks every song and the queue waits.
     public private(set) var station: StationTuner?
     /// One line for an alert with OK; the view clears it.
@@ -246,7 +246,9 @@ public final class MusicPlayer {
     /// Starts the queue's current song in a new session while the song
     /// playing carries on, so a chosen one that cannot play leaves it. Unless
     /// `replacing`, the queue only moves to it, keeping edits made meanwhile.
-    func begin(_ candidate: AudioQueue, picked: Bool, replacing: Bool = false, at positionMs: Int64 = 0) async {
+    func begin(
+        _ candidate: AudioQueue, picked: Bool, replacing: Bool = false, at positionMs: Int64 = 0, paused: Bool = false
+    ) async {
         guard let entry = candidate.current else { return }
         attempt += 1
         let mine = attempt
@@ -270,7 +272,7 @@ public final class MusicPlayer {
         station = nil
         if replacing || !queue.settle(on: entry.id, from: candidate, order: shuffleOrder) { queue = candidate }
         self.picked = picked
-        load(started)
+        load(started, paused: paused)
     }
 
     /// A chosen song alerts once. A queued one is skipped silently until
@@ -290,12 +292,12 @@ public final class MusicPlayer {
         await begin(next, picked: false)
     }
 
-    private func load(_ started: PlaybackStream) {
+    private func load(_ started: PlaybackStream, paused: Bool = false) {
         stream = started
         cast?.station = station != nil
         output.load(started, from: endpoint.resolveStream(started.streamUrl))
-        output.play()
-        playing = true
+        if paused { output.pause() } else { output.play() }
+        playing = !paused
         publish()
         reporter?.cancel()
         // The receiver reports the position itself.

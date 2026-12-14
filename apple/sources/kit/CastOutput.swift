@@ -123,6 +123,8 @@ public final class CastOutput: VideoOutput, AudioOutput {
     private let fileType: (URL) async -> String?
     private var loads = 0
     private var lastPositionMs: Int64 = 0
+    /// Play or pause said before the receiver has the stream decides whether it plays as it loads.
+    private var autoplay = true
 
     /// `fileType` answers the MIME type the server serves a file stream at a URL as.
     public init(
@@ -147,7 +149,8 @@ public final class CastOutput: VideoOutput, AudioOutput {
             let type = stream.streamKind == .hls ? nil : await fileType(url)
             guard mine == loads, receiver.active === self,
                 let load = CastLoad(
-                    stream, server: receiver.server, fileType: type, station: station, title: title, subtitle: subtitle)
+                    stream, server: receiver.server, fileType: type, station: station, title: title, subtitle: subtitle,
+                    autoplay: autoplay)
             else { return }
             receiver.channel.load(load)
         }
@@ -157,8 +160,14 @@ public final class CastOutput: VideoOutput, AudioOutput {
     public func load(_ url: URL, startingAt seconds: Double, bufferGoal: TimeInterval) {}
     public func load(_ url: URL) {}
 
-    public func play() { channel?.play() }
-    public func pause() { channel?.pause() }
+    public func play() {
+        autoplay = true
+        channel?.play()
+    }
+    public func pause() {
+        autoplay = false
+        channel?.pause()
+    }
     public func seek(toMs ms: Int64) { channel?.seek(toMs: ms) }
 
     /// The receiver keeps its own clock, so the start is a seek and play when the delay has passed.
