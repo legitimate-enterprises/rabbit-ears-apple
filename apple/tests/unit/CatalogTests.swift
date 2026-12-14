@@ -199,12 +199,14 @@ final class CatalogTests: XCTestCase {
         XCTAssertNil(catalog.audienceHolder(of: orphan), "no show to mark")
     }
 
-    func testATitleIsForWhomTheServerShowsItAndAdultsWhenItSaysNothing() {
+    func testATitleIsFilteredByWhomTheServerShowsItFor() {
         let items = [
             Fixtures.item(40, "movie", "Marked", rating: "R", shown: "kids"),
-            Fixtures.item(41, "season", "Season 1", parent: 40),
+            Fixtures.item(41, "movie", "Unmarked"),
         ].map { Fixtures.decode($0, as: Item.self) }
-        XCTAssertEqual(items.map(\.shownFor), [.kids, .adults])
+        let catalog = Catalog(items: items, watch: [])
+        XCTAssertEqual(catalog.grid(.movie, audience: .kids).map(\.id), [40])
+        XCTAssertEqual(catalog.grid(.movie, audience: .adults).map(\.id), [41])
     }
 
     func testForCombinesWithTheOtherFiltersAndGenre() {
@@ -289,6 +291,12 @@ final class FormatTests: XCTestCase {
         XCTAssertEqual(Format.count(0, "title"), "0 titles")
         XCTAssertEqual(Format.count(1, "title"), "1 title")
         XCTAssertEqual(Format.count(1210, "album"), "1210 albums")
+    }
+
+    func testTimeOfDayPadsHoursAndMinutes() {
+        XCTAssertEqual(Format.timeOfDay(minutes: 0), "00:00")
+        XCTAssertEqual(Format.timeOfDay(minutes: 7 * 60 + 5), "07:05")
+        XCTAssertEqual(Format.timeOfDay(minutes: 23 * 60 + 59), "23:59")
     }
 
     func testRuntimeLeadsWithHours() {
