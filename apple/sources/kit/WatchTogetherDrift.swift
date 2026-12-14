@@ -1,4 +1,9 @@
 extension WatchTogetherModel {
+    /// A playing player this far from the shared position seeks to it.
+    public static let driftMs: Int64 = 500
+    /// The same for a transcode, whose seek flushes its buffer and may restart the server's encoder, which
+    /// drifts it further.
+    public static let transcodeDriftMs: Int64 = 3000
     /// The same over AirPlay, where the receiver buffers ahead and a seek or
     /// a start lands only roughly, with no host-clock start to aim it.
     public static let externalDriftMs: Int64 = 2000

@@ -25,11 +25,6 @@ extension AppModel {
 @MainActor
 @Observable
 public final class WatchTogetherModel {
-    /// A playing player this far from the shared position seeks to it.
-    public static let driftMs: Int64 = 500
-    /// The same for a transcode, whose seek flushes its buffer and may restart the server's encoder, which
-    /// drifts it further.
-    public static let transcodeDriftMs: Int64 = 3000
     /// Quick answers sampled for the clock before polls are held.
     static let samples = 3
     /// A held poll answered unchanged after at least this long ran out its hold.
