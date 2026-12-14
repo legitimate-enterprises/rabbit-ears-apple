@@ -189,9 +189,10 @@ final class SmartRulesViewsTests: XCTestCase {
         request.recognitionLevel = .accurate
         request.usesLanguageCorrection = false
         let observations = try await request.perform(on: try XCTUnwrap(bitmap.cgImage))
-        // Recognition reads an ellipsis as three periods.
+        // Recognition reads an ellipsis as three periods and an apostrophe as a straight one.
         return observations.compactMap {
             $0.topCandidates(1).first?.string.replacingOccurrences(of: "...", with: "…")
+                .replacingOccurrences(of: "'", with: "’")
         }
     }
 
