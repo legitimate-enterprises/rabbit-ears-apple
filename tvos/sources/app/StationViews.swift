@@ -8,10 +8,8 @@ extension Browser {
             tuning = station
             return
         }
-        guard let client = app.client, let replica = app.sync?.replica, let profile = app.activeProfile else { return }
-        Task {
-            await music.tune(StationTuner(client: client, replica: replica, profileId: profile.id, station: station))
-        }
+        guard let tuner = app.tuner(for: station) else { return }
+        Task { await music.tune(tuner) }
         if path.last != .nowPlaying { path.append(.nowPlaying) }
     }
 }

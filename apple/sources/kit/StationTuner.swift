@@ -187,3 +187,11 @@ extension PlayerModel {
         await tune(tuner)
     }
 }
+
+extension AppModel {
+    /// A tuner for `station` on the active profile; nil while signed out.
+    public func tuner(for station: Station) -> StationTuner? {
+        guard let client, let replica = sync?.replica, let profile = activeProfile else { return nil }
+        return StationTuner(client: client, replica: replica, profileId: profile.id, station: station)
+    }
+}
