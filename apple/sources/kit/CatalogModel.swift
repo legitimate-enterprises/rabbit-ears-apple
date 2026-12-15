@@ -66,6 +66,9 @@ public final class CatalogModel {
     public private(set) var loaded = false
     /// Counts each finished `load`, so a view can follow the catalog reloading.
     public private(set) var revision = 0
+    /// Counts the watch marks made here, a play's end among them, each once
+    /// the catalog holds it, so a list holding watch states takes them at once.
+    public private(set) var marks = 0
     public internal(set) var error: String?
     public let profileId: UID
     public let client: Client
@@ -153,6 +156,7 @@ public final class CatalogModel {
             self.error = AppError.from(error, unauthorized: .signedOut).localizedDescription
         }
         await heard(.watched([item.id], of: profileId))
+        marks += 1
     }
 
     /// Takes a movie or episode out of progress, keeping whether it was watched.
@@ -164,6 +168,7 @@ public final class CatalogModel {
             self.error = AppError.from(error, unauthorized: .signedOut).localizedDescription
         }
         await heard(.watched([item.id], of: profileId))
+        marks += 1
     }
 
     /// Marks a selection; a show or season marks each episode.
@@ -177,6 +182,7 @@ public final class CatalogModel {
             // Some of the selection may have been marked before the failure.
             await heard(Replica.Change(group: .watched, scope: .all))
         }
+        marks += 1
     }
 
     /// Marks whom a selection of movies and shows is for.
@@ -211,6 +217,7 @@ public final class CatalogModel {
         }
         // None, as after Mark as unwatched on another device.
         if let state { catalog.record(state) } else { catalog.forget(id) }
+        marks += 1
     }
 
     /// Takes what a commit to the replica changed: the watch states it

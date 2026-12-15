@@ -115,12 +115,14 @@ extension View {
     }
 
     /// Keeps `held` at `catalog`'s watch states as of the last paced
-    /// re-read while `paced`, taking them again whenever `key` changes, as
-    /// the list's sort, filters or a change the user made.
+    /// re-read while `paced`, taking them again at once when `key`, as the
+    /// list's sort and filters, changes, the catalog loads or a mark is made here.
     public func holdingWatch(
         _ held: Binding<[Item.ID: WatchState]?>, of catalog: CatalogModel, paced: Bool, key: AnyHashable
     ) -> some View {
         rereadingOnWatch(paced) { held.wrappedValue = catalog.catalog.watch }
-            .onChange(of: key, initial: true) { held.wrappedValue = catalog.catalog.watch }
+            .onChange(of: [key, catalog.revision, catalog.marks], initial: true) {
+                held.wrappedValue = catalog.catalog.watch
+            }
     }
 }

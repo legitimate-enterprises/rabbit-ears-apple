@@ -337,3 +337,21 @@ final class CatalogModelTests: XCTestCase {
         XCTAssertNil(unseen, "credited only on what Kit may not see")
     }
 }
+
+extension CatalogModelTests {
+    func testAMarkADismissalAndAPlaysEndMadeHereEachMoveMarksAndAChangeHeardDoesNot() async throws {
+        let replica = try household { try $0.watch(20, for: 1, position: 60_000) }
+        let model = await loaded(replica, 1)
+        let dune = try XCTUnwrap(model.catalog.item(20))
+        await model.heard(.watched([20], of: 1))
+        XCTAssertEqual(model.marks, 0)
+
+        await model.setWatched(true, for: dune)
+        XCTAssertEqual(model.marks, 1)
+        XCTAssertTrue(model.catalog.isWatched(20), "held before it moves")
+        await model.dismiss(dune)
+        await model.setWatched(false, for: [dune])
+        await model.refreshWatchState(20)
+        XCTAssertEqual(model.marks, 4)
+    }
+}
