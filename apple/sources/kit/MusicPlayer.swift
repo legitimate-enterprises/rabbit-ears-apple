@@ -185,9 +185,9 @@ public final class MusicPlayer {
         }
     }
 
-    /// The ten-second report: keeps the profile's Recently played and the server's session current.
+    /// The ten-second report while playing: keeps the profile's Recently played and the server's session current.
     public func tick() async {
-        try? await reportPosition()
+        if playing { try? await reportPosition() }
         publish()
     }
 
@@ -201,6 +201,7 @@ public final class MusicPlayer {
             interruptedWhilePlaying = playing
             playing = false
             publish()
+            if interruptedWhilePlaying { try? await reportPosition() }
         case .ended(let shouldResume):
             let wasPlaying = interruptedWhilePlaying
             interruptedWhilePlaying = false
@@ -327,8 +328,7 @@ public final class MusicPlayer {
     }
 
     private func end(_ session: UID, at position: Int64) async {
-        _ = try? await client.endPlayback(path: .init(sessionId: session), query: .init(positionMs: position))
-            .noContent
+        _ = try? await client.endPlayback(path: .init(sessionId: session), query: .init(positionMs: position)).noContent
     }
 
     private func reportPosition() async throws {

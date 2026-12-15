@@ -50,6 +50,8 @@ public final class PlayerModel {
     /// Subtitles were picked in the menu; until then each stream's start picks them.
     private var subtitlesPicked = false
     private var reporter: Task<Void, Never>?
+    /// The pause in play has been reported; ticks send nothing until it ends.
+    var pauseReported = false
     /// Fails the entry in play when it has not started within the window.
     var startWatch: Task<Void, Never>?
     /// Capability groups whose last send failed, which the next tick sends again.
@@ -247,9 +249,10 @@ public final class PlayerModel {
         }
     }
 
-    /// The ten-second report: throughput telemetry, which carries the position.
+    /// The ten-second report while playing: throughput telemetry, which carries the position.
     public func tick() async {
         guard let session = stream?.sessionId, cast == nil else { return }
+        if await tickedWhilePaused(session) { return }
         var telemetry = await output.telemetry()
         telemetry.positionMs = output.positionMs
         rungInUse = telemetry.rungHeight.flatMap { height in
@@ -265,6 +268,7 @@ public final class PlayerModel {
 
     public func reportPosition() async {
         guard let session = stream?.sessionId else { return }
+        if output.isPaused { pauseReported = true }
         _ = try? await client.reportPlaybackPosition(
             path: .init(sessionId: session),
             body: .json(.init(positionMs: output.positionMs, paused: output.isPaused))
