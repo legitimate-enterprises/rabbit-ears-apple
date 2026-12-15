@@ -90,6 +90,9 @@ public struct VideoDetail: Equatable, Sendable {
     public var next: YouTubeVideo?
     /// Whom its channel is for, which a video follows.
     public var channelAudience: Audience = .adults
+
+    /// The video and those of its channel shown with it.
+    public var videoIds: Set<UID> { Set(([video, previous, next].compactMap(\.self) + moreFromChannel).map(\.id)) }
 }
 
 /// Reads the YouTube catalog for the active profile from the replica, as

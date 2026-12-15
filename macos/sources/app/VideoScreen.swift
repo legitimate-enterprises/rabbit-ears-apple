@@ -14,12 +14,6 @@ struct VideoScreen: View {
     @State private var together: WatchTogetherModel?
     let capabilities: SystemCapabilities
 
-    /// The video and those of its channel shown with it.
-    private var shownIds: Set<UID> {
-        let around = [detail?.video, detail?.previous, detail?.next].compactMap(\.self)
-        return Set((around + (detail?.moreFromChannel ?? [])).map(\.id))
-    }
-
     private func load() async {
         detail = try? await app.youtubeModel?.video(id)
         failed = detail == nil
@@ -60,7 +54,7 @@ struct VideoScreen: View {
             }
         }
         .task(id: "\(id)/\(browser.revision)") { await load() }
-        .refreshingOnWatch(of: shownIds) { await load() }
+        .refreshingOnWatch(of: detail?.videoIds ?? []) { await load() }
         .task(id: id) {
             media = await catalog.media(of: id)
             if let endpoint = app.endpoint {
