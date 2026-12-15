@@ -20,12 +20,8 @@ struct LiveUpdates: ViewModifier {
             .task(id: "\(model.activeProfile?.id.description ?? "")/\(scenePhase == .background)") {
                 await model.followWatchTogethers(inView: scenePhase != .background)
             }
-            .onChange(of: model.live.watched) {
-                browser.revision += 1
-                browser.watchedRises += 1
-                // A playlist's tile and page show how much of it is watched.
-                Task { await playlists?.load() }
-            }
+            // A playlist's tile and page show how much of it is watched.
+            .rereadingOnWatch { await playlists?.load() }
             .onChange(of: model.live.stations) {
                 browser.revision += 1
                 if model.activeProfile?.kind == .adult { Task { await stations?.loadMine() } }

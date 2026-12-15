@@ -14,6 +14,17 @@ struct VideoScreen: View {
     @State private var together: WatchTogetherModel?
     let capabilities: SystemCapabilities
 
+    /// The video and those of its channel shown with it.
+    private var shownIds: Set<UID> {
+        let around = [detail?.video, detail?.previous, detail?.next].compactMap(\.self)
+        return Set((around + (detail?.moreFromChannel ?? [])).map(\.id))
+    }
+
+    private func load() async {
+        detail = try? await app.youtubeModel?.video(id)
+        failed = detail == nil
+    }
+
     var body: some View {
         Group {
             if let detail {
@@ -48,10 +59,8 @@ struct VideoScreen: View {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .task(id: "\(id)/\(browser.revision)") {
-            detail = try? await app.youtubeModel?.video(id)
-            failed = detail == nil
-        }
+        .task(id: "\(id)/\(browser.revision)") { await load() }
+        .refreshingOnWatch(of: shownIds) { await load() }
         .task(id: id) {
             media = await catalog.media(of: id)
             if let endpoint = app.endpoint {

@@ -52,8 +52,7 @@ struct YouTubeScreen: View {
         .onChange(of: lists) { selection.end() }
         .navigationSubtitle(board?.caption(shown, filters: filters, searching: !search.isEmpty) ?? "")
         .task(id: "\(app.sort(.channels).rawValue)/\(app.reversed(.channels))/\(browser.revision)") {
-            await loaded()?.loadChannels(
-                sort: YouTubeChannelSort(app.sort(.channels)), reversed: app.reversed(.channels))
+            await loadChannels()
         }
         .task(
             id: "\(shown.rawValue)/\(app.sort(.videos).rawValue)/\(app.reversed(.videos))/"
@@ -61,10 +60,13 @@ struct YouTubeScreen: View {
         ) {
             await load()
         }
-        // A watch-state change refreshes the rows in place; the scroll position stays.
-        .task(id: browser.revision) {
-            await board?.refresh(.videos, sort: app.sort(.videos), reversed: app.reversed(.videos))
-        }
+        // A change made here refreshes the rows in place; the scroll position stays.
+        .task(id: browser.revision) { await refreshVideos() }
+        // A watch change refreshes them too: paced while their order or membership follows watch state.
+        .rereadingOnWatch(
+            app.followsWatch(.videos), naming: app.followsWatch(.videos) ? [] : Set((videos?.items ?? []).map(\.id))
+        ) { await refreshVideos() }
+        .rereadingOnWatch(shown == .channels) { await loadChannels() }
     }
 
     private var views: [YouTubeView] { YouTubeView.views(playlists: playlists?.offersView(.youtube) == true) }
@@ -119,6 +121,14 @@ struct YouTubeScreen: View {
         await board.load(
             .videos, sort: app.sort(.videos), reversed: app.reversed(.videos), filters: app.filters(.videos),
             onDevice: app.downloadedFilter, query: search.isEmpty ? nil : search)
+    }
+
+    private func loadChannels() async {
+        await loaded()?.loadChannels(sort: YouTubeChannelSort(app.sort(.channels)), reversed: app.reversed(.channels))
+    }
+
+    private func refreshVideos() async {
+        await board?.refresh(.videos, sort: app.sort(.videos), reversed: app.reversed(.videos))
     }
 
     /// The board, made on first use once a profile is active.

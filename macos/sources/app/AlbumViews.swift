@@ -155,6 +155,9 @@ struct ArtistScreen: View {
             detail = try? await app.musicModel?.artist(id)
             failed = detail == nil
         }
+        .refreshingOnWatch(of: detail?.songIds ?? []) {
+            if let popular = try? await app.musicModel?.popular(of: id) { detail?.popular = popular }
+        }
     }
 
     private func header(_ artist: MusicArtist) -> some View {

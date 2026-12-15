@@ -2,69 +2,6 @@ import RabbitEarsAPI
 import RabbitEarsKit
 import SwiftUI
 
-/// A new playlist, perhaps for an item or collection to land in, or a rename.
-struct PlaylistNameRequest: Identifiable {
-    let id = UUID()
-    var kind = PlaylistKind.music
-    var itemId: UID?
-    /// The edition chosen on details; nil asks the server, which may ask the adult.
-    var editionId: UID?
-    var collectionId: UID?
-    /// A library selection to add, in place of itemId.
-    var itemIds: [UID] = []
-    var renaming: Playlist?
-}
-
-struct PlaylistNameSheet: View {
-    @Environment(PlaylistsModel.self) private var playlists
-    @Environment(Browser.self) private var browser
-    @Environment(\.dismiss) private var dismiss
-    let request: PlaylistNameRequest
-    @State private var name = ""
-    @State private var smart = false
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text(request.renaming == nil ? "New playlist" : "Rename playlist").font(.system(size: 17, weight: .bold))
-            LabeledField(label: "Name", error: playlists.error) {
-                TextField("Name", text: $name).onSubmit(save)
-            }
-            if request.offersSmart { SmartToggle(isOn: $smart) }
-            HStack {
-                Spacer()
-                Button("Cancel") { dismiss() }.buttonStyle(SecondaryButtonStyle())
-                Button(request.renaming == nil ? "Create" : "Save", action: save).buttonStyle(PrimaryButtonStyle())
-                    .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
-            }
-        }
-        .padding(24).frame(width: 380)
-        .background(Theme.card)
-        .onAppear { name = request.renaming?.name ?? "" }
-    }
-
-    private func save() {
-        if let rules = request.smartRules(named: name, smart: smart) {
-            browser.smartNext = rules
-            dismiss()
-            return
-        }
-        Task {
-            if let renaming = request.renaming {
-                await playlists.rename(renaming, to: name)
-            } else {
-                guard let made = await playlists.create(name: name, kind: request.kind) else { return }
-                if request.itemIds.isEmpty {
-                    await playlists.add(
-                        item: request.itemId, edition: request.editionId, collection: request.collectionId, to: made.id)
-                } else {
-                    await playlists.add(request.itemIds, to: made.id)
-                }
-            }
-            if playlists.error == nil { dismiss() }
-        }
-    }
-}
-
 /// Add to playlist in a menu; nothing for a kid, who only reads.
 struct PlaylistMenu: View {
     @Environment(PlaylistsModel.self) private var playlists: PlaylistsModel?
@@ -171,9 +108,12 @@ struct PlaylistTile: View {
         }
         .buttonStyle(.plain)
         .contextMenu { PlaylistMore(playlist: playlist, order: order, tile: true) }
-        .task(id: "\(playlist.id)/\(browser.revision)") {
-            if let playlists, let catalog { order = await playlists.order(of: playlist, catalog: catalog, kept: true) }
-        }
+        .task(id: "\(playlist.id)/\(browser.revision)") { await loadOrder() }
+        .refreshingOnWatch(of: Set(order?.itemIds ?? []).union([playlist.id])) { await loadOrder() }
+    }
+
+    private func loadOrder() async {
+        if let playlists, let catalog { order = await playlists.order(of: playlist, catalog: catalog, kept: true) }
     }
 }
 
@@ -207,11 +147,9 @@ struct PlaylistScreen: View {
             }
             .padding(EdgeInsets(top: 18, leading: 22, bottom: 12, trailing: 22))
             .pageTitle(playlist.name)
-            // A watch-state or place change raises the revision, so the place and rows follow it.
-            .task(id: "\(id)/\(browser.revision)") {
-                entries = await playlists.entries(of: id)
-                order = await playlists.order(of: playlist, catalog: catalog)
-            }
+            .task(id: "\(id)/\(browser.revision)") { await load(playlist) }
+            // A smart playlist's rows may follow watch state; any other's place follows its items'.
+            .rereadingOnWatch(playlist.marksSmart, naming: playlist.marksSmart ? [] : watchIds) { await load(playlist) }
             // Watch together plays the row Play would, outside the playlist's place.
             .watchTogether(itemId: playlist.kind == .music ? nil : order?.playItemId, model: $together) {
                 position, session in
@@ -224,6 +162,14 @@ struct PlaylistScreen: View {
 
     private var player: PlaylistPlayer {
         PlaylistPlayer(playlists: playlists, browser: browser, music: music, app: app)
+    }
+
+    /// The playlist and its rows' items, whose watch changes move its place.
+    private var watchIds: Set<UID> { Set(order?.itemIds ?? []).union([id]) }
+
+    private func load(_ playlist: Playlist) async {
+        entries = await playlists.entries(of: id)
+        order = await playlists.order(of: playlist, catalog: catalog)
     }
 
     private func header(_ playlist: Playlist) -> some View {

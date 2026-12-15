@@ -99,8 +99,11 @@ private struct SidebarPlaylistRow: View {
                 id: playlist.id, scope: .playlist, shared: playlist.isShared, smart: playlist.marksSmart, inline: true)
         }
         .contextMenu { PlaylistMore(playlist: playlist, order: order) }
-        .task(id: "\(playlist.id)/\(browser.revision)") {
-            order = await playlists.order(of: playlist, catalog: catalog, kept: true)
-        }
+        .task(id: "\(playlist.id)/\(browser.revision)") { await loadOrder() }
+        .refreshingOnWatch(of: Set(order?.itemIds ?? []).union([playlist.id])) { await loadOrder() }
+    }
+
+    private func loadOrder() async {
+        order = await playlists.order(of: playlist, catalog: catalog, kept: true)
     }
 }

@@ -43,14 +43,20 @@ struct ChannelScreen: View {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .task(id: "\(id)/\(sort.rawValue)/\(browser.revision)") {
-            detail = try? await app.youtubeModel?.channel(id, sort: sort)
-            failed = detail == nil
+        .task(id: "\(id)/\(sort.rawValue)/\(browser.revision)") { await load() }
+        // Sorted by plays, the order follows watch state.
+        .rereadingOnWatch(sort == .played, naming: sort == .played ? [] : Set(detail?.videos.map(\.id) ?? [])) {
+            await load()
         }
         // Watch together plays the newest video, as Play does.
         .watchTogether(itemId: detail.flatMap(newestVideo)?.id, model: $together) { position, session in
             if let newest = detail.flatMap(newestVideo) { browser.play(newest, from: position, together: session) }
         }
+    }
+
+    private func load() async {
+        detail = try? await app.youtubeModel?.channel(id, sort: sort)
+        failed = detail == nil
     }
 
     private func newestVideo(_ detail: ChannelDetail) -> YouTubeVideo? {

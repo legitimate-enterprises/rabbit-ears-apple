@@ -18,7 +18,7 @@ struct HomeView: View {
             }
             .padding(EdgeInsets(top: 34, leading: 22, bottom: 24, trailing: 22))
         }
-        .reloadingHome(home, with: model, also: browser.revision - browser.watchedRises)
+        .reloadingHome(home, with: model, also: browser.revision)
         .onChange(of: home.settled, initial: true) { _, ready in
             if ready { app.launching.handOff() }
         }

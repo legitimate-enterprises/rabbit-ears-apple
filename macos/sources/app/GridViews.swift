@@ -49,12 +49,14 @@ struct GridView: View {
     let kind: ItemKind
     @State private var view = GridTab.titles
     @State private var selection = Selection()
+    @State private var held: [Item.ID: WatchState]?
 
     private var list: LibraryList { kind == .movie ? .movies : .shows }
 
     var body: some View {
         let filters = app.filters(list)
-        let items = model.catalog.grid(
+        let follows = app.followsWatch(list)
+        let items = model.catalog.holding(follows ? held : nil).grid(
             kind, filters: filters.on, sort: app.sort(list), reversed: app.reversed(list), genre: filters.pick,
             audience: filters.audience,
             favorites: app.favorites.ids, onDevice: app.downloadedFilter)
@@ -82,6 +84,10 @@ struct GridView: View {
         }
         .selectionBar(selection, selectKind, order: items.map(\.id))
         .onChange(of: view) { selection.end() }
+        .holdingWatch(
+            $held, of: model, paced: follows,
+            key: "\(app.sort(list).rawValue)/\(app.reversed(list))/\(filters.hashValue)"
+        )
         .navigationSubtitle(
             list.count(
                 items.count, of: model.catalog.total(kind, kids: filters.audience == .kids), filtered: !filters.isEmpty

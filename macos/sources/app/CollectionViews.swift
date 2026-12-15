@@ -64,10 +64,13 @@ struct CollectionTile: View {
         }
         .buttonStyle(.plain)
         .contextMenu { CollectionMore(collection: collection, movies: movies, order: order, tile: true) }
-        .task(id: "\(collection.id)/\(browser.revision)") {
-            movies = await collections.movies(of: collection.id) ?? []
-            order = await collections.order(of: collection.id, movies: movies, catalog: catalog, kept: true)
-        }
+        .task(id: "\(collection.id)/\(browser.revision)") { await load() }
+        .refreshingOnWatch(of: Set(movies.map(\.id)).union([collection.id])) { await load() }
+    }
+
+    private func load() async {
+        movies = await collections.movies(of: collection.id) ?? []
+        order = await collections.order(of: collection.id, movies: movies, catalog: catalog, kept: true)
     }
 }
 
@@ -91,17 +94,19 @@ struct CollectionScreen: View {
                 ContentUnavailableView("Not available", systemImage: "questionmark.square.dashed")
             }
         }
-        // A watch-state or place change raises the revision, so the place and rows follow it.
-        .task(id: "\(collection?.id.description ?? "")/\(browser.revision)") {
-            let movies = await collections.movies(of: id)
-            self.movies = movies
-            order = await collections.order(of: id, movies: movies ?? [], catalog: catalog)
-        }
+        .task(id: "\(collection?.id.description ?? "")/\(browser.revision)") { await load() }
+        .refreshingOnWatch(of: Set(movies?.map(\.id) ?? []).union([id])) { await load() }
         // Watch together plays the movie Play would, outside the collection's place.
         .watchTogether(itemId: order?.playItemId, model: $together) { position, session in
             guard let index = order?.play.index, let movies, movies.indices.contains(index) else { return }
             browser.play(movies[index], in: catalog.catalog, from: position, together: session)
         }
+    }
+
+    private func load() async {
+        let movies = await collections.movies(of: id)
+        self.movies = movies
+        order = await collections.order(of: id, movies: movies ?? [], catalog: catalog)
     }
 
     private func page(_ collection: MovieCollection) -> some View {

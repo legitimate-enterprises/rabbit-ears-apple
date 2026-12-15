@@ -15,10 +15,8 @@ final class Browser: VideoBrowser {
     var playing: PlayRequest? {
         didSet { if playing != nil, tuning != nil { tuning = nil } }
     }
-    /// Rises when playback ends or watch state changes, so lists show the new marks.
+    /// Rises when playback ends or a change is made here, so lists show the new marks.
     var revision = 0
-    /// How many of `revision`'s rises were for a change of the replica's watch states alone, which Home follows itself.
-    var watchedRises = 0
     var naming: PlaylistNameRequest?
     var deleting: Playlist?
     var sharing: Playlist?
