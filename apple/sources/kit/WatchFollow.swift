@@ -1,0 +1,126 @@
+import Foundation
+import RabbitEarsAPI
+import SwiftUI
+
+/// When a screen reads again after watch changes of the active profile. A
+/// change naming what it shows reads at once. Any other is passed over by a
+/// screen showing items, and paced for a list whose order, membership or
+/// counts derive from watch state: at most once a `period` while in view,
+/// and once on coming back into view after one heard away.
+public struct WatchPace: Sendable, Equatable {
+    public static let period = Duration.seconds(60)
+    /// `LiveFeed.watched` as of the last read, or as first seen in view.
+    public private(set) var seen: Int?
+    private var readAt: ContinuousClock.Instant?
+    /// `LiveFeed.watched` when the screen left view; nil while in view.
+    private var away: Int?
+
+    public init() {}
+
+    /// The wait before reading again, in view with `count` watch changes
+    /// heard by `now`: nil for no read, zero for at once. `named` says one
+    /// heard since the last read names what the screen shows.
+    public mutating func wait(
+        _ count: Int, named: Bool, paced: Bool, at now: ContinuousClock.Instant
+    ) -> Duration? {
+        let left = away
+        away = nil
+        guard let seen else {
+            // A screen reads as it first comes into view.
+            (self.seen, readAt) = (count, now)
+            return nil
+        }
+        guard count != seen else { return nil }
+        if named { return .zero }
+        guard paced else {
+            self.seen = count
+            return nil
+        }
+        if let left, left != count { return .zero }
+        guard let readAt else { return .zero }
+        let since = readAt.duration(to: now)
+        return since >= Self.period ? .zero : Self.period - since
+    }
+
+    public mutating func left(_ count: Int) { away = count }
+
+    public mutating func read(_ count: Int, at now: ContinuousClock.Instant) { (seen, readAt) = (count, now) }
+}
+
+extension LibraryList {
+    /// Whether the list's order or membership under `sort` and `filters`
+    /// derives from watch state, so a watch change re-reads it, paced;
+    /// Channels always, for each channel's unwatched mark.
+    public func followsWatch(sort: LibrarySort, filters: Set<ListFilter>) -> Bool {
+        self == .channels || [.lastWatched, .recentlyPlayed].contains(sort)
+            || !filters.isDisjoint(with: [.unwatched, .inProgress])
+    }
+}
+
+extension AppModel {
+    /// Whether `list`, as the active profile sorts and filters it, follows watch state.
+    public func followsWatch(_ list: LibraryList) -> Bool {
+        list.followsWatch(sort: sort(list), filters: filters(list).on)
+    }
+}
+
+/// Reads again after watch changes of the active profile as `WatchPace` decides.
+private struct WatchFollow: ViewModifier {
+    @Environment(AppModel.self) private var app
+    let ids: Set<UID>
+    let paced: Bool
+    let read: @MainActor () async -> Void
+    @State private var pace = WatchPace()
+    @State private var inView = false
+
+    func body(content: Content) -> some View {
+        let live = app.live
+        content
+            .onAppear { inView = true }
+            .onDisappear {
+                inView = false
+                pace.left(live.watched)
+            }
+            .task(id: inView ? live.watched : nil) {
+                let count = live.watched
+                let named = live.watchChanged(ids, since: pace.seen ?? count)
+                guard inView, let wait = pace.wait(count, named: named, paced: paced, at: .now) else { return }
+                if wait > .zero {
+                    // A change heard meanwhile starts this again, to the same deadline.
+                    try? await Task.sleep(for: wait)
+                    if Task.isCancelled { return }
+                }
+                pace.read(live.watched, at: .now)
+                // Apart from this task, which the next change cancels.
+                Task { await read() }
+            }
+    }
+}
+
+extension View {
+    /// Refreshes what the screen shows of watch state when a watch change
+    /// of the active profile names one of `ids`, the items, playlists and
+    /// collections it shows: at once in view, or once back in view.
+    public func refreshingOnWatch(of ids: Set<UID>, _ refresh: @escaping @MainActor () async -> Void) -> some View {
+        modifier(WatchFollow(ids: ids, paced: false, read: refresh))
+    }
+
+    /// Re-reads, while `paced`, a list whose order, membership or counts
+    /// derive from watch state, as `WatchPace` paces it; a change naming
+    /// one of `ids` re-reads it at once.
+    public func rereadingOnWatch(
+        _ paced: Bool = true, naming ids: Set<UID> = [], _ read: @escaping @MainActor () async -> Void
+    ) -> some View {
+        modifier(WatchFollow(ids: ids, paced: paced, read: read))
+    }
+
+    /// Keeps `held` at `catalog`'s watch states as of the last paced
+    /// re-read while `paced`, taking them again whenever `key` changes, as
+    /// the list's sort, filters or a change the user made.
+    public func holdingWatch(
+        _ held: Binding<[Item.ID: WatchState]?>, of catalog: CatalogModel, paced: Bool, key: AnyHashable
+    ) -> some View {
+        rereadingOnWatch(paced) { held.wrappedValue = catalog.catalog.watch }
+            .onChange(of: key, initial: true) { held.wrappedValue = catalog.catalog.watch }
+    }
+}

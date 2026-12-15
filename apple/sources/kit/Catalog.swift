@@ -64,6 +64,15 @@ public struct Catalog: Sendable {
 
     public mutating func forget(_ id: Item.ID) { watch[id] = nil }
 
+    /// The catalog with `watch` in place of its watch states, for a list
+    /// whose order and membership hold between paced re-reads; nil keeps its own.
+    public func holding(_ watch: [Item.ID: WatchState]?) -> Catalog {
+        guard let watch else { return self }
+        var held = self
+        held.watch = watch
+        return held
+    }
+
     /// Takes the server's copy of an item, as after a kids' content change.
     public mutating func replace(_ item: Item) { items[item.id] = item }
 

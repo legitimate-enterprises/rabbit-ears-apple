@@ -290,21 +290,20 @@ final class HomeModelTests: XCTestCase {
         XCTAssertEqual(titles(next), [["Heat"], ["Arrival"]])
     }
 
-    /// Only a change of the replica's watch states alone, after a load that landed, reloads the watch rows alone.
-    func testOnlyAWatchStateChangeAloneReloadsTheWatchRowsAlone() {
-        let loaded = HomeCause(
-            profile: 1, watched: 3, stations: 1, library: 1, household: 1, also: 0, active: true, days: 0)
-        var next = loaded
-        next.watched = 4
-        XCTAssertTrue(next.watchedAlone(since: loaded))
-        XCTAssertFalse(next.watchedAlone(since: nil), "nothing has loaded yet")
-        XCTAssertFalse(loaded.watchedAlone(since: loaded))
-        var also = next
-        also.also = 1
-        XCTAssertFalse(also.watchedAlone(since: loaded))
-        var stations = next
-        stations.stations = 2
-        XCTAssertFalse(stations.watchedAlone(since: loaded))
+    /// What a watch change must name for Home to reload its watch rows at once.
+    func testHomeShowsTheItemsAndVideosOfItsRows() async throws {
+        let replica = try library()
+        try answer(
+            1,
+            [
+                rows(.continueWatching, movie(20, "Dune", position: 60_000), video(position: 5_000)),
+                rows(.recentlyAdded, movie(22, "Heat")),
+            ])
+        let home = HomeModel()
+
+        await home.load(catalog(replica), server: server)
+
+        XCTAssertEqual(home.shown, [20, 70, 22])
     }
 
     func testTheDateAskedForIsTheDevicesCalendarDay() async throws {

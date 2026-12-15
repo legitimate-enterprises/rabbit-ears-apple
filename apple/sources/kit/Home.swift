@@ -47,6 +47,15 @@ public final class HomeModel {
     /// The rows a watch-state change moves.
     static let watchRows: [HomeRowKind] = [.continueWatching, .nextUp, .onNow]
 
+    /// The items, videos, playlists and collections the rows show, which a
+    /// watch change naming one reloads the watch rows for at once.
+    public var shown: Set<UID> {
+        Set(
+            rows.flatMap(\.entries).flatMap { entry in
+                [entry.item?.id, entry.video?.id, entry.playlist?.id, entry.collection?.id].compactMap { $0 }
+            })
+    }
+
     /// Draws the profile's kept answer, then asks the server for Home on
     /// the device's calendar day. An answer that does not come leaves the
     /// kept rows showing. True once the server's answer shows.
@@ -221,26 +230,19 @@ public final class HomeModel {
 /// What Home loads for: a change of any part asks for it again.
 struct HomeCause: Equatable {
     var profile: UID
-    var watched: Int
     var stations: Int
     var library: Int
     var household: Int
     var also: AnyHashable
     var active: Bool
     var days: Int
-
-    /// Whether only the replica's watch states changed since `last`, the cause of the last load that landed.
-    func watchedAlone(since last: HomeCause?) -> Bool {
-        guard var last, last.watched != watched else { return false }
-        last.watched = watched
-        return last == self
-    }
 }
 
 /// Asks for Home again when it appears, the profile changes, the replica's
-/// watch states, stations, libraries or profiles change, `also` changes,
-/// the app returns to the foreground and the local day turns over. A change
-/// of watch states alone, once Home has loaded, asks for the watch rows alone.
+/// stations, libraries or profiles change, `also` changes, the app returns
+/// to the foreground and the local day turns over. A watch change asks for
+/// the watch rows alone: at once for one naming what Home shows, paced as
+/// `WatchPace` paces a list for any other.
 private struct HomeReload: ViewModifier {
     let home: HomeModel
     let catalog: CatalogModel
@@ -248,24 +250,21 @@ private struct HomeReload: ViewModifier {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(AppModel.self) private var app
     @State private var days = 0
-    @State private var loadedFor: HomeCause?
 
     func body(content: Content) -> some View {
         let live = app.live
         let cause = HomeCause(
-            profile: catalog.profileId, watched: live.watched, stations: live.stations, library: live.library,
-            household: live.household, also: also, active: scenePhase == .active, days: days)
+            profile: catalog.profileId, stations: live.stations, library: live.library, household: live.household,
+            also: also, active: scenePhase == .active, days: days)
         content
             .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in days += 1 }
             .task(id: cause) {
-                guard cause.active, let server = app.endpoint else {
-                    loadedFor = nil
-                    return
-                }
-                let landed =
-                    cause.watchedAlone(since: loadedFor)
-                    ? await home.reloadWatchRows(catalog, server: server) : await home.load(catalog, server: server)
-                if landed { loadedFor = cause }
+                guard cause.active, let server = app.endpoint else { return }
+                await home.load(catalog, server: server)
+            }
+            .rereadingOnWatch(naming: home.shown) {
+                guard scenePhase == .active, let server = app.endpoint else { return }
+                await home.reloadWatchRows(catalog, server: server)
             }
     }
 }
