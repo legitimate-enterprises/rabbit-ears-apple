@@ -15,7 +15,7 @@ extension PlayerModel {
             _ = try await client.reportPlaybackPosition(
                 path: .init(sessionId: session), body: .json(.init(positionMs: output.positionMs, paused: false))
             ).noContent
-        } catch where APIError.from(error)?.status == 404 {
+        } catch  where APIError.from(error)?.status == 404 {
             if let station {
                 await tune(station)
             } else {
