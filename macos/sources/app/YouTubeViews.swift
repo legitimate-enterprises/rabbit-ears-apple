@@ -66,7 +66,8 @@ struct YouTubeScreen: View {
         .rereadingOnWatch(
             app.followsWatch(.videos), naming: app.followsWatch(.videos) ? [] : Set((videos?.items ?? []).map(\.id))
         ) { await refreshVideos() }
-        .rereadingOnWatch(shown == .channels) { await loadChannels() }
+        // Each channel's unwatched mark follows watch state.
+        .rereadingOnWatch { await loadChannels() }
     }
 
     private var views: [YouTubeView] { YouTubeView.views(playlists: playlists?.offersView(.youtube) == true) }

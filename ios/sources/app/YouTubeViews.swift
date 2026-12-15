@@ -69,7 +69,7 @@ struct YouTubeScreen: View {
             await loadChannels()
         }
         // Each channel's unwatched mark follows watch state.
-        .rereadingOnWatch(page == .board(.channels)) { await loadChannels() }
+        .rereadingOnWatch { await loadChannels() }
     }
 
     /// Channels the server could not answer stay as shown.
