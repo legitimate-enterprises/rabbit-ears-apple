@@ -241,8 +241,8 @@ struct HomeCause: Equatable {
 /// Asks for Home again when it appears, the profile changes, the replica's
 /// stations, libraries or profiles change, `also` changes, the app returns
 /// to the foreground and the local day turns over. A watch change asks for
-/// the watch rows alone: at once for one naming what Home shows, paced as
-/// `WatchPace` paces a list for any other.
+/// the watch rows alone once Home has shown, else for all of it: at once for
+/// one naming what Home shows, paced as `WatchPace` paces a list for any other.
 private struct HomeReload: ViewModifier {
     let home: HomeModel
     let catalog: CatalogModel
@@ -250,6 +250,8 @@ private struct HomeReload: ViewModifier {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(AppModel.self) private var app
     @State private var days = 0
+    /// Whether the server's Home has shown since Home last left the foreground.
+    @State private var landed = false
 
     func body(content: Content) -> some View {
         let live = app.live
@@ -259,12 +261,19 @@ private struct HomeReload: ViewModifier {
         content
             .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in days += 1 }
             .task(id: cause) {
-                guard cause.active, let server = app.endpoint else { return }
-                await home.load(catalog, server: server)
+                guard cause.active, let server = app.endpoint else {
+                    landed = false
+                    return
+                }
+                landed = await home.load(catalog, server: server) || landed
             }
             .rereadingOnWatch(naming: home.shown) {
                 guard scenePhase == .active, let server = app.endpoint else { return }
-                await home.reloadWatchRows(catalog, server: server)
+                if landed {
+                    await home.reloadWatchRows(catalog, server: server)
+                } else {
+                    landed = await home.load(catalog, server: server)
+                }
             }
     }
 }
