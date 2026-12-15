@@ -51,7 +51,7 @@ public final class PlayerModel {
     private var subtitlesPicked = false
     private var reporter: Task<Void, Never>?
     /// Fails the entry in play when it has not started within the window.
-    private var startWatch: Task<Void, Never>?
+    var startWatch: Task<Void, Never>?
     /// Capability groups whose last send failed, which the next tick sends again.
     var unsent: Set<CapabilityGroup> = []
     var stopped = false
@@ -76,7 +76,7 @@ public final class PlayerModel {
     private let collectionId: UID?
     let capabilities: any CapabilitySource
     private let fetchText: @Sendable (URL) async throws -> String
-    private let startWindow: Duration
+    let startWindow: Duration
     /// What this device is called in copy, as in "on this Mac".
     private let device: String
 
@@ -349,19 +349,6 @@ public final class PlayerModel {
         await loadCues()
         if !stream.isOnDevice { file = summary }
         showRendition()
-    }
-
-    /// Whether or not the output plays, a load that never reaches ready is a failure of its entry, as a
-    /// player error is. The failure that follows starts the next entry's own watch, so this one is let go first.
-    private func watchStart() {
-        startWatch?.cancel()
-        let window = startWindow
-        startWatch = Task { [weak self] in
-            try? await Task.sleep(for: window)
-            guard !Task.isCancelled, let self, !stopped, !output.hasStarted else { return }
-            startWatch = nil
-            await playerFailed("Playback did not start within \(Int(PlayerModel.startWindow / .seconds(1))) s")
-        }
     }
 
     private func loadCues() async {

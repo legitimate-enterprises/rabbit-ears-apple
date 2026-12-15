@@ -29,4 +29,17 @@ extension PlayerModel {
             try await client.reportPlaybackEvent(path: .init(sessionId: session), body: .json(event)).ok.body.json
         }
     }
+
+    /// Whether or not the output plays, a load that never reaches ready is a failure of its entry, as a
+    /// player error is. The failure that follows starts the next entry's own watch, so this one is let go first.
+    func watchStart() {
+        startWatch?.cancel()
+        let window = startWindow
+        startWatch = Task { [weak self] in
+            try? await Task.sleep(for: window)
+            guard !Task.isCancelled, let self, !stopped, !output.hasStarted else { return }
+            startWatch = nil
+            await playerFailed("Playback did not start within \(Int(PlayerModel.startWindow / .seconds(1))) s")
+        }
+    }
 }
