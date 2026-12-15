@@ -46,8 +46,10 @@ public enum MusicTab: String, CaseIterable, Sendable {
 /// Artist: the header, Popular (the five most played) and the albums, newest first.
 public struct ArtistDetail: Equatable, Sendable {
     public let artist: MusicArtist
-    public let popular: [MusicSong]
+    public var popular: [MusicSong]
     public let albums: [MusicAlbum]
+    /// Every song of the artist, whose plays move Popular.
+    public let songIds: Set<UID>
 }
 
 /// Album: the header, its songs in disc then track order, and More by the artist.
@@ -151,20 +153,27 @@ public final class MusicModel {
         }
     }
 
+    public func artist(_ id: UID) async throws -> ArtistDetail {
+        let (artist, albums, songs) = try await read { db, me in
+            (
+                try found(MusicRows.artists(db, me, .init(id: id)).0),
+                try MusicRows.albums(db, me, .init(artistId: id, albumSort: .year, limit: MusicRows.Filter.all)).0,
+                try MusicRows.songs(db, me, .init(artistId: id, limit: MusicRows.Filter.all)).0
+            )
+        }
+        return ArtistDetail(
+            artist: artist, popular: try await popular(of: id), albums: albums, songIds: Set(songs.map(\.id)))
+    }
+
     /// Popular is the server's most played across every profile. A server
     /// that has not answered within `popularWait` leaves it to the plays the
     /// replica holds, ranked the same way, so the page opens offline and
-    /// never reorders once shown.
-    public func artist(_ id: UID) async throws -> ArtistDetail {
+    /// never reorders while the server answers late.
+    public func popular(of id: UID) async throws -> [MusicSong] {
         let held = try await read { db, me in
-            ArtistDetail(
-                artist: try found(MusicRows.artists(db, me, .init(id: id)).0),
-                popular: try MusicRows.songs(db, me, .init(artistId: id, songSort: .popular, limit: Self.popular)).0,
-                albums: try MusicRows.albums(db, me, .init(artistId: id, albumSort: .year, limit: MusicRows.Filter.all))
-                    .0)
+            try MusicRows.songs(db, me, .init(artistId: id, songSort: .popular, limit: Self.popular)).0
         }
-        guard let served = await served(popularOf: id) else { return held }
-        return ArtistDetail(artist: held.artist, popular: served, albums: held.albums)
+        return await served(popularOf: id) ?? held
     }
 
     nonisolated static let popular = 5

@@ -115,14 +115,7 @@ final class MusicModelTests: XCTestCase {
     }
 
     func testArtistCountsItsAlbumsAndSongsWithPopularMostPlayedAndAlbumsNewestFirst() async throws {
-        // Nude played twice by Avery and three times by Kit, Weird Fishes four times by Avery.
-        let replica = try library { db in
-            for (item, profile, plays) in [(3, 1, 2), (3, 3, 3), (2, 1, 4)] {
-                try db.execute(
-                    sql: "INSERT INTO watch_state VALUES (?, ?, 0, 0, ?, NULL, 0, NULL)",
-                    arguments: [UID.n(profile), UID.n(item), plays])
-            }
-        }
+        let replica = try played()
         transport.failure = URLError(.notConnectedToInternet)
         let detail = try await model(replica).artist(40)
         XCTAssertEqual(detail.artist.name, "Radiohead")
@@ -132,8 +125,16 @@ final class MusicModelTests: XCTestCase {
         XCTAssertEqual(detail.popular.map(\.id), [3, 2, 1, 4, 7], "most played by every profile, then by title")
         XCTAssertTrue(transport.sent.isEmpty, "read from the replica, offline too")
         XCTAssertEqual(detail.albums.map(\.id), [50, 51, 54])
+        XCTAssertEqual(detail.songIds, [1, 2, 3, 4, 7], "each whose plays move Popular")
+        try await replica.seed {
+            try $0.execute(
+                sql: "INSERT INTO watch_state VALUES (?, ?, 0, 0, 9, NULL, 0, NULL)", arguments: [UID.n(1), UID.n(7)])
+        }
+        let popular = try await model(replica).popular(of: 40)
+        XCTAssertEqual(popular.map(\.id), [7, 3, 2, 1, 4], "read again alone")
         let guest = try await model(library()).artist(42)
         XCTAssertEqual([guest.artist.albumCount, guest.artist.songCount], [0, 1], "a performer on another’s album")
+        XCTAssertEqual(guest.songIds, [2])
         let beatles = try await model(library()).artist(41)
         XCTAssertEqual(beatles.artist.sortName, "Beatles")
         XCTAssertEqual(beatles.artist.genres.map(\.name), ["Alternative"])
