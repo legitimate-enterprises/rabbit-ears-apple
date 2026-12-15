@@ -21,4 +21,57 @@ final class PlayerStartTests: XCTestCase {
         XCTAssertEqual(body["positionMs"] as? Int, 90_000)
         XCTAssertEqual(output.loaded.count, 1)
     }
+
+    private func model(window: Duration, started: Bool) -> (PlayerModel, FakeOutput, RoutingTransport) {
+        let transport = RoutingTransport([
+            "POST /playback/sessions": (.created, Fixtures.stream(position: 0)),
+            "PUT \(sessionPath)/position": (.noContent, ""),
+            "POST \(sessionPath)/events": (
+                .ok, Fixtures.update("restart", Fixtures.stream(url: "/api/v2/streams/k4/1/master.m3u8"))
+            ),
+            "DELETE \(sessionPath)": (.noContent, ""),
+        ])
+        let server = ServerEndpoint(userInput: "192.168.1.9")!
+        let output = FakeOutput()
+        output.hasStarted = started
+        let model = PlayerModel(
+            client: server.client(token: "t", transport: transport), endpoint: server, profileId: 2,
+            item: Fixtures.decode(Fixtures.item(20, "movie", "Dune"), as: Item.self), output: output,
+            capabilities: FakeCapabilities(), startWindow: window)
+        return (model, output, transport)
+    }
+
+    private var sessionPath: String { "/playback/sessions/\(UID.n(7))" }
+
+    func testALoadWithNoFirstFrameFailsOverToTheNextEntry() async throws {
+        let (model, output, transport) = model(window: .milliseconds(50), started: false)
+        await model.start()
+        try await until("the late start is reported") { transport.json(.post, "\(sessionPath)/events") != nil }
+        let event = try XCTUnwrap(transport.json(.post, "\(sessionPath)/events"))
+        XCTAssertEqual(event["kind"] as? String, "client_failure")
+        XCTAssertEqual(event["reason"] as? String, "Playback did not start within 30 s")
+        try await until("the next entry loads") { output.loaded.count == 2 }
+    }
+
+    func testAPausedLoadWithNoFirstFrameFailsToo() async throws {
+        let (model, output, transport) = model(window: .milliseconds(50), started: false)
+        await model.start()
+        output.pause()
+        try await until("the late start is reported") { transport.json(.post, "\(sessionPath)/events") != nil }
+    }
+
+    func testALoadThatShowedAFrameIsNotFailed() async throws {
+        let (model, _, transport) = model(window: .milliseconds(50), started: true)
+        await model.start()
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertNil(transport.json(.post, "\(sessionPath)/events"))
+    }
+
+    func testAClosedPlayerIsNotFailed() async throws {
+        let (model, _, transport) = model(window: .milliseconds(100), started: false)
+        await model.start()
+        await model.stop()
+        try await Task.sleep(for: .milliseconds(400))
+        XCTAssertNil(transport.json(.post, "\(sessionPath)/events"))
+    }
 }

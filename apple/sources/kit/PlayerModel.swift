@@ -12,6 +12,8 @@ public typealias PlaybackStream = Components.Schemas.PlaybackStream
 public final class PlayerModel {
     /// How often a video or song playing reports its position to the server.
     static let reportInterval = Duration.seconds(10)
+    /// How long a load may go without reaching ready before it counts as a failure of its entry.
+    public static let startWindow = Duration.seconds(30)
 
     public enum SubtitleChoice: Hashable, Sendable {
         case off, forcedOnly
@@ -48,6 +50,8 @@ public final class PlayerModel {
     /// Subtitles were picked in the menu; until then each stream's start picks them.
     private var subtitlesPicked = false
     private var reporter: Task<Void, Never>?
+    /// Fails the entry in play when it has not started within the window.
+    private var startWatch: Task<Void, Never>?
     /// Capability groups whose last send failed, which the next tick sends again.
     var unsent: Set<CapabilityGroup> = []
     var stopped = false
@@ -72,13 +76,14 @@ public final class PlayerModel {
     private let collectionId: UID?
     let capabilities: any CapabilitySource
     private let fetchText: @Sendable (URL) async throws -> String
+    private let startWindow: Duration
     /// What this device is called in copy, as in "on this Mac".
     private let device: String
 
     public init(
         client: Client, replica: Replica? = nil, endpoint: ServerEndpoint, profileId: UID, item: Item?,
         output: any VideoOutput, capabilities: any CapabilitySource, device: String = "Mac", playlistId: UID? = nil,
-        index: Int? = nil, collectionId: UID? = nil,
+        index: Int? = nil, collectionId: UID? = nil, startWindow: Duration = PlayerModel.startWindow,
         fetchText: @escaping @Sendable (URL) async throws -> String = { url in
             String(bytes: try await URLSession.shared.data(from: url).0, encoding: .utf8) ?? ""
         }
@@ -91,6 +96,7 @@ public final class PlayerModel {
         self.output = output
         self.capabilities = capabilities
         self.fetchText = fetchText
+        self.startWindow = startWindow
         self.device = device
         self.playlistId = playlistId
         self.index = index
@@ -269,6 +275,7 @@ public final class PlayerModel {
     func taken() {
         stopped = true
         reporter?.cancel()
+        startWatch?.cancel()
         output.stop()
         stream = nil
     }
@@ -281,6 +288,7 @@ public final class PlayerModel {
 
     func endSession() async {
         reporter?.cancel()
+        startWatch?.cancel()
         guard let session = stream?.sessionId else { return }
         let position = output.positionMs
         output.stop()
@@ -335,11 +343,25 @@ public final class PlayerModel {
         rungInUse = nil
         output.load(stream, from: endpoint.resolveStream(stream.streamUrl))
         if !paused { output.play() }
+        watchStart()
         let (summary, subtitles) = await pickTracks(for: stream)
         if !subtitlesPicked { subtitleChoice = subtitles }
         await loadCues()
         if !stream.isOnDevice { file = summary }
         showRendition()
+    }
+
+    /// Whether or not the output plays, a load that never reaches ready is a failure of its entry, as a
+    /// player error is. The failure that follows starts the next entry's own watch, so this one is let go first.
+    private func watchStart() {
+        startWatch?.cancel()
+        let window = startWindow
+        startWatch = Task { [weak self] in
+            try? await Task.sleep(for: window)
+            guard !Task.isCancelled, let self, !stopped, !output.hasStarted else { return }
+            startWatch = nil
+            await playerFailed("Playback did not start within \(Int(PlayerModel.startWindow / .seconds(1))) s")
+        }
     }
 
     private func loadCues() async {

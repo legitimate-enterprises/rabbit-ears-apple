@@ -160,6 +160,7 @@ public final class AVPlayerOutput: VideoOutput {
     /// AVPlayer stops on an item that failed, which is no pause of the
     /// viewer's, so the stream that replaces it plays.
     public var isPaused: Bool { player.timeControlStatus == .paused && player.currentItem?.status != .failed }
+    public var hasStarted: Bool { player.currentItem?.status == .readyToPlay }
     public var isBuffering: Bool { player.timeControlStatus == .waitingToPlayAtSpecifiedRate }
     public var isExternal: Bool { player.isExternalPlaybackActive }
     /// Nil until the item knows it.

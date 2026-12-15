@@ -105,6 +105,17 @@ final class AVPlayerOutputTests: XCTestCase {
         output.stop()
     }
 
+    func testAnItemHasStartedOnceReadyAndANewLoadHasNot() async throws {
+        let output = AVPlayerOutput()
+        let file = try AVAudioOutputTests.audioFile(seconds: 5)
+        XCTAssertFalse(output.hasStarted)
+        output.load(file, startingAt: 0)
+        try await until { output.hasStarted }
+        output.load(file, startingAt: 0)
+        XCTAssertFalse(output.hasStarted, "the new item has not reached ready")
+        output.stop()
+    }
+
     func testARestartReportsWhereItStartsBeforeItsItemIsReady() async throws {
         let output = AVPlayerOutput()
         let file = try AVAudioOutputTests.audioFile(seconds: 5)

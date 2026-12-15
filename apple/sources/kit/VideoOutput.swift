@@ -19,6 +19,8 @@ public protocol VideoOutput: AnyObject {
     /// Waiting for media to play, as while a seek fills the buffer.
     var isBuffering: Bool { get }
     var readiness: VideoReadiness { get }
+    /// The loaded stream has reached ready since it loaded, so its first frame can show.
+    var hasStarted: Bool { get }
     /// Nil until the output knows it.
     var durationMs: Int64? { get }
     /// The picture plays on an AirPlay receiver rather than this device's screen.
@@ -38,6 +40,7 @@ public protocol VideoOutput: AnyObject {
 extension VideoOutput {
     public func selectAudio(at index: Int, of count: Int) {}
     public var isExternal: Bool { false }
+    public var hasStarted: Bool { true }
     public var durationMs: Int64? { nil }
     public func selectSubtitleRendition(_ rendition: SubtitleRendition?) {}
 }
