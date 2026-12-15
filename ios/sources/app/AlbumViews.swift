@@ -140,6 +140,9 @@ struct ArtistView: View {
         .addToPlaylist($target)
         .toolbar { BrowseToolbar() }
         .task(id: id) { await load() }
+        .refreshingOnWatch(of: detail?.songIds ?? []) {
+            if let popular = try? await services.music.popular(of: id) { detail?.popular = popular }
+        }
     }
 
     private func load() async {

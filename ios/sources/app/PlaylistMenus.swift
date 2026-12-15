@@ -105,7 +105,6 @@ struct PlaylistMenu: View {
 
 /// A playlist tile's long-press menu, Play reading Resume while the replica keeps a place in it.
 struct PlaylistTileMenu: ViewModifier {
-    @Environment(AppModel.self) private var app
     @Environment(Services.self) private var services
     @Environment(CatalogModel.self) private var catalog
     let playlist: Playlist
@@ -113,6 +112,7 @@ struct PlaylistTileMenu: ViewModifier {
     @State private var entries: [PlaylistEntry] = []
     @State private var rows: [PlayOrderRow] = []
     @State private var place: ContainerPlace?
+    @State private var reads = 0
 
     func body(content: Content) -> some View {
         content
@@ -120,7 +120,8 @@ struct PlaylistTileMenu: ViewModifier {
                 PlaylistMenu(
                     playlist: playlist, entries: entries, rows: rows, place: place, tile: true, owner: owner)
             }
-            .task(id: "\(playlist.id)/\(playlist.modifiedAt)/\(app.live.watched)") {
+            .refreshingOnWatch(of: Set(rows.map(\.itemId)).union([playlist.id])) { reads += 1 }
+            .task(id: "\(playlist.id)/\(playlist.modifiedAt)/\(reads)") {
                 entries = await services.playlists.entries(of: playlist.id) ?? entries
                 rows = await services.playlists.playOrder(of: playlist.id) ?? rows
                 guard MenuSubject.playlist(playlist.kind).keepsProgress else { return }

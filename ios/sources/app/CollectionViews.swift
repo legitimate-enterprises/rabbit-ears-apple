@@ -46,7 +46,6 @@ struct CollectionsGrid: View {
 
 /// A collection tile's long-press menu, Play reading Resume while the replica keeps a place in it.
 private struct CollectionTileMenu: ViewModifier {
-    @Environment(AppModel.self) private var app
     @Environment(CatalogModel.self) private var catalog
     let collection: MovieCollection
     let ids: [UID]
@@ -58,9 +57,12 @@ private struct CollectionTileMenu: ViewModifier {
                 CollectionMenu(
                     collection: collection, movies: ids.compactMap(catalog.catalog.item), place: place, tile: true)
             }
-            .task(id: "\(collection.id)/\(ids.count)/\(app.live.watched)") {
-                place = await catalog.keptPlace(in: .collection(collection.id), items: ids)
-            }
+            .task(id: "\(collection.id)/\(ids.count)") { await loadPlace() }
+            .refreshingOnWatch(of: Set(ids).union([collection.id])) { await loadPlace() }
+    }
+
+    private func loadPlace() async {
+        place = await catalog.keptPlace(in: .collection(collection.id), items: ids)
     }
 }
 
@@ -117,17 +119,19 @@ struct CollectionView: View {
         .toolbar { BrowseToolbar() }
         .addToPlaylist($addTarget)
         .task(id: id) { self.movies = await services.collections.movies(of: id) }
-        // Progress moves arrive with watch changes.
-        .task(id: "\(id)/\(self.movies?.count ?? -1)/\(app.live.watched)") {
-            guard let ids = self.movies?.map(\.id) else { return }
-            place = await catalog.place(in: .collection(id), items: ids)
-        }
+        .task(id: "\(id)/\(self.movies?.count ?? -1)") { await loadPlace() }
+        .refreshingOnWatch(of: Set(self.movies?.map(\.id) ?? []).union([id])) { await loadPlace() }
         // Watch together plays the movie Play would, outside the collection's place.
         .together(on: movies.indices.contains(play.index) ? movies[play.index].id : nil, $together) { watch, ms in
             if movies.indices.contains(play.index) {
                 browser.play(movies[play.index], in: catalog.catalog, from: ms, together: watch)
             }
         }
+    }
+
+    private func loadPlace() async {
+        guard let ids = movies?.map(\.id) else { return }
+        place = await catalog.place(in: .collection(id), items: ids)
     }
 
     private func controls(_ collection: MovieCollection, _ movies: [Item], _ play: ContainerPlay) -> some View {

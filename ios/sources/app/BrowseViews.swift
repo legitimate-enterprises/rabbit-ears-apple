@@ -54,8 +54,6 @@ final class Browser: VideoBrowser {
     var alert: String?
     /// Rises after a station edit, so the views showing stations read them again.
     var revision = 0
-    /// How many of `revision`'s rises were for a change of the replica's watch states alone, which Home follows itself.
-    var watchedRises = 0
 
     func path(_ section: LibraryTab) -> Binding<[Route]> {
         Binding(get: { self.paths[section, default: []] }, set: { self.paths[section] = $0 })
@@ -107,10 +105,8 @@ struct LiveUpdates: ViewModifier {
             .task(id: "\(model.activeProfile?.id.description ?? "")/\(scenePhase == .background)") {
                 await model.followWatchTogethers(inView: scenePhase != .background)
             }
-            .onChange(of: model.live.watched) {
-                browser.revision += 1
-                browser.watchedRises += 1
-            }
+            // A playlist's tile and page show how much of it is watched.
+            .rereadingOnWatch { await services?.playlists.load() }
             .onChange(of: model.live.stations) { browser.revision += 1 }
             .onChange(of: model.live.playlists) {
                 browser.revision += 1

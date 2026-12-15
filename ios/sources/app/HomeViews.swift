@@ -21,7 +21,7 @@ struct HomeView: View {
         // Again when a player closes, so a video just watched leaves the strip.
         .reloadingHome(
             home, with: model,
-            also: "\(browser.playing?.id.uuidString ?? "")/\(browser.revision - browser.watchedRises)"
+            also: "\(browser.playing?.id.uuidString ?? "")/\(browser.revision)"
         )
         .onChange(of: home.settled, initial: true) { _, ready in
             if ready { app.launching.handOff() }

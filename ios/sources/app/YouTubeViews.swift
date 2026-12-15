@@ -68,6 +68,8 @@ struct YouTubeScreen: View {
         .task(id: "\(browser.revision)/\(app.sort(.channels).rawValue)/\(app.reversed(.channels))") {
             await loadChannels()
         }
+        // Each channel's unwatched mark follows watch state.
+        .rereadingOnWatch(page == .board(.channels)) { await loadChannels() }
     }
 
     /// Channels the server could not answer stay as shown.
@@ -90,6 +92,7 @@ struct VideosGrid: View {
     @State private var board: YouTubeBoard?
 
     private var list: Pager<YouTubeVideo>? { board?.videos }
+    private var follows: Bool { LibraryList.videos.followsWatch(sort: sort, filters: filters.on) }
 
     private var key: String {
         "\(sort.rawValue)/\(reversed)/\(filters.hashValue)/\(query ?? "")/\(onDevice?.count ?? -1)"
@@ -122,8 +125,10 @@ struct VideosGrid: View {
             await board.load(
                 .videos, sort: sort, reversed: reversed, filters: filters, onDevice: onDevice, query: query)
         }
-        // A watch-state change refreshes the rows in place; the scroll position stays.
+        // A change made here refreshes the rows in place; the scroll position stays.
         .task(id: browser.revision) { await list?.refresh() }
+        // A watch change refreshes them too: paced while their order or membership follows watch state.
+        .rereadingOnWatch(follows, naming: follows ? [] : Set((list?.items ?? []).map(\.id))) { await list?.refresh() }
         .reloads { await list?.refresh(reporting: true) }
         .selectingAll(.init({ list }, id: \.id), token: key)
         .onChange(of: list?.total) { shown?.wrappedValue = list?.total }

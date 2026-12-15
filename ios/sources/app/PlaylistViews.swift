@@ -142,6 +142,10 @@ struct PlaylistView: View {
     @State private var imaging: ImageRequest?
     @State private var addTarget: PlaylistTarget?
     @State private var together: WatchTogetherModel?
+    /// Rises for each watch change the playlist follows.
+    @State private var reads = 0
+
+    private var smart: Bool { services.playlists.playlists.first { $0.id == id }?.marksSmart == true }
 
     var body: some View {
         let playlist = services.playlists.playlists.first { $0.id == id }
@@ -217,12 +221,13 @@ struct PlaylistView: View {
                 }
             }
         }
-        .task(id: "\(id)/\(browser.revision)") {
+        .task(id: "\(id)/\(browser.revision)/\(reads)") {
             entries = await services.playlists.entries(of: id)
             rows = await services.playlists.playOrder(of: id) ?? rows
         }
-        // Progress moves arrive with watch changes.
-        .task(id: "\(id)/\(rows.map(\.itemId))/\(app.live.watched)") {
+        // A smart playlist's rows may follow watch state; any other's place follows its items'.
+        .rereadingOnWatch(smart, naming: smart ? [] : Set(rows.map(\.itemId)).union([id])) { reads += 1 }
+        .task(id: "\(id)/\(rows.map(\.itemId))/\(reads)") {
             guard playlist.map({ MenuSubject.playlist($0.kind).keepsProgress }) == true, !rows.isEmpty else {
                 place = nil
                 return

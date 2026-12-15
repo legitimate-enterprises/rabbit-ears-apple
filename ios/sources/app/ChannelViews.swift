@@ -28,6 +28,7 @@ struct ChannelView: View {
         .toolbar { BrowseToolbar() }
         // Again when a player closes, since what was watched has changed.
         .task(id: "\(id)/\(browser.playing?.id.uuidString ?? "")") { await load() }
+        .refreshingOnWatch(of: Set(detail?.videos.map(\.id) ?? [])) { await load() }
         .together(on: detail?.videos.first?.id, $together) { watch, ms in
             if let newest = detail?.videos.first {
                 browser.play(Item(video: newest), in: catalog.catalog, from: ms, together: watch)
@@ -149,6 +150,7 @@ struct VideoView: View {
         }
         // Again when a player closes, since the position and watched mark have changed.
         .task(id: "\(id)/\(browser.playing?.id.uuidString ?? "")") { await load() }
+        .refreshingOnWatch(of: detail?.videoIds ?? []) { await load() }
         .task(id: id) { await watch() }
         .task(id: id) { await probe() }
     }

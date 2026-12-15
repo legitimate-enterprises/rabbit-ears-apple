@@ -10,6 +10,7 @@ struct GridView: View {
     @State private var view = GridTab.titles
     @State private var selection = Selection()
     @State private var reloader = Reloader()
+    @State private var held: [Item.ID: WatchState]?
 
     private var list: LibraryList { kind == .movie ? .movies : .shows }
 
@@ -50,10 +51,14 @@ struct GridView: View {
             // Every title matching the filters, not only those scrolled in.
             selection.source = .init { titles(app.filters(list)).map(\.id) }
         }
+        .holdingWatch(
+            $held, of: model, paced: app.followsWatch(list),
+            key: "\(app.sort(list).rawValue)/\(app.reversed(list))/\(filters.hashValue)"
+        )
     }
 
     private func titles(_ filters: ListFilters) -> [Item] {
-        model.catalog.grid(
+        model.catalog.holding(app.followsWatch(list) ? held : nil).grid(
             kind, filters: filters.on, sort: app.sort(list), reversed: app.reversed(list), genre: filters.pick,
             audience: filters.audience,
             favorites: app.favorites.ids, onDevice: app.downloadedFilter)
