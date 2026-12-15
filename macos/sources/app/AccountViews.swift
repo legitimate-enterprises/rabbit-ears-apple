@@ -281,7 +281,7 @@ struct WhosWatchingView: View {
             }
             if let error { Text(error).font(.system(size: 13)).foregroundStyle(Theme.red) }
             HStack(spacing: 6) {
-                Text("This Mac is in \(model.householdName ?? "your")’s household.").foregroundStyle(Theme.secondary)
+                Text("This device is in \(model.householdName ?? "your")’s household.").foregroundStyle(Theme.secondary)
                 Button("Not you? Sign in as someone else") { Task { await model.signOut() } }
                     .buttonStyle(LinkButtonStyle())
             }

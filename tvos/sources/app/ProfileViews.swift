@@ -26,7 +26,7 @@ struct WhoView: View {
                 .focusSection()
                 if let error { Text(error).font(.system(size: 28)).foregroundStyle(Theme.amber).padding(.top, 30) }
                 HStack(spacing: 28) {
-                    Text("This Apple TV is in \(model.householdName ?? "your")’s household.")
+                    Text("This device is in \(model.householdName ?? "your")’s household.")
                         .font(.system(size: 30)).foregroundStyle(Theme.secondary)
                     Button("Sign in as someone else") { Task { await model.signOut() } }
                         .buttonStyle(TVButtonStyle())

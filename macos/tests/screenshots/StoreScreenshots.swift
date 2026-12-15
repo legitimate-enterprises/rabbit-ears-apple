@@ -20,7 +20,7 @@ final class StoreScreenshots: XCTestCase {
         for name in [demo.profile, shots.guest, "Ivy", "Leo"] {
             XCTAssertTrue(app.buttons[name].waitForExistence(timeout: 20), "Who’s watching lacks " + name)
         }
-        XCTAssertTrue(app.staticTexts["This Mac is in The Riveras’s household."].exists)
+        XCTAssertTrue(app.staticTexts["This device is in The Riveras’s household."].exists)
         if shots.wants("05") { capture("05-whos-watching") }
         app.buttons[demo.profile].click()
         XCTAssertTrue(app.outlines.staticTexts["Home"].waitForExistence(timeout: 40), "the profile did not open")
