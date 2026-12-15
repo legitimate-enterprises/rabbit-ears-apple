@@ -31,9 +31,10 @@ final class PlaybackUITests: XCTestCase {
         let movies = app.outlines.staticTexts["Movies"]
         XCTAssertTrue(movies.waitForExistence(timeout: 15))
         movies.click()
-        let firstTile = app.scrollViews.buttons.element(boundBy: 0)
-        XCTAssertTrue(firstTile.waitForExistence(timeout: 15))
-        firstTile.click()
+        let title = app.scrollViews.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@", demo.movie)).firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 15))
+        title.click()
         let play = app.buttons.matching(NSPredicate(format: "label IN {'Play', 'Resume'}")).firstMatch
         XCTAssertTrue(play.waitForExistence(timeout: 15))
         play.click()
