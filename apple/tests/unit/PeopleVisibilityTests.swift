@@ -75,8 +75,7 @@ final class PeopleVisibilityTests: XCTestCase {
             "these name a private people table")
         XCTAssertEqual(
             sources.filter { $0.text.contains("ReplicaPeople.stored(") }.map(\.path).sorted(),
-            ["apple/sources/kit/Replica.swift", "apple/sources/kit/SyncEngine.swift"],
-            "only sync and its change observation reach the private names")
+            ["apple/sources/kit/SyncEngine.swift"], "only sync reaches the private names")
         let filtered = try XCTUnwrap(sources.first { $0.path == writer }?.text)
         for table in ReplicaPeople.filters.keys {
             XCTAssertTrue(filtered.contains("\"\(table)\""), table)

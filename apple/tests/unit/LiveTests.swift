@@ -294,7 +294,10 @@ final class FollowLiveTests: XCTestCase {
         let following = Task { await app.model.followLive(early, inView: true) }
         try await until { early.catalog.item(20) != nil }
         XCTAssertNotNil(early.catalog.item(20), "read on following, as no commit came after it")
-        try await sync.replica.seed { try $0.watch(20, for: 1, position: 60_000) }
+        try await sync.replica.write { db in
+            try db.watch(20, for: 1, position: 60_000)
+            return ((), reported(("watch_state", key(1, 20))))
+        }
         try await until { early.catalog.isInProgress(20) }
         XCTAssertTrue(early.catalog.isInProgress(20))
         following.cancel()

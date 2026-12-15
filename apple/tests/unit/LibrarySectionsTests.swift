@@ -33,7 +33,10 @@ final class LibrarySectionsTests: XCTestCase {
         defer { app.remove() }
         let sync = try await app.synced()
         try await until { app.model.librarySections == [.tv] }
-        try await sync.replica.seed { try $0.library(2, "music") }
+        try await sync.replica.write { db in
+            try db.library(2, "music")
+            return ((), reported(("library", key(2))))
+        }
         try await until { app.model.librarySections == [.tv, .music] }
         XCTAssertEqual(app.model.librarySections, [.tv, .music])
     }
