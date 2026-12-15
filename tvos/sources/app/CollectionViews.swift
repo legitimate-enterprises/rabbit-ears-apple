@@ -111,8 +111,9 @@ struct CollectionView: View {
             movies = await collections.movies(of: id)
             await loadPlace()
         }
-        // The server's word that the place moved, or a play here that moved it.
-        .task(id: "\(browser.returns)/\(app.live.watched)") { if movies != nil { await loadPlace() } }
+        // A play here that moved the place, or a watch change naming the collection or one of its movies.
+        .task(id: browser.returns) { if movies != nil { await loadPlace() } }
+        .refreshingOnWatch(of: Set((movies ?? []).map(\.id)).union([id])) { if movies != nil { await loadPlace() } }
         .modifier(ContainerTogether(item: playing(shown), together: $together))
     }
 

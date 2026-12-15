@@ -100,6 +100,7 @@ struct GridView: View {
     let kind: ItemKind
     @State private var view = GridTab.titles
     @State private var stations: [Station]?
+    @State private var held: [Item.ID: WatchState]?
 
     static let columns = Array(repeating: GridItem(.fixed(260), spacing: 40, alignment: .top), count: 6)
 
@@ -108,7 +109,8 @@ struct GridView: View {
     var body: some View {
         let catalog = model.catalog
         let filters = app.filters(list)
-        let items = catalog.grid(
+        let follows = app.followsWatch(list)
+        let items = catalog.holding(follows ? held : nil).grid(
             kind, filters: filters.on, sort: app.sort(list), reversed: app.reversed(list), genre: filters.pick,
             audience: filters.audience,
             favorites: app.favorites.ids)
@@ -133,6 +135,10 @@ struct GridView: View {
             .padding(EdgeInsets(top: shellTop + 8, leading: 80, bottom: 60, trailing: 80))
         }
         .scrollClipDisabled()
+        .holdingWatch(
+            $held, of: model, paced: follows,
+            key: "\(app.sort(list).rawValue)/\(app.reversed(list))/\(filters.hashValue)"
+        )
     }
 
     private func caption(_ shown: Int, _ filters: ListFilters) -> String {

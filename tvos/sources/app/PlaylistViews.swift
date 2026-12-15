@@ -93,10 +93,14 @@ struct PlaylistView: View {
         .ignoresSafeArea()
         .modifier(ChipCorner())
         .toolbar(.hidden, for: .navigationBar)
-        // Again on a player's close and on the server's word that a place or a watch mark moved.
-        .task(id: "\(id)/\(browser.returns)/\(app.live.watched)") { await load() }
+        // Again on a player's close.
+        .task(id: "\(id)/\(browser.returns)") { await load() }
+        // A smart playlist's rows may follow watch state; any other's place follows its items'.
+        .rereadingOnWatch(smart, naming: smart ? [] : Set(PlayOrderRows(rows).ids).union([id])) { await load() }
         .modifier(ContainerTogether(item: playing(order), together: $together))
     }
+
+    private var smart: Bool { playlists.playlists.first { $0.id == id }?.marksSmart == true }
 
     private func load() async {
         entries = await playlists.entries(of: id) ?? []

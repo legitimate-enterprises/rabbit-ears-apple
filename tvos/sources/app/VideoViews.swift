@@ -53,6 +53,7 @@ struct VideoDetailView: View {
                 verdict = await catalog.playability(id, facts: capabilities.facts(), server: endpoint)?.verdict
             }
         }
+        .refreshingOnWatch(of: detail?.videoIds ?? []) { detail = try? await app.youTubeModel?.video(id) }
         .task(id: id) {
             guard let session = app.watchTogether(itemId: id) else { return }
             session.onStart = { [weak session] ms in

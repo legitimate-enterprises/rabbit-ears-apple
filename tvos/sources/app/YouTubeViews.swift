@@ -56,6 +56,10 @@ struct YouTubeScreen: View {
         }
         // Returning from the player refreshes the rows in place; the focused tile stays.
         .task(id: browser.returns) { await board?.refresh(tab, sort: sort, reversed: reversed) }
+        // So does a watch change: paced while the rows' order, membership or counts follow watch state.
+        .rereadingOnWatch(
+            app.followsWatch(list), naming: app.followsWatch(list) ? [] : Set((board?.videos?.items ?? []).map(\.id))
+        ) { await board?.refresh(tab, sort: sort, reversed: reversed) }
     }
 
     private var view: Binding<YouTubeView> {
@@ -200,11 +204,14 @@ struct ChannelView: View {
         .background(Theme.ground)
         .ignoresSafeArea()
         .toolbar(.hidden, for: .navigationBar)
-        .task(id: "\(id)/\(browser.returns)") {
-            detail = try? await app.youTubeModel?.channel(id)
-            loaded = true
-        }
+        .task(id: "\(id)/\(browser.returns)") { await load() }
+        .refreshingOnWatch(of: Set(detail?.videos.map(\.id) ?? [])) { await load() }
         .modifier(ContainerTogether(item: detail?.videos.first.map(Item.init(video:)), together: $together))
+    }
+
+    private func load() async {
+        detail = try? await app.youTubeModel?.channel(id)
+        loaded = true
     }
 
     private func header(_ detail: ChannelDetail) -> some View {

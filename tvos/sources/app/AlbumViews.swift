@@ -34,6 +34,9 @@ struct ArtistView: View {
             detail = try? await app.musicModel?.artist(id)
             loaded = true
         }
+        .refreshingOnWatch(of: detail?.songIds ?? []) {
+            if let popular = try? await app.musicModel?.popular(of: id) { detail?.popular = popular }
+        }
     }
 
     private func header(_ detail: ArtistDetail) -> some View {
