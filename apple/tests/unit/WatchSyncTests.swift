@@ -15,7 +15,7 @@ final class WatchSyncTests: XCTestCase {
 
     override func setUp() async throws {
         harness = DownloadHarness()
-        try await harness.replica.write { db in
+        try await harness.replica.seed { db in
             try db.item(20, "movie", "Dune", runtime: 100)
             try db.item(21, "movie", "Arrival", runtime: 100)
         }
@@ -101,7 +101,7 @@ final class WatchSyncTests: XCTestCase {
     }
 
     func testAnUnfinishedPlayOfAWatchedTitleKeepsItWatched() async throws {
-        try await harness.replica.write { try $0.watch(21, for: 1, watched: true) }
+        try await harness.replica.seed { try $0.watch(21, for: 1, watched: true) }
         let session = try await start(21)
         try await report(session, at: 1_200_000)
         XCTAssertEqual(

@@ -112,11 +112,12 @@ enum ReplicaPeople {
     /// Moves each filtered table that is still a table under its private
     /// name, then makes its view and triggers; a replica already moved is
     /// left as it is. The server's views name the tables, and keep naming
-    /// them, so they read the filtered views.
-    static func install(_ db: Database) throws {
+    /// them, so they read the filtered views. True when any moved.
+    @discardableResult
+    static func install(_ db: Database) throws -> Bool {
         let tables = try Set(String.fetchAll(db, sql: "SELECT name FROM sqlite_schema WHERE type = 'table'"))
         let moving = filters.keys.filter(tables.contains).sorted()
-        guard !moving.isEmpty else { return }
+        guard !moving.isEmpty else { return false }
         try db.execute(sql: "PRAGMA legacy_alter_table = ON")
         defer { try? db.execute(sql: "PRAGMA legacy_alter_table = OFF") }
         for table in moving {
@@ -125,6 +126,7 @@ enum ReplicaPeople {
         for table in moving {
             try view(table, db)
         }
+        return true
     }
 
     private static func view(_ table: String, _ db: Database) throws {

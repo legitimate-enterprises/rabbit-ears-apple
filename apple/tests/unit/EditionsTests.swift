@@ -136,7 +136,7 @@ final class EditionsTests: XCTestCase {
         }
         let transport = RoutingTransport(["GET /media-files": (.ok, Fixtures.page([file(50), file(60)]))])
         let replica = try dune()
-        try await replica.write { try $0.watch(20, for: 1, position: 600_000, edition: 6) }
+        try await replica.seed { try $0.watch(20, for: 1, position: 600_000, edition: 6) }
         let model = CatalogModel(
             client: ServerEndpoint(userInput: "192.168.1.9")!.client(token: "t", transport: transport),
             replica: replica, profileId: 1)
@@ -172,7 +172,7 @@ final class EditionsTests: XCTestCase {
             )
         ])
         let replica = try dune()
-        try await replica.write { try $0.watch(20, for: 1, position: 600_000, edition: 6) }
+        try await replica.seed { try $0.watch(20, for: 1, position: 600_000, edition: 6) }
         let model = CatalogModel(
             client: ServerEndpoint(userInput: "192.168.1.9")!.client(token: "t", transport: transport),
             replica: replica, profileId: 1)

@@ -15,7 +15,7 @@ final class DownloadArtTests: XCTestCase {
 
     override func setUp() async throws {
         harness = DownloadHarness()
-        try await harness.replica.write { db in
+        try await harness.replica.seed { db in
             try db.account(2, "Robin")
             try db.item(10, "show", "Severance")
             try db.item(11, "season", "Season 1", parent: 10, season: 1)
@@ -31,7 +31,7 @@ final class DownloadArtTests: XCTestCase {
             try db.playlist(4, "Robin’s", owner: 2)
             try db.entry(2, in: 4, item: 101, rank: "a0")
         }
-        try await harness.replica.write { db in
+        try await harness.replica.seed { db in
             for id in [10, 11, 101, 20, 50, 60, 70] { try db.art(.n(id), poster: "p\(id)", backdrop: "b\(id)") }
         }
         harness.transport.headers[.eTag] = "\"a\""
@@ -77,7 +77,7 @@ final class DownloadArtTests: XCTestCase {
 
     func testADownloadedTitlesArtFollowsItsAddressAtTheNextSync() async throws {
         try await harness.download(.title(20))
-        try await harness.replica.write {
+        try await harness.replica.seed {
             try $0.art(20, poster: "p21", backdrop: "b20")
         }
         await store.sync(profile: 1)

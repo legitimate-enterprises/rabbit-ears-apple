@@ -89,7 +89,7 @@ final class ArtworkTests: XCTestCase {
         let store = Self.store(transport, replica)
         _ = await store.data(1, .poster)
         _ = await store.data(2, .poster)
-        try await replica.write { try $0.art(1, poster: "c") }
+        try await replica.seed { try $0.art(1, poster: "c") }
         _ = await store.data(1, .poster)
         _ = await store.data(2, .poster)
         XCTAssertEqual(transport.paths, ["/artwork/w500/a.jpg", "/artwork/w500/b.jpg", "/artwork/w500/c.jpg"])
@@ -100,7 +100,7 @@ final class ArtworkTests: XCTestCase {
         let replica = try replica()
         let store = Self.store(transport, replica)
         _ = await store.data(1, .poster)
-        try await replica.write { db in
+        try await replica.seed { db in
             try db.execute(sql: "UPDATE item SET parsed_title = 'Dune: Part One' WHERE id = ?", arguments: [UID.n(1)])
             try db.watch(1, for: 1, position: 60_000)
             try db.item(3, "movie", "Alien")

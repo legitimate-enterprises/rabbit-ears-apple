@@ -52,7 +52,7 @@ final class ActionQueueLimitsTests: ActionQueueCase {
     func testAnActionTooLargeToQueueGoesWhileOnlyAnErrorReportIsUnsent() async throws {
         let replica = try replica()
         let queue = queue(replica)
-        try await replica.write { try $0.execute(sql: ReplicaFixture.enqueueReport("r")) }
+        try await replica.seed { try $0.execute(sql: ReplicaFixture.enqueueReport("r")) }
         transport.hold = { sent in if sent.path == "/sync/actions" { throw URLError(.notConnectedToInternet) } }
         transport.routes["PUT /profiles/\(UID.n(1))/watch-state/batch"] = (.noContent, "")
 

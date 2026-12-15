@@ -70,7 +70,7 @@ struct ReplicaFixture {
     private func withAnAction() async throws {
         let replica = try open()
         try replica.adopt(snapshot(version: 5, titles: ["Antenna"]))
-        try await replica.write { try $0.execute(sql: Self.enqueue("a")) }
+        try await replica.seed { try $0.execute(sql: Self.enqueue("a")) }
     }
 
     /// The name `current` holds.
@@ -171,6 +171,15 @@ struct ReplicaFixture {
         try handle.seek(toOffset: offset)
         try handle.write(contentsOf: Data(repeating: 0xA5, count: count))
         try handle.close()
+    }
+}
+
+extension Replica {
+    /// A test's own write, which reports no change: what it writes is
+    /// there before anything it tests reads or listens.
+    @discardableResult
+    func seed<T: Sendable>(_ body: @escaping @Sendable (Database) throws -> T) async throws -> T {
+        try await write { (try body($0), .none) }
     }
 }
 

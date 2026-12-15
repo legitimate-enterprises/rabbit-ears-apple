@@ -69,7 +69,12 @@ public final class SyncEngine {
     /// Replaces the replica with a new snapshot; the queue is kept. Until
     /// one is adopted the old replica is read, and every catch-up takes one.
     public func reset() async throws {
-        if !replica.isEmpty { try await replica.write { try $0.execute(sql: "DELETE FROM sync_state") } }
+        if !replica.isEmpty {
+            try await replica.write { db in
+                try db.execute(sql: "DELETE FROM sync_state")
+                return ((), .none)
+            }
+        }
         try await catchUp()
     }
 
@@ -211,23 +216,27 @@ public final class SyncEngine {
 
     /// Applies a diff page whole with the sync state it leads to, or
     /// nothing: false, writing nothing, while changes wait in the queue.
+    /// Reports each row the page changed by its whole key; a row equal to
+    /// the one stored, or a tombstone of one not held, changes nothing.
     nonisolated private static func apply(
         _ page: Components.Schemas.SyncChanges, version: Int64, in db: Database
-    ) throws -> Bool {
-        guard try Int.fetchOne(db, sql: ActionQueue.changesQueued) == 0 else { return false }
-        var changed: [String: [DatabaseValue]] = [:]
+    ) throws -> (Bool, Replica.Changes) {
+        guard try Int.fetchOne(db, sql: ActionQueue.changesQueued) == 0 else { return (false, .none) }
+        var changes = Replica.Changes()
         for table in page.tables ?? [] {
             let (columns, key) = try shape(table.name, in: db)
-            guard Set(table.columns).isSubset(of: columns.keys), let first = table.columns.firstIndex(of: key[0]),
-                Set(key).isSubset(of: table.columns)
+            let at = key.compactMap { table.columns.firstIndex(of: $0) }
+            guard Set(table.columns).isSubset(of: columns.keys), at.count == key.count
             else { throw Failure.malformed("columns \(table.columns) of \(table.name)") }
             let declared = table.columns.compactMap { columns[$0] }
             let rest = table.columns.filter { !key.contains($0) }
+            let stored = quote(ReplicaPeople.stored(table.name))
             let update =
                 rest.isEmpty
                 ? "NOTHING"
                 : "UPDATE SET " + rest.map { "\(quote($0)) = excluded.\(quote($0))" }.joined(separator: ", ")
-            let stored = quote(ReplicaPeople.stored(table.name))
+                    + " WHERE (\(rest.map { "\(stored).\(quote($0))" }.joined(separator: ", "))) IS NOT "
+                    + "(\(rest.map { "excluded.\(quote($0))" }.joined(separator: ", ")))"
             let statement = try db.cachedStatement(
                 sql: "INSERT INTO \(stored) (\(table.columns.map(quote).joined(separator: ", "))) "
                     + "VALUES (\(Array(repeating: "?", count: table.columns.count).joined(separator: ", "))) "
@@ -236,7 +245,7 @@ public final class SyncEngine {
                 guard row.count == table.columns.count else { throw Failure.malformed("a row of \(table.name)") }
                 let values = try zip(row, declared).map { try $0.databaseValue(declared: $1) }
                 try statement.execute(arguments: StatementArguments(values))
-                changed[table.name, default: []].append(values[first])
+                if db.changesCount > 0 { changes.insert(at.map { values[$0] }, in: table.name) }
             }
         }
         for tombstones in page.tombstones ?? [] {
@@ -249,12 +258,27 @@ public final class SyncEngine {
                 guard parts.count == key.count else { throw Failure.malformed("a key of \(tombstones.table)") }
                 let values = try zip(parts, declared).map { try $0.databaseValue(declared: $1) }
                 try statement.execute(arguments: StatementArguments(values))
-                changed[tombstones.table, default: []].append(values[0])
+                if db.changesCount > 0 { changes.insert(values, in: tombstones.table) }
             }
         }
-        try ReplicaSearch.update(in: db, changed: changed)
+        try ReplicaSearch.update(in: db, changed: changes.rows.mapValues { $0.map { $0[0] } })
         try db.execute(sql: "UPDATE sync_state SET version = ?, cursor = ?", arguments: [version, page.cursor])
-        return true
+        return (true, changes)
+    }
+
+    /// `touched`, an action's rows, by the keys a page names them by: each
+    /// part as its column is declared, an id as its 16 bytes. A row of a
+    /// table the replica lacks, which nothing reads, is passed over.
+    nonisolated static func changes(
+        _ touched: [Components.Schemas.SyncTouched], in db: Database
+    ) throws -> Replica.Changes {
+        var changes = Replica.Changes()
+        for row in touched {
+            guard let (columns, key) = try? shape(row.table, in: db), row.key.count == key.count else { continue }
+            changes.insert(
+                try zip(row.key, key).map { try $0.databaseValue(declared: columns[$1] ?? "") }, in: row.table)
+        }
+        return changes
     }
 
     /// A synced table's columns with their declared types, and its primary

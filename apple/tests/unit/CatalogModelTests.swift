@@ -144,37 +144,45 @@ final class CatalogModelTests: XCTestCase {
         let replica = try household { try $0.watch(20, for: 1, position: 60_000) }
         let model = await loaded(replica, 1)
         XCTAssertTrue(model.catalog.isInProgress(20))
-        try await replica.write {
+        try await replica.seed {
             try $0.execute(sql: "UPDATE watch_state SET position_ms = 0, watched = 1 WHERE account_id = \(sqlID(1))")
         }
         await model.refreshWatchState(20)
         XCTAssertTrue(model.catalog.isWatched(20))
         XCTAssertFalse(model.catalog.isInProgress(20))
-        try await replica.write { try $0.execute(sql: "DELETE FROM watch_state") }
+        try await replica.seed { try $0.execute(sql: "DELETE FROM watch_state") }
         await model.refreshWatchState(20)
         XCTAssertFalse(model.catalog.isWatched(20))
     }
 
-    func testAChangeToTheWatchedGroupRereadsEveryWatchStateAndALibraryChangeEverything() async throws {
+    func testAWatchChangePatchesOnlyTheStatesItNamesAndEverythingRereadsThemAll() async throws {
         let replica = try household { db in
             try db.watch(20, for: 1, watched: true)
             try db.watch(2, for: 1, position: 60_000)
         }
         let model = await loaded(replica, 1)
-        try await replica.write { db in
+        try await replica.seed { db in
             try db.execute(sql: "DELETE FROM watch_state WHERE item_id = \(sqlID(20))")
             try db.watch(1, for: 1, watched: true)
-            try db.watch(2, for: 2, watched: true)
+            try db.execute(sql: "UPDATE watch_state SET position_ms = 0 WHERE item_id = \(sqlID(2))")
+            try db.watch(12, for: 2, watched: true)
         }
-        await model.heard(.watched)
-        XCTAssertFalse(model.catalog.isWatched(20))
-        XCTAssertTrue(model.catalog.isWatched(1))
-        XCTAssertTrue(model.catalog.isInProgress(2), "Robin’s mark is Robin’s")
 
-        try await replica.write { try $0.item(40, "movie", "Flow", rating: "PG") }
-        await model.heard(.playlists)
+        await model.heard(.watched([20, 1], of: 1))
+        XCTAssertFalse(model.catalog.isWatched(20), "a state deleted is forgotten")
+        XCTAssertTrue(model.catalog.isWatched(1))
+        XCTAssertTrue(model.catalog.isInProgress(2), "a state the change does not name is not read")
+
+        await model.heard(Replica.Change(group: .watched, scope: .all))
+        XCTAssertFalse(model.catalog.isInProgress(2))
+        XCTAssertFalse(model.catalog.isWatched(12), "Robin’s mark is Robin’s")
+        let full = await loaded(replica, 1)
+        XCTAssertEqual(model.catalog.watch, full.catalog.watch, "as a whole read has them")
+
+        try await replica.seed { try $0.item(40, "movie", "Flow", rating: "PG") }
+        await model.heard(Replica.Change(group: .playlists, scope: .all))
         XCTAssertNil(model.catalog.item(40))
-        await model.heard(.library)
+        await model.heard(Replica.Change(group: .library, scope: .all))
         XCTAssertNotNil(model.catalog.item(40))
     }
 

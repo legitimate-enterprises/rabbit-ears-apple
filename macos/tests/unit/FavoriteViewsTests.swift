@@ -63,7 +63,7 @@ final class FavoriteViewsTests: XCTestCase {
     // MARK: Stars and drawing
 
     private func star(_ ids: [UID]) async throws {
-        try await replica.write { db in
+        try await replica.seed { db in
             for id in ids {
                 try db.execute(
                     sql: "INSERT INTO favorite VALUES (?, ?, ?)", arguments: [1 as UID, id, 1_800_000_000_000])

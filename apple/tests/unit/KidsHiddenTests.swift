@@ -81,7 +81,7 @@ final class KidsHiddenTests: XCTestCase {
     }
 
     private func hide(_ hiding: Bool, _ model: CatalogModel) async throws {
-        try await model.replica.write {
+        try await model.replica.seed {
             try $0.execute(sql: "UPDATE account SET hide_kids_content = ? WHERE id = ?", arguments: [hiding, UID.n(2)])
         }
     }

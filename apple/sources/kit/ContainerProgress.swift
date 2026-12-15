@@ -213,6 +213,5 @@ extension CatalogModel {
         } catch {
             self.error = AppError.from(error, unauthorized: .signedOut).localizedDescription
         }
-        await heard(.watched)
     }
 }

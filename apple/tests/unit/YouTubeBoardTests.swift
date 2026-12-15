@@ -79,7 +79,7 @@ final class YouTubeBoardTests: XCTestCase {
         await board.videos?.loadMore()
         XCTAssertEqual(board.videos?.items.count, 101)
         let shown = board.videos
-        try await replica.write { db in
+        try await replica.seed { db in
             try db.watch(200, for: 1, watched: true)
             try db.watch(100, for: 1, watched: true)
         }

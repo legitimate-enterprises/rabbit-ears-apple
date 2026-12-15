@@ -82,10 +82,12 @@ extension ActionQueue {
     /// as each episode of it the profile may see and a channel as each of
     /// its videos. The episodes and videos are sent themselves, in as many
     /// actions as the call's item limit needs. Nothing is queued when the
-    /// profile may not see an item or it is of a kind not watched.
+    /// profile may not see an item or it is of a kind not watched. Answers
+    /// the movies, episodes and videos marked.
+    @discardableResult
     public func putWatchStates(
         _ watched: Bool, items ids: [UID], as profileId: UID, in replica: Replica
-    ) async throws {
+    ) async throws -> [UID] {
         let targets = try await replica.read { try Self.targets(of: ids, profileId, $0) }
         for start in stride(from: 0, to: targets.count, by: Self.itemsLimit) {
             let chunk = Array(targets[start..<min(start + Self.itemsLimit, targets.count)])
@@ -97,6 +99,7 @@ extension ActionQueue {
                 },
                 apply: { db, at in try Self.mark(db, profileId, chunk, watched: watched, at: at) })
         }
+        return targets
     }
 
     /// watchstate.Mark(watched, 0) of each of `items`, as the server saves

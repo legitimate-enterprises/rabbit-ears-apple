@@ -13,7 +13,7 @@ final class DownloadedFilterTests: XCTestCase {
 
     override func setUp() async throws {
         harness = DownloadHarness()
-        try await harness.replica.write { db in
+        try await harness.replica.seed { db in
             try db.item(10, "show", "Severance")
             try db.item(11, "season", "Season 1", parent: 10, season: 1)
             try db.item(101, "episode", "Good News", parent: 11, season: 1, episode: 1)

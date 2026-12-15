@@ -119,7 +119,7 @@ extension SyncEngineTests {
 
     func testALocalResetSnapshotsAgainAndKeepsUnsentActions() async throws {
         try adopt(version: 5, titles: ["Antenna"])
-        try await replica.write { try $0.execute(sql: ReplicaFixture.enqueue("a")) }
+        try await replica.seed { try $0.execute(sql: ReplicaFixture.enqueue("a")) }
         try serve(version: 12, titles: ["Zed"])
         changes { $0.contains("since=") ? (.ok, SyncFixture.diff(version: 12)) : (.ok, SyncFixture.mode("snapshot")) }
         let calls = calls
@@ -129,7 +129,7 @@ extension SyncEngineTests {
         try await engine(flush: {
             let queue = try fixture.queuedActions()
             await calls.flushed(queue: queue)
-            if await calls.flushes == 2 { try await replica.write { try $0.execute(sql: "DELETE FROM queue.action") } }
+            if await calls.flushes == 2 { try await replica.seed { try $0.execute(sql: "DELETE FROM queue.action") } }
         }).reset()
 
         let queues = await calls.queues

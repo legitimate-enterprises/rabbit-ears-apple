@@ -272,14 +272,14 @@ final class SyncEngineTests: XCTestCase {
 
     func testAPageMeetingUnsentActionsIsDroppedUntilAFlushEmptiesTheQueue() async throws {
         try adopt(version: 5, titles: ["Antenna"])
-        try await replica.write { try $0.execute(sql: ReplicaFixture.enqueue("a")) }
+        try await replica.seed { try $0.execute(sql: ReplicaFixture.enqueue("a")) }
         changes { _ in (.ok, SyncFixture.diff(version: 8, tables: [Self.movie(3, "Dish")])) }
         let calls = calls
         let replica = replica!
 
         try await engine(flush: {
             await calls.flushed()
-            if await calls.flushes == 2 { try await replica.write { try $0.execute(sql: "DELETE FROM queue.action") } }
+            if await calls.flushes == 2 { try await replica.seed { try $0.execute(sql: "DELETE FROM queue.action") } }
         }).catchUp()
 
         let flushes = await calls.flushes
@@ -291,7 +291,7 @@ final class SyncEngineTests: XCTestCase {
 
     func testAQueuedErrorReportDropsNoPage() async throws {
         try adopt(version: 5, titles: ["Antenna"])
-        try await replica.write { try $0.execute(sql: ReplicaFixture.enqueueReport("r")) }
+        try await replica.seed { try $0.execute(sql: ReplicaFixture.enqueueReport("r")) }
         changes { _ in (.ok, SyncFixture.diff(version: 8, tables: [Self.movie(3, "Dish")])) }
         try await engine().catchUp()
         let flushes = await calls.flushes

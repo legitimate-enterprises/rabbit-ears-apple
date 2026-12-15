@@ -193,7 +193,7 @@ final class DownloadStoreTests: XCTestCase {
         try await harness.download(.title(101))
         XCTAssertEqual(store.request(.title(101), profile: 1)?.titles, [101], "a title asked for itself stays")
 
-        try await harness.replica.write { try $0.watch(102, for: 1, watched: true) }
+        try await harness.replica.seed { try $0.watch(102, for: 1, watched: true) }
         await store.applyKeepPolicy(1)
         XCTAssertEqual(store.request(.show(10), profile: 1)?.titles, [])
         XCTAssertNil(store.titles[102])

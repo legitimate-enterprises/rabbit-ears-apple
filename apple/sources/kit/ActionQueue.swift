@@ -78,9 +78,10 @@ public actor ActionQueue {
 
     /// Records the one call `call` makes on the client it is given, then in
     /// one write runs `apply` and queues the call with `touched`, the
-    /// replica rows `apply` writes or deletes, by primary key. Both get the
-    /// action's instant, which an operation ordering writes by time also
-    /// takes in its body or query. When `apply` throws nothing is queued.
+    /// replica rows `apply` writes or deletes, by primary key, which the
+    /// replica's `changes` reports once written. Both get the action's
+    /// instant, which an operation ordering writes by time also takes in its
+    /// body or query. When `apply` throws nothing is queued.
     /// An action touching more than `touchedLimit` rows cannot be queued: it
     /// is made on the server at once, after what is queued, and `apply` is
     /// not run; a catch-up brings the rows it wrote. While the queue cannot
@@ -119,6 +120,7 @@ public actor ActionQueue {
             try db.execute(sql: "CREATE TABLE IF NOT EXISTS main.\(Replica.appliedTable) (seq INTEGER NOT NULL)")
             try db.execute(sql: "DELETE FROM main.\(Replica.appliedTable)")
             try db.execute(sql: "INSERT INTO main.\(Replica.appliedTable) VALUES (?)", arguments: [seq])
+            return ((), try SyncEngine.changes(touched, in: db))
         }
         schedule()
     }
@@ -254,6 +256,7 @@ public actor ActionQueue {
         try await replica.write { db in
             try db.execute(literal: "DELETE FROM queue.action_touch WHERE action IN \(seqs)")
             try db.execute(literal: "DELETE FROM queue.action WHERE seq IN \(seqs)")
+            return ((), .none)
         }
     }
 

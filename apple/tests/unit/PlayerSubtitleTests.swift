@@ -47,7 +47,7 @@ extension PlayerModelTests {
         await model.start()
         XCTAssertEqual(output.audioPicks, [[1, 2]])
 
-        try await replica?.write { try $0.execute(sql: "UPDATE account SET audio_language = NULL") }
+        try await replica?.seed { try $0.execute(sql: "UPDATE account SET audio_language = NULL") }
         output = FakeOutput()
         model = dune()
         await model.start()
@@ -100,7 +100,7 @@ extension OfflineBrowseTests {
         ]
         let item = Fixtures.decode(Fixtures.item(20, "movie", "Dune"), as: Item.self)
         for (audio, shown) in [("fra", PlayerModel.SubtitleChoice.track(5)), ("eng", .forcedOnly)] {
-            try await harness.replica.write { db in
+            try await harness.replica.seed { db in
                 try db.execute(sql: "UPDATE account SET subtitle_language = 'eng'")
                 try db.execute(
                     sql: "INSERT OR IGNORE INTO media_file(id, size_bytes) VALUES (?, 1)", arguments: [UID.n(1)])
@@ -128,7 +128,7 @@ extension OfflineBrowseTests {
             StoredSubtitle(trackId: 5, language: "eng", title: "SDH", isForced: false, file: "20-5.vtt")
         ]
         let stream = UID.n(1)
-        try await harness.replica.write { db in
+        try await harness.replica.seed { db in
             try db.execute(sql: "INSERT OR IGNORE INTO media_file(id, size_bytes) VALUES (?, 1)", arguments: [stream])
             for number in [5, 6] {
                 try db.execute(

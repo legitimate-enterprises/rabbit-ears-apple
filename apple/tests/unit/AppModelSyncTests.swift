@@ -78,7 +78,7 @@ final class AppModelSyncTests: XCTestCase {
 
     func testASignOutSendsWhatIsQueuedThenDeletesTheReplicaAndTheQueue() async throws {
         let sync = try await app.synced()
-        try await sync.replica.write { try $0.execute(sql: ReplicaFixture.enqueue("a")) }
+        try await sync.replica.seed { try $0.execute(sql: ReplicaFixture.enqueue("a")) }
         await app.model.signOut()
         XCTAssertEqual(app.model.phase, .signedOut)
         let posts = app.paths(.post)
@@ -90,7 +90,7 @@ final class AppModelSyncTests: XCTestCase {
 
     func testAFlushTheServerAnswersUnauthorizedSignsTheDeviceOut() async throws {
         let sync = try await app.synced()
-        try await sync.replica.write { try $0.execute(sql: ReplicaFixture.enqueue("a")) }
+        try await sync.replica.seed { try $0.execute(sql: ReplicaFixture.enqueue("a")) }
         app.routes.respond = { [respond = app.routes.respond] sent in
             sent.path == "/sync/actions" ? (.unauthorized, Fixtures.error("unauthorized")) : respond?(sent)
         }
@@ -105,7 +105,7 @@ final class AppModelSyncTests: XCTestCase {
     func testALaunchOpensWhatIsKeptAndASignInStartsFromNothing() async throws {
         do {
             let kept = try app.fixture.v1()
-            try await kept.write { try $0.execute(sql: ReplicaFixture.enqueue("a")) }
+            try await kept.seed { try $0.execute(sql: ReplicaFixture.enqueue("a")) }
         }
         app.routes.respond = nil
         app.store.server = URL(string: "http://rabbit.local:8477")
@@ -121,7 +121,7 @@ final class AppModelSyncTests: XCTestCase {
     func testTryingAgainWhileTheServerIsDownKeepsTheReplicaAndTheQueue() async throws {
         do {
             let kept = try app.fixture.v1()
-            try await kept.write { try $0.execute(sql: ReplicaFixture.enqueue("a")) }
+            try await kept.seed { try $0.execute(sql: ReplicaFixture.enqueue("a")) }
         }
         app.store.server = URL(string: "http://rabbit.local:8477")
         app.store.token = "tok-1"
@@ -138,7 +138,7 @@ final class AppModelSyncTests: XCTestCase {
 
     func testReconnectingWhileTheServerIsDownOpensOnTheLastMeAndKeepsTheQueue() async throws {
         let sync = try await app.synced()
-        try await sync.replica.write { try $0.execute(sql: ReplicaFixture.enqueue("a")) }
+        try await sync.replica.seed { try $0.execute(sql: ReplicaFixture.enqueue("a")) }
         app.routes.failure = URLError(.notConnectedToInternet)
 
         await app.model.restore()
@@ -161,7 +161,7 @@ final class AppModelSyncTests: XCTestCase {
         app.remove()
         app = try SyncedApp(signIn: HouseholdChoiceTests.signedIn([(1, "Avery"), (2, "Mark")]))
         let sync = try await app.synced()
-        try await sync.replica.write { try $0.execute(sql: ReplicaFixture.enqueue("a")) }
+        try await sync.replica.seed { try $0.execute(sql: ReplicaFixture.enqueue("a")) }
         try await app.model.chooseHousehold(app.model.households[1])
         let order = app.routes.sent.map { "\($0.method.rawValue) \($0.path)" }
             .filter { ["POST /sync/actions", "PUT /me/household", "GET /me"].contains($0) }
@@ -174,7 +174,7 @@ final class AppModelSyncTests: XCTestCase {
         app.remove()
         app = try SyncedApp(signIn: HouseholdChoiceTests.signedIn([(1, "Avery"), (2, "Mark")]))
         let sync = try await app.synced()
-        try await sync.replica.write { try $0.execute(sql: ReplicaFixture.enqueue("a")) }
+        try await sync.replica.seed { try $0.execute(sql: ReplicaFixture.enqueue("a")) }
         app.routes.respond = nil
         app.routes.routes["POST /sync/actions"] = (.internalServerError, Fixtures.error("internal"))
         do {
@@ -189,7 +189,7 @@ final class AppModelSyncTests: XCTestCase {
         app.remove()
         app = try SyncedApp(signIn: HouseholdChoiceTests.signedIn([(1, "Avery"), (2, "Mark")]))
         let sync = try await app.synced()
-        try await sync.replica.write { try $0.execute(sql: ReplicaFixture.enqueueReport("r")) }
+        try await sync.replica.seed { try $0.execute(sql: ReplicaFixture.enqueueReport("r")) }
         app.routes.hold = { sent in if sent.path == "/sync/actions" { throw URLError(.networkConnectionLost) } }
 
         try await app.model.chooseHousehold(app.model.households[1])
@@ -204,7 +204,7 @@ final class AppModelSyncTests: XCTestCase {
                 ? ActionQueueCase.answer(
                     sent, rejecting: ["putWatchState": "not_replayable", "recordPlay": "forbidden"]) : nil
         }
-        try await sync.replica.write { db in
+        try await sync.replica.seed { db in
             try db.execute(sql: ReplicaFixture.enqueue("a"))
             try db.execute(
                 sql: ReplicaFixture.enqueue("b").replacingOccurrences(of: "'putWatchState'", with: "'recordPlay'"))
@@ -230,7 +230,7 @@ final class AppModelSyncTests: XCTestCase {
         app.routes.respond = { sent in
             sent.path == "/sync/actions" ? ActionQueueCase.answer(sent, rejecting: ["putWatchState": "forbidden"]) : nil
         }
-        try await sync.replica.write { try $0.execute(sql: ReplicaFixture.enqueue("a")) }
+        try await sync.replica.seed { try $0.execute(sql: ReplicaFixture.enqueue("a")) }
         _ = await sync.queue.flush()
         try await until { app.model.live.notice != nil }
         XCTAssertEqual(app.model.live.notice, "Couldn’t save watch progress.")

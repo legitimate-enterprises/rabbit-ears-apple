@@ -99,7 +99,7 @@ final class ActionQueueTests: ActionQueueCase {
         let replica = try replica()
         let queue = queue(replica)
         let uuids = (0...100).map { String(format: "a%03d", $0) }
-        try await replica.write { db in for uuid in uuids { try db.execute(sql: ReplicaFixture.enqueue(uuid)) } }
+        try await replica.seed { db in for uuid in uuids { try db.execute(sql: ReplicaFixture.enqueue(uuid)) } }
 
         let flushed = await queue.flush()
 

@@ -73,7 +73,7 @@ final class CollectionsModelTests: XCTestCase {
     }
 
     func testACollectionCarriesWhatTheProfileHasWatchedForItsDot() async throws {
-        try await synced.replica.write { db in
+        try await synced.replica.seed { db in
             try db.watch(10, for: 1, watched: true)
             try db.watch(12, for: 1, position: 600_000)
             try db.watch(13, for: 1, watched: true)
@@ -99,7 +99,7 @@ final class CollectionsModelTests: XCTestCase {
         XCTAssertEqual(kid.collections.map(\.inProgress), [false, false])
         synced.replica.viewer = 1  // Avery is active again.
 
-        try await synced.replica.write { db in
+        try await synced.replica.seed { db in
             try db.watch(11, for: 1, watched: true)
         }
         await model.load()

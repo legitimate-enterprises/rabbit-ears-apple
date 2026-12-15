@@ -122,6 +122,7 @@ final class PlayLog {
                             INSERT OR IGNORE INTO watch_state (account_id, item_id, position_ms, watched, play_count,
                                 last_played_at, changed_at, edition_id) VALUES (?1, ?2, ?3, ?4, 0, ?5, ?5, ?6)
                             """, arguments: arguments)
+                    return ((), reported(("watch_state", [profile.databaseValue, item.databaseValue])))
                 }
             },
             finished: { [weak self] profile, item, edition, at in
@@ -141,6 +142,7 @@ final class PlayLog {
                             INSERT OR IGNORE INTO watch_state (account_id, item_id, position_ms, watched, play_count,
                                 last_played_at, changed_at, edition_id) VALUES (?1, ?2, 0, 1, 1, ?3, ?3, ?4)
                             """, arguments: arguments)
+                    return ((), reported(("watch_state", [profile.databaseValue, item.databaseValue])))
                 }
             })
     }
@@ -255,7 +257,7 @@ final class DownloadHarness {
     func download(_ target: DownloadTarget, profile: UID = 1) async throws -> DownloadPlan? {
         // The profile is in the replica, and owns a playlist `place` wrote, so the store expands the target for it.
         let owned = target.scope == .playlist && placed.playlists.contains(target.id) ? target.id : nil
-        try await replica.write { db in
+        try await replica.seed { db in
             try db.execute(
                 sql: """
                     INSERT OR IGNORE INTO \(ReplicaPeople.stored("account"))(id, kind, name, is_admin, household_id,

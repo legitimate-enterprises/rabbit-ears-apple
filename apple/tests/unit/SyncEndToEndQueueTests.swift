@@ -265,7 +265,7 @@ extension SyncEndToEndTests {
         let once = try await Served.watchState(adult.rest, adult.id, movie)
         XCTAssertEqual(once?.playCount, before + 1)
 
-        try await device.replica.write { db in
+        try await device.replica.seed { db in
             for action in sent.0 {
                 try db.execute(
                     sql: "INSERT INTO queue.action(uuid, operation_id, method, path, body, profile_id, at) "

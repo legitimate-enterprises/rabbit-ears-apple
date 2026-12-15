@@ -82,7 +82,7 @@ final class ReplicaTests: XCTestCase {
         try holdTheQueue()
         try replica.adopt(fixture.snapshot(version: 6))
         try holdTheQueue()
-        try await replica.write { try $0.execute(sql: "INSERT INTO queue.meta VALUES ('k', 1)") }
+        try await replica.seed { try $0.execute(sql: "INSERT INTO queue.meta VALUES ('k', 1)") }
     }
 
     func testAdoptingReplacesTheReplicaAndDeletesTheOldFile() async throws {
@@ -187,7 +187,7 @@ final class ReplicaTests: XCTestCase {
     func testUnsentActionsOutliveASwap() async throws {
         let replica = try fixture.open()
         try replica.adopt(fixture.snapshot(version: 5))
-        try await replica.write { try $0.execute(sql: ReplicaFixture.enqueue("a")) }
+        try await replica.seed { try $0.execute(sql: ReplicaFixture.enqueue("a")) }
 
         try replica.adopt(fixture.snapshot(version: 7))
 
@@ -199,7 +199,7 @@ final class ReplicaTests: XCTestCase {
         let replica = try fixture.open()
         try replica.adopt(fixture.snapshot(version: 5))
 
-        let touched = try await replica.write { db in
+        let touched = try await replica.seed { db in
             try db.execute(sql: ReplicaFixture.enqueue("a"))
             try db.execute(
                 sql: "INSERT INTO queue.action_touch(action, table_name, key1, key2) VALUES (?, 'watch_state', 1, 5)",
@@ -249,40 +249,31 @@ final class ReplicaTests: XCTestCase {
         XCTAssertFalse(try fixture.open().lostActions)
     }
 
-    func testChangesNameTheGroupsACommitTouchedAndEveryGroupOnASwap() async throws {
+    func testAWriteReportsEachGroupOfTheRowsItNamesAndNothingForATableOfNone() async throws {
         let replica = try fixture.open()
-        var changes = replica.changes.makeAsyncIterator()
         try replica.adopt(fixture.snapshot(version: 5))
-        var swapped: Set<Replica.Group> = []
-        for _ in Replica.Group.allCases {
-            let group = await changes.next()
-            swapped.insert(try XCTUnwrap(group))
+        var changes = replica.changes.makeAsyncIterator()
+        _ = try await replica.emitted(&changes)
+
+        try await replica.write { db in
+            try db.execute(sql: "INSERT INTO item VALUES (100, 'Cable')")
+            let one = [1.databaseValue]
+            return ((), reported(("item", [100.databaseValue]), ("cover", one), ("sync_state", one)))
         }
-        XCTAssertEqual(swapped, Set(Replica.Group.allCases))
 
-        try await replica.write { try $0.execute(sql: "INSERT INTO item VALUES (100, 'Cable')") }
-        let catalog = await changes.next()
-        XCTAssertEqual(catalog, .library)
-
-        try await replica.write { try $0.execute(sql: ReplicaFixture.enqueue("a")) }
-        struct Undone: Error {}
-        _ = try? await replica.write { db in
-            try db.execute(sql: "INSERT INTO playlist VALUES (1, 1, 'Road trip')")
-            throw Undone()
-        }
-        try await replica.write { try $0.execute(sql: "INSERT INTO watch_state VALUES (1, 100, 5000)") }
-        let watched = await changes.next()
-        XCTAssertEqual(watched, .watched, "the queue and a rolled-back write change no group")
-
-        try await replica.write { try $0.execute(sql: "INSERT INTO playlist VALUES (1, 1, 'Road trip')") }
-        let playlists = await changes.next()
-        XCTAssertEqual(playlists, .playlists)
+        let emitted = try await replica.emitted(&changes)
+        XCTAssertEqual(
+            emitted,
+            [
+                rows(.library, ["item": [[100.databaseValue]]]), rows(.playlists, ["cover": [[1.databaseValue]]]),
+                rows(.stations, ["cover": [[1.databaseValue]]]),
+            ])
     }
 
     func testWipingDeletesTheReplicaAndTheQueue() async throws {
         let replica = try fixture.open()
         try replica.adopt(fixture.snapshot(version: 5))
-        try await replica.write { try $0.execute(sql: ReplicaFixture.enqueue("a")) }
+        try await replica.seed { try $0.execute(sql: ReplicaFixture.enqueue("a")) }
 
         try replica.wipe()
 

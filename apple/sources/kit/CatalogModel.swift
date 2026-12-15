@@ -121,14 +121,18 @@ public final class CatalogModel {
         return catalog
     }
 
-    /// The profile's watch states of what it browses, as listWatchStates answers.
-    private nonisolated static func watch(_ profile: UID, _ db: Database) throws -> [WatchState] {
+    /// The profile's watch states of what it browses, as listWatchStates
+    /// answers; with `items`, of those alone.
+    private nonisolated static func watch(
+        _ profile: UID, _ db: Database, items: Set<UID>? = nil
+    ) throws -> [WatchState] {
         try Row.fetchAll(
             db,
             sql: """
                 SELECT * FROM watch_state
                 WHERE account_id = ? AND item_id IN (SELECT item_id FROM profile_item WHERE account_id = ?)
-                """, arguments: [profile, profile]
+                """ + (items == nil ? "" : " AND item_id IN (SELECT unhex(value, '-') FROM json_each(?))"),
+            arguments: [profile, profile] + (items.map { [ReplicaRows.json(Array($0))] } ?? [])
         ).map(ReplicaRows.watchState)
     }
 
@@ -148,7 +152,7 @@ public final class CatalogModel {
         } catch {
             self.error = AppError.from(error, unauthorized: .signedOut).localizedDescription
         }
-        await heard(.watched)
+        await heard(.watched([item.id], of: profileId))
     }
 
     /// Takes a movie or episode out of progress, keeping whether it was watched.
@@ -159,18 +163,20 @@ public final class CatalogModel {
         } catch {
             self.error = AppError.from(error, unauthorized: .signedOut).localizedDescription
         }
-        await heard(.watched)
+        await heard(.watched([item.id], of: profileId))
     }
 
     /// Marks a selection; a show or season marks each episode.
     public func setWatched(_ watched: Bool, for items: [Item]) async {
         do {
-            try await queue.putWatchStates(watched, items: items.map(\.id), as: profileId, in: replica)
+            let marked = try await queue.putWatchStates(watched, items: items.map(\.id), as: profileId, in: replica)
             error = nil
+            await heard(.watched(marked, of: profileId))
         } catch {
             self.error = AppError.from(error, unauthorized: .signedOut).localizedDescription
+            // Some of the selection may have been marked before the failure.
+            await heard(Replica.Change(group: .watched, scope: .all))
         }
-        await heard(.watched)
     }
 
     /// Marks whom a selection of movies and shows is for.
@@ -181,7 +187,7 @@ public final class CatalogModel {
         } catch {
             self.error = AppError.from(error, unauthorized: .signedOut).localizedDescription
         }
-        await heard(.library)
+        await heard(Replica.Change(group: .library, scope: .all))
     }
 
     /// Takes the replica's watch state of a title after play, which holds
@@ -207,17 +213,19 @@ public final class CatalogModel {
         if let state { catalog.record(state) } else { catalog.forget(id) }
     }
 
-    /// Takes what a commit to the replica changed: the watch states, or
-    /// everything when the library or the profiles changed.
-    public func heard(_ group: Replica.Group) async {
-        switch group {
+    /// Takes what a commit to the replica changed: the watch states it
+    /// names, all of them for everything, or the whole catalog when the
+    /// library or the profiles changed.
+    public func heard(_ change: Replica.Change) async {
+        switch change.group {
         case .library, .household: await load()
         case .watched:
-            let profile = profileId
-            guard let fresh = try? await replica.read({ try Self.watch(profile, $0) }) else { return }
+            let (profile, items) = (profileId, change.watchStates)
+            if items?.isEmpty == true { return }
+            guard let fresh = try? await replica.read({ try Self.watch(profile, $0, items: items) }) else { return }
             var next = catalog
             let kept = Set(fresh.map(\.itemId))
-            for id in next.watch.keys where !kept.contains(id) { next.forget(id) }
+            for id in items ?? Set(next.watch.keys) where !kept.contains(id) { next.forget(id) }
             for state in fresh { next.record(state) }
             catalog = next
         case .playlists, .stations, .favorites: break
@@ -309,7 +317,7 @@ public final class CatalogModel {
         } catch {
             self.error = AppError.from(error, unauthorized: .signedOut).localizedDescription
         }
-        await heard(.library)
+        await heard(Replica.Change(group: .library, scope: .all))
     }
 
     /// People the profile browses, over `person p`; it binds the profile.

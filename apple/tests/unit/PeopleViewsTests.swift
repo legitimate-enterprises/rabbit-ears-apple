@@ -128,7 +128,7 @@ final class PeopleViewsTests: XCTestCase {
 
     func testWritesGoThroughTheViewsAndKeepWhatTheyHide() async throws {
         replica.viewer = 2
-        try await replica.write { db in
+        try await replica.seed { db in
             try db.execute(sql: "UPDATE playlist SET name = 'Renamed' WHERE name = 'Charlie mix'")
             try db.execute(
                 sql: "INSERT INTO favorite(account_id, item_id, created_at) VALUES (?, ?, 0)",
@@ -141,7 +141,7 @@ final class PeopleViewsTests: XCTestCase {
             ["Renamed 30 30"], "the hidden owner is kept")
         try await expect("SELECT account_id, item_id FROM favorite", ["2 5"])
         try await expect("SELECT color FROM account_card WHERE name = 'Avery'", ["teal"])
-        try await replica.write { db in
+        try await replica.seed { db in
             try db.execute(sql: "DELETE FROM friendship")
         }
         try await expect("SELECT COUNT(*) FROM friendship", ["0"])

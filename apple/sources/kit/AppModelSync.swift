@@ -85,8 +85,8 @@ public final class SyncSession {
         self.queue = queue
         self.live = live
         pump = Task {
-            for await group in replica.changes {
-                live.changed(group)
+            for await change in replica.changes {
+                live.changed(change, heardBy: replica.viewer)
                 await reporter.send()
             }
         }
@@ -177,7 +177,7 @@ extension AppModel {
             signOut: { [weak self] in await self?.signOut() })
         let changes = live.changes()
         sections = Task { [weak self] in
-            for await group in changes where group == .library {
+            for await change in changes where change.group == .library {
                 await self?.loadLibrarySections()
                 await self?.downloads?.loadLibraries()
             }

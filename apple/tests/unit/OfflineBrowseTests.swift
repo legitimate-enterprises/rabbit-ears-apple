@@ -22,7 +22,7 @@ final class OfflineBrowseTests: XCTestCase {
             "GET /me": Fixtures.me,
         ]
         for (route, json) in objects { harness.objects[route] = json }
-        try await harness.replica.write { try $0.downloadedTitles() }
+        try await harness.replica.seed { try $0.downloadedTitles() }
         harness.transport.routes["GET /artwork/w500/dune.jpg"] = (.ok, "jpeg")
         harness.transport.headers[.eTag] = "\"a\""
         harness.transport.headers[.cacheControl] = "private, no-cache"
@@ -36,7 +36,7 @@ final class OfflineBrowseTests: XCTestCase {
             try await harness.download(target)
         }
         try harness.keep(me: Fixtures.me)
-        try await harness.replica.write { try $0.watch(101, for: 1, position: 60_000) }
+        try await harness.replica.seed { try $0.watch(101, for: 1, position: 60_000) }
     }
 
     func testOfflineTheCatalogIsTheReplicasDownloadedOrNot() async throws {
@@ -159,7 +159,7 @@ final class OfflineBrowseTests: XCTestCase {
             try await app.choose(try XCTUnwrap(app.profiles.first { $0.id == 2 }), pin: "1234")
             XCTFail("a PIN can’t be checked offline")
         } catch {}
-        try await harness.replica.write { try $0.execute(sql: "UPDATE account SET has_pin = 1 WHERE id = \(sqlID(1))") }
+        try await harness.replica.seed { try $0.execute(sql: "UPDATE account SET has_pin = 1 WHERE id = \(sqlID(1))") }
         do {
             try await app.unlock(try XCTUnwrap(app.profiles.first { $0.id == 1 }))
             XCTFail("a PIN set since the Me was kept is the server’s to check")
@@ -190,7 +190,7 @@ final class OfflineBrowseTests: XCTestCase {
 
     /// Visibility is the replica's per profile: a kid sees what its ceiling lets it, and none of another's progress.
     func testAnotherProfileSeesTheReplicaAsItsVisibilityLetsIt() async throws {
-        try await harness.replica.write { db in
+        try await harness.replica.seed { db in
             try db.account(2, "Robin", kind: "kid", movies: "PG")
             try db.execute(sql: "UPDATE item_metadata SET content_rating = 'PG-13' WHERE item_id = \(sqlID(20))")
             try db.item(41, "movie", "Paddington", rating: "PG")

@@ -6,12 +6,13 @@ public typealias LiveEvent = Components.Schemas.Event
 public typealias PlaybackSession = Components.Schemas.PlaybackSession
 
 /// What has changed while this device is signed in: the replica's commits,
-/// counted by group, and the server's events while the app is in view or a
-/// player is open.
+/// counted by group, as the active profile hears them, and the server's
+/// events while the app is in view or a player is open.
 @MainActor
 @Observable
 public final class LiveFeed {
     /// Each counts the replica's commits to what it names; a view showing it loads again when its count moves.
+    /// `watched` counts the active profile's alone, which a view follows by what each names (`watchChanged`).
     public private(set) var watched = 0
     public private(set) var stations = 0
     public private(set) var playlists = 0
@@ -24,7 +25,10 @@ public final class LiveFeed {
     public private(set) var notice: String?
 
     @ObservationIgnored private var listeners: [UUID: AsyncStream<[LiveEvent]>.Continuation] = [:]
-    @ObservationIgnored private var watchers: [UUID: AsyncStream<Replica.Group>.Continuation] = [:]
+    @ObservationIgnored private var watchers: [UUID: AsyncStream<Replica.Change>.Continuation] = [:]
+    /// The ids each of the latest watch changes named, by the `watched` count it raised; nil for everything.
+    @ObservationIgnored private var watchLog: [(count: Int, ids: Set<UID>?)] = []
+    static let watchLogLimit = 100
     @ObservationIgnored private var noticeEnds: Task<Void, Never>?
     /// The one poll of the server's events, which `start` and `stop` share.
     @ObservationIgnored private var polling: Task<Void, Never>?
@@ -41,22 +45,37 @@ public final class LiveFeed {
         }
     }
 
-    func changed(_ group: Replica.Group) {
-        switch group {
+    /// Takes a commit as `profile`, the active one, hears it: a watch-group
+    /// row of another profile reaches nothing, nor does a change left with none.
+    func changed(_ change: Replica.Change, heardBy profile: UID?) {
+        guard let change = change.heard(by: profile) else { return }
+        switch change.group {
         case .library: library += 1
-        case .watched: watched += 1
+        case .watched:
+            watched += 1
+            watchLog.append((watched, change.ids))
+            if watchLog.count > Self.watchLogLimit { watchLog.removeFirst() }
         case .playlists: playlists += 1
         case .stations: stations += 1
         case .household: household += 1
         case .favorites: favorites += 1
         }
-        for watcher in watchers.values { watcher.yield(group) }
+        for watcher in watchers.values { watcher.yield(change) }
     }
 
-    /// Every group the replica commits a change to from now on.
-    public func changes() -> AsyncStream<Replica.Group> {
+    /// Whether a watch change heard after `watched` was `count` may name one
+    /// of `ids`, an item, playlist or collection; true for one of everything
+    /// and when those changes are no longer kept.
+    public func watchChanged(_ ids: Set<UID>, since count: Int) -> Bool {
+        guard count < watched, !ids.isEmpty else { return false }
+        guard let oldest = watchLog.first?.count, oldest <= count + 1 else { return true }
+        return watchLog.contains { $0.count > count && ($0.ids.map { !$0.isDisjoint(with: ids) } ?? true) }
+    }
+
+    /// Every change the replica commits from now on, as the active profile hears it.
+    public func changes() -> AsyncStream<Replica.Change> {
         let id = UUID()
-        let (stream, continuation) = AsyncStream.makeStream(of: Replica.Group.self)
+        let (stream, continuation) = AsyncStream.makeStream(of: Replica.Change.self)
         watchers[id] = continuation
         continuation.onTermination = { [weak self] _ in Task { @MainActor in self?.watchers[id] = nil } }
         return stream
@@ -135,12 +154,12 @@ extension AppModel {
         // The first snapshot may have landed between the catalog's first read and listening.
         if catalog?.loaded == false { await catalog?.load() }
         await loadFavorites()
-        for await group in changes {
-            await catalog?.heard(group)
+        for await change in changes {
+            await catalog?.heard(change)
             // A profile changed, as its Hide setting or its name.
-            if group == .household { await reload() }
+            if change.group == .household { await reload() }
             // A ceiling or an allow list decides which stars the profile may open.
-            if group != .watched { await loadFavorites() }
+            if change.group != .watched { await loadFavorites() }
         }
     }
 }

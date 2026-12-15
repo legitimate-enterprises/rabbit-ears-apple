@@ -71,7 +71,7 @@ final class MusicBoardTests: XCTestCase {
         await board.load(.albums, sort: .added, genre: 5)
         await board.load(.songs, sort: .added, genre: 5)
         let (albums, songs) = (board.albums, board.songs)
-        try await replica.write { db in
+        try await replica.seed { db in
             try db.genre(5, "Jazz", on: 102)
             try db.execute(sql: "DELETE FROM item_genre WHERE item_id = \(sqlID(100))")
         }
@@ -89,7 +89,7 @@ final class MusicBoardTests: XCTestCase {
     func testARefreshReadsTheTabsTotalAgainForTheFilteredCount() async throws {
         await board.load(.albums, sort: .added, genre: 5)
         XCTAssertEqual(board.caption(.albums, playlists: 0, filtered: true), "2 of 201 albums")
-        try await replica.write { try $0.album(.n(400), "Album 400", artist: 40, year: 400) }
+        try await replica.seed { try $0.album(.n(400), "Album 400", artist: 40, year: 400) }
         await board.refresh(.albums)
         XCTAssertEqual(board.caption(.albums, playlists: 0, filtered: true), "2 of 202 albums")
     }

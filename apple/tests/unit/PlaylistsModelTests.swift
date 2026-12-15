@@ -122,7 +122,7 @@ final class PlaylistsModelTests: XCTestCase {
     }
 
     func testTotalsArtAndImageCountOnlyWhatTheProfileMaySee() async throws {
-        try await synced.replica.write { db in
+        try await synced.replica.seed { db in
             try db.item(20, "movie", "Dune", rating: "PG-13")
             try db.item(21, "movie", "Arrival", rating: "PG", year: 2016)
             try db.item(22, "movie", "Coco", rating: "G", year: 2010)
@@ -208,7 +208,7 @@ final class PlaylistsModelTests: XCTestCase {
     /// Nude (82), a song of one edition, already in Sunday drive at a0; Dune
     /// (20) of a standard and an extended edition; Arrival (21) of one; Severance (70).
     private func fillAddable() async throws {
-        try await synced.replica.write { db in
+        try await synced.replica.seed { db in
             try db.library(2, "music")
             try db.music(80, "artist", "Radiohead")
             try db.music(81, "album", "In Rainbows", parent: 80)
@@ -292,7 +292,7 @@ final class PlaylistsModelTests: XCTestCase {
 
     func testABatchBeyondWhatAnActionMayTouchIsQueuedInCallsOfAtMostTheItemsLimit() async throws {
         let ids = (0...ActionQueue.touchedLimit).map { UID.n(1000 + $0) }
-        try await synced.replica.write { db in
+        try await synced.replica.seed { db in
             for id in ids { try db.item(id, "movie", "Movie") }
         }
         let added = await model.add(ids, to: 4)
@@ -333,7 +333,7 @@ final class PlaylistsModelTests: XCTestCase {
     }
 
     func testATitleOfSeveralEditionsAddedWithoutOneAsksWhichThenAddsIt() async throws {
-        try await synced.replica.write { db in
+        try await synced.replica.seed { db in
             try db.item(20, "movie", "Ferrous Tide")
             try db.edition(5, of: 20, ms: 6_000_000, tag: "Standard")
             try db.edition(6, of: 20, ms: 7_000_000, tag: "Extended")

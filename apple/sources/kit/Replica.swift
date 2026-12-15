@@ -22,28 +22,6 @@ public final class Replica: Sendable {
     /// The sync schemas this build reads.
     public static let schemas: ClosedRange<Int64> = 1...1
 
-    /// The replica's tables by the group a change to them names; a table
-    /// the replica lacks is passed over.
-    static let groups: [Group: [String]] = [
-        .library: [
-            "library", "item", "item_metadata", "item_genre", "genre", "person", "credit", "item_keyword", "edition",
-            "edition_file", "media_file", "track", "chapter", "occasion", "occasion_keyword", "occasion_item",
-            "occasion_exclusion", "occasion_phrase", "server_info", "collection", "collection_movie", "account_allow",
-            "holiday", "holiday_date", "holiday_color", "smart_list",
-        ],
-        .watched: ["watch_state", "playlist_progress", "collection_progress"],
-        .playlists: [
-            "playlist", "playlist_entry", "playlist_share", "playlist_household_share", "cover", "smart_list",
-        ],
-        .stations: ["station", "station_day", "station_time", "station_program", "station_loop", "cover"],
-        .household: [
-            "household", "account", "account_card", "household_member", "adult_link", "profile_offer", "friendship",
-            "friend_request", "friend_request_in", "friend_request_decline", "profile_offer_in",
-            "profile_offer_decline", "home_row",
-        ],
-        .favorites: ["favorite", "favorite_playlist", "favorite_collection"],
-    ]
-
     /// Foreign keys are off on every connection, so an action's touched
     /// keys are deleted with it by hand. `at` is a UTC instant in Unix
     /// milliseconds; key parts keep the type each was stored with.
@@ -88,9 +66,11 @@ public final class Replica: Sendable {
     }
 
     public let directory: URL
-    /// The group of each change committed, and every group on each new replica.
-    public let changes: AsyncStream<Group>
-    private let changed: AsyncStream<Group>.Continuation
+    /// What each write committed, as its writer reports it, and every group
+    /// whole on each new replica, each replica whose people moved at open,
+    /// and each change of `viewer`.
+    public let changes: AsyncStream<Change>
+    private let changed: AsyncStream<Change>.Continuation
     private let state = Mutex(State())
     private let shownTo = ReplicaPeople.Viewer()
 
@@ -98,7 +78,6 @@ public final class Replica: Sendable {
         var pool: DatabasePool?
         /// The file `pool` reads, as `current` names it.
         var name: String?
-        var observations: [AnyDatabaseCancellable] = []
         var lostActions = false
         var unopened: String?
     }
@@ -122,12 +101,12 @@ public final class Replica: Sendable {
                 defer { id = newValue }
                 return id != newValue
             }
-            if moved { for group in Group.allCases { changed.yield(group) } }
+            if moved { emit(.everything) }
         }
     }
 
     /// Moves `group` in `changes` with nothing committed, for what time alone changes.
-    public func elapsed(_ group: Group) { changed.yield(group) }
+    public func elapsed(_ group: Group) { emit(.whole(group)) }
 
     /// The queue was damaged at open and replaced by an empty one.
     public var lostActions: Bool { state.withLock { $0.lostActions } }
@@ -153,8 +132,9 @@ public final class Replica: Sendable {
         }
         let named = try? String(contentsOf: pointer, encoding: .utf8)
         var failure: (any Error)?
+        var moved = false
         let pool = named.flatMap { name in
-            do { return try checkedPool(named: name) } catch {
+            do { return try checkedPool(named: name, moved: &moved) } catch {
                 failure = error
                 return nil
             }
@@ -167,6 +147,7 @@ public final class Replica: Sendable {
             $0.lostActions = lost
             $0.unopened = failure.map { String(describing: $0) }
         }
+        if moved { emit(.everything) }
     }
 
     /// The tables and views of `shippedSchema` by name, each with its columns.
@@ -228,7 +209,7 @@ public final class Replica: Sendable {
             throw error
         }
         if let old = install(pool, name) { remove { $0.hasPrefix(old) } }
-        for group in Group.allCases { changed.yield(group) }
+        emit(.everything)
     }
 
     /// Off the caller's thread. A read that meets a swap runs again on the
@@ -244,9 +225,15 @@ public final class Replica: Sendable {
         }
     }
 
-    /// The one writer, for applying the server's changes and this device's actions alike.
-    public func write<T: Sendable>(_ body: @escaping @Sendable (Database) throws -> T) async throws -> T {
-        try await current().write(body)
+    /// The one writer, for applying the server's changes and this device's
+    /// actions alike. `body` answers with what it changed, which `changes`
+    /// carries once the write commits.
+    public func write<T: Sendable>(_ body: @escaping @Sendable (Database) throws -> (T, Changes)) async throws -> T {
+        try await current().write { [changed] db in
+            let (value, changes) = try body(db)
+            db.afterNextTransaction(onCommit: { _ in for change in changes.perGroup { changed.yield(change) } })
+            return value
+        }
     }
 
     /// A value kept in the queue's `meta` by key, which outlives every
@@ -291,25 +278,21 @@ public final class Replica: Sendable {
     /// Makes `pool` current and closes the one it replaces, once the reads
     /// and the write in flight on it end. Returns the replaced file's name.
     private func install(_ pool: DatabasePool?, _ name: String?) -> String? {
-        let observations = pool.map(observe) ?? []
         let old = state.withLock { state in
-            defer { (state.pool, state.name, state.observations) = (pool, name, observations) }
-            return (pool: state.pool, name: state.name, observations: state.observations)
+            defer { (state.pool, state.name) = (pool, name) }
+            return (pool: state.pool, name: state.name)
         }
-        for observation in old.observations { observation.cancel() }
         // A pool that fails to close still reads its files after they are deleted.
         try? old.pool?.close()
         return old.name
     }
 
-    private func observe(_ pool: DatabasePool) -> [AnyDatabaseCancellable] {
-        Self.groups.map { group, tables in
-            DatabaseRegionObservation(tracking: tables.map { Table(ReplicaPeople.stored($0)) })
-                .start(in: pool, onError: { _ in }, onChange: { [changed] _ in changed.yield(group) })
-        }
+    private func emit(_ changes: Changes) {
+        for change in changes.perGroup { changed.yield(change) }
     }
 
-    private func checkedPool(named name: String) throws -> DatabasePool {
+    /// `moved` says whether its people moved to their filtered views.
+    private func checkedPool(named name: String, moved: inout Bool) throws -> DatabasePool {
         let file = directory.appending(path: name)
         guard FileManager.default.fileExists(atPath: file.path(percentEncoded: false)) else { throw Failure.empty }
         let pool = try pool(at: file)
@@ -317,7 +300,7 @@ public final class Replica: Sendable {
             _ = try pool.read(Self.check)
             try pool.read(Self.checkApplied)
             // A replica adopted before its people were filtered moves them now.
-            try pool.write(ReplicaPeople.install)
+            moved = try pool.write(ReplicaPeople.install)
         } catch {
             try? pool.close()
             throw error

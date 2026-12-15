@@ -31,7 +31,7 @@ final class PlaylistEntriesTests: XCTestCase {
     /// An album, a song and an artist in Sunday drive; a tagged cut of Dune and
     /// TMDB's Comet saga in Movie night; an episode in Ours.
     private func fill() async throws {
-        try await synced.replica.write { db in
+        try await synced.replica.seed { db in
             try db.library(2, "music")
             try db.item(20, "movie", "Dune", rating: "PG-13")
             try db.edition(120, of: 20, ms: 9_960_000)
@@ -108,7 +108,7 @@ final class PlaylistEntriesTests: XCTestCase {
     }
 
     func testAnUntaggedCutAmongSeveralIsNamedByItsLength() async throws {
-        try await synced.replica.write { db in
+        try await synced.replica.seed { db in
             try db.item(20, "movie", "Dune", rating: "PG-13")
             try db.edition(120, of: 20, ms: 9_960_000)
             try db.edition(121, of: 20, ms: 10_830_000)
@@ -120,7 +120,7 @@ final class PlaylistEntriesTests: XCTestCase {
     }
 
     func testAMoveIsRankedBetweenItsNewNeighboursAndQueued() async throws {
-        try await synced.replica.write { db in
+        try await synced.replica.seed { db in
             for (number, rank) in [(40, "a0"), (41, "a1"), (42, "a1"), (43, "a3")] {
                 try db.item(.n(20 + number), "movie", "Movie \(number)", rating: "PG")
                 try db.entry(.n(number), in: 4, item: .n(20 + number), rank: rank)
@@ -161,7 +161,7 @@ final class PlaylistEntriesTests: XCTestCase {
     }
 
     func testThePlayOrderExpandsEntriesAsTheServerDoes() async throws {
-        try await synced.replica.write { db in
+        try await synced.replica.seed { db in
             try db.library(2, "music")
             try db.music(80, "artist", "Radiohead")
             try db.music(81, "album", "In Rainbows", parent: 80)
@@ -189,7 +189,7 @@ final class PlaylistEntriesTests: XCTestCase {
     }
 
     func testAYouTubePlaylistPlaysItsVideosAndAChannelsOldestFirstAndCountsWhatIsUnwatched() async throws {
-        try await synced.replica.write { db in
+        try await synced.replica.seed { db in
             try db.playlist(8, "Shop class", kind: "youtube")
             try db.library(4, "youtube")
             try db.channel(60, "Shop")
@@ -217,7 +217,7 @@ final class PlaylistEntriesTests: XCTestCase {
     /// as consecutive calls, each touching its own rows, ranked on from the one before.
     func testABatchOverWhatOneCallTakesIsQueuedAsConsecutiveCalls() async throws {
         let ids = (0...2000).map { UID.n(1000 + $0) }
-        try await synced.replica.write { db in
+        try await synced.replica.seed { db in
             for id in ids { try db.item(id, "movie", "Movie") }
         }
         let added = await model.add(ids, to: 4)

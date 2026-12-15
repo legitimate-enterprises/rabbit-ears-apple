@@ -21,7 +21,7 @@ final class LaunchPreflightTests: XCTestCase {
     /// The replica and one queued action the last launch left, its v1 schema changed by `older`.
     private func kept(_ older: (Database) throws -> Void = { _ in }) async throws {
         let replica = try app.fixture.v1(older)
-        try await replica.write { try $0.execute(sql: ReplicaFixture.enqueue("a")) }
+        try await replica.seed { try $0.execute(sql: ReplicaFixture.enqueue("a")) }
     }
 
     private static let withoutProfileArt = { (db: Database) in try db.execute(sql: "DROP VIEW profile_art") }

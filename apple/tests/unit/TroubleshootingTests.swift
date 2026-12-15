@@ -22,7 +22,7 @@ final class TroubleshootingTests: XCTestCase {
     private func browsing() async throws -> SyncSession {
         let sync = try await app.synced()
         try await app.model.choose(try XCTUnwrap(app.model.profiles.first { $0.id == UID.n(1) }))
-        try await sync.replica.write {
+        try await sync.replica.seed {
             try $0.execute(sql: ReplicaFixture.enqueue("a"))
             try $0.execute(sql: ReplicaFixture.enqueueReport("r"))
         }

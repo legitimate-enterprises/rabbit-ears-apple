@@ -67,7 +67,7 @@ final class ActionQueueCrashTests: ActionQueueCase {
 
     func testAReplicaOfIntegerIdsIsDroppedForASnapshot() async throws {
         try await session { replica, _ in
-            try await replica.write { try $0.execute(sql: "UPDATE replica_meta SET household_id = 7") }
+            try await replica.seed { try $0.execute(sql: "UPDATE replica_meta SET household_id = 7") }
         }
 
         XCTAssertTrue(try fixture.open().isEmpty, "a v1 replica fails its check")

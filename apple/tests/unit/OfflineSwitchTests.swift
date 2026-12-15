@@ -146,7 +146,7 @@ final class OfflineSwitchTests: XCTestCase {
     }
 
     private func queue(_ uuid: String) async throws {
-        try await XCTUnwrap(app.model.sync).replica.write { try $0.execute(sql: ReplicaFixture.enqueue(uuid)) }
+        try await XCTUnwrap(app.model.sync).replica.seed { try $0.execute(sql: ReplicaFixture.enqueue(uuid)) }
     }
 
     private func switching() -> [String] {

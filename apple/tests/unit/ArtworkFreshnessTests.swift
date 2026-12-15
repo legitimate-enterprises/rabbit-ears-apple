@@ -17,7 +17,7 @@ final class ArtworkFreshnessTests: XCTestCase {
         let harness = DownloadHarness()
         let kept = URLCache(
             memoryCapacity: 1 << 20, diskCapacity: 16 << 20, directory: harness.directory.appending(path: "Cache"))
-        try await harness.replica.write { db in
+        try await harness.replica.seed { db in
             try db.item(30, "movie", "Dune")
             try db.item(31, "movie", "Heat")
             try db.art(30, poster: "seen")

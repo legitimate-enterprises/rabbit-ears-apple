@@ -141,7 +141,7 @@ final class HomeModelTests: XCTestCase {
                 rows(.recentlyAdded, movie(21, "Arrival")),
             ])
         await HomeModel().load(catalog(replica), server: server)
-        try await replica.write { db in
+        try await replica.seed { db in
             try db.execute(
                 sql: "INSERT INTO home_row VALUES (?1, 'recently_added', 10, 1), (?1, 'next_up', 20, 0)",
                 arguments: [UID.n(1)])
@@ -151,7 +151,7 @@ final class HomeModelTests: XCTestCase {
         await home.load(catalog(replica), server: server)
         XCTAssertEqual(home.rows.map(\.kind), [.continueWatching, .recentlyAdded])
 
-        try await replica.write { try $0.execute(sql: "UPDATE home_row SET enabled = 1") }
+        try await replica.seed { try $0.execute(sql: "UPDATE home_row SET enabled = 1") }
         await home.load(catalog(replica), server: server)
         XCTAssertEqual(home.rows.map(\.kind), [.continueWatching, .recentlyAdded, .nextUp])
     }
@@ -169,7 +169,7 @@ final class HomeModelTests: XCTestCase {
         // Marks made here offline: Dune's after the answer, Arrival's before it.
         let later = state(20, position: 1_200_000, changed: "2026-03-01T00:00:00Z")
         let earlier = state(21, position: 100, changed: "2026-01-01T00:00:00Z")
-        try await replica.write { db in
+        try await replica.seed { db in
             try db.insert(later, for: 1)
             try db.insert(earlier, for: 1)
             try db.watch(70, for: 1, position: 90_000, played: "2026-03-01T00:00:00Z")

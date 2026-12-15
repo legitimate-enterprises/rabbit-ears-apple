@@ -137,7 +137,7 @@ extension DownloadStoreTests {
     }
 
     func testTheLibrariesAreTheReplicasByName() async throws {
-        try await harness.replica.write { db in
+        try await harness.replica.seed { db in
             try db.library(1, "tv")
             try db.library(3, "movies")
         }
@@ -149,7 +149,7 @@ extension DownloadStoreTests {
     }
 
     func testALibraryReadThatOutlivesASignOutLeavesNoLibraries() async throws {
-        try await harness.replica.write { db in try db.library(3, "movies") }
+        try await harness.replica.seed { db in try db.library(3, "movies") }
         let loading = Task { await store.loadLibraries() }
         // The load runs until its replica read, then the sign-out lands while that read is out.
         await Task.yield()
