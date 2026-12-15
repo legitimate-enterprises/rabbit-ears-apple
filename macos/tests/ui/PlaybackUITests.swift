@@ -39,10 +39,11 @@ final class PlaybackUITests: XCTestCase {
         XCTAssertTrue(play.waitForExistence(timeout: 15))
         play.click()
 
+        // macOS reports a menu button's accessibility label as its title.
         let pill = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label BEGINSWITH 'Playback quality: '")).firstMatch
+            .matching(NSPredicate(format: "title BEGINSWITH 'Playback quality: '")).firstMatch
         XCTAssertTrue(pill.waitForExistence(timeout: 30))
         XCTAssertTrue(
-            ["Direct play", "Remux", "Audio transcode", "Transcode"].contains { pill.label.contains($0) }, pill.label)
+            ["Direct play", "Remux", "Audio transcode", "Transcode"].contains { pill.title.contains($0) }, pill.title)
     }
 }
