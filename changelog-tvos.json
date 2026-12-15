@@ -10,7 +10,13 @@
       "Playing a song from Songs queues the whole list, not only the songs shown so far.",
       "Watch Together keeps you in when you leave its screen and come straight back.",
       "A newer server’s values this version doesn’t know no longer stop a screen from loading.",
-      "Apostrophes are typographic everywhere."
+      "Apostrophes are typographic everywhere.",
+      "Actions read Try Again, Play Together, Watch Together, Mark as Watched and Mark as Unwatched on every screen.",
+      "A YouTube video or channel you can’t mark watched or set an audience for now shows a notice saying why.",
+      "A form’s error reads as a plain sentence, such as a wrong PIN, and an unexpected one is reported to your server’s Logs.",
+      "A station whose stream ends at once waits a second before tuning again.",
+      "Playlist and collection progress and stars show only for people a profile may see.",
+      "A video that shows no picture within 30 seconds tries the server’s next way to play it, instead of staying black."
     ]
   },
   {

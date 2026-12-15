@@ -15,7 +15,14 @@
       "A newer server’s values this version doesn’t know no longer stop a screen from loading.",
       "Apostrophes are typographic everywhere.",
       "Music and YouTube open on the tab you last picked, as the other screens do.",
-      "The Cast button shows only when your server has an https public URL."
+      "The Cast button shows only when your server has an https public URL.",
+      "Actions read Try Again, Play Together, Watch Together, Mark as Watched and Mark as Unwatched on every screen.",
+      "A YouTube video or channel you can’t mark watched or set an audience for now shows a notice saying why.",
+      "A form’s error reads as a plain sentence, such as a wrong PIN, and an unexpected one is reported to your server’s Logs.",
+      "A station whose stream ends at once waits a second before tuning again.",
+      "Playlist and collection progress and stars show only for people a profile may see.",
+      "Downloads no longer show a library read from a server you have since signed out of.",
+      "A video that shows no picture within 30 seconds tries the server’s next way to play it, instead of staying black."
     ]
   },
   {
