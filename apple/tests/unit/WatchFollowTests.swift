@@ -103,6 +103,19 @@ final class WatchFollowTests: XCTestCase {
         XCTAssertEqual(pace.wait(2, named: false, paced: true, at: at(12)), .seconds(58), "in view, paced again")
     }
 
+    func testAMarkMadeHereReadsAPacedListAtOnceAndPassesOverAScreenOfItems() {
+        var pace = WatchPace()
+        XCTAssertNil(pace.wait(0, marks: 3, named: false, paced: true, at: at(0)))
+        XCTAssertEqual(pace.wait(1, marks: 3, named: false, paced: true, at: at(10)), .seconds(50), "made elsewhere")
+        XCTAssertEqual(pace.wait(1, marks: 4, named: false, paced: true, at: at(11)), .zero, "made here")
+        pace.read(1, marks: 4, at: at(11))
+        XCTAssertEqual(pace.wait(2, marks: 4, named: false, paced: true, at: at(12)), .seconds(59))
+
+        var screen = WatchPace()
+        _ = screen.wait(0, marks: 3, named: false, paced: false, at: at(0))
+        XCTAssertNil(screen.wait(1, marks: 4, named: false, paced: false, at: at(1)), "unless it names what it shows")
+    }
+
     func testOnlyAListSortedOrFilteredByWatchStateFollowsIt() {
         XCTAssertFalse(LibraryList.movies.followsWatch(sort: .title, filters: [.favorites]))
         XCTAssertFalse(LibraryList.videos.followsWatch(sort: .newest, filters: [.downloaded]))
