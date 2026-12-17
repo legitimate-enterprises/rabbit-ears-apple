@@ -1,12 +1,8 @@
 name: stack
 
-# One stack's gates, each job one `make` target. `style` and `lint` need no
-# Apple SDK, so they run on Linux in the Swift image below; the rest run on
-# macOS, GitHub-hosted but for the tests in `self-hosted-tests`. No test reads what `build` makes, so
-# neither waits for the other.
-#
-# The runner image's default Xcode trails the one the apps are built with,
-# so every macOS job names it.
+# One stack's tests, one matrix entry per `make` target, on macOS:
+# GitHub-hosted but for the tests in `self-hosted-tests`. Style and lint run
+# once for all stacks in ci.yaml's `checks` job, which the caller waits on.
 on:
   workflow_call:
     inputs:
@@ -23,81 +19,19 @@ on:
         type: string
         default: '[]'
 
-# The Linux jobs must format and lint exactly as a Mac with this Xcode
-# does: the Swift image is the release that Xcode's `xcrun swift --version`
-# names, and SwiftLint and ShellCheck are the releases `make deps` installs.
-# Change them with DEVELOPER_DIR.
+# The one place the Xcode pin lives in this workflow; ci.yaml's testflight job
+# names the same release in DEVELOPER_DIR. The hosted image's default Xcode
+# trails it, so every job names it.
 env:
-  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
-  SWIFT_IMAGE: &swift-image swift:6.4.2-noble@sha256:97b9d09f1e922ee794067ea8eec4874083c97d2d5027a6a409e398d82ebca016
-  SWIFTLINT_VERSION: 0.65.1
-  SWIFTLINT_SHA256: caeed6f4a679c35539ffaf124f6c4ab4a8416917f7d8796279dc52b74026059d
-  SHELLCHECK_VERSION: v0.12.0
-  SHELLCHECK_SHA256: 11b3672390576d2dc9d7172d52d51a90f917100b07e0f840a1a96bcc6bc9294e
+  XCODE_VERSION: '27.3'
 
 jobs:
-  style:
-    runs-on: ubuntu-latest
-    container: *swift-image
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-      - run: apt-get update && apt-get install --yes --no-install-recommends make
-      - run: make -C ${{ inputs.stack }} style
-
-  lint:
-    needs: style
-    runs-on: ubuntu-latest
-    container: *swift-image
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-      # The spec's generator takes minutes to compile.
-      - if: inputs.stack == 'apple'
-        uses: actions/cache@v6
-        with:
-          path: apple/tools/.build
-          key: openapi-generator-${{ runner.os }}-${{ hashFiles('.github/workflows/stack.yaml', 'apple/tools/Package.swift', 'apple/tools/Package.resolved') }}
-      - run: apt-get update && apt-get install --yes --no-install-recommends make curl
-      - name: Install SwiftLint and ShellCheck
-        run: |
-          curl --fail --silent --show-error --location --output /tmp/swiftlint.zip \
-            "https://github.com/realm/SwiftLint/releases/download/$SWIFTLINT_VERSION/swiftlint_linux_amd64.zip"
-          echo "$SWIFTLINT_SHA256  /tmp/swiftlint.zip" | sha256sum --check --strict
-          unzip -q -d /usr/local/bin /tmp/swiftlint.zip swiftlint
-          curl --fail --silent --show-error --location --output /tmp/shellcheck.tar.gz \
-            "https://github.com/koalaman/shellcheck/releases/download/$SHELLCHECK_VERSION/shellcheck-$SHELLCHECK_VERSION.linux.x86_64.tar.gz"
-          echo "$SHELLCHECK_SHA256  /tmp/shellcheck.tar.gz" | sha256sum --check --strict
-          tar -xzf /tmp/shellcheck.tar.gz -C /usr/local/bin --strip-components=1 \
-            "shellcheck-$SHELLCHECK_VERSION/shellcheck"
-      # Swift's package build looks for toolchains in DEVELOPER_DIR when it is set.
-      - run: env --unset=DEVELOPER_DIR make -C ${{ inputs.stack }} lint
-
-  build:
-    needs: lint
-    runs-on: xcode-27
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-      # The spec's generator takes minutes to compile.
-      - if: inputs.stack == 'apple'
-        uses: actions/cache@v6
-        with:
-          path: apple/tools/.build
-          key: openapi-generator-${{ runner.os }}-${{ hashFiles('.github/workflows/stack.yaml', 'apple/tools/Package.swift', 'apple/tools/Package.resolved') }}
-      - run: make -C ${{ inputs.stack }} deps
-      - run: make -C ${{ inputs.stack }} build
-
   # One at a time, so a tier waits for the one before it and a red tier
   # stops the rest.
   test:
     name: ${{ matrix.target }}
-    needs: lint
     if: inputs.tests != '[]'
     runs-on: ${{ contains(fromJSON(inputs.self-hosted-tests), matrix.target) && fromJSON('["self-hosted", "macOS", "mac-arm"]') || 'xcode-27' }}
-    # That Mac has the one Xcode, at its usual path.
-    env:
-      DEVELOPER_DIR: ${{ contains(fromJSON(inputs.self-hosted-tests), matrix.target) && '/Applications/Xcode.app/Contents/Developer' || '/Applications/Xcode_27.2.app/Contents/Developer' }}
     timeout-minutes: 45
     strategy:
       max-parallel: 1
@@ -105,6 +39,21 @@ jobs:
         target: ${{ fromJSON(inputs.tests) }}
     steps:
       - uses: actions/checkout@v7
+      # The self-hosted Mac has the one Xcode, at its usual path; it must be
+      # the pinned release, so it cannot drift from the hosted image's.
+      - name: Select Xcode ${{ env.XCODE_VERSION }}
+        run: |
+          if [ "$RUNNER_ENVIRONMENT" = self-hosted ]; then
+            export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+            actual="$(xcodebuild -version | head -n 1)"
+            case "$actual" in
+              "Xcode $XCODE_VERSION"|"Xcode $XCODE_VERSION".*) ;;
+              *) echo "::error::The self-hosted Xcode is '$actual'; this workflow pins Xcode $XCODE_VERSION. Install it there, or change XCODE_VERSION." >&2; exit 1 ;;
+            esac
+          else
+            export DEVELOPER_DIR="/Applications/Xcode_$XCODE_VERSION.app/Contents/Developer"
+          fi
+          echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
       # A self-hosted runner's launchd PATH is bare.
       - if: runner.environment == 'self-hosted'
         run: echo "/opt/homebrew/bin" >> "$GITHUB_PATH"
@@ -113,7 +62,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: apple/tools/.build
-          key: openapi-generator-${{ runner.os }}-${{ hashFiles('.github/workflows/stack.yaml', 'apple/tools/Package.swift', 'apple/tools/Package.resolved') }}
+          key: openapi-generator-${{ runner.os }}-xcode-${{ env.XCODE_VERSION }}-${{ hashFiles('apple/tools/Package.swift', 'apple/tools/Package.resolved') }}
       - run: make -C ${{ inputs.stack }} deps
       - run: make -C ${{ inputs.stack }} ${{ matrix.target }}
       # The result bundles and crash reports say why a test process died.

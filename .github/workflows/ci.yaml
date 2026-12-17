@@ -1,7 +1,9 @@
 name: ci
 
-# Each stack runs its own gate chain (stack.yaml), whatever the other
-# stacks are doing; green on main then uploads all three apps to TestFlight.
+# `checks` runs every stack's style and lint once, on Linux; each stack's
+# tests (stack.yaml) then run whatever the other stacks are doing, and green
+# on main uploads all three apps to TestFlight. That archive is the Release
+# compile check; no job builds on its own.
 #
 # `branches` is spelled out: a bare `push:` also matches tags.
 #
@@ -19,9 +21,49 @@ concurrency:
 permissions:
   contents: read
 
+# The Linux job must format and lint exactly as a Mac with this Xcode
+# does: the Swift image is the release that Xcode's `xcrun swift --version`
+# names, and SwiftLint and ShellCheck are the releases `make deps` installs.
+# Change them with Xcode (XCODE_VERSION in stack.yaml, DEVELOPER_DIR below).
+env:
+  SWIFT_IMAGE: &swift-image swift:6.4.4-noble@sha256:bebbd782deedca01bba833c13bc9c59fdedfe021d6ef297d257e2ea316998a64
+  SWIFTLINT_VERSION: 0.65.1
+  SWIFTLINT_SHA256: caeed6f4a679c35539ffaf124f6c4ab4a8416917f7d8796279dc52b74026059d
+  SHELLCHECK_VERSION: v0.12.0
+  SHELLCHECK_SHA256: 11b3672390576d2dc9d7172d52d51a90f917100b07e0f840a1a96bcc6bc9294e
+
 jobs:
+  # Needs no Apple SDK; a failure here stops every job below.
+  checks:
+    runs-on: ubuntu-latest
+    container: *swift-image
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      # The spec's generator takes minutes to compile.
+      - uses: actions/cache@v6
+        with:
+          path: apple/tools/.build
+          key: openapi-generator-${{ runner.os }}-${{ env.SWIFT_IMAGE }}-${{ hashFiles('apple/tools/Package.swift', 'apple/tools/Package.resolved') }}
+      - run: apt-get update && apt-get install --yes --no-install-recommends make curl
+      - name: Install SwiftLint and ShellCheck
+        run: |
+          curl --fail --silent --show-error --location --output /tmp/swiftlint.zip \
+            "https://github.com/realm/SwiftLint/releases/download/$SWIFTLINT_VERSION/swiftlint_linux_amd64.zip"
+          echo "$SWIFTLINT_SHA256  /tmp/swiftlint.zip" | sha256sum --check --strict
+          unzip -q -d /usr/local/bin /tmp/swiftlint.zip swiftlint
+          curl --fail --silent --show-error --location --output /tmp/shellcheck.tar.gz \
+            "https://github.com/koalaman/shellcheck/releases/download/$SHELLCHECK_VERSION/shellcheck-$SHELLCHECK_VERSION.linux.x86_64.tar.gz"
+          echo "$SHELLCHECK_SHA256  /tmp/shellcheck.tar.gz" | sha256sum --check --strict
+          tar -xzf /tmp/shellcheck.tar.gz -C /usr/local/bin --strip-components=1 \
+            "shellcheck-$SHELLCHECK_VERSION/shellcheck"
+      # -k runs lint even when style fails. Swift's package build looks for
+      # toolchains in DEVELOPER_DIR when it is set.
+      - run: env --unset=DEVELOPER_DIR make -k style lint
+
   # The kit's tests run in each app; the shared scripts' tests run here.
   apple:
+    needs: checks
     uses: ./.github/workflows/stack.yaml
     with:
       stack: apple
@@ -30,6 +72,7 @@ jobs:
   # static build, since a distribution's own is older than the server supports.
   apple-integration:
     name: apple / test-integration
+    needs: checks
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -47,6 +90,7 @@ jobs:
       - run: scripts/release-notes-test.sh
 
   macos:
+    needs: checks
     uses: ./.github/workflows/stack.yaml
     with:
       stack: macos
@@ -54,6 +98,7 @@ jobs:
       tests: '["test-unit", "test-integration", "test-ui"]'
 
   ios:
+    needs: checks
     uses: ./.github/workflows/stack.yaml
     with:
       stack: ios
@@ -63,14 +108,15 @@ jobs:
       self-hosted-tests: '["test-unit", "test-ui"]'
 
   tvos:
+    needs: checks
     uses: ./.github/workflows/stack.yaml
     with:
       stack: tvos
       tests: '["test-unit", "test-ui"]'
 
   # The only job that sees the signing secrets; besides it, only the
-  # screenshots job and the app-store and release workflows see the App Store
-  # Connect key.
+  # screenshots, app-store and release workflows see the App Store Connect
+  # key.
   testflight:
     name: testflight ${{ matrix.app }}
     needs: [apple, apple-integration, macos, ios, tvos]
@@ -87,8 +133,8 @@ jobs:
           - { app: ios, platform: iOS }
           - { app: tvos, platform: tvOS }
     env:
-      # As in stack.yaml.
-      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      # XCODE_VERSION in stack.yaml.
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
       APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
       APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
@@ -125,20 +171,3 @@ jobs:
       - run: make -C "$COMPONENT" release
       - if: always()
         run: make -C "$COMPONENT" release-clean
-
-  # Puts the committed screenshots/ on each platform's editable App Store
-  # version, so they are there before any submission.
-  screenshots:
-    needs: [apple, apple-integration, macos, ios, tvos, testflight]
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    env:
-      APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
-      APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
-      APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
-    steps:
-      - uses: actions/checkout@v7
-      - name: App Store Connect secrets must be set
-        run: apple/scripts/require-env.sh APPLE_API_KEY APPLE_API_KEY_ID APPLE_API_ISSUER_ID
-      - run: apple/scripts/app-store-submit.py sync-screenshots

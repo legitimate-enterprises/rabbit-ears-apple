@@ -1,0 +1,28 @@
+name: screenshots
+
+# Puts the committed screenshots/ on each platform's editable App Store
+# version, so they are there before any submission.
+on:
+  push:
+    branches: [main]
+    paths:
+      - screenshots/**
+      - apple/scripts/app-store-submit.py
+      - .github/workflows/screenshots.yaml
+
+permissions:
+  contents: read
+
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+      APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+      APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: App Store Connect secrets must be set
+        run: apple/scripts/require-env.sh APPLE_API_KEY APPLE_API_KEY_ID APPLE_API_ISSUER_ID
+      - run: apple/scripts/app-store-submit.py sync-screenshots
