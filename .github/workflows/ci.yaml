@@ -60,7 +60,7 @@ jobs:
       tests: '["test-unit", "test-ui"]'
       # A hosted runner's simulator is too slow for the UI test's waits, and
       # runs the unit tests several times slower.
-      m4-tests: '["test-unit", "test-ui"]'
+      self-hosted-tests: '["test-unit", "test-ui"]'
 
   tvos:
     uses: ./.github/workflows/stack.yaml

@@ -2,7 +2,7 @@ name: stack
 
 # One stack's gates, each job one `make` target. `style` and `lint` need no
 # Apple SDK, so they run on Linux in the Swift image below; the rest run on
-# macOS, GitHub-hosted but for the tests in `m4-tests`. No test reads what `build` makes, so
+# macOS, GitHub-hosted but for the tests in `self-hosted-tests`. No test reads what `build` makes, so
 # neither waits for the other.
 #
 # The runner image's default Xcode trails the one the apps are built with,
@@ -18,7 +18,7 @@ on:
         description: The stack's test targets as a JSON list, in the order they run; '[]' for none.
         type: string
         default: '["test-unit"]'
-      m4-tests:
+      self-hosted-tests:
         description: The test targets that run on the organization's own Mac, as a JSON list.
         type: string
         default: '[]'
@@ -94,10 +94,10 @@ jobs:
     name: ${{ matrix.target }}
     needs: lint
     if: inputs.tests != '[]'
-    runs-on: ${{ contains(fromJSON(inputs.m4-tests), matrix.target) && fromJSON('["self-hosted", "macOS", "m4"]') || 'xcode-27' }}
+    runs-on: ${{ contains(fromJSON(inputs.self-hosted-tests), matrix.target) && fromJSON('["self-hosted", "macOS", "mac-arm"]') || 'xcode-27' }}
     # That Mac has the one Xcode, at its usual path.
     env:
-      DEVELOPER_DIR: ${{ contains(fromJSON(inputs.m4-tests), matrix.target) && '/Applications/Xcode.app/Contents/Developer' || '/Applications/Xcode_27.2.app/Contents/Developer' }}
+      DEVELOPER_DIR: ${{ contains(fromJSON(inputs.self-hosted-tests), matrix.target) && '/Applications/Xcode.app/Contents/Developer' || '/Applications/Xcode_27.2.app/Contents/Developer' }}
     timeout-minutes: 45
     strategy:
       max-parallel: 1

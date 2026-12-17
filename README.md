@@ -1,5 +1,5 @@
 # Rabbit Ears for Apple
-The macOS, iOS and Apple TV apps for [Rabbit Ears](https://github.com/legitimate-enterprises/rabbit-ears),
+The macOS, iOS and Apple TV apps for [Rabbit Ears](https://github.com/rabbitears-media/server),
 a self-hosted open-source media server. They are for anyone who runs a
 Rabbit Ears server or is invited to one.
 

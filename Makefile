@@ -21,7 +21,7 @@ generate: ## Regenerate the API package and the Xcode projects
 spec: ## Replace openapi.yaml with the one from server release VERSION, and regenerate (make spec VERSION=0.20.0)
 	@[ -n "$(VERSION)" ] || { echo "usage: make spec VERSION=<server version>" >&2; exit 64; }
 	curl --fail --silent --show-error --location --output openapi.yaml.new \
-		"https://raw.githubusercontent.com/legitimate-enterprises/rabbit-ears/v$(VERSION)/server/api/openapi.yaml"
+		"https://raw.githubusercontent.com/rabbitears-media/server/v$(VERSION)/server/api/openapi.yaml"
 	mv openapi.yaml.new openapi.yaml
 	$(MAKE) --no-print-directory -C apple generate
 

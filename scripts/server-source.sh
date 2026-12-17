@@ -17,6 +17,6 @@ dir="build/server-$version"
 if [ ! -d "$dir/server" ]; then
     rm -rf "$dir"
     git -c advice.detachedHead=false clone --quiet --depth 1 --branch "v$version" \
-        https://github.com/legitimate-enterprises/rabbit-ears.git "$dir" >&2
+        https://github.com/rabbitears-media/server.git "$dir" >&2
 fi
 cd "$dir" && pwd
