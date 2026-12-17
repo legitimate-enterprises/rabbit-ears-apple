@@ -1,15 +1,30 @@
 import RabbitEarsAPI
 
 extension PlayerModel {
+    /// Plays after a pause, through Watch together when given. A reported pause is ended first, so a session
+    /// the server ended meanwhile is replaced before anything plays.
+    public func resume(together: WatchTogetherModel? = nil) async {
+        if let session = stream?.sessionId, cast == nil { await endPause(session) }
+        guard !stopped else { return }
+        if let together { await together.play() } else { output.play() }
+    }
+
     /// Whether a tick belongs to a pause, which is reported once, when its toggle has not. The first tick after
-    /// it ends finds whether the server ended the session meanwhile, as it does after 30 minutes with no
-    /// report, and starts a new one where it stood.
+    /// a pause ended by something other than `resume`, such as the picture in picture window, ends it.
     func tickedWhilePaused(_ session: UID) async -> Bool {
         if output.isPaused {
             if !pauseReported { await reportPosition() }
             return true
         }
         guard pauseReported else { return false }
+        await endPause(session)
+        return true
+    }
+
+    /// Tells the server a reported pause is over. Where it ended the session meanwhile, as it does after 30
+    /// minutes with no report, a new one starts where it stood; a restart of a paused stream stays paused.
+    private func endPause(_ session: UID) async {
+        guard pauseReported else { return }
         pauseReported = false
         do {
             _ = try await client.reportPlaybackPosition(
@@ -22,6 +37,5 @@ extension PlayerModel {
                 await start(audioTrackId: audioTrackId, editionId: editionId, positionMs: output.positionMs)
             }
         } catch {}
-        return true
     }
 }

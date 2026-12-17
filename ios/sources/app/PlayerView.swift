@@ -317,9 +317,9 @@ struct PlayerSurface: View {
     private func togglePlay() {
         let paused = model.output.isPaused
         if let shared {
-            Task { paused && !shared.held ? await shared.play() : await shared.pause() }
+            Task { paused && !shared.held ? await model.resume(together: shared) : await shared.pause() }
         } else if paused {
-            model.output.play()
+            Task { await model.resume() }
         } else {
             model.output.pause()
         }

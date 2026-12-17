@@ -57,4 +57,22 @@ extension PlayerModelTests {
         XCTAssertEqual(output.loaded.count, 2)
         XCTAssertNil(model.error)
     }
+
+    func testResumeAfterTheServerEndedThePausedSessionStartsANewOneAtThePositionBeforeItPlays() async throws {
+        await model.start(audioTrackId: 3, editionId: 4)
+        output.positionMs = 61_000
+        output.pause()
+        await model.reportPosition()
+        transport.routes["PUT \(session(7))/position"] = (.notFound, Fixtures.error("not_found"))
+        await model.resume()
+        XCTAssertEqual(positionReports(), [true, false], "resume reports before it plays")
+        let starts = transport.sent.filter { $0.method == .post && $0.path == "/playback/sessions" }
+        XCTAssertEqual(starts.count, 2, "the new session starts in resume, not on a tick 10 s later")
+        let body = try XCTUnwrap(
+            (try? JSONSerialization.jsonObject(with: Data(try XCTUnwrap(starts.last).body.utf8))) as? [String: Any])
+        XCTAssertEqual(body["positionMs"] as? Int, 61_000)
+        XCTAssertEqual(output.loaded.count, 2)
+        XCTAssertFalse(output.isPaused)
+        XCTAssertNil(model.error)
+    }
 }

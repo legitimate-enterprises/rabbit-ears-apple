@@ -48,7 +48,7 @@ extension PlayerSurface {
     var together: WatchTogetherModel? { request.together.synced }
 
     func play() {
-        if let together { Task { await together.play() } } else { output.play() }
+        Task { await model.resume(together: together) }
     }
 
     func pause() {

@@ -208,11 +208,11 @@ struct PlayerSurface: View {
         if let together {
             Task {
                 await together.seek(toMs: Int64(target * 1000))
-                await together.play()
+                await model.resume(together: together)
             }
         } else {
             output.seek(toMs: Int64(target * 1000))
-            output.play()
+            Task { await model.resume() }
         }
         endScrub()
         closeStrip()

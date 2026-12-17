@@ -252,11 +252,11 @@ struct PlayerSurface: View {
         let paused = output.player.timeControlStatus == .paused
         if let together {
             Task {
-                if paused && !together.held { await together.play() } else { await together.pause() }
+                if paused && !together.held { await model.resume(together: together) } else { await together.pause() }
                 if !paused { await model.reportPosition() }
             }
         } else if paused {
-            output.play()
+            Task { await model.resume() }
         } else {
             output.pause()
             Task { await model.reportPosition() }
