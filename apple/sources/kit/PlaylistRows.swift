@@ -41,8 +41,8 @@ enum PlaylistRows {
             db,
             sql: """
                 SELECT q.*, \(ReplicaRows.art("poster_url", "q.art_item_id", ":profile")) AS poster_url FROM (
-                SELECT p.id, p.account_id, p.name, p.kind, p.last_played_at, p.created_at, p.modified_at, p.created_by,
-                    p.modified_by,
+                SELECT p.id, COALESCE(p.owner_id, \(ReplicaPeople.nilId)) AS owner, p.name, p.kind, p.last_played_at,
+                    p.created_at, p.modified_at, p.created_by, p.modified_by,
                     CASE WHEN p.owner_id = :profile THEN 'owner'
                         WHEN (SELECT MAX(ra.access = 'write') FROM playlist_reach ra
                             WHERE ra.playlist_id = p.id AND ra.account_id = :profile)
@@ -78,7 +78,7 @@ enum PlaylistRows {
             let owned = access == .owner
             let id: UID = row["id"]
             return Playlist(
-                id: id, profileId: row["account_id"], name: row["name"], access: access,
+                id: id, profileId: row["owner"], name: row["name"], access: access,
                 shared: !owned || row["any_share"], smart: row["smart"], ownerName: owned ? nil : row["owner_name"],
                 kind: kind,
                 itemCount: row["item_count"], unwatchedCount: kind == .music ? nil : row["unwatched_count"],

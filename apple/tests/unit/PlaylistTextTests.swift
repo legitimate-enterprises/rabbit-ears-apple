@@ -107,4 +107,14 @@ extension PlaylistsModelTests {
         XCTAssertEqual(PlaylistText.detail(collection), "3 movies")
         XCTAssertEqual(collection.artId, 6, "a collection’s art is its own")
     }
+
+    func testTheOwnerComesFromOwnerIdAndIsTheNilIdWhereThatIsNull() async throws {
+        try await synced.replica.seed { db in
+            try db.execute(sql: "UPDATE playlist SET account_id = ? WHERE id = ?", arguments: [UID.n(1), UID.n(5)])
+            try db.execute(sql: "UPDATE playlist SET owner_id = NULL WHERE id = ?", arguments: [UID.n(6)])
+        }
+        await model.load()
+        XCTAssertEqual(model.playlists.map(\.name), ["Movie night", "Ours", "Sunday drive", "Theirs"])
+        XCTAssertEqual(model.playlists.map(\.profileId), [1, 0, 1, 9], "not the deprecated account_id")
+    }
 }
