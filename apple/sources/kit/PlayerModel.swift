@@ -52,6 +52,8 @@ public final class PlayerModel {
     private var reporter: Task<Void, Never>?
     /// The pause in play has been reported; ticks send nothing until it ends.
     var pauseReported = false
+    /// When the pause was first reported, which a resume measures it from.
+    var pausedSince = Date.distantPast
     /// Fails the entry in play when it has not started within the window.
     var startWatch: Task<Void, Never>?
     /// Capability groups whose last send failed, which the next tick sends again.
@@ -268,7 +270,10 @@ public final class PlayerModel {
 
     public func reportPosition() async {
         guard let session = stream?.sessionId else { return }
-        if output.isPaused { pauseReported = true }
+        if output.isPaused, !pauseReported {
+            pauseReported = true
+            pausedSince = Date()
+        }
         _ = try? await client.reportPlaybackPosition(
             path: .init(sessionId: session),
             body: .json(.init(positionMs: output.positionMs, paused: output.isPaused))

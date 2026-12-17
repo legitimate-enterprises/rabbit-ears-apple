@@ -1,10 +1,13 @@
 import RabbitEarsAPI
 
 extension PlayerModel {
-    /// Plays after a pause, through Watch together when given. A reported pause is ended first, so a session
-    /// the server ended meanwhile is replaced before anything plays.
+    /// Plays after a pause, through Watch together when given. A reported pause of a minute or more is ended
+    /// first, so a session the server ended meanwhile is replaced before anything plays; a shorter one plays at
+    /// once, and the next tick ends it.
     public func resume(together: WatchTogetherModel? = nil) async {
-        if let session = stream?.sessionId, cast == nil { await endPause(session) }
+        if let session = stream?.sessionId, cast == nil, Date().timeIntervalSince(pausedSince) >= 60 {
+            await endPause(session)
+        }
         guard !stopped else { return }
         if let together { await together.play() } else { output.play() }
     }

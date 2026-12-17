@@ -64,6 +64,7 @@ extension PlayerModelTests {
         output.pause()
         await model.reportPosition()
         transport.routes["PUT \(session(7))/position"] = (.notFound, Fixtures.error("not_found"))
+        model.pausedSince = Date(timeIntervalSinceNow: -60)
         await model.resume()
         XCTAssertEqual(positionReports(), [true, false], "resume reports before it plays")
         let starts = transport.sent.filter { $0.method == .post && $0.path == "/playback/sessions" }
@@ -74,5 +75,15 @@ extension PlayerModelTests {
         XCTAssertEqual(output.loaded.count, 2)
         XCTAssertFalse(output.isPaused)
         XCTAssertNil(model.error)
+    }
+    func testResumeAfterAShortPausePlaysWithoutAskingTheServer() async {
+        await model.start()
+        output.pause()
+        await model.reportPosition()
+        await model.resume()
+        XCTAssertFalse(output.isPaused)
+        XCTAssertEqual(positionReports(), [true], "the next tick ends the pause")
+        await model.tick()
+        XCTAssertEqual(positionReports(), [true, false])
     }
 }
