@@ -290,6 +290,22 @@ final class HomeModelTests: XCTestCase {
         XCTAssertEqual(titles(next), [["Heat"], ["Arrival"]])
     }
 
+    /// A watch change during a full load, as a scan's while the profile plays elsewhere, keeps that load's rows.
+    func testAWatchChangeDuringAFullLoadStillShowsTheFullAnswer() async throws {
+        let (replica, home) = (try library(), HomeModel())
+        try answer(1, [rows(.recentlyAdded, movie(21, "Arrival"))])
+        await home.load(catalog(replica), server: server)
+        try answer(1, [rows(.continueWatching, movie(20, "Dune")), rows(.recentlyAdded, movie(22, "Heat"))])
+        transport.hold = { [latch] _ in await latch.wait() }
+        let full = Task { await home.load(catalog(replica), server: server) }
+        try await until { transport.sent.count == 2 }
+        let watch = Task { await home.reloadWatchRows(catalog(replica), server: server) }
+        try await until { transport.sent.count == 3 }
+        for _ in 0..<2 { latch.open() }
+        _ = await (full.value, watch.value)
+        XCTAssertEqual(titles(home), [["Dune"], ["Heat"]], "the scan’s new title shows")
+    }
+
     /// What a watch change must name for Home to reload its watch rows at once.
     func testHomeShowsTheItemsAndVideosOfItsRows() async throws {
         let replica = try library()

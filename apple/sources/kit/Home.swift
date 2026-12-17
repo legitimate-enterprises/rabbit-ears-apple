@@ -40,6 +40,8 @@ public final class HomeModel {
     @ObservationIgnored private var profileId: UID?
     /// Counts loads, so only the latest one's rows land.
     @ObservationIgnored private var loads = 0
+    /// Until the latest full load's answer shows, a watch change loads Home whole, so it never drops that answer.
+    @ObservationIgnored private var whole = true
     @ObservationIgnored private let patience: Duration
 
     public init(patience: Duration = LaunchPace.fresh) { self.patience = patience }
@@ -65,6 +67,7 @@ public final class HomeModel {
     ) async -> Bool {
         loads += 1
         let mine = loads
+        whole = true
         let (replica, profile) = (catalog.replica, catalog.profileId)
         if profileId != profile { (profileId, rows, loaded, overdue) = (profile, [], false, false) }
         let key = AppModel.keptHome(server, profile)
@@ -90,17 +93,18 @@ public final class HomeModel {
         if let data = try? DownloadStore.encoder.encode(fresh) { replica.keep(data, as: key) }
         let next = await Self.merged(fresh.rows, profile, replica)
         guard mine == loads, !Task.isCancelled else { return false }
-        (rows, loaded) = (next, true)
+        (rows, loaded, whole) = (next, true, false)
         return true
     }
 
     /// Asks the server again for the watch rows alone and puts them in
-    /// place of those shown and kept; the profile's Home must have loaded.
-    /// True once they show.
+    /// place of those shown and kept; a full `load` instead until one has
+    /// shown. True once they show.
     @discardableResult
     public func reloadWatchRows(
         _ catalog: CatalogModel, server: ServerEndpoint, now: Date = Date(), timeZone: TimeZone = .current
     ) async -> Bool {
+        if whole { return await load(catalog, server: server, now: now, timeZone: timeZone) }
         loads += 1
         let mine = loads
         let (replica, profile) = (catalog.replica, catalog.profileId)
@@ -250,8 +254,6 @@ private struct HomeReload: ViewModifier {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(AppModel.self) private var app
     @State private var days = 0
-    /// Whether the server's Home has shown since Home last left the foreground.
-    @State private var landed = false
 
     func body(content: Content) -> some View {
         let live = app.live
@@ -261,19 +263,12 @@ private struct HomeReload: ViewModifier {
         content
             .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in days += 1 }
             .task(id: cause) {
-                guard cause.active, let server = app.endpoint else {
-                    landed = false
-                    return
-                }
-                landed = await home.load(catalog, server: server) || landed
+                guard cause.active, let server = app.endpoint else { return }
+                await home.load(catalog, server: server)
             }
             .rereadingOnWatch(naming: home.shown) {
                 guard scenePhase == .active, let server = app.endpoint else { return }
-                if landed {
-                    await home.reloadWatchRows(catalog, server: server)
-                } else {
-                    landed = await home.load(catalog, server: server)
-                }
+                await home.reloadWatchRows(catalog, server: server)
             }
     }
 }
