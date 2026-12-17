@@ -50,10 +50,17 @@ struct RootView: View {
             // Up at once, so the screen beneath never shows half made; its own content fades in.
             // Faded out in place, then removed, holding focus until the screen beneath can take it.
             if covering || !revealed {
-                LaunchSplash().id(model.launching.raised)
-                    .opacity(covering ? 1 : 0)
-                    .animation(covering ? nil : .easeOut(duration: LaunchPace.fadeOut), value: covering)
-                    .accessibilityHidden(!covering)
+                LaunchSplash(glyph: StationGlyph.init(size:)) {
+                    HStack(spacing: 28) {
+                        Button("Try Again") { Task { await model.retryLibraryUpdate() } }
+                            .buttonStyle(TVButtonStyle(primary: true))
+                        Button("Sign out") { Task { await model.signOut() } }.buttonStyle(TVButtonStyle())
+                    }
+                }
+                .id(model.launching.raised)
+                .opacity(covering ? 1 : 0)
+                .animation(covering ? nil : .easeOut(duration: LaunchPace.fadeOut), value: covering)
+                .accessibilityHidden(!covering)
             }
         }
         // A PIN, a sign-out, another profile or household clears the Top Shelf at once.

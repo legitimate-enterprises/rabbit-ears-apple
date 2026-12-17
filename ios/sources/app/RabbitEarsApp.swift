@@ -48,11 +48,17 @@ struct RootView: View {
             // Faded out in place, then removed: a view fading as it is removed would still take
             // the taps meant for what it bares.
             if covering || !revealed {
-                LaunchSplash().id(model.launching.raised)
-                    .opacity(covering ? 1 : 0)
-                    .animation(covering ? nil : .easeOut(duration: LaunchPace.fadeOut), value: covering)
-                    .allowsHitTesting(covering)
-                    .accessibilityHidden(!covering)
+                LaunchSplash(glyph: StationGlyph.init(size:)) {
+                    Button("Try Again") { Task { await model.retryLibraryUpdate() } }
+                        .buttonStyle(SecondaryButtonStyle())
+                    Button("Sign out") { Task { await model.signOut() } }.buttonStyle(.plain)
+                        .foregroundStyle(Theme.secondary)
+                }
+                .id(model.launching.raised)
+                .opacity(covering ? 1 : 0)
+                .animation(covering ? nil : .easeOut(duration: LaunchPace.fadeOut), value: covering)
+                .allowsHitTesting(covering)
+                .accessibilityHidden(!covering)
             }
         }
     }
