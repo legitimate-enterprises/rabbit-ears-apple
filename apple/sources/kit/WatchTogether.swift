@@ -278,7 +278,8 @@ public final class WatchTogetherModel {
         let back = now()
         let trip = milliseconds(since: sent, at: back)
         latestRoundTrip = Int(trip)
-        guard trip < bestRoundTrip else { return }
+        // Negative when the clock was stepped back mid-request.
+        guard trip >= 0, trip < bestRoundTrip else { return }
         bestRoundTrip = trip
         offsetMs = answer.serverTimeMs - Int64((sent.timeIntervalSince1970 * 1000).rounded()) - trip / 2
     }
