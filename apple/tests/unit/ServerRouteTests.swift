@@ -294,6 +294,21 @@ final class RediscoveryTests: XCTestCase {
         XCTAssertEqual(server.baseURL.absoluteString, "http://192.168.1.20:8477")
     }
 
+    /// Found where it was, a server that let a POST time out may have it; one that moved never had it.
+    func testATimedOutPostIsSentAgainOnlyToAServerThatMoved() async throws {
+        let client = endpoint("http://192.168.1.20:8477").client(token: "t", transport: transport)
+        transport.routes["POST /me/lock"] = (.noContent, "")
+        transport.hold = { if $0.path == "/me/lock" { throw URLError(.timedOut) } }
+        network.found = [KeyFixture.found("192.168.1.20", id: KeyFixture.serverId)]
+        _ = try? await client.lockDevice().noContent
+        transport.hold = { if $0.baseURL.host() == "192.168.1.20" { throw URLError(.timedOut) } }
+        network.found = [KeyFixture.found("192.168.1.40", id: KeyFixture.serverId)]
+        _ = try await client.lockDevice().noContent
+        XCTAssertEqual(
+            asked.filter { $0.hasSuffix("/me/lock") }.compactMap { URL(string: $0)?.host() },
+            ["192.168.1.20", "192.168.1.20", "192.168.1.40"])
+    }
+
     func testAnHTTPErrorFromTheServerIsNotATrigger() async {
         let server = endpoint("http://192.168.1.20:8477")
         transport.routes["GET /me"] = (.internalServerError, Fixtures.error("internal"))

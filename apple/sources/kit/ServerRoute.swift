@@ -260,7 +260,8 @@ public final class ServerRoute: Sendable {
 /// Sends each call to the route's base, beneath the offline layer: when
 /// the server is lost there, a rediscovery that finds it sends the call
 /// again at its new address, so only one that finds nothing is seen as
-/// the server not answering.
+/// the server not answering. A POST that timed out or lost its connection
+/// is sent again only to a server that moved.
 struct RouteMiddleware: ClientMiddleware {
     let route: ServerRoute
 
@@ -283,8 +284,15 @@ struct RouteMiddleware: ClientMiddleware {
                 // A refused key cancels the handshake, which would read as the caller giving up.
                 throw route.trust.refusals(at: base) > refused ? URLError(.serverCertificateUntrusted) : error
             }
+            // Found where it was, the server may have the first one still in hand.
+            if request.method == .post, route.apiBase == base, Self.mayHaveArrived(error) { throw error }
             return try await next(request, body, Self.rebase(baseURL, onto: route.apiBase))
         }
+    }
+
+    private static func mayHaveArrived(_ error: any Error) -> Bool {
+        let code = ((error as? ClientError)?.underlyingError as? URLError ?? error as? URLError)?.code
+        return code == .timedOut || code == .networkConnectionLost
     }
 
     /// `url` with the scheme, host and port of `base`.
