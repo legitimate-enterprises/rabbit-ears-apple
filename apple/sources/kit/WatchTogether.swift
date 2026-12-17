@@ -273,12 +273,11 @@ public final class WatchTogetherModel {
     }
 
     /// Takes the server's clock as of the round trip's midpoint, from the
-    /// quickest round trip yet.
+    /// quickest round trip yet; a negative one spans a step of the clock.
     private func clock(_ answer: WatchTogether, sent: Date) {
         let back = now()
         let trip = milliseconds(since: sent, at: back)
         latestRoundTrip = Int(trip)
-        // Negative when the clock was stepped back mid-request.
         guard trip >= 0, trip < bestRoundTrip else { return }
         bestRoundTrip = trip
         offsetMs = answer.serverTimeMs - Int64((sent.timeIntervalSince1970 * 1000).rounded()) - trip / 2
