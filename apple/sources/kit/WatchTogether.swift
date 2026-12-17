@@ -75,11 +75,11 @@ public final class WatchTogetherModel {
     @ObservationIgnored private var leaving: Task<Void, Never>?
     /// Left by this viewer; the server may list one until it notices.
     @ObservationIgnored private var left: Set<UID> = []
-    @ObservationIgnored private var bestRoundTrip = Int64.max
+    @ObservationIgnored var bestRoundTrip = Int64.max
     /// The latest round trip of a request that was not held, reported so the
     /// server leads no further ahead than this device needs.
     @ObservationIgnored private var latestRoundTrip: Int?
-    @ObservationIgnored private var sampled = 0
+    @ObservationIgnored var sampled = 0
     /// The shared state's change still waiting for its instant.
     @ObservationIgnored private var due: Task<Void, Never>?
     @ObservationIgnored private var settledAt = Date.distantPast
@@ -127,6 +127,8 @@ public final class WatchTogetherModel {
     /// Lists the title until this profile is in one, then samples the clock
     /// and holds a poll for each change while a second loop corrects drift.
     private func keepPolling() async {
+        let stepped = sampleAgainAfterClockSteps()
+        defer { NotificationCenter.default.removeObserver(stepped) }
         async let corrections: Void = correcting()
         async let holds: Void = holding()
         while !Task.isCancelled {

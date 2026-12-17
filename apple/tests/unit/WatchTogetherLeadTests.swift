@@ -45,6 +45,26 @@ final class WatchTogetherLeadTests: XCTestCase {
             ["after=3&rttMs=0&waits=true", "rttMs=0&waits=true", "after=3&rttMs=0&waits=true"])
     }
 
+    /// A step of this device's clock, as a time server's correction, puts the offset out by as much.
+    func testAStepOfTheDevicesClockSamplesTheServersAgain() async throws {
+        let together = "/watch-together/\(UID.n(5))"
+        transport.routes["POST /watch-together"] = (.created, Fixtures.together(host: (1, "Avery")))
+        transport.routes["GET \(together)"] = (
+            .ok, Fixtures.together(status: "joined", joined: true, serverTime: 1_000_060_000)
+        )
+        await model.open()
+        let running = Task { await model.run() }
+        try await until("sampling is done") { transport.queries(.get, together).contains { $0.contains("after=") } }
+        XCTAssertEqual(model.offsetMs, 60_000)
+        transport.routes["GET \(together)"] = (
+            .ok, Fixtures.together(status: "joined", joined: true, serverTime: 1_000_065_000)
+        )
+        NotificationCenter.default.post(name: .NSSystemClockDidChange, object: nil)
+        try await until { model.offsetMs == 65_000 }
+        running.cancel()
+        await running.value
+    }
+
     func testAHoldThatRanOutIsAskedAgainAtOnce() async throws {
         var ticks = 0.0
         let ticking = WatchTogetherModel(

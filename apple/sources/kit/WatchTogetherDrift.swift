@@ -1,3 +1,5 @@
+import Foundation
+
 extension WatchTogetherModel {
     /// A playing player this far from the shared position seeks to it.
     public static let driftMs: Int64 = 500
@@ -13,4 +15,14 @@ extension WatchTogetherModel {
         let base = transcoding ? transcodeDriftMs : driftMs
         return external ? max(base, externalDriftMs) : base
     }
+
+    /// A step of this device's clock, as a time server's correction, puts the
+    /// offset out by as much, so the clock is sampled again from scratch.
+    func sampleAgainAfterClockSteps() -> any NSObjectProtocol {
+        NotificationCenter.default.addObserver(forName: .NSSystemClockDidChange, object: nil, queue: .main) {
+            [weak self] _ in MainActor.assumeIsolated { self?.sampleAgain() }
+        }
+    }
+
+    private func sampleAgain() { (sampled, bestRoundTrip) = (0, .max) }
 }
