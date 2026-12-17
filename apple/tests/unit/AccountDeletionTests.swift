@@ -72,7 +72,6 @@ final class AccountDeletionTests: XCTestCase {
         let client = ServerEndpoint(userInput: "192.168.1.9")!.client(token: "t", transport: transport)
         for (status, code, gone) in [
             (HTTPResponse.Status.unauthorized, "unauthorized", true), (.forbidden, "device_locked", false),
-            (.notFound, "not_found", false),
         ] {
             transport.routes["GET /events"] = (status, Fixtures.error(code))
             let signedOut = await LiveFeed().follow(client) { _ in }

@@ -36,12 +36,13 @@ final class LiveFeedTests: XCTestCase {
         waits = []
     }
 
-    /// Answers each poll with the next of `answers`; once they run out the stream is gone, which ends the following.
+    /// Answers each poll with the next of `answers`; once they run out the device is signed out, which ends the
+    /// following.
     private func follow(_ answers: [(HTTPResponse.Status, String)]) async {
         var left = answers
         transport.respond = { sent in
             guard sent.path == "/events" else { return nil }
-            return left.isEmpty ? (.notFound, Fixtures.error("not_found")) : left.removeFirst()
+            return left.isEmpty ? (.unauthorized, Fixtures.error("unauthorized")) : left.removeFirst()
         }
         await feed.follow(client) { [weak self] in self?.waits.append($0) }
     }
@@ -83,7 +84,7 @@ final class LiveFeedTests: XCTestCase {
         var left = [(HTTPResponse.Status.ok, Fixtures.events("c0", resync: true))]
         transport.respond = { sent in
             guard sent.path == "/events" else { return nil }
-            return left.isEmpty ? (.notFound, Fixtures.error("not_found")) : left.removeFirst()
+            return left.isEmpty ? (.unauthorized, Fixtures.error("unauthorized")) : left.removeFirst()
         }
         let heard = Task { [feed] () -> [LiveEvent]? in
             for await batch in feed!.events() { return batch }
@@ -100,6 +101,15 @@ final class LiveFeedTests: XCTestCase {
         feed.stop()
         feed.stop()
         XCTAssertEqual(transport.queries(.get, "/events"), ["", "after=c0"], "one poll for both")
+    }
+
+    func testARefusalIsAskedAgainAfterAGrowingWait() async {
+        await follow([
+            (.ok, Fixtures.events("c0")), (.badRequest, Fixtures.error("bad_request")),
+            (.notFound, Fixtures.error("not_found")), (.forbidden, Fixtures.error("forbidden")),
+        ])
+        XCTAssertEqual(waits, [.seconds(1), .seconds(2), .seconds(4)])
+        XCTAssertEqual(transport.queries(.get, "/events").filter { $0 == "after=c0" }.count, 4)
     }
 
     func testALockedDeviceIsNotAskedAgain() async {

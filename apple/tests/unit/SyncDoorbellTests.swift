@@ -51,7 +51,8 @@ extension SyncEngineTests {
         changes { _ in
             asked += 1
             return asked <= 7
-                ? (.internalServerError, Fixtures.error("internal")) : (.notFound, Fixtures.error("not_found"))
+                ? (.internalServerError, Fixtures.error("internal"))
+                : (.unauthorized, "<html>401 Authorization Required</html>")
         }
         let slept = Waits()
 
@@ -60,7 +61,25 @@ extension SyncEngineTests {
         let waits = await slept.all
         XCTAssertEqual(waits, [1, 2, 4, 8, 16, 30, 30].map(Duration.seconds))
         let signOuts = await calls.signOuts
-        XCTAssertEqual(signOuts, 0, "a server without sync is not asked again, and nobody is signed out")
+        XCTAssertEqual(signOuts, 0, "a 401 the server did not send stops the loop and signs nobody out")
+    }
+
+    /// A refusal may pass, as a cursor the server no longer takes, which it answers with a snapshot once updated.
+    func testEveryRefusalButA401IsTriedAgainAfterAWait() async throws {
+        try adopt(version: 5, titles: ["Antenna"])
+        var answers: [(HTTPResponse.Status, String)] = [
+            (.badRequest, Fixtures.error("bad_request")), (.notFound, Fixtures.error("not_found")),
+            (.forbidden, Fixtures.error("forbidden")), (.forbidden, Fixtures.error("device_locked")),
+        ]
+        changes { _ in answers.isEmpty ? (.unauthorized, Fixtures.error("unauthorized")) : answers.removeFirst() }
+        let slept = Waits()
+
+        await engine().follow(sleep: { await slept.add($0) })
+
+        let waits = await slept.all
+        XCTAssertEqual(waits, [1, 2, 4, 8].map(Duration.seconds))
+        let signOuts = await calls.signOuts
+        XCTAssertEqual(signOuts, 1)
     }
 
     func testAWakeCutsTheBackoffShort() async throws {

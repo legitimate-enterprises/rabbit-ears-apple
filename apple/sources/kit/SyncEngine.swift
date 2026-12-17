@@ -90,12 +90,12 @@ public final class SyncEngine {
     }
 
     /// Catches up, then again on each ring of the server's doorbell, until
-    /// cancelled or unsupported. A failure is tried again after a wait that
-    /// doubles up to 30 seconds, cut short by `wake` or the network coming
-    /// back. A refusal stops; one saying the server no longer knows the
-    /// device signs it out first. `device_locked` is tried again instead:
-    /// a pass begun at Who's watching brings it after a profile is picked,
-    /// and a device locked again leaves the views that follow.
+    /// cancelled or unsupported. A failure, any refusal among them, is tried
+    /// again after a wait that doubles up to 30 seconds, cut short by `wake`
+    /// or the network coming back. A 401 stops; one saying the server no
+    /// longer knows the device signs it out first. `device_locked` comes to
+    /// a pass begun at Who's watching until a profile is picked, and a
+    /// device locked again leaves the views that follow.
     public func follow(sleep: @escaping @Sendable (Duration) async -> Void = { try? await Task.sleep(for: $0) }) async {
         let monitor = NWPathMonitor()
         let route = route
@@ -116,7 +116,7 @@ public final class SyncEngine {
             } catch {
                 if Task.isCancelled { return }
                 ErrorReporter.reportUndecoded(error, at: "SyncEngine.follow")
-                if let api = APIError.from(error), api.status < 500, api.code != .deviceLocked {
+                if let api = APIError.from(error), api.status == 401 {
                     if api.code == .unauthorized { await signOut() }
                     return
                 }

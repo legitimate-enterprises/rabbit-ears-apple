@@ -114,10 +114,9 @@ public final class LiveFeed {
 
     /// Follows the server's events until cancelled; the catalog follows the
     /// replica instead. A resync is told as an empty batch, since what it
-    /// missed is unknown. A failed
-    /// poll is tried again after a growing wait; a server without the
-    /// stream, or a device signed out or locked, is not asked again. True
-    /// says the server no longer knows this device.
+    /// missed is unknown. A failed poll, any refusal among them, is tried
+    /// again after a growing wait; a 401 or a locked device is not asked
+    /// again. True says the server no longer knows this device.
     @discardableResult
     public func follow(
         _ client: Client, sleep: (Duration) async -> Void = { try? await Task.sleep(for: $0) }
@@ -132,7 +131,9 @@ public final class LiveFeed {
                 backoff.succeeded()
             } catch {
                 if Task.isCancelled { return false }
-                if let api = APIError.from(error), api.status < 500 { return api.code == .unauthorized }
+                if let api = APIError.from(error), api.status == 401 || api.code == .deviceLocked {
+                    return api.code == .unauthorized
+                }
                 await sleep(backoff.failed())
             }
         }
