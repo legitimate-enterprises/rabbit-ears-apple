@@ -77,7 +77,9 @@ public final class SyncSession {
                 case .done: return
                 // The engine signs out on it, as on a refused read.
                 case .refused(let error): throw error
-                case .offline, .unsupported: throw Unsent()
+                case .offline: throw Unsent()
+                // The pass goes on to read the server's ranges, which stop it and say whose version is behind.
+                case .unsupported: return
                 }
             }, signOut: signOut)
         wakes.engine = engine
@@ -146,7 +148,10 @@ public final class SyncSession {
     private func check() {
         guard engine.unsupported, !toldUnsupported else { return }
         toldUnsupported = true
-        live.say("Update Rabbit Ears to keep this device in sync.")
+        live.say(
+            engine.serverBehind
+                ? "Update the Rabbit Ears server to keep this device in sync."
+                : "Update Rabbit Ears to keep this device in sync.")
     }
 
     /// Replay rejection codes that mean this build sent what the server never takes.

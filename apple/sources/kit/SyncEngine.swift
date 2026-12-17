@@ -24,6 +24,10 @@ public final class SyncEngine {
     public private(set) var unsupported = false
     /// The ranges the server's last getSyncChanges answer gave.
     public private(set) var ranges: Components.Schemas.SyncRanges?
+    /// The server's API is older than this build's, so the server is what needs updating.
+    var serverBehind: Bool {
+        ranges.map { Self.numbers($0.apiMax).lexicographicallyPrecedes(Self.numbers(ActionQueue.apiVersion)) } ?? false
+    }
     /// When the last pass caught up.
     public private(set) var lastSynced: Date?
     /// A pass is under way.
@@ -38,8 +42,10 @@ public final class SyncEngine {
     @ObservationIgnored private var wakers: [UUID: AsyncStream<Void>.Continuation] = [:]
 
     /// `flush` sends the action queue and throws when it leaves an action
-    /// unsent, so a pass never waits on a queue that cannot empty.
-    /// `signOut` runs when the server no longer knows the device.
+    /// unsent, so a pass never waits on a queue that cannot empty; it
+    /// returns when the server refuses this build's version, whose ranges
+    /// then stop the pass. `signOut` runs when the server no longer knows
+    /// the device.
     public init(
         replica: Replica, endpoint: ServerEndpoint, token: String, transport: (any ClientTransport)? = nil,
         flush: @escaping @Sendable () async throws -> Void, signOut: @escaping @MainActor () async -> Void

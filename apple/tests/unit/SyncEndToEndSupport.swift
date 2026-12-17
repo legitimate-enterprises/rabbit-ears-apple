@@ -185,7 +185,8 @@ final class SyncDevice {
                 switch await queue.flush() {
                 case .done: return
                 case .refused(let error): throw error
-                case .offline, .unsupported: throw Unsent()
+                case .offline: throw Unsent()
+                case .unsupported: return
                 }
             }, signOut: { signOuts.add("signOut") })
     }
