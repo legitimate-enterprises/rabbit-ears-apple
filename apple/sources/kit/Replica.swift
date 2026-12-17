@@ -74,6 +74,12 @@ public final class Replica: Sendable {
     private let state = Mutex(State())
     private let shownTo = ReplicaPeople.Viewer()
 
+    /// Every replica's kept values are written here, in the order kept, off the caller's thread, which a
+    /// writer of the replica holding the queue's lock would otherwise stall for seconds.
+    private static let keeping = DispatchQueue(label: "\(AppIdentifier.base).kept")
+    /// Values kept but not yet written, by queue file and key, which `kept` reads first.
+    private static let unwritten = Mutex([String: [String: Data]]())
+
     private struct State {
         var pool: DatabasePool?
         /// The file `pool` reads, as `current` names it.
@@ -239,30 +245,41 @@ public final class Replica: Sendable {
     /// A value kept in the queue's `meta` by key, which outlives every
     /// snapshot, for reading before there is one; nil when none or unreadable.
     public func kept(_ key: String) -> Data? {
+        let path = queueFile.path(percentEncoded: false)
+        if let value = Self.unwritten.withLock({ $0[path]?[key] }) { return value }
         var configuration = Configuration()
         configuration.readonly = true
         configuration.busyMode = .timeout(2)
-        let queue = try? DatabaseQueue(path: queueFile.path(percentEncoded: false), configuration: configuration)
+        let queue = try? DatabaseQueue(path: path, configuration: configuration)
         return try? queue?.read { try Data.fetchOne($0, sql: "SELECT value FROM meta WHERE key = ?", arguments: [key]) }
     }
 
-    /// Best effort, once opened.
+    /// Best effort, once opened; `kept` reads it at once.
     public func keep(_ value: Data, as key: String) {
-        var configuration = Configuration()
-        configuration.busyMode = .timeout(2)
-        let queue = try? DatabaseQueue(path: queueFile.path(percentEncoded: false), configuration: configuration)
-        try? queue?.write {
-            try $0.execute(
-                sql: "INSERT INTO meta VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value",
-                arguments: [key, value])
+        let path = queueFile.path(percentEncoded: false)
+        Self.unwritten.withLock { $0[path, default: [:]][key] = value }
+        Self.keeping.async {
+            var configuration = Configuration()
+            configuration.busyMode = .timeout(2)
+            let queue = try? DatabaseQueue(path: path, configuration: configuration)
+            try? queue?.write {
+                try $0.execute(
+                    sql: "INSERT INTO meta VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+                    arguments: [key, value])
+            }
+            // A later value of the key stays until its own write.
+            Self.unwritten.withLock { if $0[path]?[key] == value { $0[path]?[key] = nil } }
         }
     }
 
     /// Signed out, or on another server: the replica and the unsent actions go.
     public func wipe() throws {
         close()
-        guard FileManager.default.fileExists(atPath: directory.path(percentEncoded: false)) else { return }
-        try FileManager.default.removeItem(at: directory)
+        // After every value kept before it: one written later could land in the next session's files.
+        try Self.keeping.sync {
+            guard FileManager.default.fileExists(atPath: directory.path(percentEncoded: false)) else { return }
+            try FileManager.default.removeItem(at: directory)
+        }
     }
 
     /// Lets go of the files, keeping them, for another `Replica` to open; this one reads as empty.

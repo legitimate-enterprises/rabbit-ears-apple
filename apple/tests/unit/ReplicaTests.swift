@@ -85,6 +85,26 @@ final class ReplicaTests: XCTestCase {
         try await replica.seed { try $0.execute(sql: "INSERT INTO queue.meta VALUES ('k', 1)") }
     }
 
+    /// Keeping is called on the main thread, which must not wait out a sync page's write of the queue.
+    func testKeepingWaitsOutAnotherWriterOffTheCallersThreadInOrderAndReadsAtOnce() async throws {
+        let replica = try fixture.open()
+        try holdTheQueue()
+
+        let started = ContinuousClock.now
+        replica.keep(Data([1]), as: "k")
+        replica.keep(Data([2]), as: "k")
+
+        XCTAssertLessThan(started.duration(to: .now), .milliseconds(150))
+        XCTAssertEqual(replica.kept("k"), Data([2]))
+        XCTAssertEqual(Replica(directory: fixture.directory).kept("k"), Data([2]), "another replica of the files too")
+        try await until("the later value is written") {
+            try fixture.queueReader().read { try Data.fetchOne($0, sql: "SELECT value FROM meta WHERE key = 'k'") }
+                == Data([2])
+        }
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertEqual(replica.kept("k"), Data([2]), "the earlier value is not written after it")
+    }
+
     func testAdoptingReplacesTheReplicaAndDeletesTheOldFile() async throws {
         let replica = try fixture.open()
         try replica.adopt(fixture.snapshot(version: 5, titles: ["Antenna"]))
