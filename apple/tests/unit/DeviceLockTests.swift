@@ -103,6 +103,21 @@ final class DeviceLockTests: XCTestCase {
         XCTAssertEqual(transport.json(.post, "/profiles/\(UID.n(2))/unlock")?["pin"] as? String, "1234")
     }
 
+    /// A device removed elsewhere hears it at its next pick, and signs out as a launch or sync would.
+    func testPickingAProfileOnADeviceTheServerNoLongerKnowsSignsOut() async throws {
+        try await model.signIn(server: "rabbit.local", email: "a@example.test", password: "x")
+        transport.routes["POST /profiles/\(UID.n(1))/unlock"] = (.unauthorized, Fixtures.error("unauthorized"))
+
+        do {
+            try await model.choose(try XCTUnwrap(model.profiles.first))
+            XCTFail("picked")
+        } catch {
+            XCTAssertEqual(error as? AppError, .signedOut)
+        }
+        XCTAssertEqual(model.phase, .signedOut)
+        XCTAssertNil(store.token)
+    }
+
     func testUnlockingTheServersAdultStaysAtWhoIsWatchingUntilLockedAgain() async throws {
         let pinned = Fixtures.account(1, "Avery", hasPin: true)
         await restore(locked(Fixtures.me.replacingOccurrences(of: Fixtures.adult, with: pinned)))

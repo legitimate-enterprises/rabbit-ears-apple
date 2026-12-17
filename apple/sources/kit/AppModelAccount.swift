@@ -115,8 +115,11 @@ extension AppModel {
 
     /// Rethrows the failed unlock's `error`, unless it says the server is
     /// unreachable and the replica says the profile has no PIN, so this
-    /// device switches to it offline.
+    /// device switches to it offline. A server that no longer knows this
+    /// device signs it out first.
     func switchOffline(to profile: Account, after error: any Error) async throws {
+        // As at launch and in sync, a proxy's 401 does not sign out.
+        if APIError.from(error)?.code == .unauthorized { await signOut() }
         let failure = AppError.from(error, unauthorized: .signedOut)
         let id = profile.id
         let hasPin = try? await sync?.replica.read {
