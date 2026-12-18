@@ -304,23 +304,15 @@ struct PlaySpan: View {
     }
 }
 
-/// Shuffle on a container's row: an icon in secondary gray; absent when nothing in it plays.
+/// Shuffle on a container's row: an icon; absent when nothing in it plays.
 struct ShuffleButton: View {
     var enabled = true
     let action: () -> Void
 
     var body: some View {
         if enabled {
-            Button(action: action) { Mark() }.buttonStyle(TVButtonStyle())
-        }
-    }
-
-    /// Gray, except under focus, where FocusLift's dark text reads on its light fill.
-    private struct Mark: View {
-        @Environment(\.isFocused) private var focused
-        var body: some View {
-            let label = Image(systemName: "shuffle").accessibilityLabel("Shuffle")
-            if focused { label } else { label.foregroundStyle(Theme.secondary) }
+            Button(action: action) { Image(systemName: "shuffle").accessibilityLabel("Shuffle") }
+                .buttonStyle(TVButtonStyle())
         }
     }
 }
