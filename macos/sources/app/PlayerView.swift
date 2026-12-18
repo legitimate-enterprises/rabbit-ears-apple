@@ -67,10 +67,10 @@ struct PlayerSurface: View {
             Color.black
             VideoSurface(pip: pip, close: leave)
             TimelineView(.periodic(from: .now, by: 0.25)) { _ in
-                let now = output.player.currentTime().seconds
+                let now = Double(timeline.positionMs) / 1000
                 ZStack {
                     if output.isExternal { AirPlayNotice(name: nil) }
-                    if let cue = model.cue(at: now.isFinite ? now : 0) {
+                    if let cue = model.cue(at: now) {
                         CaptionText(cue, size: 22)
                             .frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, showControls ? 120 : 40)
                     }
@@ -175,9 +175,10 @@ struct PlayerSurface: View {
         }
     }
 
+    private var timeline: PlayerTimeline { model.timeline(expected: catalog.catalog.expectedTimeline(request)) }
+
     private func footer(now: Double) -> some View {
-        let duration = output.player.currentItem?.duration.seconds ?? 0
-        let total = duration.isFinite ? duration : 0
+        let total = Double(timeline.durationMs ?? 0) / 1000
         let chapters = model.chapters
         return VStack(spacing: 10) {
             if !chapters.isEmpty {

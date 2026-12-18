@@ -37,8 +37,7 @@ struct PlayerSurface: View {
                 .disabled(strip || leaving != nil)
                 .onMoveCommand(perform: move)
             TimelineView(.periodic(from: .now, by: 0.25)) { _ in
-                let now = output.player.currentTime().seconds
-                let position = now.isFinite ? now : 0
+                let position = Double(timeline.positionMs) / 1000
                 ZStack {
                     if let cue = model.cue(at: position) {
                         CaptionText(cue, size: 44)
@@ -95,9 +94,10 @@ struct PlayerSurface: View {
         }
     }
 
+    private var timeline: PlayerTimeline { model.timeline(expected: catalog.catalog.expectedTimeline(request)) }
+
     private func controls(position: Double, playing: Double, next: Item?) -> some View {
-        let duration = output.player.currentItem?.duration.seconds ?? 0
-        let total = duration.isFinite ? duration : 0
+        let total = Double(timeline.durationMs ?? 0) / 1000
         let chapters = model.chapters
         return ZStack(alignment: .bottom) {
             LinearGradient(

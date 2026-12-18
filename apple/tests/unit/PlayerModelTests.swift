@@ -83,6 +83,15 @@ final class PlayerModelTests: XCTestCase {
         XCTAssertNil(transport.json(.post, "/playback/sessions")?["playlistId"])
     }
 
+    func testTheTimelineIsTheExpectedStartUntilAStreamLoads() async {
+        let expected = PlayerTimeline(positionMs: 600_000, durationMs: 9_960_000)
+        output.positionMs = 0
+        XCTAssertEqual(model.timeline(expected: expected), expected)
+        await model.start()
+        output.positionMs = 90_000
+        XCTAssertEqual(model.timeline(expected: expected), PlayerTimeline(positionMs: 90_000, durationMs: 9_960_000))
+    }
+
     func testAChosenEditionStartsThatEdition() async throws {
         await model.start(editionId: 6)
         XCTAssertEqual(transport.json(.post, "/playback/sessions")?["editionId"] as? String, "\(UID.n(6))")

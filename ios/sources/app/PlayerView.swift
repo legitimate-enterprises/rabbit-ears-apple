@@ -77,7 +77,7 @@ struct PlayerSurface: View {
                 .contentShape(.rect)
                 .onTapGesture { showControls ? hide() : poke() }
             TimelineView(.periodic(from: .now, by: 0.25)) { _ in
-                let now = Double(model.output.positionMs) / 1000
+                let now = Double(timeline.positionMs) / 1000
                 ZStack {
                     if let cast = model.output as? CastOutput {
                         AirPlayNotice(name: cast.receiver.name, icon: "tv")
@@ -208,8 +208,10 @@ struct PlayerSurface: View {
         }
     }
 
+    private var timeline: PlayerTimeline { model.timeline(expected: catalog.catalog.expectedTimeline(request)) }
+
     private func footer(now: Double, next: Item?) -> some View {
-        let total = Double(model.output.durationMs ?? 0) / 1000
+        let total = Double(timeline.durationMs ?? 0) / 1000
         let chapters = model.chapters
         return VStack(spacing: 10) {
             if !chapters.isEmpty { chapterLine(chapters, now: now) }
