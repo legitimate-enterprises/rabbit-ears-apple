@@ -10,7 +10,9 @@
       "Home and account updates no longer pause the screen while they are saved.",
       "A device removed from the account now signs out when someone picks a profile.",
       "On a slow server, starting playback or opening Watch Together no longer happens twice when the app finds the server again.",
-      "Watch Together stays in step after the device's clock is corrected."
+      "Watch Together stays in step after the device's clock is corrected.",
+      "Shuffle beside Play is the same white as the buttons next to it, instead of a dimmer gray.",
+      "A resumed video's seek bar and time start where it resumes, instead of at 0:00 before jumping there."
     ]
   },
   {
