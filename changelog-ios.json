@@ -1,5 +1,19 @@
 [
   {
+    "date": "2026-12-17",
+    "changes": [
+      "Needs Rabbit Ears server 0.52.0 or later.",
+      "Video resumed after a long pause starts again where you left it, without a hiccup a few seconds later.",
+      "Home no longer loses newly added titles when something is watched while it loads.",
+      "When the server is older than the app, the sync notice now says to update the server, and it shows even with changes waiting to send.",
+      "Sync and live updates keep retrying after a server error, instead of stopping until the app restarts.",
+      "Home and account updates no longer pause the screen while they are saved.",
+      "A device removed from the account now signs out when someone picks a profile.",
+      "On a slow server, starting playback or opening Watch Together no longer happens twice when the app finds the server again.",
+      "Watch Together stays in step after the device's clock is corrected."
+    ]
+  },
+  {
     "date": "2026-12-14",
     "changes": [
       "AirPlay sends video to an Apple TV, with subtitles shown on the TV.",
