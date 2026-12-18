@@ -85,7 +85,7 @@ extension PlaylistOwnerActions {
     }
 }
 
-/// Play or Resume, the one-line span of what it plays, then Shuffle as a gray icon.
+/// Play or Resume, the one-line span of what it plays, then Shuffle as an icon.
 struct ContainerPlayButtons: View {
     let label: String
     var span: String?
@@ -108,7 +108,7 @@ struct ContainerPlayButtons: View {
                 .frame(maxWidth: 260, alignment: .leading)
         }
         if let shuffle {
-            Button(action: shuffle) { Image(systemName: "shuffle").foregroundStyle(Theme.secondary) }
+            Button(action: shuffle) { Image(systemName: "shuffle") }
                 .buttonStyle(SecondaryButtonStyle()).fixedSize()
                 .help("Shuffle").accessibilityLabel("Shuffle")
         }
