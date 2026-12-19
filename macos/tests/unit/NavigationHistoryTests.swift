@@ -56,6 +56,18 @@ final class NavigationHistoryTests: XCTestCase {
         history.path.append("unnamed")
         XCTAssertEqual(history.backTitle(root: "Movies"), "Back")
     }
+
+    func testEachSectionComesBackAsItWasLeft() {
+        var histories = SectionHistories<String, String>()
+        var movies = NavigationHistory<String>()
+        movies.path = ["Twister", "Bill Paxton"]
+        var tv = histories.leave("Movies", with: movies, for: "TV")
+        XCTAssertEqual(tv.path, [], "a first visit starts at the section's first page")
+        tv.path = ["Fargo"]
+        movies = histories.leave("TV", with: tv, for: "Movies")
+        XCTAssertEqual(movies.path, ["Twister", "Bill Paxton"])
+        XCTAssertEqual(histories.leave("Movies", with: movies, for: "TV").path, ["Fargo"])
+    }
 }
 
 final class HistoryStepTests: XCTestCase {

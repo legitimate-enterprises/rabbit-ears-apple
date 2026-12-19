@@ -46,3 +46,18 @@ public struct NavigationHistory<Page: Hashable> {
         return titles[pages[pages.count - 2]] ?? "Back"
     }
 }
+
+/// The histories of the sections not in view, each shown again on its section's return.
+public struct SectionHistories<Section: Hashable, Page: Hashable> {
+    private var kept: [Section: NavigationHistory<Page>] = [:]
+
+    public init() {}
+
+    /// Keeps `history` as `old`'s and gives `new`'s, empty on its first visit.
+    public mutating func leave(
+        _ old: Section, with history: NavigationHistory<Page>, for new: Section
+    ) -> NavigationHistory<Page> {
+        kept[old] = history
+        return kept.removeValue(forKey: new) ?? NavigationHistory()
+    }
+}

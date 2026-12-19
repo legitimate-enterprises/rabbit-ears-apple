@@ -31,6 +31,8 @@ struct MainView: View {
     /// Hands each profile's player to a test, which has no other way to play.
     var entered: (MusicPlayer) -> Void = { _ in }
     @State private var section = SidebarSection.home
+    /// Where each section not in view was left, shown again on its return.
+    @State private var histories = SectionHistories<SidebarSection, Route>()
     @State private var catalog: CatalogModel?
     /// Outlives every player: a new one knows no network path until its monitor first reports.
     @State private var capabilities = SystemCapabilities()
@@ -139,7 +141,7 @@ struct MainView: View {
             Button("OK") { browser.alert = nil }
         }
         .smartRulesSheet(browser: browser, playlists: playlists)
-        .onChange(of: section) { browser.history.reset() }
+        .onChange(of: section) { old, new in browser.history = histories.leave(old, with: browser.history, for: new) }
         .onChange(of: browser.playing == nil && browser.tuning == nil) { _, free in
             // Video and music share the speakers and the system's transport; a video or station takes both.
             guard let music else { return }
@@ -227,13 +229,18 @@ struct MainView: View {
         .accessibilityHidden(browser.pictureInPicture)
     }
 
+    /// Choosing the section in view again goes back to its first page.
+    private func choose(_ next: SidebarSection) {
+        if next == section { browser.history.reset() } else { section = next }
+    }
+
     private func shows(_ section: SidebarSection) -> Bool {
         section.library.map { model.librarySections.contains($0) } ?? true
     }
 
     private var navigator: Navigator {
         Navigator(
-            browser: browser, show: { section = $0 }, shows: shows, search: { searchFocused = true },
+            browser: browser, show: choose, shows: shows, search: { searchFocused = true },
             refresh: { Task { await model.pull { browser.revision += 1 } } })
     }
 
@@ -285,7 +292,7 @@ struct MainView: View {
     }
 
     private var sidebar: some View {
-        List(selection: $section) {
+        List(selection: Binding(get: { section }, set: choose)) {
             ForEach(SidebarSection.libraries.filter(shows), id: \.self) {
                 Label($0.title, systemImage: $0.icon).tag($0)
             }
