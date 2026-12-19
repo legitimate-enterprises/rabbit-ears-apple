@@ -55,6 +55,9 @@ final class Browser: VideoBrowser {
     /// Rises after a station edit, so the views showing stations read them again.
     var revision = 0
 
+    /// Choosing the tab in view again goes back to its first page; another tab shows where it was left.
+    func choose(_ next: LibraryTab) { if next == section { paths[next] = [] } else { section = next } }
+
     func path(_ section: LibraryTab) -> Binding<[Route]> {
         Binding(get: { self.paths[section, default: []] }, set: { self.paths[section] = $0 })
     }
@@ -129,6 +132,7 @@ struct MainView: View {
     @State private var services: Services?
     @State private var browser = Browser()
     @State private var layout = ShellLayout.phone
+    @State private var sidebarApplied = SidebarShown.Applied()
 
     var body: some View {
         Group {
@@ -188,7 +192,7 @@ struct MainView: View {
 
     private func tabs(_ catalog: CatalogModel, _ services: Services) -> some View {
         let playlists = layout.wide ? services.playlists.playlists : []
-        return TabView(selection: $browser.section) {
+        return TabView(selection: Binding(get: { browser.section }, set: browser.choose)) {
             ForEach(LibraryTab.tabs(layout, sections: model.librarySections)) { section in
                 Tab(section.title, systemImage: section.icon, value: section) { stack(section, catalog) }
             }
@@ -244,7 +248,7 @@ struct MainView: View {
             root(section, catalog)
                 .navigationDestination(for: Route.self) { destination($0).environment(catalog) }
         }
-        .background { if UIDevice.current.userInterfaceIdiom == .pad { SidebarShown(shown: layout == .sidebar) } }
+        .sidebarShown(layout == .sidebar, applied: sidebarApplied)
     }
 
     private func root(_ section: LibraryTab, _ catalog: CatalogModel) -> some View {

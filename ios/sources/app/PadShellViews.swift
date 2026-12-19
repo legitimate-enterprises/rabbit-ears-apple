@@ -13,27 +13,35 @@ struct PadSidebar: ViewModifier {
     }
 }
 
+extension View {
+    /// On an iPad, keeps the sidebar to `shown` as `SidebarShown` does.
+    func sidebarShown(_ shown: Bool, applied: SidebarShown.Applied) -> some View {
+        background { if UIDevice.current.userInterfaceIdiom == .pad { SidebarShown(shown: shown, applied: applied) } }
+    }
+}
+
 /// Shows the sidebar as the layout turns to the sidebar's and hides it as it turns away; between
 /// those changes it stays as the person left it. SwiftUI's TabView has no say in this, so the tab bar
 /// controller it runs on is told.
 struct SidebarShown: UIViewControllerRepresentable {
-    let shown: Bool
-
-    final class Coordinator {
-        var applied: Bool?
+    /// What was last told, shared by every tab's stack, so a stack made later, as on a tab's first
+    /// visit, does not show again a sidebar the person hid.
+    final class Applied {
+        var shown: Bool?
     }
 
-    func makeCoordinator() -> Coordinator { Coordinator() }
+    let shown: Bool
+    let applied: Applied
+
     func makeUIViewController(context: Context) -> UIViewController { UIViewController() }
 
     func updateUIViewController(_ controller: UIViewController, context: Context) {
-        let coordinator = context.coordinator
-        guard coordinator.applied != shown else { return }
+        guard applied.shown != shown else { return }
         // Not in the hierarchy until after this first update.
         DispatchQueue.main.async {
             guard let tabs = controller.tabBarController else { return }
             tabs.sidebar.isHidden = !shown
-            coordinator.applied = shown
+            applied.shown = shown
         }
     }
 }

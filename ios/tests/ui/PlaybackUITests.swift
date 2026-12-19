@@ -54,6 +54,9 @@ final class PlaybackUITests: XCTestCase {
         tap(title)
         let play = app.buttons.matching(NSPredicate(format: "label IN {'Play', 'Resume'}")).firstMatch
         XCTAssertTrue(play.waitForExistence(timeout: 15))
+        assertTabsKeepTheirPlace(in: app, movies: movies, details: play, tap: tap)
+        tap(title)
+        XCTAssertTrue(play.waitForExistence(timeout: 15))
         tap(play)
         assertPlaybackStarted(in: app)
 
@@ -102,6 +105,20 @@ final class PlaybackUITests: XCTestCase {
     private func assertChapters(in app: XCUIApplication, video: XCUICoordinate) {
         assertChapterGap(in: app, video: video)
         assertChapterSteps(in: app)
+    }
+
+    /// Another tab and back shows the details left open there; choosing the tab in view again goes back to its
+    /// first page, which has Select.
+    private func assertTabsKeepTheirPlace(
+        in app: XCUIApplication, movies: XCUIElement, details: XCUIElement, tap: (XCUIElement) -> Void
+    ) {
+        tap(app.tabBars.buttons["Home"])
+        XCTAssertTrue(app.tabBars.buttons["Home"].wait(for: \.isSelected, toEqual: true, timeout: 5))
+        tap(movies)
+        XCTAssertTrue(details.waitForExistence(timeout: 5), "Movies did not show the details left open")
+        tap(movies)
+        XCTAssertTrue(app.buttons["Select"].waitForExistence(timeout: 5), "choosing Movies again kept the details")
+        XCTAssertFalse(details.exists)
     }
 
     private func assertSelecting(in app: XCUIApplication, tap: (XCUIElement) -> Void) {
