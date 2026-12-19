@@ -12,6 +12,7 @@ struct VideoDetailView: View {
     @State private var verdict: Components.Schemas.Verdict?
     @State private var media: MediaSummary?
     @State private var together: WatchTogetherModel?
+    @FocusState private var playFocused: Bool
     let capabilities: SystemCapabilities
 
     var body: some View {
@@ -19,11 +20,6 @@ struct VideoDetailView: View {
             VStack(alignment: .leading, spacing: 50) {
                 if let detail {
                     header(detail.video)
-                    if !detail.moreFromChannel.isEmpty {
-                        VideoGrid(
-                            title: "More from \(detail.video.channelTitle)", videos: detail.moreFromChannel,
-                            showsChannel: false)
-                    }
                     NeighborShelf {
                         if let next = detail.next {
                             NeighborSection(heading: "Next video") { VideoRow(video: next) }
@@ -31,6 +27,11 @@ struct VideoDetailView: View {
                         if let previous = detail.previous {
                             NeighborSection(heading: "Previous video") { VideoRow(video: previous) }
                         }
+                    }
+                    if !detail.moreFromChannel.isEmpty {
+                        VideoGrid(
+                            title: "More from \(detail.video.channelTitle)", videos: detail.moreFromChannel,
+                            showsChannel: false)
                     }
                 } else if loaded {
                     Text("Not available").font(.system(size: 34)).foregroundStyle(Theme.secondary)
@@ -42,6 +43,9 @@ struct VideoDetailView: View {
             .padding(Theme.safeArea)
         }
         .scrollClipDisabled()
+        .revealsHeaderOnFocus()
+        // Opens on Play, not on the rows below it, which the focus engine would otherwise reach first from the left.
+        .defaultFocus($playFocused, true)
         .background(Theme.ground)
         .ignoresSafeArea()
         .toolbar(.hidden, for: .navigationBar)
@@ -120,6 +124,7 @@ struct VideoDetailView: View {
                 Label(together.playLabel(started ? "Resume" : "Play"), systemImage: "play.fill")
             }
             .buttonStyle(TVButtonStyle(primary: true))
+            .focused($playFocused)
             WatchedButton(status: video.watchStatus) {
                 Task {
                     await catalog.setWatched(!video.watched, for: Item(video: video))

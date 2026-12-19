@@ -5,7 +5,26 @@ import SwiftUI
 extension View {
     /// Full width, so Up from anywhere in the rows below a page's header reaches the controls beside the poster.
     func headerFocusSection() -> some View {
-        frame(maxWidth: .infinity, alignment: .leading).focusSection()
+        frame(maxWidth: .infinity, alignment: .leading).focusSection().focusedValue(\.inDetailHeader, true)
+    }
+
+    /// On a page's scroll view: focus moving into its header scrolls back to the top, so the art and title show
+    /// whole rather than only as far as the focused control.
+    func revealsHeaderOnFocus() -> some View { modifier(HeaderReveal()) }
+}
+
+extension FocusedValues {
+    @Entry var inDetailHeader: Bool?
+}
+
+private struct HeaderReveal: ViewModifier {
+    @FocusedValue(\.inDetailHeader) private var inHeader
+    @State private var position = ScrollPosition(edge: .top)
+
+    func body(content: Content) -> some View {
+        content
+            .scrollPosition($position)
+            .onChange(of: inHeader) { if inHeader == true { withAnimation { position.scrollTo(edge: .top) } } }
     }
 }
 
@@ -17,6 +36,8 @@ struct DetailHeader: View {
     let rating: String?
     let facts: String
     var titleSize: CGFloat = 80
+    /// Each line centered, as in a season's column, rather than from the leading edge.
+    var centered = false
     /// Appended to the facts line, such as the time left.
     var left: String?
     var format: [FormatPart] = []
@@ -24,10 +45,11 @@ struct DetailHeader: View {
     var link: (text: String, route: Route)?
 
     init(
-        heading: DetailHeading, titleSize: CGFloat = 80, left: String? = nil, format: [FormatPart] = []
+        heading: DetailHeading, titleSize: CGFloat = 80, centered: Bool = false, left: String? = nil,
+        format: [FormatPart] = []
     ) {
         (eyebrow, title, rating, facts) = (heading.eyebrow, heading.title, heading.rating, heading.facts)
-        (self.titleSize, self.left, self.format) = (titleSize, left, format)
+        (self.titleSize, self.centered, self.left, self.format) = (titleSize, centered, left, format)
     }
 
     /// A page with no catalog item behind it, such as a YouTube video.
@@ -37,7 +59,7 @@ struct DetailHeader: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: centered ? .center : .leading, spacing: 0) {
             if !eyebrow.isEmpty {
                 HStack(spacing: 8) {
                     ForEach(Array(eyebrow.enumerated()), id: \.offset) { index, part in
@@ -61,5 +83,6 @@ struct DetailHeader: View {
                 FormatLineView(format).font(.system(size: 28)).foregroundStyle(Theme.secondary).padding(.top, 8)
             }
         }
+        .multilineTextAlignment(centered ? .center : .leading)
     }
 }

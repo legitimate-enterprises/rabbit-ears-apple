@@ -201,6 +201,7 @@ struct ChannelView: View {
             .padding(Theme.safeArea)
         }
         .scrollClipDisabled()
+        .revealsHeaderOnFocus()
         .background(Theme.ground)
         .ignoresSafeArea()
         .toolbar(.hidden, for: .navigationBar)

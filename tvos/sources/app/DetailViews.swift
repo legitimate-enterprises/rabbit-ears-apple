@@ -80,6 +80,7 @@ struct PlayableDetail: View {
     @State private var together: WatchTogetherModel?
     @Environment(CollectionsModel.self) private var collections
     @State private var collectionsIn: [MovieCollection] = []
+    @FocusState private var playFocused: Bool
 
     var body: some View {
         let catalog = model.catalog
@@ -117,6 +118,9 @@ struct PlayableDetail: View {
             .padding(Theme.safeArea)
         }
         .scrollClipDisabled()
+        .revealsHeaderOnFocus()
+        // Opens on Play, not on the rows below it, which the focus engine would otherwise reach first from the left.
+        .defaultFocus($playFocused, true)
         .task(id: item.id) {
             await cuts.load(item.id, from: model)
             credits = await model.credits(item.id)
@@ -164,6 +168,7 @@ struct PlayableDetail: View {
             Label(together.playLabel(inProgress ? "Resume" : "Play"), systemImage: "play.fill")
         }
         .buttonStyle(TVButtonStyle(primary: true))
+        .focused($playFocused)
         ItemWatchedButton(item: item)
         FavoriteButton(id: item.id)
         let menu = TitleMenu(model: model, app: app, browser: browser, item: item)
@@ -257,6 +262,7 @@ struct ShowDetail: View {
             .padding(Theme.safeArea)
         }
         .scrollClipDisabled()
+        .revealsHeaderOnFocus()
         .task(id: item.id) { credits = await model.credits(item.id) }
         .modifier(ContainerTogether(item: play?.target, together: $together))
     }
@@ -274,19 +280,21 @@ struct SeasonDetail: View {
         let play = catalog.playAction(for: item.id)
         let children = catalog.children(of: item.id)
         HStack(alignment: .top, spacing: 56) {
-            VStack(alignment: .leading, spacing: 0) {
+            VStack(spacing: 0) {
                 ArtBlock(item: item, radius: 16).frame(width: 280)
-                DetailHeader(heading: catalog.heading(item), titleSize: 48).padding(.top, 26)
+                DetailHeader(heading: catalog.heading(item), titleSize: 48, centered: true).padding(.top, 26)
                 TogetherActions(together: together) {
-                    ContainerControls(item: item, together: together, here: [.season]).padding(.top, 30)
+                    ContainerControls(item: item, together: together, here: [.season], stacked: true)
+                        .padding(.top, 30)
                         .focusSection()
                 }
                 if let overview = item.metadata?.overview {
                     Text(overview).font(.system(size: 28)).foregroundStyle(Theme.synopsis).lineLimit(5)
+                        .multilineTextAlignment(.center)
                         .padding(.top, 30)
                 }
             }
-            .frame(width: 900, alignment: .leading)
+            .frame(width: 900)
             .padding(.top, 20)
             ScrollView {
                 VStack(spacing: 28) {
@@ -312,28 +320,46 @@ private struct ContainerControls: View {
     let item: Item
     let together: WatchTogetherModel?
     let here: Set<MenuGoTo>
+    /// Play and its episode on a line of their own, the rest on the line below.
+    var stacked = false
 
     var body: some View {
         let catalog = model.catalog
-        let menu = TitleMenu(model: model, app: app, browser: browser, item: item)
-        HStack(spacing: 20) {
-            if let target = catalog.playAction(for: item.id)?.target, let play = catalog.containerPlay(item.id) {
-                Button {
-                    browser.play(target, in: catalog)
-                } label: {
-                    Label(play.label, systemImage: "play.fill")
-                }
-                .buttonStyle(TVButtonStyle(primary: true))
-                PlaySpan(text: play.span)
+        if stacked {
+            VStack(spacing: 24) {
+                HStack(spacing: 20) { play(catalog) }
+                HStack(spacing: 20) { others(catalog) }
             }
-            ShuffleButton(
-                items: catalog.episodes(under: item.id), browser: browser, app: app, profile: model.profileId)
-            ItemWatchedButton(item: item)
-            FavoriteButton(id: item.id)
-            MoreButton(
-                menu: menu.menu(here: here, together: together?.canOpen == true), adding: menu.adding,
-                choose: menu.choose
-            ) { menu.perform($0, together: together) }
+        } else {
+            HStack(spacing: 20) {
+                play(catalog)
+                others(catalog)
+            }
         }
+    }
+
+    @ViewBuilder
+    private func play(_ catalog: Catalog) -> some View {
+        if let target = catalog.playAction(for: item.id)?.target, let play = catalog.containerPlay(item.id) {
+            Button {
+                browser.play(target, in: catalog)
+            } label: {
+                Label(play.label, systemImage: "play.fill")
+            }
+            .buttonStyle(TVButtonStyle(primary: true))
+            PlaySpan(text: play.span)
+        }
+    }
+
+    @ViewBuilder
+    private func others(_ catalog: Catalog) -> some View {
+        let menu = TitleMenu(model: model, app: app, browser: browser, item: item)
+        ShuffleButton(items: catalog.episodes(under: item.id), browser: browser, app: app, profile: model.profileId)
+        ItemWatchedButton(item: item)
+        FavoriteButton(id: item.id)
+        MoreButton(
+            menu: menu.menu(here: here, together: together?.canOpen == true), adding: menu.adding,
+            choose: menu.choose
+        ) { menu.perform($0, together: together) }
     }
 }

@@ -102,6 +102,7 @@ struct CollectionView: View {
             .padding(Theme.safeArea)
         }
         .scrollClipDisabled()
+        .revealsHeaderOnFocus()
         // Opens on the first movie, not on the controls above it.
         .defaultFocus($movie, movies?.first?.id)
         .background(Theme.ground)
