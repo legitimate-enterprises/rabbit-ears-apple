@@ -6,9 +6,9 @@ import SwiftUI
 /// Up next plays a song when it is selected, and removes one or clears them
 /// all, but does not reorder them, which a remote does poorly.
 /// Focus runs art, surface, controls from top to bottom; the art takes focus
-/// only while the stream carries file details.
+/// only while the stream carries file details. Left and right only move along the controls.
 struct NowPlayingView: View {
-    enum Focus: Hashable { case art, surface, shuffle, `repeat` }
+    enum Focus: Hashable { case art, surface, previous, shuffle, `repeat` }
 
     @Environment(MusicPlayer.self) private var player
     @Environment(AppModel.self) private var app
@@ -40,7 +40,7 @@ struct NowPlayingView: View {
             .buttonStyle(BareButtonStyle())
             .focused($focus, equals: .surface)
             .onMoveCommand(perform: move)
-            if let song = player.current, player.stream != nil {
+            if let song = player.current {
                 HStack(alignment: .top, spacing: 96) {
                     nowPlaying(song).frame(width: 760, alignment: .leading)
                     upNext.frame(maxWidth: .infinity, alignment: .topLeading).focusSection()
@@ -75,48 +75,62 @@ struct NowPlayingView: View {
                 }
             }
             .padding(.top, 28)
-            HStack(spacing: 20) {
-                Button {
-                    player.setShuffle(!player.queue.shuffled)
-                } label: {
-                    Label("Shuffle", systemImage: "shuffle").labelStyle(.iconOnly)
-                }
-                .buttonStyle(ToggleStyle(on: player.queue.shuffled))
-                .focused($focus, equals: .shuffle)
-                Button {
-                    player.setRepeat(player.queue.repeatMode.cycled)
-                } label: {
-                    Label(
-                        player.queue.repeatMode.label,
-                        systemImage: player.queue.repeatMode == .one ? "repeat.1" : "repeat"
-                    )
-                    .labelStyle(.iconOnly)
-                }
-                .buttonStyle(ToggleStyle(on: player.queue.repeatMode != .off))
-                .focused($focus, equals: .repeat)
-                let starred = app.favorites.contains(song.id)
-                Button {
-                    Task { await app.setFavorite(!starred, song.id) }
-                } label: {
-                    Image(systemName: starred ? "star.fill" : "star").accessibilityLabel("Favorite")
-                }
-                .buttonStyle(ToggleStyle(on: starred))
-                .accessibilityAddTraits(starred ? .isSelected : [])
-                Button {
-                    Task { await player.stop() }
-                } label: {
-                    Label("Stop", systemImage: "stop.fill").labelStyle(.iconOnly)
-                }
-                .buttonStyle(ToggleStyle(on: false))
-                AirPlayButton()
-                Text("Click left or right to change track").font(.system(size: 28)).foregroundStyle(Theme.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.leading, 8)
-            }
-            .focusSection()
-            .onMoveCommand { if $0 == .up { focus = .surface } }
-            .padding(.top, 24)
+            controls(song).padding(.top, 24)
         }
+    }
+
+    /// Left and right move along these; only Previous and Next change the track.
+    private func controls(_ song: MusicSong) -> some View {
+        HStack(spacing: 20) {
+            Button {
+                Task { await player.previous() }
+            } label: {
+                Label("Previous", systemImage: "backward.end.fill").labelStyle(.iconOnly)
+            }
+            .buttonStyle(ToggleStyle(on: false))
+            .focused($focus, equals: .previous)
+            Button {
+                Task { await player.next() }
+            } label: {
+                Label("Next", systemImage: "forward.end.fill").labelStyle(.iconOnly)
+            }
+            .buttonStyle(ToggleStyle(on: false))
+            Button {
+                player.setShuffle(!player.queue.shuffled)
+            } label: {
+                Label("Shuffle", systemImage: "shuffle").labelStyle(.iconOnly)
+            }
+            .buttonStyle(ToggleStyle(on: player.queue.shuffled))
+            .focused($focus, equals: .shuffle)
+            Button {
+                player.setRepeat(player.queue.repeatMode.cycled)
+            } label: {
+                Label(
+                    player.queue.repeatMode.label,
+                    systemImage: player.queue.repeatMode == .one ? "repeat.1" : "repeat"
+                )
+                .labelStyle(.iconOnly)
+            }
+            .buttonStyle(ToggleStyle(on: player.queue.repeatMode != .off))
+            .focused($focus, equals: .repeat)
+            let starred = app.favorites.contains(song.id)
+            Button {
+                Task { await app.setFavorite(!starred, song.id) }
+            } label: {
+                Image(systemName: starred ? "star.fill" : "star").accessibilityLabel("Favorite")
+            }
+            .buttonStyle(ToggleStyle(on: starred))
+            .accessibilityAddTraits(starred ? .isSelected : [])
+            Button {
+                Task { await player.stop() }
+            } label: {
+                Label("Stop", systemImage: "stop.fill").labelStyle(.iconOnly)
+            }
+            .buttonStyle(ToggleStyle(on: false))
+            AirPlayButton()
+        }
+        .focusSection()
+        .onMoveCommand { if $0 == .up { focus = .surface } }
     }
 
     private var upNext: some View {
@@ -194,10 +208,8 @@ struct NowPlayingView: View {
 
     private func move(_ direction: MoveCommandDirection) {
         switch direction {
-        case .left: Task { await player.previous() }
-        case .right: Task { await player.next() }
         case .up: if player.stream?.audio != nil { focus = .art }
-        case .down: focus = .shuffle
+        case .down: focus = .previous
         default: break
         }
     }
@@ -279,15 +291,44 @@ struct NowPlayingGround: View {
     }
 }
 
-/// Sends the music to AirPlay speakers; Apple TV cannot send video out.
+/// Sends the music to AirPlay speakers; Apple TV cannot send video out. The picker's custom style leaves its focus
+/// look to the app, which lights it white as the buttons beside it are.
 struct AirPlayButton: View {
+    @State private var focused = false
+
     var body: some View {
-        RoutePicker().frame(width: 96, height: 64).accessibilityLabel("AirPlay")
+        RoutePicker(focused: $focused)
+            .frame(width: 96, height: 64)
+            .background(focused ? Theme.light : Theme.control, in: .capsule)
+            .scaleEffect(focused ? 1.05 : 1)
+            .shadow(color: .black.opacity(focused ? 0.7 : 0), radius: 30, y: 26)
+            .animation(.easeOut(duration: 0.15), value: focused)
+            .accessibilityLabel("AirPlay")
     }
 
     private struct RoutePicker: UIViewRepresentable {
-        func makeUIView(context: Context) -> AVRoutePickerView { AVRoutePickerView() }
-        func updateUIView(_ view: AVRoutePickerView, context: Context) {}
+        @Binding var focused: Bool
+
+        func makeUIView(context: Context) -> Picker {
+            let view = Picker()
+            view.routePickerButtonStyle = .custom
+            view.focusChanged = { focused = $0 }
+            return view
+        }
+
+        func updateUIView(_ view: Picker, context: Context) {
+            view.tintColor = UIColor(focused ? Theme.ground : Theme.light)
+        }
+    }
+
+    /// Reports focus moving onto or off the button inside it.
+    final class Picker: AVRoutePickerView {
+        var focusChanged: (Bool) -> Void = { _ in }
+
+        override func didUpdateFocus(in context: UIFocusUpdateContext, with coordinator: UIFocusAnimationCoordinator) {
+            super.didUpdateFocus(in: context, with: coordinator)
+            focusChanged(context.nextFocusedView?.isDescendant(of: self) == true)
+        }
     }
 }
 

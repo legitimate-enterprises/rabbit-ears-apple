@@ -31,9 +31,8 @@ plus anything a device must show.
 
 ------------------------------------------------------------------------
 ## Apple TV
-- Now Playing: Shuffle, Repeat and Stop are icons without text, and the hint
-  "Click left or right to change track" wraps rather than being cut short;
-  `screenshots/tv/04-now-playing.png`.
+- Now Playing: Previous, Next, Shuffle, Repeat and Stop are icons without
+  text, and the row is whole and on screen; `screenshots/tv/04-now-playing.png`.
 
 ------------------------------------------------------------------------
 ## Mac
