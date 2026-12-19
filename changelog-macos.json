@@ -1,5 +1,15 @@
 [
   {
+    "date": "2026-12-19",
+    "changes": [
+      "Play buttons fit their label instead of stretching across the window.",
+      "In progress is no longer one of the library filters.",
+      "A station’s page has a pencil button to edit it, shows On now and Next on lines of their own, and no longer lists its contents.",
+      "A YouTube video’s Next and Previous come before More from its channel.",
+      "Choosing the section you’re in again from the Go menu goes back to its first page."
+    ]
+  },
+  {
     "date": "2026-12-17",
     "changes": [
       "Needs Rabbit Ears server 0.52.0 or later.",

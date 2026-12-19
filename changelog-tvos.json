@@ -1,5 +1,19 @@
 [
   {
+    "date": "2026-12-19",
+    "changes": [
+      "A movie, episode or YouTube video opens with Play in focus.",
+      "Moving up into a page’s header scrolls the whole header, art and title, into view.",
+      "Troubleshooting’s buttons are no longer cut off on the left, and Clear cached data and Reset are red, below a line.",
+      "While music plays, its chip shows at the top left of every screen, level with the tab bar, and no longer covers album art or a page’s title.",
+      "The music player has Previous and Next buttons; left and right on the remote only move between buttons, every button there lights up white under focus, AirPlay included, and focus stays put when the track changes.",
+      "A season’s page puts Play and its caption on a line of their own, with Shuffle, Watched, Favorite and More below, all centered under the poster.",
+      "In progress is no longer one of the library filters.",
+      "A YouTube video’s Next and Previous come before More from its channel.",
+      "Choosing the tab you’re on again goes back to its first view; moving along the tabs leaves each where you left it."
+    ]
+  },
+  {
     "date": "2026-12-17",
     "changes": [
       "Needs Rabbit Ears server 0.52.0 or later.",

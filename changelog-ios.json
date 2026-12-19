@@ -1,5 +1,16 @@
 [
   {
+    "date": "2026-12-19",
+    "changes": [
+      "Play buttons, Play Together among them, fit their label instead of stretching across the screen.",
+      "On iPad, the sidebar no longer opens by itself when you go to a tab for the first time.",
+      "In progress is no longer one of the library filters.",
+      "A station’s page has a pencil button to edit it, shows On now and Next on lines of their own, and no longer lists its contents.",
+      "A YouTube video’s Next and Previous come before More from its channel.",
+      "Choosing the tab you’re on again goes back to its first page; another tab opens where you left it."
+    ]
+  },
+  {
     "date": "2026-12-17",
     "changes": [
       "Needs Rabbit Ears server 0.52.0 or later.",
