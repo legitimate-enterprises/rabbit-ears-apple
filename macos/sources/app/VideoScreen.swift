@@ -26,6 +26,12 @@ struct VideoScreen: View {
                     VStack(alignment: .leading, spacing: 22) {
                         header(detail.video)
                         details(detail.video)
+                        if let next = detail.next {
+                            NeighborSection(heading: "Next video") { VideoRow(video: next) }
+                        }
+                        if let previous = detail.previous {
+                            NeighborSection(heading: "Previous video") { VideoRow(video: previous) }
+                        }
                         if !detail.moreFromChannel.isEmpty {
                             Heading(text: "More from \(detail.video.channelTitle)")
                             ScrollView(.horizontal, showsIndicators: false) {
@@ -35,12 +41,6 @@ struct VideoScreen: View {
                                     }
                                 }
                             }
-                        }
-                        if let next = detail.next {
-                            NeighborSection(heading: "Next video") { VideoRow(video: next) }
-                        }
-                        if let previous = detail.previous {
-                            NeighborSection(heading: "Previous video") { VideoRow(video: previous) }
                         }
                     }
                     .padding(EdgeInsets(top: 18, leading: 22, bottom: 24, trailing: 22))

@@ -190,6 +190,10 @@ struct VideoView: View {
         return VStack(alignment: .leading, spacing: 22) {
             header(video)
             details(video)
+            if let next = detail.next { NeighborSection(heading: "Next video") { VideoRow(video: next) } }
+            if let previous = detail.previous {
+                NeighborSection(heading: "Previous video") { VideoRow(video: previous) }
+            }
             if !detail.moreFromChannel.isEmpty {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("More from \(video.channelTitle)").font(.system(size: 17, weight: .bold))
@@ -201,10 +205,6 @@ struct VideoView: View {
                         }
                     }
                 }
-            }
-            if let next = detail.next { NeighborSection(heading: "Next video") { VideoRow(video: next) } }
-            if let previous = detail.previous {
-                NeighborSection(heading: "Previous video") { VideoRow(video: previous) }
             }
         }
         .padding(EdgeInsets(top: 4, leading: 16, bottom: 20, trailing: 16))
