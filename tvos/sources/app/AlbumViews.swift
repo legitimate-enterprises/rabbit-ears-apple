@@ -23,12 +23,12 @@ struct ArtistView: View {
                     ProgressView().frame(maxWidth: .infinity).padding(80)
                 }
             }
-            .padding(EdgeInsets(top: 176, leading: 80, bottom: 60, trailing: 80))
+            .padding(Theme.safeArea)
         }
         .scrollClipDisabled()
+        .revealsHeaderOnFocus()
         .background(Theme.ground)
         .ignoresSafeArea()
-        .modifier(ChipCorner())
         .toolbar(.hidden, for: .navigationBar)
         .task(id: id) {
             detail = try? await app.musicModel?.artist(id)
@@ -149,10 +149,9 @@ struct AlbumView: View {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .padding(EdgeInsets(top: 176, leading: 80, bottom: 60, trailing: 80))
+        .padding(Theme.safeArea)
         .background(Theme.ground)
         .ignoresSafeArea()
-        .modifier(ChipCorner())
         .toolbar(.hidden, for: .navigationBar)
         .task(id: id) {
             detail = try? await app.musicModel?.album(id)

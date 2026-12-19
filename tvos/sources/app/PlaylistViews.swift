@@ -88,10 +88,9 @@ struct PlaylistView: View {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .padding(EdgeInsets(top: 176, leading: 80, bottom: 60, trailing: 80))
+        .padding(Theme.safeArea)
         .background(Theme.ground)
         .ignoresSafeArea()
-        .modifier(ChipCorner())
         .toolbar(.hidden, for: .navigationBar)
         // Again on a player's close.
         .task(id: "\(id)/\(browser.returns)") { await load() }

@@ -252,7 +252,7 @@ struct NowPlayingChip: View {
     @Environment(Browser.self) private var browser
 
     var body: some View {
-        if let song = player.current, player.stream != nil {
+        if let song = player.current {
             Button {
                 browser.open(.nowPlaying)
             } label: {
@@ -275,9 +275,24 @@ struct NowPlayingChip: View {
     }
 }
 
-/// Fixed to the top left of a screen that has no top bar.
+/// A page with no top bar keeps the chip where the bar would be, top left, in a band above the page while music
+/// plays, so the chip never covers it. The band hides what a scroll view draws past its top.
 struct ChipCorner: ViewModifier {
+    @Environment(MusicPlayer.self) private var player
+    var shown = true
+
     func body(content: Content) -> some View {
-        content.overlay(alignment: .topLeading) { NowPlayingChip().padding(Theme.safeArea) }
+        // The page keeps its place in the tree as the band comes and goes, so it keeps its state and focus.
+        VStack(alignment: .leading, spacing: 0) {
+            if shown, player.current != nil {
+                NowPlayingChip()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Theme.ground.ignoresSafeArea())
+                    .focusSection()
+                    .zIndex(1)
+            }
+            content
+        }
+        .background(Theme.ground.ignoresSafeArea())
     }
 }
