@@ -180,17 +180,14 @@ struct OnNowStrip: View {
     }
 }
 
-/// A station's owner also sees and edits what it holds, as on a playlist.
 struct StationScreen: View {
     @Environment(StationsModel.self) private var stations
-    @Environment(PlaylistsModel.self) private var playlists: PlaylistsModel?
     @Environment(MusicPlayer.self) private var music: MusicPlayer?
     @Environment(AppModel.self) private var app
     @Environment(Browser.self) private var browser
     let id: UID
     @State private var station: Station?
     @State private var programs: [StationProgram]?
-    @State private var entries: [PlaylistEntry]?
     @State private var failed = false
 
     var body: some View {
@@ -201,7 +198,6 @@ struct StationScreen: View {
                         header(station)
                         Heading(text: "Today")
                         schedule(station)
-                        if app.isAdult && stations.isOwner(station), playlists != nil { contents(station) }
                     }
                     .padding(EdgeInsets(top: 18, leading: 22, bottom: 24, trailing: 22))
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -217,28 +213,6 @@ struct StationScreen: View {
             station = await stations.station(id)
             failed = station == nil
             programs = await stations.schedule(of: id)
-            if let station, stations.isOwner(station) { entries = await playlists?.entries(of: station.playlistId) }
-        }
-    }
-
-    @ViewBuilder
-    private func contents(_ station: Station) -> some View {
-        Heading(text: "In this station")
-        if let entries {
-            if entries.isEmpty {
-                Text("Nothing here yet. Add to it from any title’s menu.").foregroundStyle(Theme.secondary)
-            } else {
-                PlaylistEntryList(
-                    playlistId: station.playlistId,
-                    entries: Binding(get: { entries }, set: { self.entries = $0 }),
-                    // A station's own playlist is listed nowhere and is the owner's to edit, unless rules choose it.
-                    editable: playlists?.playlists.first { $0.id == station.playlistId }?.isEditable
-                        ?? (station.smart != true)
-                )
-                .frame(height: CGFloat(entries.count) * 64)
-            }
-        } else {
-            ProgressView().frame(maxWidth: .infinity)
         }
     }
 
@@ -269,8 +243,13 @@ struct StationScreen: View {
                     }
                     .buttonStyle(PrimaryButtonStyle())
                     if app.isAdult && stations.isOwner(station) {
-                        Button("Edit station") { browser.editingStation = StationEditRequest(station: station) }
-                            .buttonStyle(SecondaryButtonStyle())
+                        Button {
+                            browser.editingStation = StationEditRequest(station: station)
+                        } label: {
+                            Image(systemName: "pencil").accessibilityLabel("Edit station")
+                        }
+                        .buttonStyle(SecondaryButtonStyle())
+                        .help("Edit station")
                         StationRulesButton(station: station)
                         Button("Set image…") {
                             browser.imaging = ImageRequest(station: station)

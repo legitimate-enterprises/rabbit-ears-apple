@@ -2,9 +2,8 @@ import RabbitEarsAPI
 import RabbitEarsKit
 import SwiftUI
 
-/// A playlist's entries as list rows; a station's contents are these rows
-/// of its playlist. A movie's or episode's art plays from it and the rest of its row opens its details;
-/// any other row plays from it.
+/// A playlist's entries as numbered list rows. A movie's or episode's art plays from it and the rest of its row
+/// opens its details; any other row plays from it.
 struct PlaylistEntryRows: View {
     @Environment(Services.self) private var services
     @Environment(CatalogModel.self) private var catalog
@@ -15,12 +14,10 @@ struct PlaylistEntryRows: View {
     var editable = true
     /// The entry holding the profile's place, which the current-row marker sits on.
     var current: UID?
-    /// A playlist's page numbers its rows; a station's contents do not.
-    var numbered = false
     /// Takes the entries read again after an edit.
     let changed: ([PlaylistEntry]?) -> Void
-    /// Plays from a tapped entry; nil for a station's, which plays only on the air.
-    var play: ((PlaylistEntry) -> Void)?
+    /// Plays from a tapped entry.
+    let play: (PlaylistEntry) -> Void
     /// The marks of the videos' channels, which their menus' For checks.
     @State private var marks: [UID: Audience] = [:]
 
@@ -33,18 +30,16 @@ struct PlaylistEntryRows: View {
         }
         return ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
             HStack(spacing: 12) {
-                if numbered { RowNumber(number: index + 1, current: entry.id == current) }
+                RowNumber(number: index + 1, current: entry.id == current)
                 Group {
-                    if let play, let item = entry.item, item.kind == .movie || item.kind == .episode {
+                    if let item = entry.item, item.kind == .movie || item.kind == .episode {
                         split(entry, item) { play(entry) }
-                    } else if let play {
+                    } else {
                         Button {
                             play(entry)
                         } label: {
                             row(entry)
                         }.buttonStyle(.plain)
-                    } else {
-                        row(entry)
                     }
                 }
                 // A song's star follows its length; a row's own button would swallow its tap.
@@ -75,7 +70,7 @@ struct PlaylistEntryRows: View {
     /// A row's long-press menu, as its title's tile has.
     @ViewBuilder
     private func menu(_ entry: PlaylistEntry) -> some View {
-        let play = play.map { play in { play(entry) } }
+        let play = { play(entry) }
         if let item = entry.item {
             TitleMenu(item: item, tile: true, play: play)
         } else if let video = entry.video {
@@ -83,9 +78,7 @@ struct PlaylistEntryRows: View {
         } else if let channel = entry.channel {
             ChannelMenu(channel: channel, tile: true)
         } else if let song = entry.song {
-            SongMenu(song: song) {
-                if let play { play() } else { Task { await services.player.play([song], source: song.title) } }
-            }
+            SongMenu(song: song, play: play)
         }
     }
 
@@ -147,7 +140,7 @@ struct PlaylistEntryRows: View {
             if let status = Self.status(entry, catalog.catalog) { WatchDot(status: status) }
         }
         .overlay(alignment: .bottom) {
-            if play != nil, let progress = catalog.catalog.resumeProgress(entry) { ProgressBar(value: progress) }
+            if let progress = catalog.catalog.resumeProgress(entry) { ProgressBar(value: progress) }
         }
     }
 

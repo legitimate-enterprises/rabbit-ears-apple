@@ -214,14 +214,14 @@ struct PlaylistScreen: View {
     private func list(_ playlist: Playlist, _ entries: [PlaylistEntry]) -> some View {
         PlaylistEntryList(
             playlistId: id, entries: Binding(get: { entries }, set: { self.entries = $0 }),
-            editable: playlists.adult && playlist.isEditable, numbered: true, current: order?.currentEntry
+            editable: playlists.adult && playlist.isEditable, current: order?.currentEntry
         ) { entry in
             if let start = order?.start(of: entry.id) { player.play(playlist, at: start) }
         }
     }
 }
 
-/// A playlist's or a station's entries in order, with reorder and remove
+/// A playlist's entries in order, numbered, with reorder and remove
 /// when editable; a show, album or collection is one row.
 struct PlaylistEntryList: View {
     @Environment(PlaylistsModel.self) private var playlists
@@ -229,32 +229,25 @@ struct PlaylistEntryList: View {
     let playlistId: UID
     @Binding var entries: [PlaylistEntry]
     var editable = true
-    /// A playlist numbers its rows, and marks the one its place is on.
-    var numbered = false
+    /// The row the playlist's place is on, which its number marks.
     var current: UID?
-    /// What a row's tap plays; a station's rows play nothing.
-    var play: ((PlaylistEntry) -> Void)?
+    /// What a row's tap plays.
+    let play: (PlaylistEntry) -> Void
 
     var body: some View {
         List {
             ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
-                Group {
-                    if numbered {
-                        NumberedRow(number: index + 1, current: entry.id == current) { row(entry) }
-                    } else {
-                        row(entry)
+                NumberedRow(number: index + 1, current: entry.id == current) { row(entry) }
+                    .contentShape(.rect)
+                    .onTapGesture { play(entry) }
+                    .contextMenu {
+                        menu(entry)
+                        if editable {
+                            Divider()
+                            Button("Remove") { remove(entry) }
+                        }
                     }
-                }
-                .contentShape(.rect)
-                .onTapGesture { play?(entry) }
-                .contextMenu {
-                    menu(entry)
-                    if editable {
-                        Divider()
-                        Button("Remove") { remove(entry) }
-                    }
-                }
-                .listRowBackground(Color.clear).listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear).listRowSeparator(.hidden)
             }
             .onMove(perform: editable ? { offsets, destination in move(offsets, destination) } : nil)
         }
@@ -263,8 +256,7 @@ struct PlaylistEntryList: View {
 
     /// The row's right-click menu, as its tile's elsewhere, playing in the playlist where its rows play.
     @ViewBuilder private func menu(_ entry: PlaylistEntry) -> some View {
-        // A station's rows play nothing from here, so their menus offer no Play.
-        let playHere = play.map { play in { play(entry) } }
+        let playHere = { play(entry) }
         if let item = entry.item {
             TitleMenu(item: item, tile: true, play: playHere)
         } else if let song = entry.song {
@@ -277,7 +269,7 @@ struct PlaylistEntryList: View {
             VideoMenu(video: video, tile: true, play: playHere)
         } else if let channel = entry.channel {
             ChannelMenu(channel: channel, tile: true, play: playHere)
-        } else if let playHere {
+        } else {
             Button(action: playHere) { MenuEntryLabel(.play(resume: false)) }
         }
     }
@@ -296,7 +288,7 @@ struct PlaylistEntryList: View {
             .frame(width: video ? 64 : 36)
             .overlay(alignment: .topTrailing) { watchStatus(entry).map { WatchDot(status: $0) } }
             .overlay(alignment: .bottom) {
-                if play != nil, let progress = progress(entry) { ProgressBar(value: progress) }
+                if let progress = progress(entry) { ProgressBar(value: progress) }
             }
             VStack(alignment: .leading, spacing: 1) {
                 Text(PlaylistText.title(entry)).font(.system(size: 13, weight: .semibold)).lineLimit(1)

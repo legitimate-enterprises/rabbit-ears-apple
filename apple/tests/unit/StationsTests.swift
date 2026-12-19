@@ -184,7 +184,7 @@ final class StationTextTests: XCTestCase {
         let now = utc.date(from: DateComponents(year: 2026, month: 11, day: 15, hour: 15, minute: 12))!
         XCTAssertEqual(
             StationText.summary(station.onAir, kind: station.kind, calendar: utc, now: now),
-            clock("On now: The Lantern Keeper, 40m left. Next: Salt and Ember at 4:00 PM."))
+            clock("On now: The Lantern Keeper, 40m left.\nNext: Salt and Ember at 4:00 PM."))
     }
 }
 

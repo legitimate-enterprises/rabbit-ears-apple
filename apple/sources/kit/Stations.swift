@@ -244,7 +244,7 @@ public enum StationText {
         return "Back \(day) at \(time(next.startsAt, calendar))"
     }
 
-    /// The page's line: `On now: X, 40m left. Next: Y at 4:00 PM.`
+    /// The page's lines: `On now: X, 40m left.`, then `Next: Y at 4:00 PM.` under it.
     public static func summary(
         _ onAir: StationOnAir, kind: PlaylistKind, calendar: Calendar = .current, now: Date = .now
     ) -> String {
@@ -253,7 +253,7 @@ public enum StationText {
         }
         let left = Int64(playing.endsAt.timeIntervalSince(now) * 1000)
         let line = "On now: \(title(playing)), \(Format.remaining(ms: max(0, left)))."
-        return next(onAir, kind: kind, calendar: calendar).map { "\(line) \($0)." } ?? line
+        return next(onAir, kind: kind, calendar: calendar).map { "\(line)\n\($0)." } ?? line
     }
 
     /// Where the station is in a program by the clock, which is where every viewer is.

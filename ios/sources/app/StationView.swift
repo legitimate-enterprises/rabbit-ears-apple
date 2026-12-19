@@ -9,9 +9,7 @@ struct StationView: View {
     let id: UID
     @State private var station: Station?
     @State private var programs: [StationProgram]?
-    @State private var entries: [PlaylistEntry]?
     @State private var failed = false
-    @State private var editing = EditMode.inactive
     @State private var imaging: ImageRequest?
 
     var body: some View {
@@ -22,23 +20,10 @@ struct StationView: View {
                         header(station)
                         heading("Today")
                         schedule
-                        if owns(station) { heading("Contents") }
-                        if owns(station), entries?.isEmpty == true {
-                            EmptyNote(text: "Nothing here yet. Add from any title’s More menu.")
-                        }
                     }
                     .listRowBackground(Color.clear).listRowSeparator(.hidden)
-                    if owns(station), let entries {
-                        // A station's own playlist is listed nowhere and is the owner's to edit unless it is smart.
-                        PlaylistEntryRows(
-                            playlistId: station.playlistId, entries: entries,
-                            editable: services.playlists.playlists.first { $0.id == station.playlistId }?.isEditable
-                                ?? (station.smart != true)
-                        ) { self.entries = $0 }
-                    }
                 }
                 .listStyle(.plain).scrollContentBackground(.hidden)
-                .environment(\.editMode, $editing)
             } else if failed {
                 ContentUnavailableView("Not available", systemImage: "questionmark.square.dashed")
             } else {
@@ -47,24 +32,18 @@ struct StationView: View {
         }
         .background(Theme.ground)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            if let station, owns(station), station.smart != true {
-                ToolbarItem(placement: .topBarTrailing) { EditButton() }
-            }
-            BrowseToolbar()
-        }
+        .toolbar { BrowseToolbar() }
         .imageSheet($imaging, playlists: services.playlists) { await reload() }
         .task(id: "\(id)/\(browser.revision)") {
             station = await services.stations.station(id)
             failed = station == nil
-            if let station, owns(station) { entries = await services.playlists.entries(of: station.playlistId) }
             programs = await services.stations.schedule(of: id)
         }
     }
 
     private func reload() async { station = await services.stations.station(id) ?? station }
 
-    /// Only the owner reads a station's own playlist, as only they edit it.
+    /// Only the owner edits a station.
     private func owns(_ station: Station) -> Bool {
         app.activeProfile?.kind == .adult && services.stations.isOwner(station)
     }
@@ -93,16 +72,16 @@ struct StationView: View {
                 Button {
                     browser.tune(station, music: services.player, app: app)
                 } label: {
-                    Label("Tune in", systemImage: "play.fill").frame(maxWidth: .infinity)
+                    Label("Tune in", systemImage: "play.fill")
                 }
-                .buttonStyle(PrimaryButtonStyle(fullWidth: true))
+                .buttonStyle(PrimaryButtonStyle())
                 if owns(station) {
                     Button {
                         browser.editingStation = StationEditRequest(station: station)
                     } label: {
-                        Text("Edit station").frame(maxWidth: .infinity)
+                        Image(systemName: "pencil").accessibilityLabel("Edit station")
                     }
-                    .buttonStyle(SecondaryButtonStyle(fullWidth: true))
+                    .buttonStyle(SecondaryButtonStyle())
                     StationRulesButton(station: station)
                     Menu {
                         ImageActions(

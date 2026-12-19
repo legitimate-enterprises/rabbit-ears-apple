@@ -294,7 +294,7 @@ struct PlaylistView: View {
         List {
             PlaylistEntryRows(
                 playlistId: id, entries: entries, editable: editable, current: rows.entry(at: place?.current),
-                numbered: true, changed: { self.entries = $0 },
+                changed: { self.entries = $0 },
                 play: { entry in
                     if let playlist, let row = rows.firstRow(of: entry.id) { play(playlist, row: row, shuffled: false) }
                 })
