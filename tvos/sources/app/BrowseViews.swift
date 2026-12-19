@@ -34,6 +34,8 @@ extension Route {
 final class Browser: VideoBrowser {
     var tab = ShellTab.home
     var path: [Route] = []
+    /// The view tab TV and Movies were left on, which each shows again on its return.
+    var gridTabs: [ItemKind: GridTab] = [:]
     var playing: PlayRequest? {
         didSet { if playing == nil { returns += 1 } }
     }
@@ -114,22 +116,26 @@ struct MainView: View {
                 NavigationStack(path: $browser.path) {
                     ShellView()
                         .navigationDestination(for: Route.self) { route in
-                            switch route {
-                            // Keyed by its id, so a page replaced in place starts empty
-                            // instead of showing the last one's details.
-                            case .item(let id): DetailView(id: id, capabilities: capabilities).id(id)
-                            case .person(let id): PersonView(id: id)
-                            case .artist(let id): ArtistView(id: id)
-                            case .album(let id): AlbumView(id: id)
-                            case .playlist(let id): PlaylistView(id: id)
-                            case .collection(let id): CollectionView(id: id)
-                            case .occasion(let occasion): OccasionView(occasion: occasion)
-                            case .nowPlaying: NowPlayingView()
-                            case .channel(let id): ChannelView(id: id)
-                            case .video(let id): VideoDetailView(id: id, capabilities: capabilities).id(id)
-                            case .preferences: PreferencesView()
-                            case .preferencesSection(let section): PreferencesSectionView(section: section)
+                            Group {
+                                switch route {
+                                // Keyed by its id, so a page replaced in place starts empty
+                                // instead of showing the last one's details.
+                                case .item(let id): DetailView(id: id, capabilities: capabilities).id(id)
+                                case .person(let id): PersonView(id: id)
+                                case .artist(let id): ArtistView(id: id)
+                                case .album(let id): AlbumView(id: id)
+                                case .playlist(let id): PlaylistView(id: id)
+                                case .collection(let id): CollectionView(id: id)
+                                case .occasion(let occasion): OccasionView(occasion: occasion)
+                                case .nowPlaying: NowPlayingView()
+                                case .channel(let id): ChannelView(id: id)
+                                case .video(let id): VideoDetailView(id: id, capabilities: capabilities).id(id)
+                                case .preferences: PreferencesView()
+                                case .preferencesSection(let section): PreferencesSectionView(section: section)
+                                }
                             }
+                            // The player is its own.
+                            .modifier(ChipCorner(shown: route != .nowPlaying))
                         }
                 }
                 .environment(catalog)
@@ -190,6 +196,7 @@ struct MainView: View {
             else { return }
             browser.path = []
             browser.tab = .home
+            browser.gridTabs = [:]
             browser.tuning = nil
             await music?.stop()
             let player = MusicPlayer(
@@ -230,16 +237,19 @@ struct ShellView: View {
     @FocusState private var focus: ShellTab?
     @FocusState private var searchField: Bool
     @State private var profileMenu = false
+    /// Counts choices of the tab in view, each of which starts its section over.
+    @State private var restarts = 0
 
     var body: some View {
         ZStack(alignment: .top) {
-            content
+            content.id(restarts)
             HStack(spacing: 4) {
                 ForEach(ShellTab.allCases.filter(shows), id: \.self) { tab in
                     Button {
                         browser.tab = tab
-                        // Moving along the bar only shows Search; choosing it goes on to type.
-                        if tab == .search { searchField = true }
+                        // Moving along the bar only shows a section; choosing it starts it over, or goes on to type
+                        // in Search.
+                        if tab == .search { searchField = true } else { restart(tab) }
                     } label: {
                         HStack(spacing: 10) {
                             if tab == .search { Image(systemName: "magnifyingglass") }
@@ -266,9 +276,7 @@ struct ShellView: View {
                     .accessibilityLabel("Profile: \(profile.name)")
                 }
             }
-            .overlay(alignment: .leading) {
-                if browser.tab == .music { NowPlayingChip() }
-            }
+            .overlay(alignment: .leading) { NowPlayingChip() }
             // Full width, so Up from anywhere below reaches the bar, on the tab in view.
             .focusSection()
             .defaultFocus($focus, browser.tab, priority: .userInitiated)
@@ -289,6 +297,18 @@ struct ShellView: View {
 
     private func shows(_ tab: ShellTab) -> Bool {
         tab.library.map { model.librarySections.contains($0) } ?? true
+    }
+
+    /// Back to the section's first view, at its top.
+    private func restart(_ tab: ShellTab) {
+        restarts += 1
+        switch tab {
+        case .tv: browser.gridTabs[.show] = nil
+        case .movies: browser.gridTabs[.movie] = nil
+        case .music: UserDefaults.standard.removeObject(forKey: SavedTab.music)
+        case .youTube: UserDefaults.standard.removeObject(forKey: SavedTab.youTube)
+        case .home, .search: break
+        }
     }
 
     @ViewBuilder

@@ -97,14 +97,16 @@ struct GridView: View {
     @Environment(CatalogModel.self) private var model
     @Environment(PlaylistsModel.self) private var playlists
     @Environment(CollectionsModel.self) private var collections
+    @Environment(Browser.self) private var browser
     let kind: ItemKind
-    @State private var view = GridTab.titles
     @State private var stations: [Station]?
     @State private var held: [Item.ID: WatchState]?
 
     static let columns = Array(repeating: GridItem(.fixed(260), spacing: 40, alignment: .top), count: 6)
 
     private var list: LibraryList { kind == .movie ? .movies : .shows }
+
+    private var view: GridTab { browser.gridTabs[kind] ?? .titles }
 
     var body: some View {
         let catalog = model.catalog
@@ -119,7 +121,7 @@ struct GridView: View {
                 ViewTabs(
                     options: GridTab.tabs(kind, playlists: playlists.offersView(PlaylistKind(holding: kind))),
                     label: { $0.title(kind) },
-                    selection: $view,
+                    selection: Binding(get: { view }, set: { browser.gridTabs[kind] = $0 }),
                     trailing: {
                         ListMenus(
                             caption: caption(items.count, filters), list: view == .titles ? list : nil,

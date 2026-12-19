@@ -50,6 +50,33 @@ final class ShellUITests: XCTestCase {
         XCTAssertTrue(movies.isSelected, "landing on the bar keeps Movies")
     }
 
+    /// Moving along the bar and back shows Movies as it was left; choosing Movies starts it over on its first view.
+    func testMoviesKeepsItsViewAcrossTabsAndChoosingItStartsItOver() throws {
+        let app = try home()
+        defer { app.terminate() }
+        let movies = app.buttons["section-movies"]
+        for _ in 0..<6 where !movies.hasFocus {
+            XCUIRemote.shared.press(.right)
+            Thread.sleep(forTimeInterval: 1)
+        }
+        let collections = app.buttons["Collections"]
+        select(collections, in: app)
+        XCTAssertTrue(collections.wait(for: \.isSelected, toEqual: true, timeout: 5))
+        XCTAssertEqual(upToTheBar(app).identifier, "section-movies", "Up reached another tab")
+        XCUIRemote.shared.press(.right)
+        XCTAssertTrue(app.buttons["section-music"].wait(for: \.isSelected, toEqual: true, timeout: 5))
+        XCUIRemote.shared.press(.left)
+        XCTAssertTrue(movies.wait(for: \.isSelected, toEqual: true, timeout: 5))
+        XCTAssertTrue(collections.wait(for: \.isSelected, toEqual: true, timeout: 5), "Movies forgot its view")
+
+        XCUIRemote.shared.press(.select)
+        let titles = app.buttons.matching(
+            NSPredicate(format: "label == 'Movies' AND NOT identifier BEGINSWITH 'section-'")
+        )
+        .firstMatch
+        XCTAssertTrue(titles.wait(for: \.isSelected, toEqual: true, timeout: 5), "choosing Movies kept Collections")
+    }
+
     /// The tab Up reaches, pressed once a second until one has focus.
     private func upToTheBar(_ app: XCUIApplication) -> XCUIElement {
         let tab = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'section-' AND hasFocus == true"))
