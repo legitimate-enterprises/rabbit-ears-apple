@@ -42,7 +42,7 @@ public final class YouTubeBoard {
         let pager = Pager(counted: { offset in
             try await youTube.videos(
                 sort: YouTubeVideoSort(sort), reversed: reversed, channelId: filters.pick,
-                unwatched: on.contains(.unwatched), inProgress: on.contains(.inProgress),
+                unwatched: on.contains(.unwatched),
                 favorites: on.contains(.favorites), onDevice: onDevice, query: query, offset: offset)
         })
         if videoTotal == nil { videoTotal = try? await youTube.videoTotal() }

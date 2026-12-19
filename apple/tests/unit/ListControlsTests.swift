@@ -98,11 +98,10 @@ final class ListControlsTests: XCTestCase {
     }
 
     func testEachListOffersItsFiltersAndDownloadedWhereKept() {
-        XCTAssertEqual(
-            LibraryList.movies.filters(downloads: true), [.unwatched, .inProgress, .favorites, .downloaded])
-        XCTAssertEqual(LibraryList.shows.filters(downloads: false), [.unwatched, .inProgress, .favorites])
+        XCTAssertEqual(LibraryList.movies.filters(downloads: true), [.unwatched, .favorites, .downloaded])
+        XCTAssertEqual(LibraryList.shows.filters(downloads: false), [.unwatched, .favorites])
         XCTAssertEqual(LibraryList.songs.filters(downloads: true), [.favorites, .downloaded])
-        XCTAssertEqual(LibraryList.videos.filters(downloads: false), [.unwatched, .inProgress, .favorites])
+        XCTAssertEqual(LibraryList.videos.filters(downloads: false), [.unwatched, .favorites])
         XCTAssertEqual(LibraryList.channels.filters(downloads: true), [.unwatched], "no star on a channel")
         XCTAssertEqual(LibraryList.artists.pick, .genre)
         XCTAssertEqual(LibraryList.videos.pick, .channel)
@@ -174,7 +173,7 @@ final class ListControlsTests: XCTestCase {
         filters.pick = 7
         XCTAssertEqual(filters.count, 3)
         XCTAssertEqual(
-            filters.summary([.unwatched, .inProgress, .favorites], pickName: "Comedy"), "Unwatched · Favorites · Comedy"
+            filters.summary([.unwatched, .favorites], pickName: "Comedy"), "Unwatched · Favorites · Comedy"
         )
         filters.toggle(.favorites)
         XCTAssertEqual(filters.on, [.unwatched])
@@ -191,7 +190,7 @@ final class ListControlsTests: XCTestCase {
     func testDownloadedIsOneFilterEveryListOfferingItShares() async throws {
         let harness = DownloadHarness()
         let model = try await signedIn(downloads: harness.store)
-        XCTAssertEqual(model.filtersOffered(.movies), [.unwatched, .inProgress, .favorites, .downloaded])
+        XCTAssertEqual(model.filtersOffered(.movies), [.unwatched, .favorites, .downloaded])
         model.setFilters(.init(on: [.unwatched, .downloaded]), for: .movies)
         XCTAssertTrue(harness.store.downloadedOnly)
         XCTAssertEqual(model.filters(.movies).on, [.unwatched, .downloaded])
@@ -204,7 +203,7 @@ final class ListControlsTests: XCTestCase {
 
     func testADeviceWithoutDownloadsOffersNoDownloaded() async throws {
         let model = try await signedIn(downloads: nil)
-        XCTAssertEqual(model.filtersOffered(.movies), [.unwatched, .inProgress, .favorites])
+        XCTAssertEqual(model.filtersOffered(.movies), [.unwatched, .favorites])
         model.setFilters(.init(on: [.downloaded, .favorites]), for: .movies)
         XCTAssertEqual(model.filters(.movies).on, [.favorites])
     }

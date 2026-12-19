@@ -121,7 +121,7 @@ final class WatchFollowTests: XCTestCase {
         XCTAssertFalse(LibraryList.videos.followsWatch(sort: .newest, filters: [.downloaded]))
         XCTAssertFalse(LibraryList.albums.followsWatch(sort: .recentlyAdded, filters: []))
         XCTAssertTrue(LibraryList.movies.followsWatch(sort: .lastWatched, filters: []))
-        XCTAssertTrue(LibraryList.shows.followsWatch(sort: .title, filters: [.inProgress]))
+        XCTAssertTrue(LibraryList.shows.followsWatch(sort: .title, filters: [.unwatched]))
         XCTAssertTrue(LibraryList.videos.followsWatch(sort: .recentlyPlayed, filters: []))
         XCTAssertTrue(LibraryList.videos.followsWatch(sort: .newest, filters: [.unwatched]))
         XCTAssertTrue(LibraryList.channels.followsWatch(sort: .title, filters: []), "each channel's unwatched mark")

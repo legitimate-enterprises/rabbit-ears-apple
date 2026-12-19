@@ -129,7 +129,7 @@ final class YouTubeModelTests: XCTestCase {
     }
 
     /// Avery starred Gears (73) and its channel, Clockwork Corner (61).
-    func testInProgressAndFavoritesCombineAndTheCountIsOfEveryMatch() async throws {
+    func testFavoritesCombineAndTheCountIsOfEveryMatch() async throws {
         let youTube = model(
             try library { db in
                 for item: UID in [73, 61] {
@@ -137,11 +137,9 @@ final class YouTubeModelTests: XCTestCase {
                         sql: "INSERT INTO favorite VALUES (?, ?, ?)", arguments: [1 as UID, item, 1_800_000_000_000])
                 }
             })
-        let progress = try await youTube.videos(inProgress: true)
-        XCTAssertEqual(progress.items.map(\.id), [70, 73])
         let starred = try await youTube.videos(favorites: true)
         XCTAssertEqual(starred.items.map(\.id), [73], "a starred channel stars none of its videos")
-        let both = try await youTube.videos(channelId: 60, inProgress: true, favorites: true)
+        let both = try await youTube.videos(channelId: 60, favorites: true)
         XCTAssertEqual(both.items.map(\.id), [])
         let page = try await youTube.videos(unwatched: true, limit: 1)
         XCTAssertEqual([page.items.count, page.total], [1, 4])

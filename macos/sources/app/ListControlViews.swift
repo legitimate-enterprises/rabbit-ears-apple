@@ -3,14 +3,14 @@ import RabbitEarsKit
 import SwiftUI
 
 /// The line under the view tabs: check tags, the Genre or Channel tag, the For tag, Clear while anything is on, then
-/// Sort at the end. As the window narrows, Sort drops its label, then In progress and Favorites fold
+/// Sort at the end. As the window narrows, Sort drops its label, then Favorites folds
 /// into a Filter menu and Sort becomes an icon, then every filter folds into Filter.
 struct ListBar: View {
     @Environment(AppModel.self) private var app
     let list: LibraryList
     var choices: [ListChoice] = []
 
-    private static var folding: Set<ListFilter> { [.inProgress, .favorites] }
+    private static var folding: Set<ListFilter> { [.favorites] }
 
     var body: some View {
         let offered = app.filtersOffered(list)

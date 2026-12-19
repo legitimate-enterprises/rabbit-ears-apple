@@ -161,7 +161,6 @@ final class CatalogTests: XCTestCase {
         XCTAssertEqual(catalog.genres(.movie).map(\.name), ["Adventure", "Science Fiction"])
         XCTAssertEqual(catalog.genres(.show), [])
         XCTAssertEqual(catalog.grid(.show, filters: [.unwatched]).map(\.id), [10])
-        XCTAssertEqual(catalog.grid(.show, filters: [.inProgress]).map(\.id), [])
     }
 
     func testTheDownloadedFilterKeepsWhatIsPlayableHereAlongsideTheOtherFilters() {
@@ -233,12 +232,10 @@ final class CatalogTests: XCTestCase {
 
     func testFiltersCombineSoATitleShowsOnlyWhenItMatchesEach() {
         let catalog = sampleCatalog(watch: [Fixtures.watch(21, position: 600_000), Fixtures.watch(102, position: 1)])
-        XCTAssertEqual(catalog.grid(.movie, filters: [.unwatched, .inProgress]).map(\.id), [21])
         XCTAssertEqual(
             catalog.grid(.movie, filters: [.unwatched, .favorites], favorites: [22, 20]).map(\.id), [20, 22])
         XCTAssertEqual(catalog.grid(.movie, filters: [.favorites], audience: .kids, favorites: [21]).map(\.id), [])
         XCTAssertEqual(catalog.grid(.movie, filters: [.unwatched], genre: 878, onDevice: [20]).map(\.id), [20])
-        XCTAssertEqual(catalog.grid(.show, filters: [.unwatched, .inProgress]).map(\.id), [10])
         XCTAssertEqual(catalog.grid(.movie, filters: [.downloaded]).count, 3, "Downloaded is `onDevice`")
     }
 

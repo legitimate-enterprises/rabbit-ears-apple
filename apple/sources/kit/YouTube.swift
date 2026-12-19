@@ -114,12 +114,11 @@ public final class YouTubeModel {
     /// One page of the Videos view, with how many match in all; `query` is the toolbar search.
     public func videos(
         sort: YouTubeVideoSort = .newest, reversed: Bool = false, channelId: UID? = nil, unwatched: Bool = false,
-        inProgress: Bool = false,
         favorites: Bool = false, onDevice: Set<UID>? = nil, query: String? = nil, offset: Int? = nil,
         limit: Int = 100
     ) async throws -> VideoPage {
         let filter = YouTubeRows.VideoFilter(
-            channelId: channelId, unwatched: unwatched, inProgress: inProgress, favorites: favorites,
+            channelId: channelId, unwatched: unwatched, favorites: favorites,
             onDevice: onDevice, query: query.map { String($0.prefix(200)) }, sort: sort, reversed: reversed,
             limit: limit,
             offset: offset ?? 0)

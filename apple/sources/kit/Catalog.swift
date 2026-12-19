@@ -173,7 +173,6 @@ public struct Catalog: Sendable {
                 filters.allSatisfy { filter in
                     switch filter {
                     case .unwatched: unwatchedCount(item.id) > 0
-                    case .inProgress: isInProgress(item.id) || showStarted(item)
                     case .favorites: favorites.contains(item.id)
                     case .downloaded: true
                     }
@@ -243,13 +242,6 @@ public struct Catalog: Sendable {
 
     public static func year(_ item: Item) -> Int? {
         item.parsedYear ?? item.metadata?.releaseDate.flatMap { Int($0.prefix(4)) }
-    }
-
-    private func showStarted(_ item: Item) -> Bool {
-        guard item.kind == .show else { return false }
-        let episodes = episodes(under: item.id)
-        return episodes.contains { isInProgress($0.id) }
-            || episodes.contains { isWatched($0.id) } && episodes.contains { !isWatched($0.id) }
     }
 
     /// When a movie, or any episode of a show, was last played.

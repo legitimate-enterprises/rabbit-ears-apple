@@ -63,7 +63,6 @@ enum YouTubeRows {
         var channelId: UID?
         var id: UID?
         var unwatched = false
-        var inProgress = false
         /// Only the profile's favorites; the server's listing takes no such filter.
         var favorites = false
         /// Only these, as the Downloaded filter keeps; nil is no constraint.
@@ -163,7 +162,6 @@ enum YouTubeRows {
             AND (:channel IS NULL OR v.parent_id = :channel) AND (:id IS NULL OR v.id = :id)
             AND (NOT :unwatched OR COALESCE(w.watched, 0) = 0)
             AND (:q IS NULL OR instr(lower(v.parsed_title), lower(:q)) > 0)
-            AND (NOT :progress OR COALESCE(w.position_ms, 0) > 0)
             AND (NOT :favorites OR v.id IN (SELECT item_id FROM favorite WHERE account_id = :me))
             AND (:onDevice IS NULL OR v.id IN (SELECT unhex(value, '-') FROM json_each(:onDevice)))
         """
@@ -173,7 +171,7 @@ enum YouTubeRows {
     private static func arguments(_ profile: UID, _ filter: VideoFilter, page: Bool = true) -> StatementArguments {
         var arguments: StatementArguments = [
             "me": profile, "channel": filter.channelId, "id": filter.id, "unwatched": filter.unwatched,
-            "q": filter.query, "progress": filter.inProgress, "favorites": filter.favorites,
+            "q": filter.query, "favorites": filter.favorites,
             "onDevice": filter.onDevice.map { ReplicaRows.json($0) },
         ]
         if page { arguments += ["limit": filter.limit + 1, "offset": filter.offset] }

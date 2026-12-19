@@ -23,9 +23,9 @@ public enum LibraryList: String, CaseIterable, Sendable {
     public func filters(downloads: Bool) -> [ListFilter] {
         let filters: [ListFilter] =
             switch self {
-            case .movies, .shows: [.unwatched, .inProgress, .favorites, .downloaded]
+            case .movies, .shows: [.unwatched, .favorites, .downloaded]
             case .albums, .artists, .songs: [.favorites, .downloaded]
-            case .videos: [.unwatched, .inProgress, .favorites, .downloaded]
+            case .videos: [.unwatched, .favorites, .downloaded]
             case .channels: [.unwatched]
             }
         return filters.filter { $0 != .downloaded || downloads }
@@ -65,12 +65,11 @@ public enum LibraryList: String, CaseIterable, Sendable {
 
 /// A filter that is on or off. Downloaded is the one every list shares, which `DownloadStore` holds.
 public enum ListFilter: CaseIterable, Sendable {
-    case unwatched, inProgress, favorites, downloaded
+    case unwatched, favorites, downloaded
 
     public var title: String {
         switch self {
         case .unwatched: "Unwatched"
-        case .inProgress: "In progress"
         case .favorites: "Favorites"
         case .downloaded: "Downloaded"
         }

@@ -60,7 +60,7 @@ extension LibraryList {
     /// Channels always, for each channel's unwatched mark.
     public func followsWatch(sort: LibrarySort, filters: Set<ListFilter>) -> Bool {
         self == .channels || [.lastWatched, .recentlyPlayed].contains(sort)
-            || !filters.isDisjoint(with: [.unwatched, .inProgress])
+            || filters.contains(.unwatched)
     }
 }
 
