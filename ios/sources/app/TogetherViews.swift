@@ -46,9 +46,9 @@ struct TogetherNotice: View {
                 Button {
                     Task { await model.playTogether() }
                 } label: {
-                    Label("Play Together", systemImage: "play.fill").frame(maxWidth: .infinity)
+                    Label("Play Together", systemImage: "play.fill")
                 }
-                .buttonStyle(PrimaryButtonStyle(fullWidth: true))
+                .buttonStyle(PrimaryButtonStyle())
                 Button("Leave") { Task { await model.leave() } }.buttonStyle(SecondaryButtonStyle())
             }
         }
