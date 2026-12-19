@@ -36,7 +36,7 @@ jobs:
         run: |
           version="${GITHUB_REF_NAME#v}"
           scripts/release-notes.sh "$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
-          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Rabbit Ears $version" \
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Apple $version" \
             --notes-file "$RUNNER_TEMP/notes.md"
       # Waits for the tag's builds to finish processing, up to the script's bound.
       - name: Submit to App Review
