@@ -33,13 +33,13 @@ struct TroubleshootingList: View {
                         if let status { Text(status).font(.system(size: 26)).foregroundStyle(Theme.secondary) }
                     }
                     .padding(.top, 12)
+                    Divider().padding(.vertical, 18)
                     ForEach(LocalClear.shown(downloads: model.downloads != nil), id: \.self) { clear in
                         VStack(alignment: .leading, spacing: 14) {
                             Button {
                                 confirm(clear)
                             } label: {
-                                Text(clear.title).foregroundStyle(Theme.amber)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                ClearText(text: clear.title)
                             }
                             .buttonStyle(TVButtonStyle())
                             .disabled(clear != .reset && !details.online)
@@ -56,6 +56,8 @@ struct TroubleshootingList: View {
             }
             .padding(.vertical, 12)
         }
+        // The focused button grows past the list's edges.
+        .scrollClipDisabled()
         .task { details = await model.troubleshooting(facts: capabilities.facts()) }
         .confirmationDialog(
             confirming?.question(device: "Apple TV") ?? "",
@@ -93,6 +95,17 @@ struct TroubleshootingList: View {
                 status = AppError.from(error).localizedDescription
             }
             sending = false
+        }
+    }
+
+    /// Red, as it destroys; under focus, FocusLift's dark text reads on its light fill.
+    private struct ClearText: View {
+        @Environment(\.isFocused) private var focused
+        let text: String
+
+        var body: some View {
+            let label = Text(text).frame(maxWidth: .infinity, alignment: .leading)
+            if focused { label } else { label.foregroundStyle(Theme.red) }
         }
     }
 
